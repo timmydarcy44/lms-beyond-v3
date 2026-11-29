@@ -531,10 +531,13 @@ export function FicheApprenant({ id }: { id: string }) {
   const existingAccount = application.origin === "existing_account" || Boolean(application.profile_id);
   const placementLabel = !company ? "Sans entreprise" : placed ? "Placé" : "Tuteur à assigner";
   const cerfaFieldTotal = CERFA_FIELDS.length;
+  const fromApprentis = application.status === "admitted" || application.status === "contract";
+  const backHref = fromApprentis ? "/super/crm/cfa/admis" : "/super/crm/cfa";
+  const backLabel = fromApprentis ? "‹ Apprentis" : "‹ CRM Apprenant";
 
   return (
     <main className={`${manrope.className} min-h-screen bg-[#0A0F1E] px-4 py-6 text-[#EEF1F8] sm:px-6`}>
-      <Link href="/super/crm/cfa" className="text-sm text-[#AEB6CC]">‹ CRM Apprenant</Link>
+      <Link href={backHref} className="text-sm text-[#AEB6CC]">{backLabel}</Link>
       {message ? <p className="mt-4 rounded-2xl border border-[#26304F] bg-[#111831] px-4 py-3 text-sm">{message}</p> : null}
 
       <section className="mt-4 rounded-[26px] border border-[#1A2340] bg-[#111831] p-6">

@@ -14,8 +14,8 @@ const FOLLOW_CHANNELS = [
 
 const FOLLOW_FILTER = new Set(["call", "meeting", "email_sent", "note", "follow_up"]);
 
-function toLocalInput(iso?: string) {
-  const date = iso ? new Date(iso) : new Date();
+function toLocalInput(iso?: string | Date) {
+  const date = iso instanceof Date ? iso : iso ? new Date(iso) : new Date();
   if (Number.isNaN(date.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -42,7 +42,8 @@ export function CfaPersonRegister({
   const [error, setError] = useState("");
   const [channel, setChannel] = useState<(typeof FOLLOW_CHANNELS)[number]["value"]>("call");
   const [detail, setDetail] = useState("");
-  const [occurredAt, setOccurredAt] = useState(toLocalInput);
+  const [occurredAt, setOccurredAt] = useState(() => toLocalInput());
+  const [occurredAtEdited, setOccurredAtEdited] = useState(false);
   const [pdf, setPdf] = useState<File | null>(null);
   const [openEntry, setOpenEntry] = useState<CfaRegisterEntry | null>(null);
   const [expanded, setExpanded] = useState(true);
@@ -67,6 +68,14 @@ export function CfaPersonRegister({
     };
   }, [personId]);
 
+  useEffect(() => {
+    if (occurredAtEdited) return;
+    const tick = () => setOccurredAt(toLocalInput());
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [occurredAtEdited]);
+
   const visible = useMemo(
     () => (followUpOnly ? entries.filter((entry) => FOLLOW_FILTER.has(entry.type) || entry.title === "Visio") : entries),
     [entries, followUpOnly],
@@ -85,7 +94,9 @@ export function CfaPersonRegister({
       body.set("personId", personId);
       body.set("type", channel);
       body.set("detail", text);
-      if (occurredAt) body.set("occurredAt", new Date(occurredAt).toISOString());
+      if (occurredAtEdited && occurredAt) {
+        body.set("occurredAt", new Date(occurredAt).toISOString());
+      }
       if (pdf) body.set("file", pdf);
       const response = await fetch("/api/super-admin/crm/cfa/register", { method: "POST", body });
       const json = await response.json();
@@ -96,6 +107,7 @@ export function CfaPersonRegister({
       setEntries(Array.isArray(json.entries) ? json.entries : []);
       setDetail("");
       setPdf(null);
+      setOccurredAtEdited(false);
       setOccurredAt(toLocalInput());
     } catch {
       setError("Enregistrement impossible.");
@@ -148,7 +160,10 @@ export function CfaPersonRegister({
                     aria-label="Date et heure de l’échange"
                     type="datetime-local"
                     value={occurredAt}
-                    onChange={(event) => setOccurredAt(event.target.value)}
+                    onChange={(event) => {
+                      setOccurredAtEdited(true);
+                      setOccurredAt(event.target.value);
+                    }}
                     className="mt-1 h-11 w-full rounded-2xl border border-[#26304F] bg-[#111831] px-3 text-sm text-[#EEF1F8]"
                     style={{ colorScheme: "dark" }}
                   />

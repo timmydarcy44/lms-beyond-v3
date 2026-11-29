@@ -232,7 +232,7 @@ export function CfaApplicationFlow() {
       <div className="mx-auto max-w-5xl text-[#F2F4FA]">
         <p className="text-sm font-semibold text-[#A99BFF]">Byound · Admission</p>
         <h1 className="mt-3 text-[clamp(2.2rem,5vw,3.25rem)] font-extrabold leading-[1.05] tracking-[-0.04em]">
-          {app ? "Votre candidature Byound" : "Créez votre profil Byound."}
+          {app ? "Votre candidature Byound" : "Candidater école alternance Caen"}
         </h1>
         <p className="mt-3 text-[#9AA3BD]">Votre potentiel d’abord. L’entreprise et le financement viennent après l’admission.</p>
         <AdmissionFrieze

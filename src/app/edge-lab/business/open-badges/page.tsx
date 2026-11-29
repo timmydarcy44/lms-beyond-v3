@@ -1,27 +1,20 @@
-import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
 import { headers } from "next/headers";
 import { OpenBadgesBusinessPage, type OpenBadgeExpert } from "@/components/open-badges-business/open-badges-page";
 import { HomeFooter } from "@/components/home/site-footer";
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 import { getHomeContent } from "@/content/home";
-import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { getEdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
 import { openBadgesBusiness } from "@/lib/content/open-badges-business";
 import { getNtcBusinessSportContributors } from "@/lib/expert/program-contributors";
+import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
+import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
 const manrope = Manrope({ subsets: ["latin"] });
 
-export const metadata: Metadata = {
-  title: openBadgesBusiness.meta.title,
-  description: openBadgesBusiness.meta.description,
-  alternates: { canonical: `${BYOUND_PUBLIC_ORIGIN}/business/open-badges` },
-  openGraph: {
-    title: openBadgesBusiness.meta.title,
-    description: openBadgesBusiness.meta.description,
-    url: `${BYOUND_PUBLIC_ORIGIN}/business/open-badges`,
-  },
-};
+export function generateMetadata() {
+  return generatePathMetadata("/business/open-badges");
+}
 
 export default async function Page() {
   const host = (await headers()).get("host");
@@ -45,6 +38,7 @@ export default async function Page() {
           advisorHref={routes.contact}
           expertsHref={routes.formateursExperts}
         />
+        <SeoOnPageBlock path="/business/open-badges" tone="light" />
         <HomeFooter columns={content.footer} legal={content.legal} />
       </div>
     </EdgePremiumShell>

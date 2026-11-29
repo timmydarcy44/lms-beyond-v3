@@ -13,6 +13,7 @@ import { HomeUniverses } from "@/components/home/universes";
 import { getNtcBusinessSportContributors, type HomepageExpert } from "@/lib/expert/program-contributors";
 import { getEdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
 import { getHomeContent } from "@/content/home";
+import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 import "./home.css";
 
 const manrope = Manrope({
@@ -57,6 +58,7 @@ export async function HomePage() {
       <HomeFigures />
       <HomeTrainers href={content.trainerHref} />
       <HomeFinalCta contactHref={content.contactHref} demoHref={content.demoHref} />
+      <SeoOnPageBlock path="/" tone="light" includeJsonLd={false} />
       <HomeFooter columns={content.footer} legal={content.legal} />
     </div>
   );

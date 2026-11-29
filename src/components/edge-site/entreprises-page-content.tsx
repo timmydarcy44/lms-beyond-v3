@@ -186,14 +186,11 @@ export function EntreprisesPageContent() {
             className="max-w-4xl"
           >
             <h1 className="text-[clamp(2.25rem,6.5vw,4.75rem)] font-bold leading-[1.02] tracking-[-0.04em] text-white">
-              Vos équipes ont le potentiel.
-              <br />
-              Donnez-leur la méthode.
+              Formation entreprise Qualiopi
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-white/70 sm:text-lg">
-              On évalue avant de former. On mesure après.
-              <br />
-              Pas de formation générique. Un système.
+              Vos équipes ont le potentiel. Donnez-leur la méthode. On évalue avant de former.
+              On mesure après. Pas de formation générique. Un système.
             </p>
             <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
               <EdgeButton

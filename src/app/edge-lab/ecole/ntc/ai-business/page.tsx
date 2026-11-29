@@ -19,6 +19,7 @@ import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-sh
 import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server";
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
+import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 
 export function generateMetadata() {
   return generatePathMetadata("/ecole/ntc/ai-business");
@@ -151,8 +152,11 @@ export default async function NtcAiBusinessPage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/55">
               Byound School · Alternance
             </p>
-            <h1 className="mt-7 text-[clamp(3.7rem,8vw,7.5rem)] font-semibold leading-[0.84] tracking-[-0.065em]">
+            <p className="mt-7 text-[clamp(3.2rem,7vw,6.5rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
               AI Business
+            </p>
+            <h1 className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
+              Formation commercial IA à Caen et au Havre
             </h1>
             <p className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
               Négociateur technico-commercial
@@ -169,7 +173,7 @@ export default async function NtcAiBusinessPage() {
             </p>
 
             <div className="mt-8 flex flex-wrap gap-2">
-              {["Niveau Bac+2", "Alternance", "Caen", "AI Business"].map((item) => (
+              {["Niveau Bac+2", "Alternance", "Caen", "Le Havre", "AI Business"].map((item) => (
                 <span
                   key={item}
                   className="rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-medium backdrop-blur"
@@ -528,6 +532,7 @@ export default async function NtcAiBusinessPage() {
         </div>
       </section>
       <AlternantsRecruitingSection cursus="AI Business" />
+      <SeoOnPageBlock path="/ecole/ntc/ai-business" />
     </EdgePremiumShell>
   );
 }

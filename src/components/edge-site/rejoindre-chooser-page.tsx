@@ -53,10 +53,10 @@ export function RejoindreChooserPage({ routes }: Props) {
       <div className="mx-auto max-w-5xl">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/55">Rejoindre</p>
         <h1 className="mt-4 max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">
-          Qui êtes-vous ?
+          Rejoindre Byound formation
         </h1>
         <p className="mt-4 max-w-xl text-base text-white/65">
-          Trois portes d’entrée distinctes — pour éviter d’atterrir sur le mauvais formulaire.
+          Qui êtes-vous ? Trois portes d’entrée distinctes — pour éviter d’atterrir sur le mauvais formulaire.
         </p>
 
         <div className="mt-12 grid gap-4 md:grid-cols-3">

@@ -9,8 +9,8 @@ import {
 import { EDGE_MARKETING_PATHS } from "@/lib/edge-site/marketing-routes";
 import { parseSeoDraft, type SeoDraftFields } from "@/lib/seo/draft";
 import { byoundSeoCatalog as catalogFromPages, type SeoCatalogItem } from "@/lib/seo/catalog";
-import { seoPublishedCopyByPath } from "@/lib/seo/published-copy";
-import { faqVisibility, questionAppearsInText, seoHeadingsManagedByTool } from "@/lib/seo/parse-html";
+import { SEO_OG_IMAGE_URL, seoPublishedCopyByPath } from "@/lib/seo/published-copy";
+import { faqVisibility, questionAppearsInText } from "@/lib/seo/parse-html";
 import { scoreSeoPage, type SeoCheckResult, type SeoScorePeer } from "@/lib/seo/score";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -95,9 +95,11 @@ export function defaultsForPath(path: string): SeoPageRecord {
       title: pack.title,
       meta_description: pack.meta_description,
       h1: pack.h1,
+      h2: pack.h2,
       keywords: pack.keywords,
       focus_keyword: pack.focus_keyword,
       canonical_url: pack.path === "/" ? defaultCanonicalUrl("/") : defaultCanonicalUrl(pack.path),
+      og_image_url: SEO_OG_IMAGE_URL,
       jsonld_types: pack.jsonld_types,
       ai_summary: pack.ai_summary,
       faq: pack.faq,
@@ -293,11 +295,10 @@ export function webpageJsonLd(page: SeoPageRecord) {
     if (!type || type === "FAQPage" || type === "WebPage") continue;
     graph.push({ "@type": type, name: type === "Organization" || type === "EducationalOrganization" ? "Byound" : page.title, url, description: page.meta_description });
   }
-  const catalogKey = byoundSeoCatalog().find((item) => item.path === page.path)?.key;
   const visibleFaq = page.faq.filter((item) => {
     if (!item.question.trim() || !item.answer.trim()) return false;
     if (page.headings_cache?.text) return questionAppearsInText(item.question, page.headings_cache.text);
-    return seoHeadingsManagedByTool(page.path, catalogKey);
+    return true;
   });
   const wantFaq = (page.jsonld_types ?? []).includes("FAQPage") || visibleFaq.length > 0;
   if (wantFaq && visibleFaq.length) {

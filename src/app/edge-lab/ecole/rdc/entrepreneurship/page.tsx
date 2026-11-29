@@ -19,6 +19,7 @@ import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server"
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
 import { getProgramContributors } from "@/lib/expert/program-contributors";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
+import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 
 export function generateMetadata() {
   return generatePathMetadata("/ecole/rdc/entrepreneurship");
@@ -200,8 +201,11 @@ export default async function RdcEntrepreneurshipPage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/55">
               Byound School · Business Development · Alternance
             </p>
-            <h1 className="mt-7 text-[clamp(3.2rem,7vw,6.5rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
+            <p className="mt-7 text-[clamp(3.2rem,7vw,6.5rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
               Entrepreneurship
+            </p>
+            <h1 className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
+              Formation entrepreneuriat en alternance à Caen et au Havre
             </h1>
             <p className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
               Responsable de développement commercial
@@ -592,6 +596,7 @@ export default async function RdcEntrepreneurshipPage() {
         </div>
       </section>
       <AlternantsRecruitingSection cursus="Entrepreneurship" />
+      <SeoOnPageBlock path="/ecole/rdc/entrepreneurship" />
     </EdgePremiumShell>
   );
 }

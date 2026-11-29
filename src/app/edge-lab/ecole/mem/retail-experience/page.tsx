@@ -19,6 +19,7 @@ import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server"
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
 import { getProgramContributors } from "@/lib/expert/program-contributors";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
+import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 
 export function generateMetadata() {
   return generatePathMetadata("/ecole/mem/retail-experience");
@@ -189,8 +190,11 @@ export default async function MemRetailExperiencePage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/55">
               Byound School · Alternance
             </p>
-            <h1 className="mt-7 text-[clamp(3.4rem,7.5vw,7rem)] font-semibold leading-[0.86] tracking-[-0.065em]">
+            <p className="mt-7 text-[clamp(3.2rem,7vw,6.5rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
               Retail Experience
+            </p>
+            <h1 className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
+              Manager magasin en alternance à Caen et au Havre
             </h1>
             <p className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
               Manager d’établissement marchand
@@ -573,6 +577,7 @@ export default async function MemRetailExperiencePage() {
         </div>
       </section>
       <AlternantsRecruitingSection cursus="Retail Experience" />
+      <SeoOnPageBlock path="/ecole/mem/retail-experience" />
     </EdgePremiumShell>
   );
 }

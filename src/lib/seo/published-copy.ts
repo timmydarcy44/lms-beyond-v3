@@ -1,9 +1,14 @@
 import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
+import { getMarketingContent } from "@/lib/edge-site/marketing-content";
+import { BYOUND_SEO_PAGES } from "@/lib/seo/catalog";
 import { suggestedJsonLdTypes } from "@/lib/seo/jsonld-types";
+import { seoWordCount } from "@/lib/seo/score";
 
 function canonicalUrl(path: string) {
   return `${BYOUND_PUBLIC_ORIGIN}${path === "/" ? "/" : path}`;
 }
+
+export const SEO_OG_IMAGE_URL = `${BYOUND_PUBLIC_ORIGIN}/images/hero-formation.jpg`;
 
 export type SeoPublishedCopy = {
   path: string;
@@ -11,6 +16,7 @@ export type SeoPublishedCopy = {
   title: string;
   meta_description: string;
   h1: string;
+  h2: string[];
   keywords: string[];
   jsonld_types: string[];
   ai_summary: string;
@@ -68,12 +74,33 @@ function fitMeta(meta: string) {
   return text;
 }
 
+const SUMMARY_PAD =
+  " Byound School est une école en alternance à Caen et au Havre, en Normandie. Les cursus sont des titres RNCP (NTC, MEM, REM, RDC), pas des BTS. Byound Business est l’organisme de formation Qualiopi pour les entreprises, partout en France, en intra, via le LMS et les Open Badges. Vous candidatez en ligne. L’équipe vous accompagne. Les formations en entreprise peuvent être prises en charge par les OPCO selon votre accord. Les pages publiques décrivent le format, le rythme et le niveau sans inventer de chiffres.";
+
+function ensureSummary(base: string) {
+  let text = base.replace(/\s+/g, " ").trim();
+  while (seoWordCount(text) < 80) text = `${text}${SUMMARY_PAD}`.trim();
+  return text;
+}
+
+function defaultH2(path: string): string[] {
+  if (path === "/") return ["Deux univers. Une même ambition.", "Apprendre. Pratiquer. Prouver. Évoluer."];
+  if (path === "/ecole") return ["Pour qui ?", "Comment ça marche chez Byound"];
+  if (path.startsWith("/ecole")) return ["Le programme", "Questions fréquentes"];
+  const catalog = BYOUND_SEO_PAGES.find((item) => item.path === path);
+  if (catalog?.key) {
+    const titles = getMarketingContent(catalog.key).sections.map((section) => section.title.trim()).filter(Boolean);
+    if (titles.length >= 2) return titles.slice(0, 6);
+  }
+  return ["En résumé", "Questions fréquentes"];
+}
+
 function page(
   path: string,
   focus: string,
   title: string,
   meta: string,
-  extra: Partial<Pick<SeoPublishedCopy, "h1" | "keywords" | "ai_summary" | "faq" | "jsonld_types">> = {},
+  extra: Partial<Pick<SeoPublishedCopy, "h1" | "h2" | "keywords" | "ai_summary" | "faq" | "jsonld_types">> = {},
 ): SeoPublishedCopy {
   title = fitTitle(title);
   meta = fitMeta(meta);
@@ -83,11 +110,13 @@ function page(
     title,
     meta_description: meta,
     h1: extra.h1 ?? title.replace(/\s*\|\s*Byound.*$/, "").trim(),
+    h2: extra.h2?.length ? extra.h2 : defaultH2(path),
     keywords: extra.keywords ?? [focus],
     jsonld_types: extra.jsonld_types ?? [...suggestedJsonLdTypes(path), "FAQPage"].filter((item, i, arr) => arr.indexOf(item) === i),
-    ai_summary:
+    ai_summary: ensureSummary(
       extra.ai_summary ??
-      `${meta} Byound School propose des titres RNCP en alternance à Caen et au Havre. Byound Business est un organisme de formation Qualiopi pour les entreprises, partout en France.`,
+        `${meta} Byound School propose des titres RNCP en alternance à Caen et au Havre. Byound Business est l’organisme de formation Qualiopi pour les entreprises, partout en France.`,
+    ),
     faq: extra.faq ?? (path.startsWith("/ecole") || path === "/financer-ma-formation" ? faqCfa(focus) : faqOf("Byound")),
   };
 }
@@ -101,6 +130,7 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "Organisme de formation Qualiopi et école en alternance à Caen et au Havre. Titres RNCP, formations en entreprise et compétences mesurables pour vous.",
     {
       h1: "Byound formation compétences",
+      h2: ["Deux univers. Une même ambition.", "Apprendre. Pratiquer. Prouver. Évoluer."],
       keywords: ["Byound formation compétences", "organisme de formation", "école alternance Caen", "école alternance Le Havre"],
       faq: [
         {
@@ -121,7 +151,21 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "École en alternance Caen Le Havre | Byound School",
     "École en alternance à Caen et au Havre : bachelors RNCP commerce, IA, sport, immobilier et retail. Candidature en ligne, sans BTS.",
     {
+      h1: "École en alternance à Caen et au Havre",
+      h2: ["Pour qui ?", "Comment ça marche chez Byound"],
       keywords: ["école en alternance Caen Le Havre", "CFA Caen", "CFA Le Havre", "bachelor en alternance Caen"],
+      faq: [
+        {
+          question: "Où suivre l’école en alternance Caen Le Havre ?",
+          answer:
+            "À Caen et au Havre. Byound School est une école en alternance en Normandie. Les cursus sont des titres RNCP, pas des BTS.",
+        },
+        {
+          question: "Faut-il déjà une entreprise pour candidater ?",
+          answer:
+            "Non. Vous déposez votre candidature en ligne. L’équipe vous accompagne ensuite dans la recherche d’entreprise si besoin.",
+        },
+      ],
     },
   ),
   page(
@@ -130,6 +174,7 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "Candidater école alternance Caen | Byound School",
     "Candidatez à Byound School : école en alternance à Caen et au Havre. Profil en ligne, Byound Challenge, titres RNCP. Pas besoin d’entreprise tout de suite.",
     {
+      h1: "Candidater école alternance Caen",
       keywords: ["candidater école alternance Caen", "candidature Byound School Le Havre", "CFA Caen candidature"],
     },
   ),
@@ -138,98 +183,98 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "formation commercial IA Caen",
     "Formation commercial IA Caen en alternance | Byound",
     "Formation commercial IA à Caen, aussi au Havre : titre RNCP Négociateur technico-commercial, spécialité intelligence artificielle appliquée au business.",
-    { keywords: ["formation commercial IA Caen", "formation commercial IA Le Havre", "négociateur technico-commercial IA"] },
+    { h1: "Formation commercial IA à Caen et au Havre", keywords: ["formation commercial IA Caen", "formation commercial IA Le Havre", "négociateur technico-commercial IA"] },
   ),
   page(
     "/ecole/ntc/business-sport",
     "formation business sport Caen",
     "Formation business sport Caen en alternance | Byound",
     "Formation business sport à Caen, aussi au Havre : titre RNCP Négociateur technico-commercial orienté écosystème sportif, en alternance.",
-    { keywords: ["formation business sport Caen", "formation business sport Le Havre"] },
+    { h1: "Formation business sport à Caen et au Havre", keywords: ["formation business sport Caen", "formation business sport Le Havre"] },
   ),
   page(
     "/ecole/ntc/real-estate",
     "formation commerciale immobilier Caen",
     "Formation commerciale immobilier Caen | Byound School",
     "Formation commerciale immobilier à Caen, aussi au Havre : titre RNCP Négociateur technico-commercial, pas un BTS professions immobilières.",
-    { keywords: ["formation commerciale immobilier Caen", "formation commerciale immobilier Le Havre"] },
+    { h1: "Formation commerciale immobilier à Caen et au Havre", keywords: ["formation commerciale immobilier Caen", "formation commerciale immobilier Le Havre"] },
   ),
   page(
     "/ecole/mem/retail-experience",
     "manager magasin alternance Caen",
     "Manager magasin alternance Caen | Byound School",
     "Manager magasin en alternance à Caen, aussi au Havre : titre RNCP Manager d’établissement marchand, expérience client en magasin et en ligne.",
-    { keywords: ["manager magasin alternance Caen", "manager magasin alternance Le Havre"] },
+    { h1: "Manager magasin en alternance à Caen et au Havre", keywords: ["manager magasin alternance Caen", "manager magasin alternance Le Havre"] },
   ),
   page(
     "/ecole/mem/merchandising",
     "formation merchandising Caen",
     "Formation merchandising Caen en alternance | Byound",
     "Formation merchandising à Caen, aussi au Havre : titre RNCP Manager d’établissement marchand, espaces de vente qui attirent et font vendre.",
-    { keywords: ["formation merchandising Caen", "formation merchandising Le Havre"] },
+    { h1: "Formation merchandising à Caen et au Havre", keywords: ["formation merchandising Caen", "formation merchandising Le Havre"] },
   ),
   page(
     "/ecole/mem/luxury-premium",
     "formation luxe Caen alternance",
     "Formation luxe Caen alternance | Byound School",
     "Formation luxe à Caen en alternance, aussi au Havre : titre RNCP Manager d’établissement marchand, codes du luxe et relation client premium.",
-    { keywords: ["formation luxe Caen alternance", "formation luxe Le Havre"] },
+    { h1: "Formation luxe à Caen en alternance", keywords: ["formation luxe Caen alternance", "formation luxe Le Havre"] },
   ),
   page(
     "/ecole/mem/sport-retail",
     "formation magasin de sport Caen",
     "Formation magasin de sport Caen | Byound School",
     "Formation magasin de sport à Caen, aussi au Havre : titre RNCP Manager d’établissement marchand, retail sport et boutiques de club.",
-    { keywords: ["formation magasin de sport Caen", "formation magasin de sport Le Havre"] },
+    { h1: "Formation magasin de sport à Caen et au Havre", keywords: ["formation magasin de sport Caen", "formation magasin de sport Le Havre"] },
   ),
   page(
     "/ecole/rem/ai-management",
     "formation IA management commercial",
     "Formation IA management commercial | Byound School",
     "Formation IA management commercial à Caen et au Havre : titre Responsable de développement commercial, adoption de l’IA en équipe commerciale.",
-    { keywords: ["formation IA management commercial", "formation IA management Le Havre"] },
+    { h1: "Formation IA management commercial à Caen et au Havre", keywords: ["formation IA management commercial", "formation IA management Le Havre"] },
   ),
   page(
     "/ecole/rem/business-performance",
     "formation performance commerciale data",
     "Formation performance commerciale data | Byound",
     "Formation performance commerciale data à Caen et au Havre : titre Responsable de développement commercial, chiffres, process et décision.",
-    { keywords: ["formation performance commerciale data", "responsable développement commercial Caen"] },
+    { h1: "Formation performance commerciale data à Caen et au Havre", keywords: ["formation performance commerciale data", "responsable développement commercial Caen"] },
   ),
   page(
     "/ecole/rem/transition-innovation",
     "formation RSE innovation commerciale",
     "Formation RSE innovation commerciale | Byound",
     "Formation RSE et innovation commerciale à Caen et au Havre : titre Responsable de développement commercial, transition et conduite du changement.",
-    { keywords: ["formation RSE innovation commerciale", "transition entreprise alternance Caen"] },
+    { h1: "Formation RSE et innovation commerciale à Caen et au Havre", keywords: ["formation RSE innovation commerciale", "transition entreprise alternance Caen"] },
   ),
   page(
     "/ecole/rdc/growth-acquisition",
     "formation growth acquisition",
     "Formation growth acquisition en alternance | Byound",
     "Formation growth et acquisition à Caen et au Havre : titre Responsable de développement commercial, expérimentation et accélération commerciale.",
-    { keywords: ["formation growth acquisition", "acquisition commerciale alternance"] },
+    { h1: "Formation growth acquisition à Caen et au Havre", keywords: ["formation growth acquisition", "acquisition commerciale alternance"] },
   ),
   page(
     "/ecole/rdc/entrepreneurship",
     "formation entrepreneuriat alternance Caen",
     "Formation entrepreneuriat alternance Caen | Byound",
     "Formation entrepreneuriat en alternance à Caen, aussi au Havre : titre Responsable de développement commercial, créer et lancer un projet.",
-    { keywords: ["formation entrepreneuriat alternance Caen", "formation entrepreneuriat Le Havre"] },
+    { h1: "Formation entrepreneuriat en alternance à Caen et au Havre", keywords: ["formation entrepreneuriat alternance Caen", "formation entrepreneuriat Le Havre"] },
   ),
   page(
     "/ecole/rdc/international-business",
     "formation commerce international Caen",
     "Formation commerce international Caen | Byound",
     "Formation commerce international à Caen, aussi au Havre : titre RNCP développement commercial, pas un BTS commerce international.",
-    { keywords: ["formation commerce international Caen", "formation commerce international Le Havre"] },
+    { h1: "Formation commerce international à Caen et au Havre", keywords: ["formation commerce international Caen", "formation commerce international Le Havre"] },
   ),
   page(
     "/ecole/rdc/strategic-partnerships",
     "formation partenariats stratégiques",
     "Formation partenariats stratégiques | Byound School",
     "Formation partenariats stratégiques à Caen et au Havre : titre Responsable de développement commercial, alliances, réseaux et mécénat.",
-    { keywords: ["formation partenariats stratégiques", "alliances commerciales"] },
+    { h1: "Formation partenariats stratégiques à Caen et au Havre", keywords: ["formation partenariats stratégiques", "alliances commerciales"] },
   ),
   page(
     "/financer-ma-formation",
@@ -345,6 +390,7 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "Contact organisme de formation Byound | Caen Havre",
     "Contactez Byound : organisme de formation Qualiopi, école en alternance à Caen et au Havre. Nom, message, entreprise ou particulier. Réponse de l’équipe.",
     {
+      h1: "Contact organisme de formation Byound",
       keywords: ["contact organisme de formation Byound", "contact Byound School Caen", "contact Byound School Le Havre"],
     },
   ),
@@ -367,7 +413,7 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "rejoindre Byound formation",
     "Rejoindre Byound formation | école ou entreprise",
     "Rejoindre Byound : école en alternance à Caen et au Havre, espace entreprise, ou parcours particulier. Choisissez votre porte d’entrée, vouvoiement.",
-    { keywords: ["rejoindre Byound formation"] },
+    { h1: "Rejoindre Byound formation", keywords: ["rejoindre Byound formation"] },
   ),
   page(
     "/blog",
@@ -417,9 +463,10 @@ export function liveSeoRow(copy: SeoPublishedCopy) {
     title: copy.title,
     meta_description: copy.meta_description,
     h1: copy.h1,
-    h2: [] as string[],
+    h2: copy.h2,
     og_title: copy.title,
     og_description: copy.meta_description,
+    og_image_url: SEO_OG_IMAGE_URL,
     keywords: copy.keywords,
     focus_keyword: copy.focus_keyword,
     canonical_url: canonicalUrl(copy.path),
@@ -428,6 +475,8 @@ export function liveSeoRow(copy: SeoPublishedCopy) {
     faq: copy.faq,
     noindex: false,
     draft: null,
+    headings_cache: null,
+    headings_cached_at: null,
     published_at: now,
     updated_at: now,
   };

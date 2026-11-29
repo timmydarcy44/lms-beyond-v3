@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BYOUND_SEO_PAGES } from "../catalog";
-import { SEO_PUBLISHED_COPY } from "../published-copy";
+import { liveSeoRow, SEO_PUBLISHED_COPY } from "../published-copy";
+import { seoWordCount } from "../score";
 
 describe("SEO_PUBLISHED_COPY", () => {
   it("couvre toutes les pages du catalogue", () => {
@@ -20,6 +21,18 @@ describe("SEO_PUBLISHED_COPY", () => {
       if (!page.title.toLowerCase().includes(page.focus_keyword.toLowerCase().slice(0, 18))) {
         fails.push(`${page.path} keyword missing in title`);
       }
+    }
+    expect(fails).toEqual([]);
+  });
+
+  it("prépare un résumé IA, une image OG et au moins deux H2", () => {
+    const fails: string[] = [];
+    for (const page of SEO_PUBLISHED_COPY) {
+      if (seoWordCount(page.ai_summary) < 80) fails.push(`${page.path} summary ${seoWordCount(page.ai_summary)}`);
+      if (page.h2.length < 2) fails.push(`${page.path} h2`);
+      if (page.faq.length < 2) fails.push(`${page.path} faq`);
+      const row = liveSeoRow(page);
+      if (!row.og_image_url.startsWith("https://")) fails.push(`${page.path} og`);
     }
     expect(fails).toEqual([]);
   });

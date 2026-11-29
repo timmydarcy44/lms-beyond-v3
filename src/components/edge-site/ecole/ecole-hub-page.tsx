@@ -3,6 +3,7 @@ import { ArrowRight, GraduationCap, Handshake, MapPin, Sparkles } from "lucide-r
 
 import { EdgePremiumButton } from "@/components/edge-site/premium/edge-premium-button";
 import type { EdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
+import { seoPublishedCopyByPath } from "@/lib/seo/published-copy";
 
 const CURSUS = [
   {
@@ -120,20 +121,20 @@ const STEPS = [
   },
 ] as const;
 
-const FAQ = [
-  {
-    q: "Pour qui est Byound School ?",
-    a: "Jeunes après le bac (ou équivalent) qui veulent un bachelor en alternance, orienté business, vente et spécialités concrètes.",
-  },
-  {
-    q: "Faut-il déjà avoir une entreprise ?",
-    a: "Non. Vous pouvez candidater sans contrat : nous vous accompagnons dans la recherche d’entreprise d’accueil.",
-  },
-  {
-    q: "Comment candidater ?",
-    a: "Via le bouton Candidater : vous déposez votre dossier en ligne. Comptez quelques minutes pour démarrer.",
-  },
-] as const;
+const FAQ =
+  seoPublishedCopyByPath("/ecole")?.faq ??
+  [
+    {
+      question: "La formation école en alternance Caen Le Havre se suit-elle à Caen et au Havre ?",
+      answer:
+        "Oui. Byound School est une école en alternance à Caen et au Havre, en Normandie. Les cursus sont des titres RNCP, pas des BTS.",
+    },
+    {
+      question: "Faut-il déjà une entreprise pour candidater ?",
+      answer:
+        "Non. Vous déposez votre candidature en ligne. L’équipe vous accompagne ensuite dans la recherche d’entreprise si besoin.",
+    },
+  ];
 
 type Props = {
   routes: EdgeMarketingRoutes;
@@ -149,11 +150,12 @@ export function EcoleHubPage({ routes }: Props) {
             Byound School
           </p>
           <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-            L’école en alternance pour construire un métier qui compte.
+            École en alternance à Caen et au Havre
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
-            Bachelor après le bac, spécialités business concrètes, accompagnement jusqu’à
-            l’entreprise. Normandie · rentrée septembre · inscriptions ouvertes.
+            L’école en alternance pour construire un métier qui compte. Bachelor après le bac,
+            spécialités business concrètes, accompagnement jusqu’à l’entreprise. Rentrée septembre ·
+            inscriptions ouvertes.
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <EdgePremiumButton href={routes.ecoleCandidater} variant="white" shape="revolut">
@@ -169,7 +171,7 @@ export function EcoleHubPage({ routes }: Props) {
           </div>
           <div className="mt-12 flex flex-wrap gap-6 text-sm text-white/55">
             <span className="inline-flex items-center gap-2">
-              <MapPin size={16} aria-hidden /> Normandie
+              <MapPin size={16} aria-hidden /> Caen · Le Havre
             </span>
             <span className="inline-flex items-center gap-2">
               <GraduationCap size={16} aria-hidden /> Alternance rémunérée
@@ -276,9 +278,9 @@ export function EcoleHubPage({ routes }: Props) {
           <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Questions fréquentes</h2>
           <div className="mt-8 space-y-4">
             {FAQ.map((item) => (
-              <div key={item.q} className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-5">
-                <h3 className="font-semibold">{item.q}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/65">{item.a}</p>
+              <div key={item.question} className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-5">
+                <h3 className="font-semibold">{item.question}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-white/65">{item.answer}</p>
               </div>
             ))}
           </div>

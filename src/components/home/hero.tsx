@@ -42,10 +42,10 @@ export function HomeHero({
         <div className="relative z-10 flex min-h-[calc(100svh-76px-16px)] flex-col justify-end p-6 pb-3 md:p-14 md:pb-4">
           <div className="max-w-[640px]">
             <h1 className="home-hero-in text-[44px] font-bold leading-[0.95] tracking-[-0.05em] text-white md:text-[clamp(48px,6.4vw,96px)]">
-              La compétence, prouvée.
+              Byound formation compétences.
             </h1>
             <p className="home-hero-in home-hero-in-delay-1 mt-5 max-w-[520px] text-[19px] leading-[1.5] text-white/[0.82]">
-              On mesure ce que vous savez faire, on vous fait progresser, on le rend visible.
+              La compétence, prouvée. On mesure ce que vous savez faire, on vous fait progresser, on le rend visible.
             </p>
             <div className="home-hero-in home-hero-in-delay-2 mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
               <Link

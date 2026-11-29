@@ -18,6 +18,7 @@ import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-sh
 import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server";
 import { getNtcBusinessSportContributors } from "@/lib/expert/program-contributors";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
+import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 
 export function generateMetadata() {
   return generatePathMetadata("/ecole/ntc/business-sport");
@@ -133,8 +134,11 @@ export default async function NtcBusinessSportPage() {
         <div className="relative mx-auto flex min-h-[92svh] max-w-7xl items-end px-5 pb-16 pt-32 sm:px-8 sm:pb-20 lg:px-10 lg:pb-24">
           <div className="max-w-3xl">
             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/55">Byound School · Alternance</p>
-            <h1 className="mt-7 text-[clamp(3.7rem,8vw,7.5rem)] font-semibold leading-[0.84] tracking-[-0.065em]">
+            <p className="mt-7 text-[clamp(3.2rem,7vw,6.5rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
               Business Sport
+            </p>
+            <h1 className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
+              Formation business sport à Caen et au Havre
             </h1>
             <p className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
               Négociateur technico-commercial
@@ -380,6 +384,7 @@ export default async function NtcBusinessSportPage() {
         </div>
       </section>
       <AlternantsRecruitingSection cursus="Business Sport" />
+      <SeoOnPageBlock path="/ecole/ntc/business-sport" />
     </EdgePremiumShell>
   );
 }

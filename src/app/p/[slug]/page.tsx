@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { AxisKey, resolveIdmcAxes } from "@/components/idmc/IdmcRadarChart";
@@ -471,12 +471,16 @@ export default function PublicProfilePage({ params }: { params: { slug: string }
     () => computeEdgeReliabilityIndex(hardSkills.length ? hardSkills : Object.keys(skillsMetadata), skillsMetadata),
     [hardSkills, skillsMetadata],
   );
-  const hardSkillEntries = (hardSkills.length ? hardSkills : Object.keys(skillsMetadata))
-    .map((skill) => ({
-      name: skill,
-      ...(skillsMetadata[skill] ?? { level: "Débutant", validated: false, source: "manual" }),
-    }))
-    .sort((a, b) => Number(b.validated) - Number(a.validated));
+  const hardSkillEntries = useMemo(
+    () =>
+      (hardSkills.length ? hardSkills : Object.keys(skillsMetadata))
+        .map((skill) => ({
+          name: skill,
+          ...(skillsMetadata[skill] ?? { level: "Débutant", validated: false, source: "manual" }),
+        }))
+        .sort((a, b) => Number(b.validated) - Number(a.validated)),
+    [hardSkills, skillsMetadata],
+  );
   useEffect(() => {
     if (!profileData) return;
     const stored = parsePublicBioAi((profileData as Record<string, unknown>).bio_ai);
@@ -497,7 +501,32 @@ export default function PublicProfilePage({ params }: { params: { slug: string }
     }
   }, [profileData]);
 
-  const generatePublicSummary = (force = false) => {
+  const publicAnalysisKey = useMemo(
+    () =>
+      JSON.stringify({
+        userId: publicUserId,
+        disc: discScores,
+        idmc: idmcAxes,
+        soft: softSkillsTop,
+        skills: hardSkillEntries.map((item) => [item.name, item.level, item.validated]),
+        exp: experiences.map((item) => [item.title, item.company]),
+        dip: diplomas.map((item) => [item.title, item.school]),
+        idmcScore: idmcGlobalScore,
+      }),
+    [
+      publicUserId,
+      discScores,
+      idmcAxes,
+      softSkillsTop,
+      hardSkillEntries,
+      experiences,
+      diplomas,
+      idmcGlobalScore,
+    ],
+  );
+  const requestedAnalysisKey = useRef("");
+
+  const generatePublicSummary = useCallback((force = false) => {
     if (!profileData || !publicUserId) return;
     const certifiedSkills = hardSkillEntries.filter((item) => item.validated).map((item) => item.name);
     const discScoresMap = discScores.reduce<Record<string, number>>((acc, item) => {
@@ -535,7 +564,16 @@ export default function PublicProfilePage({ params }: { params: { slug: string }
       })
       .catch(() => {})
       .finally(() => setIsLoadingSummary(false));
-  };
+  }, [
+    profileData,
+    publicUserId,
+    hardSkillEntries,
+    discScores,
+    experiences,
+    diplomas,
+    idmcGlobalScore,
+    softSkillsTop,
+  ]);
 
   useEffect(() => {
     if (!profileData || !publicUserId) return;
@@ -544,16 +582,20 @@ export default function PublicProfilePage({ params }: { params: { slug: string }
     const hasProfileContent =
       hardSkillEntries.length > 0 || experiences.length > 0 || diplomas.length > 0;
     if (!hasTests && !hasProfileContent) return;
+    if (requestedAnalysisKey.current === publicAnalysisKey) return;
+    requestedAnalysisKey.current = publicAnalysisKey;
     generatePublicSummary(false);
   }, [
     profileData,
     publicUserId,
-    discScores,
+    publicAnalysisKey,
+    discScores.length,
     idmcAxes,
-    softSkillsTop,
-    hardSkillEntries,
-    experiences,
-    diplomas,
+    softSkillsTop.length,
+    hardSkillEntries.length,
+    experiences.length,
+    diplomas.length,
+    generatePublicSummary,
   ]);
 
 

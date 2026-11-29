@@ -83,7 +83,10 @@ export async function POST(request: Request) {
     (application?.status === "dossier" || application?.status === "challenge" || application?.status === "profile");
   const administrativeUpload =
     documentKinds.includes(kind) &&
-    (application?.status === "administrative" || application?.status === "profile");
+    (application?.status === "administrative" ||
+      application?.status === "profile" ||
+      application?.status === "challenge" ||
+      application?.status === "dossier");
   if (!application || (!candidatureUpload && !administrativeUpload)) {
     return NextResponse.json({ error: "Téléversement non autorisé." }, { status: 403 });
   }

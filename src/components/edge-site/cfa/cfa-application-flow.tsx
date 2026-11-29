@@ -235,7 +235,16 @@ export function CfaApplicationFlow() {
           {app ? "Ta candidature Byound" : "Crée ton profil Byound."}
         </h1>
         <p className="mt-3 text-[#9AA3BD]">Ton potentiel d’abord. L’entreprise et le financement viennent après l’admission.</p>
-        <AdmissionFrieze current={friezeFromStatus(app?.status ?? "profile")} />
+        <AdmissionFrieze
+          current={friezeFromStatus(app?.status ?? "profile")}
+          onSelect={
+            app?.status === "profile"
+              ? (key) => {
+                  if (key === "challenge") void send("PATCH", { token, action: "start_challenge" });
+                }
+              : undefined
+          }
+        />
 
         <main className="mt-10 rounded-[28px] border border-[#1F2850] bg-[#0E1430] p-6 sm:p-10">
           {!app ? (
@@ -285,7 +294,13 @@ export function CfaApplicationFlow() {
           ) : null}
 
           {app?.status === "profile" ? (
-            <CandidateDossier app={app} busy={busy} error={error} upload={upload} />
+            <CandidateDossier
+              app={app}
+              busy={busy}
+              error={error}
+              upload={upload}
+              onStartChallenge={() => void send("PATCH", { token, action: "start_challenge" })}
+            />
           ) : null}
 
           {app && !["profile", "challenge", "brochure", "dossier"].includes(app.status) ? (
@@ -404,11 +419,13 @@ function CandidateDossier({
   busy,
   error,
   upload,
+  onStartChallenge,
 }: {
   app: CfaApplication;
   busy: boolean;
   error: string;
   upload: (file: File, kind: CfaDocumentKind | "motivation") => Promise<string | null>;
+  onStartChallenge: () => void;
 }) {
   const rows = [
     ["Prénom", app.first_name],
@@ -441,6 +458,18 @@ function CandidateDossier({
       </div>
       {error ? <p className="mt-4 text-sm text-rose-300">{error}</p> : null}
       {busy ? <p className="mt-3 text-sm text-white/45">Envoi en cours…</p> : null}
+      <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-7 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-[#9AA3BD]">Ensuite, le challenge (environ 8 min) et le parcours d’alternance.</p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onStartChallenge}
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-[#070b1f]"
+        >
+          Commencer le Challenge
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
     </div>
   );
 }

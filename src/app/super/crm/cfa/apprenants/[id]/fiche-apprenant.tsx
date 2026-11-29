@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Building2, Calendar, ClipboardList, FolderOpen, ListChecks, Mail, NotebookPen } from "lucide-react";
 import { Manrope } from "next/font/google";
 
+import { CfaInterviewGuideForm } from "@/components/control/cfa-interview-guide";
 import { CfaJuryChallengePanel } from "@/components/control/cfa-jury-challenge-panel";
 import { CfaPersonRegister } from "@/components/control/cfa-person-register";
 import { computeAdmissionEligibility } from "@/lib/cfa/admission-eligibility";
@@ -606,6 +607,8 @@ export function FicheApprenant({ id }: { id: string }) {
                 </span>
                 <span className="text-[#5D6785]">Fiche créée le {createdLabel(application.created_at)}</span>
                 {application.status === "rejected" ? <span className="rounded-full border border-[#FF8A98] px-3 py-1 font-semibold text-[#FF8A98]">Non retenu</span> : null}
+                <button type="button" className="text-[11px] font-semibold text-[#6C7593] hover:text-[#FF8A98]" onClick={() => setRejectOpen(true)}>Marquer non retenu</button>
+                <button type="button" className="text-[11px] font-semibold text-[#6C7593] hover:text-[#FF8A98]" onClick={() => setDeleteOpen(true)}>Supprimer</button>
               </div>
             </div>
           </div>
@@ -622,8 +625,6 @@ export function FicheApprenant({ id }: { id: string }) {
                 Passer en Admis
               </button>
             ) : null}
-            <button type="button" className="h-11 rounded-full border border-[#FF8A98] px-4 text-sm font-semibold text-[#FF8A98]" onClick={() => setRejectOpen(true)}>Marquer non retenu</button>
-            <button type="button" className="h-11 rounded-full border border-[#FF5D73] px-4 text-sm font-semibold text-[#FF8A98]" onClick={() => setDeleteOpen(true)}>Supprimer le dossier</button>
             <a href={`mailto:${application.email}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#26304F] px-4 text-sm font-semibold"><Mail className="h-4 w-4" />Envoyer un email</a>
             <a href="#suivi" onClick={() => setOpenSections((current) => ({ ...current, suivi: true }))} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"><Calendar className="h-4 w-4" />Planifier l'entretien</a>
           </div>
@@ -670,7 +671,7 @@ export function FicheApprenant({ id }: { id: string }) {
           { id: "candidature", label: "Candidature", state: `${challengeCount} / 3 réponses`, color: "#2F7CF6", done: challengeCount >= 3 },
           { id: "inscription", label: "Inscription", state: `${filledCerfa} / ${cerfaFieldTotal} champs`, color: "#14A37F", done: filledCerfa >= cerfaFieldTotal },
           { id: "documents", label: "Documents", state: `${docsReceived} / ${DOCS.length} reçus`, color: "#E7A92C", done: docsReceived === DOCS.length },
-          { id: "suivi", label: "Suivi de l'apprenant", state: (application as { interview_realized_at?: string | null }).interview_realized_at ? "Entretien réalisé" : application.interview_at ? "Entretien planifié" : "Échanges", color: "#D9459E", done: Boolean((application as { interview_realized_at?: string | null }).interview_realized_at || application.interview_at) },
+          { id: "suivi", label: "Espace apprenant", state: (application as { interview_realized_at?: string | null }).interview_realized_at ? "Entretien réalisé" : application.interview_at ? "Entretien planifié" : "Échanges", color: "#D9459E", done: Boolean((application as { interview_realized_at?: string | null }).interview_realized_at || application.interview_at) },
         ].map((tile) => (
           <a key={tile.id} href={`#${tile.id}`} onClick={() => setOpenSections((current) => ({ ...current, [tile.id]: true }))} className={`min-w-[180px] rounded-[20px] border bg-[#111831] px-3 py-3 text-sm min-[900px]:min-w-0 ${visibleSection === tile.id ? "border-[#6E5BFF]" : "border-[#1A2340]"}`}>
             <span className="flex items-center gap-2 font-extrabold">
@@ -980,6 +981,7 @@ export function FicheApprenant({ id }: { id: string }) {
                 shareWithCompanies={(application as { share_with_companies?: boolean | null }).share_with_companies}
                 shareWithCompaniesAt={(application as { share_with_companies_at?: string | null }).share_with_companies_at}
                 cvUrl={application.cv_url}
+                privateFiles={application.private_files}
                 juryScores={application.jury_scores as {
                   curiosite?: number;
                   logique?: number;
@@ -1203,9 +1205,9 @@ export function FicheApprenant({ id }: { id: string }) {
 
           <section id="suivi" className={`scroll-mt-28 overflow-hidden rounded-[26px] border border-[#1A2340] border-t-4 border-t-[#D9459E] bg-[#111831] p-5 ${openSections.suivi ? "" : "[&>*:not(header)]:hidden"}`}>
             <SectionHead
-              step="5 · Suivi"
-              title="Suivi de l'apprenant"
-              explain="Tous les échanges (appel, face à face, visio, e-mail) sont enregistrés, horodatés et signés."
+              step="5 · Espace apprenant"
+              title="Espace apprenant"
+              explain="Échanges, PDF, et trame d’entretien à remplir question par question."
               pill={(application as { interview_realized_at?: string | null }).interview_realized_at ? "Entretien réalisé" : application.interview_at ? "Entretien planifié" : "À suivre"}
               color="#D9459E"
               soft="#F29BCB"
@@ -1263,19 +1265,26 @@ export function FicheApprenant({ id }: { id: string }) {
               )}
             </div>
             <div className="mt-4">
+              <CfaInterviewGuideForm
+                applicationId={id}
+                juryScores={application.jury_scores as Record<string, unknown> | null}
+                onSaved={() => load(true)}
+              />
+            </div>
+            <div className="mt-4">
               <CfaPersonRegister
                 personId={id}
                 allowLog
                 followUpOnly
                 title="Échanges avec l’apprenant"
-                subtitle="Appels, entretiens, visios et notes : stockés, horodatés, avec le nom de la personne qui enregistre."
+                subtitle="Appels, entretiens, visios, notes et PDF : cliquez une carte pour tout lire."
               />
             </div>
           </section>
         </div>
 
         <aside className="space-y-4 min-[1200px]:sticky min-[1200px]:top-4">
-          <CfaPersonRegister key={`${id}-${application?.updated_at ?? ""}`} personId={id} />
+          <CfaPersonRegister key={`${id}-${application?.updated_at ?? ""}`} personId={id} collapsible />
           <section className="rounded-[26px] border border-[#1A2340] bg-[#111831] p-5">
             <p className="text-sm text-[#AEB6CC]">Dossier complet</p>
             <p className="text-3xl font-extrabold">{checks.filter((item) => item.done).length}<span className="text-base text-[#5D6785]"> / {checks.length}</span></p>

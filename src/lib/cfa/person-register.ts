@@ -30,6 +30,7 @@ export type CfaRegisterEntry = {
   actorName: string;
   actorEmail: string | null;
   proofUrl: string | null;
+  proofName?: string | null;
 };
 
 export type CfaActorSnapshot = {
@@ -180,13 +181,20 @@ export async function loadCfaRegister(db: SupabaseClient, personId: string): Pro
     ]),
   );
 
-  const fromTouches: CfaRegisterEntry[] = ((touches.error ? [] : touches.data ?? []) as Array<Record<string, unknown>>).map(
-    (row) => {
+  const fromTouches: CfaRegisterEntry[] = await Promise.all(
+    ((touches.error ? [] : touches.data ?? []) as Array<Record<string, unknown>>).map(async (row) => {
       const actorId = String(row.created_by ?? "");
       const profile = byId.get(actorId);
       const proof = row.proof && typeof row.proof === "object" ? (row.proof as Record<string, unknown>) : {};
       const type = String(row.type ?? "note");
       const channel = String(proof.channel ?? "");
+      const storedPath = String(row.proof_url ?? proof.path ?? "");
+      const bucket = String(proof.bucket ?? "cfa-applications");
+      let proofUrl = storedPath && /^https?:\/\//.test(storedPath) ? storedPath : null;
+      if (storedPath && !proofUrl) {
+        const signed = await db.storage.from(bucket).createSignedUrl(storedPath, 3600);
+        proofUrl = signed.data?.signedUrl ?? null;
+      }
       return {
         id: `touch-${row.id}`,
         occurredAt: String(row.created_at ?? ""),
@@ -195,9 +203,10 @@ export async function loadCfaRegister(db: SupabaseClient, personId: string): Pro
         detail: row.detail ? String(row.detail) : null,
         actorName: String(row.actor_name ?? profile?.name ?? (actorId ? "Équipe CFA" : SITE_ACTOR.name)),
         actorEmail: (row.actor_email as string | null) ?? profile?.email ?? null,
-        proofUrl: (row.proof_url as string | null) ?? null,
+        proofUrl,
+        proofName: proof.originalName ? String(proof.originalName) : storedPath ? storedPath.split("/").pop() ?? null : null,
       };
-    },
+    }),
   );
 
   const touchKeys = new Set(fromTouches.map((row) => `${row.occurredAt}|${row.type}|${row.detail ?? ""}`));

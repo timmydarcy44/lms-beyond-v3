@@ -15,6 +15,7 @@ export type FriezeKey =
 
 type Props = {
   current: FriezeKey;
+  onSelect?: (key: FriezeKey) => void;
 };
 
 const YOU = [
@@ -57,7 +58,7 @@ function Dot({ state }: { state: "done" | "current" | "todo" }) {
   return <span className="h-7 w-7 rounded-full border border-[#6C7593]/70 bg-transparent" />;
 }
 
-export function AdmissionFrieze({ current }: Props) {
+export function AdmissionFrieze({ current, onSelect }: Props) {
   const currentIndex = Math.max(ORDER.indexOf(current), 0);
 
   const renderGroup = (
@@ -68,10 +69,23 @@ export function AdmissionFrieze({ current }: Props) {
       {items.map((item) => {
         const index = ORDER.indexOf(item.key);
         const state = index < currentIndex ? "done" : index === currentIndex ? "current" : "todo";
+        const clickable = Boolean(onSelect) && (item.key === "challenge" || item.key === "profile");
         return (
           <div key={item.key} className="flex items-center gap-2.5">
             <Dot state={state} />
             <div>
+              {clickable ? (
+                <button
+                  type="button"
+                  onClick={() => onSelect?.(item.key)}
+                  className={cn(
+                    "text-left text-sm font-semibold underline-offset-4 hover:underline",
+                    state === "todo" ? "text-[#A99BFF]" : "text-[#F2F4FA]",
+                  )}
+                >
+                  {item.label}
+                </button>
+              ) : (
               <p
                 className={cn(
                   "text-sm font-semibold",
@@ -80,6 +94,7 @@ export function AdmissionFrieze({ current }: Props) {
               >
                 {item.label}
               </p>
+              )}
               {"hint" in item && item.hint ? (
                 <p
                   className={cn(

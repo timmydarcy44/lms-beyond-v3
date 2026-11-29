@@ -241,11 +241,30 @@ export async function PATCH(request: NextRequest) {
     const scores = (body as { scores?: Record<string, unknown> }).scores ?? {};
     const actor = await getServerClient();
     const actorUser = actor ? await actor.auth.getUser() : null;
+    const existing = await db.from("cfa_applications").select("jury_scores").eq("id", rawId).maybeSingle();
+    const previous = (existing.data?.jury_scores ?? {}) as Record<string, unknown>;
     const payload = {
+      ...previous,
       ...scores,
+      interviewGuide: previous.interviewGuide ?? scores.interviewGuide,
       evaluatorId: actorUser?.data.user?.id ?? null,
       evaluatorName: actorUser?.data.user?.email ?? null,
       evaluatedAt: new Date().toISOString(),
+    };
+    const { error } = await db.from("cfa_applications").update({ jury_scores: payload }).eq("id", rawId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ ok: true, jury_scores: payload });
+  }
+
+  if (action === "save_interview_guide" && rawId) {
+    const db = getServiceRoleClient();
+    if (!db) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
+    const incoming = (body as { interviewGuide?: Record<string, unknown> }).interviewGuide ?? {};
+    const existing = await db.from("cfa_applications").select("jury_scores").eq("id", rawId).maybeSingle();
+    const previous = (existing.data?.jury_scores ?? {}) as Record<string, unknown>;
+    const payload = {
+      ...previous,
+      interviewGuide: { ...incoming, updatedAt: new Date().toISOString() },
     };
     const { error } = await db.from("cfa_applications").update({ jury_scores: payload }).eq("id", rawId);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });

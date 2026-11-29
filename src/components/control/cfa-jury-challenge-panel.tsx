@@ -5,7 +5,10 @@ import { useState } from "react";
 
 import {
   CFA_CHALLENGE_QUESTIONS,
+  CFA_DOCUMENT_SLOTS,
   getCfaSpecializationLabel,
+  listPrivateFiles,
+  type CfaPrivateFile,
 } from "@/lib/cfa-applications";
 import {
   PARCOURS_DIPLOMA_OPTIONS,
@@ -41,6 +44,7 @@ type Props = {
   shareWithCompanies?: boolean | null;
   shareWithCompaniesAt?: string | null;
   cvUrl?: string | null;
+  privateFiles?: Record<string, CfaPrivateFile | CfaPrivateFile[] | null | undefined> | null;
   juryScores?: {
     curiosite?: number;
     logique?: number;
@@ -130,6 +134,7 @@ export function CfaJuryChallengePanel({
   shareWithCompanies,
   shareWithCompaniesAt,
   cvUrl,
+  privateFiles,
   juryScores,
   prerequisitesFlag,
   onSaveScores,
@@ -160,6 +165,12 @@ export function CfaJuryChallengePanel({
     companyNameFromParcours ||
     (typeof parcours?.companyName === "string" ? parcours.companyName : "") ||
     "";
+  const cvFiles = listPrivateFiles(privateFiles, "cv");
+  const cvLink = cvUrl || cvFiles[0]?.signed_url || null;
+  const pieceRows = CFA_DOCUMENT_SLOTS.map((slot) => {
+    const files = listPrivateFiles(privateFiles, slot.kind);
+    return { ...slot, files };
+  }).filter((slot) => slot.kind !== "cv");
 
   const legacyFilled = CFA_CHALLENGE_QUESTIONS.map((q) => ({
     id: q.id,
@@ -300,9 +311,9 @@ export function CfaJuryChallengePanel({
               ],
               [
                 "CV",
-                cvUrl ? (
-                  <a href={cvUrl} target="_blank" rel="noreferrer" className="text-[#8DB8FF]">
-                    Télécharger
+                cvLink ? (
+                  <a href={cvLink} target="_blank" rel="noreferrer" className="text-[#8DB8FF]">
+                    {cvFiles[0]?.original_name || "Télécharger"}
                   </a>
                 ) : (
                   "Non déposé"
@@ -316,6 +327,28 @@ export function CfaJuryChallengePanel({
                 <dd className="text-[#EEF1F8]">{value}</dd>
               </div>
             ))}
+            {pieceRows.map((row) => (
+                <div key={row.kind} className="grid gap-1 sm:grid-cols-[160px_minmax(0,1fr)]">
+                  <dt className="text-[#5D6785]">{row.label}</dt>
+                  <dd className="text-[#EEF1F8]">
+                    {row.files.length ? (
+                      <span className="flex flex-col gap-1">
+                        {row.files.map((file) =>
+                          file.signed_url ? (
+                            <a key={file.path} href={file.signed_url} target="_blank" rel="noreferrer" className="text-[#8DB8FF]">
+                              {file.original_name || "Fichier"}
+                            </a>
+                          ) : (
+                            <span key={file.path}>{file.original_name || "Fichier reçu"}</span>
+                          ),
+                        )}
+                      </span>
+                    ) : (
+                      "Non déposé"
+                    )}
+                  </dd>
+                </div>
+              ))}
           </dl>
         </section>
 

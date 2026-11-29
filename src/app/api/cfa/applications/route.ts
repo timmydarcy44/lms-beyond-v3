@@ -395,9 +395,11 @@ export async function PATCH(request: Request) {
     patch.financing_path = financingPath;
     patch.alternance_status = financingPath === "alternance" ? "company_found" : "searching";
     patch.career_center_activated_at = new Date().toISOString();
+  } else if (action === "start_challenge" && current.status === "profile") {
+    nextStatus = "challenge";
   } else if (
     (action === "save_draft_v2" || action === "submit_v2" || action === "continue_later") &&
-    (current.status === "challenge" || current.status === "dossier")
+    (current.status === "challenge" || current.status === "dossier" || current.status === "profile")
   ) {
     const { applyAdmissionDraftPatch, finalizeAdmissionSubmit, sendContinueLaterEmail } = await import(
       "@/lib/cfa/admission-draft"
@@ -407,7 +409,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: draftResult.error }, { status: draftResult.status });
     }
     Object.assign(patch, draftResult.patch);
-    nextStatus = current.status as CfaApplicationStatus;
+    nextStatus = current.status === "profile" ? "challenge" : (current.status as CfaApplicationStatus);
 
     if (action === "submit_v2") {
       const finalize = await finalizeAdmissionSubmit(db, {

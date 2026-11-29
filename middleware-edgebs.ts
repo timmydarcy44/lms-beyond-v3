@@ -60,6 +60,7 @@ export function shouldSkipEdgeBsMiddleware(pathname: string): boolean {
   if (pathname === "/robots.txt") return true;
   if (pathname === "/sitemap.xml") return true;
   if (pathname === "/llms.txt") return true;
+  if (/^\/google[0-9a-f]+\.html$/i.test(pathname)) return true;
   if (STATIC_FILE_RE.test(pathname)) return true;
   return false;
 }

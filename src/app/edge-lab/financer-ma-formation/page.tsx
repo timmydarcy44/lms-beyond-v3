@@ -1,21 +1,18 @@
-import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
 import { headers } from "next/headers";
 import { FinancementPage } from "@/components/financement/financement-page";
 import { HomeFooter } from "@/components/home/site-footer";
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 import { getHomeContent } from "@/content/home";
-import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { getEdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
-import { FINANCEMENT_META, validatedFaq } from "@/lib/financement";
+import { validatedFaq } from "@/lib/financement";
+import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
 const manrope = Manrope({ subsets: ["latin"] });
 
-export const metadata: Metadata = {
-  title: FINANCEMENT_META.title,
-  description: FINANCEMENT_META.description,
-  alternates: { canonical: `${BYOUND_PUBLIC_ORIGIN}/financer-ma-formation` },
-};
+export function generateMetadata() {
+  return generatePathMetadata("/financer-ma-formation");
+}
 
 export default async function Page() {
   const host = (await headers()).get("host");

@@ -19,12 +19,12 @@ function page(partial: Partial<SeoListedPage> & Pick<SeoListedPage, "path">): Se
 }
 
 describe("seoGroupForPath", () => {
-  it("splits Marque, Business and Apprenants", () => {
+  it("splits Marque, Business and École", () => {
     expect(seoGroupForPath("/")).toBe("Marque");
     expect(seoGroupForPath("/business")).toBe("Business");
     expect(seoGroupForPath("/entreprises")).toBe("Business");
-    expect(seoGroupForPath("/admissions")).toBe("Apprenants");
-    expect(seoGroupForPath("/formations/bachelor")).toBe("Apprenants");
+    expect(seoGroupForPath("/admissions")).toBe("École");
+    expect(seoGroupForPath("/ecole/ntc/ai-business")).toBe("École");
   });
 });
 
@@ -46,12 +46,12 @@ describe("filterSeoPages", () => {
   const pages = [
     page({ path: "/", label: "Accueil", group: "Marque", score: 36, checks: [check("faq", false)], impressions: 100, clicks: 10 }),
     page({ path: "/business", label: "Business", group: "Business", score: 51, checks: [check("og_image", false)], impressions: 20, clicks: 2 }),
-    page({ path: "/admissions", label: "Admissions", group: "Apprenants", score: 20, checks: [check("faq", false)], impressions: 50, clicks: 8 }),
+    page({ path: "/ecole", label: "École", group: "École", score: 20, checks: [check("faq", false)], impressions: 50, clicks: 8 }),
   ];
 
   it("filters by group, search and failing check, default sort by score asc", () => {
     const byFaq = filterSeoPages(pages, { query: "", group: "Toutes", checkId: "faq", sort: "score" });
-    expect(byFaq.map((item) => item.path)).toEqual(["/admissions", "/"]);
+    expect(byFaq.map((item) => item.path)).toEqual(["/ecole", "/"]);
     const search = filterSeoPages(pages, { query: "busi", group: "Toutes", checkId: null, sort: "score" });
     expect(search.map((item) => item.path)).toEqual(["/business"]);
     const business = filterSeoPages(pages, { query: "", group: "Business", checkId: null, sort: "impressions" });

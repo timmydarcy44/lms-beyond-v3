@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -19,12 +18,11 @@ import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-sh
 import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server";
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
 import { getProgramContributors } from "@/lib/expert/program-contributors";
+import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
-export const metadata: Metadata = {
-  title: "International Business — Byound School",
-  description:
-    "Préparez le titre Responsable de développement commercial et apprenez à développer une entreprise au-delà des frontières : choisir ses pays, s’y implanter et sécuriser ses opérations.",
-};
+export function generateMetadata() {
+  return generatePathMetadata("/ecole/rdc/international-business");
+}
 
 const fundamentals = [
   {

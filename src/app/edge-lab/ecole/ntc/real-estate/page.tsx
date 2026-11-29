@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, BriefcaseBusiness, Check, CheckCircle2, GraduationCap, Trophy } from "lucide-react";
@@ -11,12 +10,11 @@ import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-sh
 import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server";
 import { getProgramContributors } from "@/lib/expert/program-contributors";
 import { QUALIOPI_ACCESSIBILITY_CONTACT_LINE } from "@/lib/qualiopi/public-copy";
+import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
-export const metadata: Metadata = {
-  title: "Real Estate — Byound School",
-  description:
-    "Préparez le titre professionnel Négociateur technico-commercial et développez le business de l’écosystème immobilier.",
-};
+export function generateMetadata() {
+  return generatePathMetadata("/ecole/ntc/real-estate");
+}
 
 const HERO =
   "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1800&q=80";

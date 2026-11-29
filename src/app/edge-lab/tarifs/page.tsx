@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 import { EdgePremiumTarifs } from "@/components/edge-site/premium/edge-premium-tarifs";
 import { getEdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
+import { generatePathMetadata } from "@/lib/seo/byound-seo";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({
@@ -11,11 +12,9 @@ const inter = Inter({
   display: "swap",
 });
 
-export const metadata = {
-  title: "Tarifs — Byound",
-  description:
-    "Byound Skills, Byound Learning et Byound Learning+ : tarifs par collaborateur, facturation mensuelle ou annuelle.",
-};
+export function generateMetadata() {
+  return generatePathMetadata("/tarifs");
+}
 
 export default async function TarifsPage() {
   const host = (await headers()).get("host");

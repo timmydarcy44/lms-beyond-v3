@@ -1,0 +1,268 @@
+import type { MarketingPageKey } from "@/lib/edge-site/marketing-content";
+import type { SeoPageGroup } from "@/lib/seo/overview";
+
+export type SeoCatalogItem = {
+  path: string;
+  label: string;
+  group: SeoPageGroup;
+  key?: MarketingPageKey;
+  title?: string;
+  meta_description?: string;
+};
+
+/**
+ * Pages publiques Byound réellement à optimiser.
+ * Pas les landing génériques Edge (BTS, /online, /apprenants, /alternance en redirect).
+ */
+export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
+  { path: "/", label: "Accueil", group: "Marque" },
+  {
+    path: "/a-propos",
+    label: "Qui sommes-nous",
+    group: "Marque",
+    key: "aPropos",
+  },
+  {
+    path: "/notre-mission",
+    label: "Notre mission",
+    group: "Marque",
+    key: "notreMission",
+  },
+  { path: "/contact", label: "Contact", group: "Marque", key: "contact" },
+  { path: "/blog", label: "Blog", group: "Marque", key: "blog" },
+  { path: "/guides", label: "Guides", group: "Marque", key: "guides" },
+  { path: "/webinaires", label: "Webinaires", group: "Marque", key: "webinaires" },
+  { path: "/ressources", label: "Ressources", group: "Marque", key: "ressources" },
+  {
+    path: "/formateurs-experts",
+    label: "Formateurs / Experts",
+    group: "Marque",
+    key: "formateursExperts",
+  },
+  {
+    path: "/rejoindre",
+    label: "Rejoindre Byound",
+    group: "Marque",
+    title: "Rejoindre Byound",
+    meta_description:
+      "Choisissez votre porte d’entrée : école en alternance, compte entreprise, ou espace particulier.",
+  },
+
+  {
+    path: "/ecole",
+    label: "Byound School",
+    group: "École",
+    title: "Byound School — École en alternance",
+    meta_description:
+      "École en alternance à Caen et au Havre : bachelors RNCP AI Business, sport, immobilier, retail. Candidature en ligne.",
+  },
+  {
+    path: "/ecole/candidater",
+    label: "Candidater",
+    group: "École",
+    title: "Candidater — Byound School",
+    meta_description:
+      "Créez votre profil, passez le Byound Challenge et rejoignez la prochaine promotion Byound School à Caen ou au Havre.",
+  },
+  {
+    path: "/ecole/ntc/ai-business",
+    label: "NTC · AI Business",
+    group: "École",
+    title: "AI Business — Byound School",
+    meta_description:
+      "Préparez le titre professionnel Négociateur technico-commercial et développez une spécialisation en intelligence artificielle appliquée au business.",
+  },
+  {
+    path: "/ecole/ntc/business-sport",
+    label: "NTC · Business Sport",
+    group: "École",
+    title: "Business Sport — Byound School",
+    meta_description:
+      "Préparez le titre professionnel Négociateur technico-commercial et développez le business de l’écosystème sportif.",
+  },
+  {
+    path: "/ecole/ntc/real-estate",
+    label: "NTC · Real Estate",
+    group: "École",
+    title: "Real Estate — Byound School",
+    meta_description:
+      "Préparez le titre professionnel Négociateur technico-commercial et développez le business de l’écosystème immobilier.",
+  },
+  {
+    path: "/ecole/mem/retail-experience",
+    label: "MEM · Retail Experience",
+    group: "École",
+    title: "Retail Experience — Byound School",
+    meta_description:
+      "Préparez le titre professionnel Manager d’établissement marchand et apprenez à concevoir des expériences client qui font revenir, en magasin comme en ligne.",
+  },
+  {
+    path: "/ecole/mem/merchandising",
+    label: "MEM · Merchandising",
+    group: "École",
+    title: "Merchandising — Byound School",
+    meta_description:
+      "Préparez le titre professionnel Manager d’établissement marchand et apprenez à concevoir des espaces de vente qui attirent, guident et font vendre.",
+  },
+  {
+    path: "/ecole/mem/luxury-premium",
+    label: "MEM · Luxury & Premium",
+    group: "École",
+    title: "Luxury & Premium — Byound School",
+    meta_description:
+      "Préparez le titre professionnel Manager d’établissement marchand et apprenez les codes des maisons de luxe et des enseignes premium.",
+  },
+  {
+    path: "/ecole/mem/sport-retail",
+    label: "MEM · Sport Retail",
+    group: "École",
+    title: "Sport Retail — Byound School",
+    meta_description:
+      "Préparez le titre professionnel Manager d’établissement marchand et apprenez à faire vivre un magasin de sport ou la boutique officielle d’un club.",
+  },
+  {
+    path: "/ecole/rem/ai-management",
+    label: "REM · AI Management",
+    group: "École",
+    title: "AI Management — Byound School",
+    meta_description:
+      "Préparez le titre Responsable de développement commercial et apprenez à piloter l’arrivée de l’IA dans une entreprise.",
+  },
+  {
+    path: "/ecole/rem/business-performance",
+    label: "REM · Business Performance",
+    group: "École",
+    title: "Business Performance — Byound School",
+    meta_description:
+      "Préparez le titre Responsable de développement commercial et apprenez à améliorer la performance d’une entreprise.",
+  },
+  {
+    path: "/ecole/rem/transition-innovation",
+    label: "REM · Transition & Innovation",
+    group: "École",
+    title: "Transition & Innovation — Byound School",
+    meta_description:
+      "Préparez le titre Responsable de développement commercial et apprenez à transformer une entreprise : transition, innovation, équipes.",
+  },
+  {
+    path: "/ecole/rdc/growth-acquisition",
+    label: "RDC · Growth & Acquisition",
+    group: "École",
+    title: "Growth & Acquisition — Byound School",
+    meta_description:
+      "Préparez le titre Responsable de développement commercial et apprenez à faire grandir une entreprise : acquisition et IA.",
+  },
+  {
+    path: "/ecole/rdc/entrepreneurship",
+    label: "RDC · Entrepreneurship",
+    group: "École",
+    title: "Entrepreneurship — Byound School",
+    meta_description:
+      "Préparez le titre Responsable de développement commercial et apprenez à transformer une idée en entreprise.",
+  },
+  {
+    path: "/ecole/rdc/international-business",
+    label: "RDC · International Business",
+    group: "École",
+    title: "International Business — Byound School",
+    meta_description:
+      "Préparez le titre Responsable de développement commercial et apprenez à développer une entreprise au-delà des frontières.",
+  },
+  {
+    path: "/ecole/rdc/strategic-partnerships",
+    label: "RDC · Strategic Partnerships",
+    group: "École",
+    title: "Strategic Partnerships — Byound School",
+    meta_description:
+      "Préparez le titre Responsable de développement commercial et apprenez à faire grandir une entreprise grâce aux alliances.",
+  },
+  {
+    path: "/financer-ma-formation",
+    label: "Financer ma formation",
+    group: "École",
+    title: "Financer ma formation | Byound",
+    meta_description:
+      "Alternance gratuite et rémunérée, CPF, France Travail, Transitions Pro : trouvez le financement de votre formation Byound.",
+  },
+  {
+    path: "/votre-orientation",
+    label: "Orientation",
+    group: "École",
+  },
+
+  { path: "/business", label: "Business", group: "Business", key: "business" },
+  {
+    path: "/business/former-vos-equipes",
+    label: "Former vos équipes",
+    group: "Business",
+    title: "Former vos équipes | Byound Business",
+    meta_description:
+      "Catalogue de formations professionnelles : 12 domaines, 80+ modules, parcours intra et inter, présentiel, distanciel et blended. Open Badges et niveaux 1 à 5.",
+  },
+  {
+    path: "/business/formations-entreprises",
+    label: "Formations entreprise",
+    group: "Business",
+    key: "businessFormations",
+  },
+  {
+    path: "/business/academie-interne",
+    label: "Académie interne",
+    group: "Business",
+    key: "businessAcademie",
+  },
+  {
+    path: "/business/open-badges",
+    label: "Open Badges",
+    group: "Business",
+  },
+  {
+    path: "/business/gestion-competences",
+    label: "Gestion des compétences",
+    group: "Business",
+    key: "businessCompetences",
+  },
+  {
+    path: "/business/diagnostics",
+    label: "Diagnostics",
+    group: "Business",
+  },
+  {
+    path: "/business/demo",
+    label: "Démo",
+    group: "Business",
+    key: "businessDemo",
+  },
+  {
+    path: "/business/solutions",
+    label: "Solutions",
+    group: "Business",
+    key: "businessSolutions",
+  },
+  {
+    path: "/business/recrutement",
+    label: "Recrutement",
+    group: "Business",
+    key: "businessRecrutement",
+  },
+  {
+    path: "/business/cas-clients",
+    label: "Cas clients",
+    group: "Business",
+    key: "businessCasClients",
+  },
+  { path: "/entreprises", label: "Entreprises", group: "Business" },
+  { path: "/tarifs", label: "Tarifs", group: "Business", key: "tarifs" },
+];
+
+export function byoundSeoCatalog(): SeoCatalogItem[] {
+  return [...BYOUND_SEO_PAGES].sort((a, b) => a.path.localeCompare(b.path, "fr"));
+}
+
+export function seoCatalogItem(path: string) {
+  return BYOUND_SEO_PAGES.find((item) => item.path === path);
+}
+
+export function isByoundSeoPath(path: string) {
+  return BYOUND_SEO_PAGES.some((item) => item.path === path);
+}

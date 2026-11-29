@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -19,12 +18,11 @@ import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-sh
 import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server";
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
 import { getProgramContributors } from "@/lib/expert/program-contributors";
+import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
-export const metadata: Metadata = {
-  title: "AI Management — Byound School",
-  description:
-    "Préparez le titre Responsable de développement commercial et apprenez à piloter l’arrivée de l’IA dans une entreprise : choisir les bons usages, automatiser, embarquer les équipes et encadrer les risques.",
-};
+export function generateMetadata() {
+  return generatePathMetadata("/ecole/rem/ai-management");
+}
 
 const fundamentals = [
   {

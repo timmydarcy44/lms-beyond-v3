@@ -1,26 +1,20 @@
 import { seoScoreTone, type SeoCheckId, type SeoCheckResult } from "@/lib/seo/score";
 import { DEFAULT_SEO_TEMPLATE_ROWS } from "@/lib/seo/templates";
 
-export type SeoPageGroup = "Marque" | "Business" | "Apprenants";
+export type SeoPageGroup = "Marque" | "Business" | "École";
 
 export function seoGroupForPath(path: string): SeoPageGroup {
-  if (path === "/entreprises" || path.startsWith("/entreprises/") || path.startsWith("/business")) {
+  if (path === "/entreprises" || path.startsWith("/entreprises/") || path.startsWith("/business") || path === "/tarifs") {
     return "Business";
   }
   if (
     path === "/votre-orientation" ||
-    path.startsWith("/apprenants") ||
-    path.startsWith("/formations") ||
-    path.startsWith("/alternance") ||
-    path.startsWith("/admissions") ||
+    path === "/financer-ma-formation" ||
     path.startsWith("/ecole") ||
-    path.startsWith("/vie-etudiante") ||
-    path.startsWith("/financement") ||
-    path.startsWith("/online") ||
-    path.startsWith("/particuliers") ||
-    path.startsWith("/certifications")
+    path.startsWith("/alternance") ||
+    path.startsWith("/admissions")
   ) {
-    return "Apprenants";
+    return "École";
   }
   return "Marque";
 }

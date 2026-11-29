@@ -1,16 +1,14 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Manrope } from "next/font/google";
 
 import { CfaApplicationFlow } from "@/components/edge-site/cfa/cfa-application-flow";
+import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 
-export const metadata: Metadata = {
-  title: "Candidater — Byound School",
-  description:
-    "Créez votre profil, passez le Byound Challenge et rejoignez la prochaine promotion Byound School.",
-};
+export function generateMetadata() {
+  return generatePathMetadata("/ecole/candidater");
+}
 
 export default function CfaApplyPage() {
   return (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectiveFocusKeyword, resolveSeoKeywordStrategy } from "../keyword-strategy";
+import { effectiveFocusKeyword, listSeoKeywordTargets, resolveSeoKeywordStrategy } from "../keyword-strategy";
 
 describe("resolveSeoKeywordStrategy", () => {
   it("mappe le hub Business vers l’OF national", () => {
@@ -15,8 +15,19 @@ describe("resolveSeoKeywordStrategy", () => {
     expect(strategy.primary).toMatch(/commercial IA Caen/i);
   });
 
-  it("garde Caen sur le hub école", () => {
-    expect(resolveSeoKeywordStrategy("/ecole").primary).toMatch(/Caen/i);
+  it("garde Caen et Le Havre sur le hub école", () => {
+    const hub = resolveSeoKeywordStrategy("/ecole");
+    expect(hub.primary).toMatch(/Caen/i);
+    expect(hub.primary).toMatch(/Havre/i);
+    expect(hub.secondary.join(" ")).toMatch(/Le Havre/i);
+  });
+
+  it("ajoute Le Havre en secondaire sur une fiche cursus", () => {
+    expect(resolveSeoKeywordStrategy("/ecole/ntc/ai-business").secondary.join(" ")).toMatch(/Havre/i);
+  });
+
+  it("cible aussi CFA Le Havre dans le tableau mots-clés", () => {
+    expect(listSeoKeywordTargets().some((item) => item.keyword === "CFA Le Havre")).toBe(true);
   });
 
   it("respecte un mot-clé déjà saisi", () => {

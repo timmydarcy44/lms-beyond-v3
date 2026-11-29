@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { byoundSeoCatalog } from "../catalog";
+
+describe("byoundSeoCatalog", () => {
+  const paths = byoundSeoCatalog().map((item) => item.path);
+
+  it("inclut les pages Byound School et Business actuelles", () => {
+    expect(paths).toContain("/ecole");
+    expect(paths).toContain("/ecole/candidater");
+    expect(paths).toContain("/ecole/ntc/ai-business");
+    expect(paths).toContain("/business");
+    expect(paths).toContain("/business/former-vos-equipes");
+    expect(paths).toContain("/contact");
+  });
+
+  it("n’inclut pas les landing Edge devenues hors produit", () => {
+    expect(paths).not.toContain("/formations/bts");
+    expect(paths).not.toContain("/apprenants");
+    expect(paths).not.toContain("/online");
+    expect(paths).not.toContain("/alternance");
+    expect(paths).not.toContain("/admissions");
+  });
+});

@@ -61,7 +61,7 @@ export async function generateSeoProposals(opts: {
   );
   const clusterLabel =
     strategy.cluster === "cfa_local"
-      ? "CFA / école locale (Caen)"
+      ? "CFA / école locale (Caen et Le Havre)"
       : strategy.cluster === "of_national"
         ? "organisme de formation, France entière"
         : strategy.cluster === "cursus"
@@ -96,7 +96,7 @@ Règles strictes :
 - n'inventez jamais de chiffres, de prix, de durées, de taux ou de promesses absents du contenu / des faits établissement
 - pas de superlatif (n°1, garanti, 100%)
 - ne pas se positionner sur des BTS (MCO, NDRC, GPME) ni comme « école de commerce » générique
-- cluster OF : pas de geo Caen dans le title ; cluster CFA/cursus : Caen si le mot-clé l’inclut
+- cluster OF : pas de geo Caen ni Le Havre dans le title ; cluster CFA hub : Caen et Le Havre ; fiches cursus : Caen en title, Le Havre en meta si naturel
 - chaque champ est une chaîne, jamais un objet imbriqué`,
     {
       type: "object",
@@ -111,7 +111,7 @@ Règles strictes :
         },
       },
     },
-    "Tu es le rédacteur SEO Byound. Tu suis la stratégie mots-clés (CFA Caen vs organisme de formation national vs fiches cursus). Tu n’écris jamais un slogan de marque à la place d’un title. Tu places le mot-clé principal dans le title et la meta. Tu ne cites que des faits fournis.",
+    "Tu es le rédacteur SEO Byound. Tu suis la stratégie mots-clés (CFA Caen et Le Havre vs organisme de formation national vs fiches cursus). Tu n’écris jamais un slogan de marque à la place d’un title. Tu places le mot-clé principal dans le title et la meta. Tu ne cites que des faits fournis.",
   );
   if (!generated) throw new Error("Génération IA indisponible.");
   const row = generated as Record<string, unknown>;

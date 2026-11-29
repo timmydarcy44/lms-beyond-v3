@@ -38,7 +38,7 @@ export type SeoTemplateCard = {
   } | null;
 };
 
-const GROUPS: Array<"Toutes" | SeoPageGroup> = ["Toutes", "Marque", "Business", "Apprenants"];
+const GROUPS: Array<"Toutes" | SeoPageGroup> = ["Toutes", "Marque", "École", "Business"];
 
 function formatCount(value: number | null | undefined) {
   if (value == null) return "—";

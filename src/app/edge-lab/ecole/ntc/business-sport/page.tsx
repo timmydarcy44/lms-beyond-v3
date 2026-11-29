@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -18,12 +17,11 @@ import { AlternantsRecruitingSection } from "@/components/offres/public-offer";
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server";
 import { getNtcBusinessSportContributors } from "@/lib/expert/program-contributors";
+import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
-export const metadata: Metadata = {
-  title: "Business Sport — Byound School",
-  description:
-    "Préparez le titre professionnel Négociateur technico-commercial et développez le business de l’écosystème sportif.",
-};
+export function generateMetadata() {
+  return generatePathMetadata("/ecole/ntc/business-sport");
+}
 
 const HERO =
   "https://images.unsplash.com/photo-1461896836934-ffe607ba6851?auto=format&fit=crop&w=1800&q=80";

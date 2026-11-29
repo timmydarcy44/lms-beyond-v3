@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import {
-  MARKETING_PAGES,
   getMarketingContent,
   type MarketingPageContent,
   type MarketingPageKey,
 } from "@/lib/edge-site/marketing-content";
 import { EDGE_MARKETING_PATHS } from "@/lib/edge-site/marketing-routes";
 import { parseSeoDraft, type SeoDraftFields } from "@/lib/seo/draft";
-import { seoGroupForPath } from "@/lib/seo/overview";
+import { byoundSeoCatalog as catalogFromPages, type SeoCatalogItem } from "@/lib/seo/catalog";
 import { faqVisibility, questionAppearsInText, seoHeadingsManagedByTool } from "@/lib/seo/parse-html";
 import { scoreSeoPage, type SeoCheckResult, type SeoScorePeer } from "@/lib/seo/score";
 import { getServiceRoleClient } from "@/lib/supabase/server";
@@ -49,7 +48,7 @@ export type SeoPageRecord = {
 export function defaultCanonicalUrl(path: string): string {
   return `${BYOUND_PUBLIC_ORIGIN}${path === "/" ? "/" : path}`;
 }
-export type SeoCatalogItem = { path: string; label: string; group: string; key?: MarketingPageKey };
+export type { SeoCatalogItem };
 
 export function marketingPathForKey(key: MarketingPageKey): string {
   if (key === "lifeReconversion") return "/online/reconversion";
@@ -85,20 +84,7 @@ export function emptySeoPage(path: string, fallback?: Partial<SeoPageRecord>): S
 }
 
 export function byoundSeoCatalog(): SeoCatalogItem[] {
-  const extra: SeoCatalogItem[] = [
-    { path: "/", label: "Accueil", group: seoGroupForPath("/") },
-    { path: "/entreprises", label: "Entreprises", group: seoGroupForPath("/entreprises") },
-    // Page OPCO retirée du front public (redirect → /entreprises).
-    { path: "/votre-orientation", label: "Orientation", group: seoGroupForPath("/votre-orientation") },
-    { path: "/financer-ma-formation", label: "Financer ma formation", group: seoGroupForPath("/financer-ma-formation") },
-  ];
-  const fromMarketing = (Object.keys(MARKETING_PAGES) as MarketingPageKey[]).map((key) => {
-    const path = marketingPathForKey(key);
-    return { path, key, label: getMarketingContent(key).label || key, group: seoGroupForPath(path) };
-  });
-  const map = new Map<string, SeoCatalogItem>();
-  for (const item of [...extra, ...fromMarketing]) if (!map.has(item.path)) map.set(item.path, item);
-  return [...map.values()].sort((a, b) => a.path.localeCompare(b.path, "fr"));
+  return catalogFromPages();
 }
 
 export function defaultsForPath(path: string): SeoPageRecord {
@@ -106,10 +92,17 @@ export function defaultsForPath(path: string): SeoPageRecord {
   if (catalog?.key) {
     const content = getMarketingContent(catalog.key);
     return emptySeoPage(path, {
-      title: content.meta.title,
-      meta_description: content.meta.description,
+      title: catalog.title || content.meta.title,
+      meta_description: catalog.meta_description || content.meta.description,
       h1: content.hero.title,
       h2: content.sections.map((s) => s.title),
+    });
+  }
+  if (catalog?.title) {
+    return emptySeoPage(path, {
+      title: catalog.title,
+      meta_description: catalog.meta_description ?? "",
+      h1: catalog.title,
     });
   }
   if (path === "/") {
@@ -120,6 +113,10 @@ export function defaultsForPath(path: string): SeoPageRecord {
     });
   }
   return emptySeoPage(path);
+}
+
+export async function generatePathMetadata(path: string): Promise<Metadata> {
+  return toNextMetadata(await loadSeoPage(path));
 }
 
 function parseFaq(raw: unknown): SeoFaqItem[] {

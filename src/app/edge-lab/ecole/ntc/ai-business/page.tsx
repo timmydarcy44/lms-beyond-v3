@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -19,12 +18,11 @@ import { AlternantsRecruitingSection } from "@/components/offres/public-offer";
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server";
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
+import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
-export const metadata: Metadata = {
-  title: "AI Business — Byound School",
-  description:
-    "Préparez le titre professionnel Négociateur technico-commercial et développez une spécialisation en intelligence artificielle appliquée au business.",
-};
+export function generateMetadata() {
+  return generatePathMetadata("/ecole/ntc/ai-business");
+}
 
 const fundamentals = [
   {

@@ -271,6 +271,70 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true, jury_scores: payload });
   }
 
+  if (action === "suggest_interview_verdict" && rawId) {
+    const db = getServiceRoleClient();
+    if (!db) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
+    const { generateJSON } = await import("@/lib/ai/openai-client");
+    const { CFA_INTERVIEW_QUESTIONS, interviewGuideComplete, parseInterviewAiVerdict, readInterviewGuide } = await import(
+      "@/lib/cfa/interview-guide"
+    );
+    const { getCfaSpecializationLabel } = await import("@/lib/cfa-applications");
+    const found = await db
+      .from("cfa_applications")
+      .select("first_name, last_name, specialization, parcours, jury_scores")
+      .eq("id", rawId)
+      .maybeSingle();
+    if (!found.data) return NextResponse.json({ error: "Dossier introuvable." }, { status: 404 });
+    const guide = readInterviewGuide(found.data.jury_scores);
+    if (!interviewGuideComplete(guide)) {
+      return NextResponse.json({ error: "Complétez d’abord les 8 questions." }, { status: 400 });
+    }
+    const notes = CFA_INTERVIEW_QUESTIONS.map(
+      (item) => `${item.title} — ${item.prompt}\nNotes : ${(guide.answers[item.id] ?? "").trim()}`,
+    ).join("\n\n");
+    const result = await generateJSON(
+      `Candidat : ${found.data.first_name} ${found.data.last_name}
+Cursus visé : ${getCfaSpecializationLabel(String(found.data.specialization ?? ""))}
+
+Notes d’entretien (staff Byound) :
+${notes}
+
+Donne un premier avis d’admission. verdict = favorable | reserve | defavorable.
+- favorable : le jeune peut passer en décision sans point bloquant.
+- reserve : des réserves concrètes, liste-les (2 à 5 phrases courtes).
+- defavorable : avis non favorable, explique pourquoi.
+Ne confonds pas un besoin d’aménagement avec un motif de refus.
+Réponds en JSON { "verdict": "favorable"|"reserve"|"defavorable", "reservations": ["..."], "rationale": "..." }.`,
+      {
+        type: "object",
+        properties: {
+          verdict: { type: "string", enum: ["favorable", "reserve", "defavorable"] },
+          reservations: { type: "array", items: { type: "string" } },
+          rationale: { type: "string" },
+        },
+        required: ["verdict", "reservations", "rationale"],
+      },
+      "Tu es un adjoint pédagogique Byound (CFA, 16–25 ans, alternance). Ton : factuel, bienveillant, sans jargon RH. Tu t’appuies uniquement sur les notes. Tu ne décides pas à la place du jury : tu proposes un premier avis.",
+    );
+    if (!result) {
+      return NextResponse.json({ error: "Avis IA indisponible pour le moment." }, { status: 503 });
+    }
+    const parsed = parseInterviewAiVerdict(result);
+    const previous = (found.data.jury_scores ?? {}) as Record<string, unknown>;
+    const payload = {
+      ...previous,
+      interviewGuide: {
+        ...guide,
+        ...parsed,
+        source: "ai",
+        updatedAt: new Date().toISOString(),
+      },
+    };
+    const { error } = await db.from("cfa_applications").update({ jury_scores: payload }).eq("id", rawId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ ok: true, jury_scores: payload });
+  }
+
   if (action === "mark_interview_realized" && rawId) {
     const db = getServiceRoleClient();
     if (!db) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });

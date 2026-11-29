@@ -46,11 +46,20 @@ export type CfaInterviewVerdict = "favorable" | "reserve" | "defavorable" | "";
 export type CfaInterviewGuide = {
   answers: Record<string, string>;
   verdict: CfaInterviewVerdict;
+  reservations: string[];
+  rationale: string;
+  source?: "ai" | "human" | null;
   updatedAt?: string | null;
 };
 
+export const VERDICT_LABELS: Record<Exclude<CfaInterviewVerdict, "">, string> = {
+  favorable: "Favorable",
+  reserve: "Des réserves",
+  defavorable: "Non favorable",
+};
+
 export function emptyInterviewGuide(): CfaInterviewGuide {
-  return { answers: {}, verdict: "", updatedAt: null };
+  return { answers: {}, verdict: "", reservations: [], rationale: "", source: null, updatedAt: null };
 }
 
 export function readInterviewGuide(raw: unknown): CfaInterviewGuide {
@@ -69,10 +78,43 @@ export function readInterviewGuide(raw: unknown): CfaInterviewGuide {
   const verdictRaw = String((source as { verdict?: unknown }).verdict ?? "");
   const verdict: CfaInterviewVerdict =
     verdictRaw === "favorable" || verdictRaw === "reserve" || verdictRaw === "defavorable" ? verdictRaw : "";
+  const reservationsRaw = (source as { reservations?: unknown }).reservations;
+  const reservations = Array.isArray(reservationsRaw)
+    ? reservationsRaw.map((item) => String(item ?? "").trim()).filter(Boolean)
+    : [];
+  const sourceKind = String((source as { source?: unknown }).source ?? "");
   return {
     answers,
     verdict,
+    reservations,
+    rationale: String((source as { rationale?: unknown }).rationale ?? "").trim(),
+    source: sourceKind === "ai" || sourceKind === "human" ? sourceKind : null,
     updatedAt: String((source as { updatedAt?: unknown }).updatedAt ?? "") || null,
+  };
+}
+
+export function interviewGuideComplete(guide: CfaInterviewGuide) {
+  return CFA_INTERVIEW_QUESTIONS.every((item) => (guide.answers[item.id] ?? "").trim().length > 0);
+}
+
+export function parseInterviewAiVerdict(raw: unknown): Pick<CfaInterviewGuide, "verdict" | "reservations" | "rationale"> {
+  const row = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const verdictRaw = String(row.verdict ?? "").trim().toLowerCase();
+  const verdict: CfaInterviewVerdict =
+    verdictRaw === "favorable" || verdictRaw === "favorables"
+      ? "favorable"
+      : verdictRaw === "defavorable" || verdictRaw === "défavorable" || verdictRaw === "non_favorable" || verdictRaw === "non favorable"
+        ? "defavorable"
+        : verdictRaw === "reserve" || verdictRaw === "réserve" || verdictRaw === "reserves" || verdictRaw === "réserves"
+          ? "reserve"
+          : "";
+  const reservations = Array.isArray(row.reservations)
+    ? row.reservations.map((item) => String(item ?? "").trim()).filter(Boolean).slice(0, 8)
+    : [];
+  return {
+    verdict: verdict || "reserve",
+    reservations: (verdict || "reserve") === "reserve" ? reservations : reservations.slice(0, 3),
+    rationale: String(row.rationale ?? "").trim().slice(0, 1200),
   };
 }
 

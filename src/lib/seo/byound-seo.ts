@@ -9,6 +9,7 @@ import {
 import { EDGE_MARKETING_PATHS } from "@/lib/edge-site/marketing-routes";
 import { parseSeoDraft, type SeoDraftFields } from "@/lib/seo/draft";
 import { byoundSeoCatalog as catalogFromPages, type SeoCatalogItem } from "@/lib/seo/catalog";
+import { seoPublishedCopyByPath } from "@/lib/seo/published-copy";
 import { faqVisibility, questionAppearsInText, seoHeadingsManagedByTool } from "@/lib/seo/parse-html";
 import { scoreSeoPage, type SeoCheckResult, type SeoScorePeer } from "@/lib/seo/score";
 import { getServiceRoleClient } from "@/lib/supabase/server";
@@ -88,6 +89,20 @@ export function byoundSeoCatalog(): SeoCatalogItem[] {
 }
 
 export function defaultsForPath(path: string): SeoPageRecord {
+  const pack = seoPublishedCopyByPath(path);
+  if (pack) {
+    return emptySeoPage(path, {
+      title: pack.title,
+      meta_description: pack.meta_description,
+      h1: pack.h1,
+      keywords: pack.keywords,
+      focus_keyword: pack.focus_keyword,
+      canonical_url: pack.path === "/" ? defaultCanonicalUrl("/") : defaultCanonicalUrl(pack.path),
+      jsonld_types: pack.jsonld_types,
+      ai_summary: pack.ai_summary,
+      faq: pack.faq,
+    });
+  }
   const catalog = byoundSeoCatalog().find((item) => item.path === path);
   if (catalog?.key) {
     const content = getMarketingContent(catalog.key);

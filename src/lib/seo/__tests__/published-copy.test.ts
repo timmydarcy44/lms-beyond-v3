@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { BYOUND_SEO_PAGES } from "../catalog";
+import { SEO_PUBLISHED_COPY } from "../published-copy";
+
+describe("SEO_PUBLISHED_COPY", () => {
+  it("couvre toutes les pages du catalogue", () => {
+    const paths = new Set(SEO_PUBLISHED_COPY.map((item) => item.path));
+    for (const page of BYOUND_SEO_PAGES) {
+      expect(paths.has(page.path), page.path).toBe(true);
+    }
+  });
+
+  it("garde title 50–60 et meta 140–160", () => {
+    const fails: string[] = [];
+    for (const page of SEO_PUBLISHED_COPY) {
+      const t = page.title.length;
+      const m = page.meta_description.length;
+      if (t < 50 || t > 60) fails.push(`${page.path} title ${t} «${page.title}»`);
+      if (m < 140 || m > 160) fails.push(`${page.path} meta ${m}`);
+      if (!page.title.toLowerCase().includes(page.focus_keyword.toLowerCase().slice(0, 18))) {
+        fails.push(`${page.path} keyword missing in title`);
+      }
+    }
+    expect(fails).toEqual([]);
+  });
+});

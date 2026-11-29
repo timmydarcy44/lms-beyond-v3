@@ -524,16 +524,12 @@ export const MARKETING_PAGES = {
   }),
 
   contact: page({
-    meta: { title: "Contact — Byound", description: "Contactez Byound." },
+    meta: { title: "Contact — Byound", description: "Contactez Byound : nom, prénom, téléphone et message." },
     label: "Contact",
-    hero: { title: "Parlons de votre projet.", subtitle: "Une question sur nos formations, nos solutions entreprise ou le réseau experts ? Écrivez-nous.", tone: "light" },
+    hero: { title: "Parlons de votre projet.", subtitle: "Laissez vos coordonnées et un message. L’équipe Byound vous répond sous 48 h.", tone: "light" },
     sections: [
-      { title: "Apprenants", body: "Orientation, admissions, financement — notre équipe vous répond sous 48h." },
+      { title: "Particuliers", body: "Orientation, admissions, financement — notre équipe vous répond sous 48 h." },
       { title: "Entreprises", body: "Démo, devis, partenariat — échangez avec un conseiller dédié." },
-    ],
-    ctas: [
-      { label: "Trouver ma formation", href: P.formations, variant: "primary" },
-      { label: "Demander une démo", href: P.businessDemo, variant: "secondary" },
     ],
   }),
 } as const satisfies Record<string, MarketingPageContent>;

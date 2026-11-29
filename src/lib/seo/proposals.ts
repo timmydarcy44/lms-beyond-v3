@@ -1,4 +1,4 @@
-export type SeoProposalField = "title" | "meta_description" | "ai_summary" | "faq";
+export type SeoProposalField = "title" | "meta_description" | "ai_summary" | "faq" | "focus_keyword";
 
 export type SeoProposalRecord = {
   id: string;
@@ -15,4 +15,5 @@ export const PROPOSAL_FIELD_LABEL: Record<SeoProposalField, string> = {
   meta_description: "Meta description",
   ai_summary: "Résumé IA",
   faq: "FAQ",
+  focus_keyword: "Mot-clé principal",
 };

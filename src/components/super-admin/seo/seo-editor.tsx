@@ -12,6 +12,7 @@ import { scoreSeoPage, type SeoCheckResult, type SeoScorePeer } from "@/lib/seo/
 import type { SeoHeadingsCache, SeoPageRecord } from "@/lib/seo/byound-seo";
 import type { SeoProposalRecord } from "@/lib/seo/proposals";
 import { applyProposalToDraft, SeoProposalPanel } from "@/components/super-admin/seo/seo-proposal-panel";
+import { resolveSeoKeywordStrategy, seoClusterLabel } from "@/lib/seo/keyword-strategy";
 
 type Row = SeoPageRecord & {
   label: string;
@@ -120,6 +121,11 @@ export function SeoEditor({
       peers,
     );
   }, [draft, selected, peers, headingsCache]);
+
+  const keywordStrategy = useMemo(
+    () => (selected ? resolveSeoKeywordStrategy(selected.path) : null),
+    [selected],
+  );
 
   useEffect(() => {
     if (!draft || !selected) return;
@@ -383,7 +389,15 @@ export function SeoEditor({
                 className={`${fieldClass} mt-1`}
                 value={draft.focus_keyword}
                 onChange={(event) => setDraft({ ...draft, focus_keyword: event.target.value })}
+                placeholder={keywordStrategy?.primary ?? ""}
               />
+              {keywordStrategy ? (
+                <p className="mt-2 text-xs leading-relaxed text-[#AEB6CC]">
+                  Stratégie {seoClusterLabel(keywordStrategy.cluster)} : mot-clé conseillé « {keywordStrategy.primary} ».
+                  L’IA s’en sert si le champ est vide. Évitez{" "}
+                  {keywordStrategy.avoid.slice(0, 3).join(", ") || "les slogans de marque"}.
+                </p>
+              ) : null}
             </div>
             <SeoCharField
               id="seo-field-title"

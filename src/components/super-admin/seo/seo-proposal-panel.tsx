@@ -23,6 +23,7 @@ export function applyProposalToDraft(draft: SeoDraftFields, proposal: SeoProposa
   if (proposal.field === "title") return { ...draft, title: asText(proposal.new_value) };
   if (proposal.field === "meta_description") return { ...draft, meta_description: asText(proposal.new_value) };
   if (proposal.field === "ai_summary") return { ...draft, ai_summary: asText(proposal.new_value) };
+  if (proposal.field === "focus_keyword") return { ...draft, focus_keyword: asText(proposal.new_value) };
   if (proposal.field === "faq" && Array.isArray(proposal.new_value)) {
     return {
       ...draft,

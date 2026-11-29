@@ -69,13 +69,13 @@ export function LmsSuiviDetailV2({ initial }: Props) {
 
   const defaultSubject = useMemo(() => {
     const prenom = data.firstName || "toi";
-    return `On reprend où tu t’étais arrêté${data.firstName ? "e" : ""} ?`;
+    return `On reprend où vous vous étiez arrêté${data.firstName ? "e" : ""} ?`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.firstName]);
 
   const [subject, setSubject] = useState(defaultSubject);
   const [body, setBody] = useState(
-    `Bonjour ${data.firstName || ""},\n\nTu as commencé « ${data.courseTitle || "ta formation"} ». Reprends ici : ${typeof window !== "undefined" ? window.location.origin : ""}/dashboard/apprenant/parcours\n\nÀ bientôt,\nL’équipe Byound`,
+    `Bonjour ${data.firstName || ""},\n\nVous avez commencé « ${data.courseTitle || "votre formation"} ». Reprenez ici : ${typeof window !== "undefined" ? window.location.origin : ""}/dashboard/apprenant/parcours\n\nÀ bientôt,\nL’équipe Byound`,
   );
 
   const visibleSessions = showAllSessions ? data.sessions : data.sessions.slice(0, 4);

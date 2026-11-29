@@ -127,14 +127,14 @@ export function scheduleLockForModule(
   if (rule.mode === "enrollment") {
     if (!ctx.ready) {
       return delay
-        ? `Fermé pendant ${delay} après ton inscription. Vous serez prévenu(e) par e-mail à l’ouverture.`
-        : "Ce module s’ouvre dès ton inscription.";
+        ? `Fermé pendant ${delay} après votre inscription. Vous serez prévenu(e) par e-mail à l’ouverture.`
+        : "Ce module s’ouvre dès votre inscription.";
     }
     if (ctx.enrolledAt === undefined) return null;
     if (ctx.enrolledAt == null) {
       return delay
-        ? `Fermé pendant ${delay} après ton inscription. Vous serez prévenu(e) par e-mail à l’ouverture.`
-        : "Ce module s’ouvre dès ton inscription.";
+        ? `Fermé pendant ${delay} après votre inscription. Vous serez prévenu(e) par e-mail à l’ouverture.`
+        : "Ce module s’ouvre dès votre inscription.";
     }
     const opens = addDelay(ctx.enrolledAt, rule.amount, rule.unit);
     if (ctx.now >= opens) return null;

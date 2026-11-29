@@ -100,7 +100,7 @@ export function LearnerTestsV2() {
               sub: "DISC",
               done: false,
               headline: "Pas encore passé",
-              explanation: "Ce test révèle ta façon d’agir et de collaborer.",
+              explanation: "Ce test révèle votre façon d’agir et de collaborer.",
               pills: [],
               pillColor: C.blue,
               detailHref: "/dashboard/apprenant/disc",
@@ -138,7 +138,7 @@ export function LearnerTestsV2() {
             sub: "DISC",
             done: false,
             headline: "Pas encore passé",
-            explanation: "Ce test révèle ta façon d’agir et de collaborer.",
+            explanation: "Ce test révèle votre façon d’agir et de collaborer.",
             pills: [],
             pillColor: C.blue,
             detailHref: "/dashboard/apprenant/disc",
@@ -172,7 +172,7 @@ export function LearnerTestsV2() {
             sub: "IDMC",
             done: false,
             headline: "Pas encore passé",
-            explanation: "Ce test indique comment tu apprends le mieux.",
+            explanation: "Ce test indique comment vous apprenez le mieux.",
             pills: [],
             pillColor: C.violet,
             detailHref: "/dashboard/apprenant/idmc-intro",
@@ -207,7 +207,7 @@ export function LearnerTestsV2() {
             sub: null,
             done: false,
             headline: "Pas encore passé",
-            explanation: "Ce test met en avant tes forces relationnelles et organisationnelles.",
+            explanation: "Ce test met en avant vos forces relationnelles et organisationnelles.",
             pills: [],
             pillColor: C.turquoise,
             detailHref: "/dashboard/apprenant/soft-skills",
@@ -266,8 +266,8 @@ export function LearnerTestsV2() {
       >
         <p className="flex items-start gap-2 text-sm" style={{ color: C.secondary }}>
           <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-          Tes résultats sont privés. Personne ne les voit, ni ton école ni une entreprise, sauf si
-          tu choisis de les partager.
+          Vos résultats sont privés. Personne ne les voit, ni votre école ni une entreprise, sauf si
+          vous choisissez de les partager.
         </p>
         <Link
           href="/dashboard/apprenant/partage-entreprise"
@@ -336,8 +336,8 @@ export function LearnerTestsV2() {
           <h3 className="text-lg font-extrabold">Ton profil a évolué ?</h3>
           <p className="mt-1 text-sm" style={{ color: C.secondary }}>
             {canRetake
-              ? "Tu peux repasser un test pour actualiser ton profil."
-              : "Tu pourras repasser un test dans 6 mois après le dernier passage."}
+              ? "Vous pouvez repasser un test pour actualiser votre profil."
+              : "Vous pourrez repasser un test dans 6 mois après le dernier passage."}
           </p>
         </div>
         {canRetake ? (

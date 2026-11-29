@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     } else {
       const text =
         body.body?.trim() ||
-        `Bonjour ${learner.first_name || ""},\n\nOn reprend ta formation dès que tu es prêt·e.\n\nL’équipe Byound`;
+        `Bonjour ${learner.first_name || ""},\n\nOn reprend votre formation dès que vous êtes prêt·e.\n\nL’équipe Byound`;
       const html = buildEdgeEmailShell({
         preheader: subject,
         title: escapeEdgeEmailHtml(subject),

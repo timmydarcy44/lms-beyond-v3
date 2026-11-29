@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getCfaSpecializationLabel } from "@/lib/cfa-applications";
 import { cfaEmailTemplate } from "@/lib/cfa-emails";
+import { fetchProgramPdfBuffer } from "@/lib/cfa/fetch-program-pdf";
+import { cfaCandidaterPublicUrl, cfaPlaquetteUrl } from "@/lib/cfa/program-urls";
 import { recordCfaTouch } from "@/lib/cfa/upsert-cfa-person";
 import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
 import { sendEmail } from "@/lib/email/resend-client";
@@ -18,53 +20,37 @@ export async function sendCfaProgramBrochureEmail(
   db: SupabaseClient,
   input: { personId: string; email: string; firstName: string; specialization: string },
 ): Promise<boolean> {
-  const program = await db
-    .from("byound_school_programs")
-    .select("program_pdf_url")
-    .eq("specialization", input.specialization)
-    .maybeSingle();
-  const downloadUrl = String((program.data as { program_pdf_url?: string } | null)?.program_pdf_url ?? "").trim();
-  if (!downloadUrl) return false;
-
-  let attachment: { filename: string; content: Buffer } | undefined;
-  try {
-    const pdf = await fetch(downloadUrl);
-    if (pdf.ok) {
-      attachment = {
-        filename: `plaquette-${input.specialization.replace(/[^a-z0-9-]/gi, "-")}.pdf`,
-        content: Buffer.from(await pdf.arrayBuffer()),
-      };
-    }
-  } catch (error) {
-    console.error("[cfa-brochure]", error);
-  }
+  const pdf = await fetchProgramPdfBuffer(db, input.specialization);
+  if (!pdf) return false;
 
   const cursus = getCfaSpecializationLabel(input.specialization);
+  const plaquetteUrl = cfaPlaquetteUrl(input.specialization);
+  const candidaterUrl = cfaCandidaterPublicUrl(input.specialization);
   const sent = await sendEmail({
     to: input.email,
-    subject: `Ta plaquette ${cursus}`,
+    subject: `Votre plaquette ${cursus}`,
     from: EDGE_COCKPIT_FROM,
     skipBcc: true,
     html: cfaEmailTemplate({
       eyebrow: "Cursus",
-      title: `Ta plaquette ${cursus}.`,
-      body: `<p>Bonjour ${escapeHtml(input.firstName)},</p><p>Tu trouveras la plaquette du cursus ${escapeHtml(cursus)} en pièce jointe.</p>`,
-      cta: { label: "Ouvrir la plaquette", href: downloadUrl },
+      title: `Votre plaquette ${cursus}.`,
+      body: `<p>Bonjour ${escapeHtml(input.firstName)},</p><p>Vous trouverez la plaquette du cursus ${escapeHtml(cursus)} en pièce jointe. Vous pouvez aussi la relire ici : <a href="${escapeHtml(plaquetteUrl)}">télécharger le programme</a>.</p><p>Prêt·e à avancer ? Candidatez en quelques minutes.</p>`,
+      cta: { label: "Candidater", href: candidaterUrl },
     }),
-    attachments: attachment ? [attachment] : undefined,
+    attachments: [{ filename: pdf.filename, content: pdf.buffer }],
   });
   if (!sent.success) return false;
   await recordCfaTouch(db, {
     personId: input.personId,
     type: "email_sent",
     detail: `Plaquette ${cursus}`,
-    proofUrl: downloadUrl,
+    proofUrl: plaquetteUrl,
   });
   await recordCfaTouch(db, {
     personId: input.personId,
     type: "brochure_download",
     detail: `Envoi plaquette ${cursus}`,
-    proofUrl: downloadUrl,
+    proofUrl: plaquetteUrl,
   });
   return true;
 }

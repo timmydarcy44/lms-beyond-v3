@@ -28,7 +28,7 @@ export function AdmissionShell({
     saveState === "saving"
       ? "Enregistrement…"
       : saveState === "offline"
-        ? "Hors connexion : tes réponses seront enregistrées au retour du réseau"
+        ? "Hors connexion : vos réponses seront enregistrées au retour du réseau"
         : saveState === "saved"
           ? "✓ Enregistré à l’instant"
           : "";

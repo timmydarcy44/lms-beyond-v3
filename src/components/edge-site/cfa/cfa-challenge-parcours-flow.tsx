@@ -191,7 +191,7 @@ export function CfaChallengeParcoursFlow({
         setBusy(true);
         void persist("continue_later")
           .then(() =>
-            setContinueMessage("On t’a envoyé un lien pour reprendre où tu en étais."),
+            setContinueMessage("Nous vous avons envoyé un lien pour reprendre où vous en étiez."),
           )
           .catch((cause) =>
             setError(cause instanceof Error ? cause.message : "Envoi impossible."),
@@ -201,10 +201,10 @@ export function CfaChallengeParcoursFlow({
     >
       <p className="text-sm font-semibold text-[#A99BFF]">Byound · Admission</p>
       <h1 className="mt-3 text-[clamp(2.2rem,5vw,3.25rem)] font-extrabold leading-[1.05] tracking-[-0.04em]">
-        Montre-nous comment tu penses.
+        Montrez-nous comment vous pensez.
       </h1>
       <p className="mt-3 max-w-2xl text-[#9AA3BD]">
-        Ton potentiel d’abord. L’entreprise et le financement viennent après l’admission.
+        Votre potentiel d’abord. L’entreprise et le financement viennent après l’admission.
       </p>
       <FilierePill
         specialization={app.specialization}

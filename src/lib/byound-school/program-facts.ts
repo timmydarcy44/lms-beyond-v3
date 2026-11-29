@@ -46,7 +46,7 @@ function familyLevel(specialization: CfaSpecialization): string {
   return "Titre RNCP Niveau 6 (équivalent Bac+3)";
 }
 
-function candidaterHref(specialization: CfaSpecialization): string {
+export function candidaterHrefForSpecialization(specialization: string): string {
   const params = new URLSearchParams({ specialization });
   if (NTC.has(specialization)) params.set("track", "ntc");
   if (MEM.has(specialization)) params.set("track", "mem");
@@ -97,7 +97,7 @@ export function defaultByoundProgramFacts(
     heroImageUrl: "",
     lmsCourseId: "",
     lmsCourseTitle: "",
-    candidaterHref: candidaterHref(specialization),
+    candidaterHref: candidaterHrefForSpecialization(specialization),
   };
 }
 

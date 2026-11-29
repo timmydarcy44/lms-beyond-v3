@@ -230,7 +230,7 @@ export async function PATCH(
       user_id: learnerId,
       type: "info",
       title: "Mission validée",
-      message: `${label} a été validée par votre tuteur.${skillAttached ? " Preuve rattachée à ta compétence." : ""}`,
+      message: `${label} a été validée par votre tuteur.${skillAttached ? " Preuve rattachée à votre compétence." : ""}`,
       read: false,
     });
     void notifyLearnerMissionValidated({

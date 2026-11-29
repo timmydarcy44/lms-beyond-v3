@@ -142,7 +142,7 @@ export function ChallengeParcoursStep(props: Props) {
           <p className="text-xs font-semibold text-[#A99BFF]">Partie 1 sur 3</p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight">Trois questions, aucune mauvaise réponse.</h2>
           <p className="mt-2 text-sm text-[#9AA3BD]">
-            Réponds comme tu veux : à l’écrit, à l’oral ou en vidéo. On regarde ta façon de raisonner, pas ton orthographe.
+            Répondez comme vous voulez : à l’écrit, à l’oral ou en vidéo. On regarde votre façon de raisonner, pas votre orthographe.
           </p>
 
           <div className="mt-8 space-y-5">
@@ -311,12 +311,12 @@ export function ChallengeParcoursStep(props: Props) {
 
           {prereqWarn ? (
             <p className="mt-4 rounded-2xl border border-[#F2CF6B]/35 bg-[#F2CF6B]/10 px-4 py-3 text-sm text-[#F2CF6B]">
-              Le titre visé demande en principe {props.prerequisiteLabel}. Envoie quand même ta candidature : on
+              Le titre visé demande en principe {props.prerequisiteLabel}. Envoyez quand même votre candidature : on
               étudie chaque dossier.
             </p>
           ) : null}
 
-          <p className="mt-8 text-sm font-semibold">Aujourd’hui, tu es…</p>
+          <p className="mt-8 text-sm font-semibold">Aujourd’hui, vous êtes…</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {PARCOURS_SITUATION_OPTIONS.map((o) => (
               <button
@@ -387,7 +387,7 @@ export function ChallengeParcoursStep(props: Props) {
 
           <label className="mt-8 flex min-h-[96px] cursor-pointer flex-col items-center justify-center rounded-[22px] border border-dashed border-[#26304F] bg-[#151C3A]/40 px-4 text-center">
             <Upload className="h-5 w-5 text-[#A99BFF]" />
-            <span className="mt-2 text-sm font-semibold">Ajouter ton CV</span>
+            <span className="mt-2 text-sm font-semibold">Ajouter votre CV</span>
             <span className="mt-1 text-xs text-[#6C7593]">
               {props.cvName || "PDF ou image · 10 Mo max · facultatif"}
             </span>
@@ -405,9 +405,9 @@ export function ChallengeParcoursStep(props: Props) {
 
         <section id="part-alternance" className="scroll-mt-28 rounded-[28px] border border-[#1F2850] bg-[#0E1430] p-6 sm:p-8">
           <p className="text-xs font-semibold text-[#A99BFF]">Partie 3 sur 3</p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight">Où en es-tu avec l’entreprise ?</h2>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight">Où en êtes-vous avec l’entreprise ?</h2>
           <p className="mt-2 text-sm text-[#9AA3BD]">
-            Pas d’entreprise ? C’est le cas de la plupart des candidats. On t’aide à la trouver après l’admission.
+            Pas d’entreprise ? C’est le cas de la plupart des candidats. On vous aide à la trouver après l’admission.
           </p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             {(
@@ -415,12 +415,12 @@ export function ChallengeParcoursStep(props: Props) {
                 [
                   "company_found",
                   "J’ai déjà une entreprise",
-                  "Tu nous donneras ses coordonnées après l’admission.",
+                  "Vous nous donnerez ses coordonnées après l’admission.",
                 ],
                 [
                   "searching",
                   "Je recherche une entreprise",
-                  "On te propose des entreprises qui recrutent dans ta spécialité.",
+                  "On vous propose des entreprises qui recrutent dans votre spécialité.",
                 ],
               ] as const
             ).map(([value, title, body]) => (
@@ -462,7 +462,7 @@ export function ChallengeParcoursStep(props: Props) {
             <span>
               J’accepte que mon profil soit transmis aux entreprises partenaires de Byound School.
               <span className="mt-1 block text-[#6C7593]">
-                Facultatif. Tu pourras changer d’avis à tout moment depuis ton espace.
+                Facultatif. Vous pourrez changer d’avis à tout moment depuis votre espace.
               </span>
             </span>
           </label>
@@ -470,7 +470,7 @@ export function ChallengeParcoursStep(props: Props) {
           <div className="mt-8 rounded-[22px] border border-[#5EDCC3]/20 bg-[#5EDCC3]/[0.05] p-5">
             <p className="text-sm font-semibold text-[#5EDCC3]">Accessibilité et aménagements</p>
             <p className="mt-4 text-sm">
-              As-tu besoin d’un aménagement pour l’entretien ou la formation ? (plus de temps, un autre format de
+              Avez-vous besoin d’un aménagement pour l’entretien ou la formation ? (plus de temps, un autre format de
               réponse, un lieu accessible…)
             </p>
             <div className="mt-3 flex gap-2">
@@ -495,17 +495,17 @@ export function ChallengeParcoursStep(props: Props) {
             {props.accessibility.needsAccommodation ? (
               <textarea
                 className="mt-3 min-h-[88px] w-full rounded-2xl border border-[#1F2850] bg-[#151C3A] px-4 py-3 text-sm outline-none"
-                placeholder="Dis-nous ce qui t’aiderait"
+                placeholder="Dites-nous ce qui vous aiderait"
                 value={props.accessibility.needsDetail}
                 onChange={(e) =>
                   props.onAccessibilityChange({ ...props.accessibility, needsDetail: e.target.value })
                 }
               />
             ) : null}
-            <p className="mt-1 text-xs text-[#6C7593]">Décris ton besoin, pas ta situation médicale.</p>
+            <p className="mt-1 text-xs text-[#6C7593]">Décrivez votre besoin, pas votre situation médicale.</p>
 
             <p className="mt-6 text-sm">
-              Bénéficies-tu d’une RQTH (reconnaissance de la qualité de travailleur handicapé) ?
+              Bénéficiez-vous d’une RQTH (reconnaissance de la qualité de travailleur handicapé) ?
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {(
@@ -532,13 +532,13 @@ export function ChallengeParcoursStep(props: Props) {
             </div>
             <p className="mt-4 text-[13px] leading-relaxed text-[#9AA3BD]">
               Ces informations sont confidentielles. Elles sont transmises uniquement à notre référente handicap et
-              n’ont aucun effet sur l’examen de ta candidature.
+              n’ont aucun effet sur l’examen de votre candidature.
             </p>
           </div>
         </section>
 
         <div id="part-submit" className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-[#9AA3BD]">Tu peux relire et modifier tes réponses avant l’envoi.</p>
+          <p className="text-sm text-[#9AA3BD]">Vous pouvez relire et modifier vos réponses avant l’envoi.</p>
           <button
             type="button"
             onClick={handleReviewClick}
@@ -616,7 +616,7 @@ export function ChallengeParcoursStep(props: Props) {
         <div className={cn("rounded-[22px] border border-[#1F2850] bg-[#0E1430] p-5", narrow && "order-last")}>
           <p className="text-sm font-semibold">Ce qui compte pour nous</p>
           <p className="mt-2 text-sm leading-relaxed text-[#9AA3BD]">
-            Ta curiosité, ta logique et ton envie d’apprendre. Tes réponses servent de point de départ à
+            Votre curiosité, votre logique et votre envie d’apprendre. Vos réponses servent de point de départ à
             l’entretien : on en discutera ensemble.
           </p>
         </div>
@@ -629,7 +629,7 @@ export function ChallengeParcoursStep(props: Props) {
         >
           <p className="text-sm font-semibold text-[#5EDCC3]">Besoin d’un aménagement ?</p>
           <p className="mt-2 text-sm text-[#9AA3BD]">
-            Plus de temps, un autre format de réponse… Notre référente handicap t’accompagne, en toute
+            Plus de temps, un autre format de réponse… Notre référente handicap vous accompagne, en toute
             confidentialité.
           </p>
           <Link

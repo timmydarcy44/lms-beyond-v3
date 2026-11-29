@@ -9,7 +9,7 @@ const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 export const metadata: Metadata = {
   title: "Candidater — Byound School",
   description:
-    "Crée ton profil, passe le Byound Challenge et rejoins la prochaine promotion Byound School.",
+    "Créez votre profil, passez le Byound Challenge et rejoignez la prochaine promotion Byound School.",
 };
 
 export default function CfaApplyPage() {

@@ -232,9 +232,9 @@ export function CfaApplicationFlow() {
       <div className="mx-auto max-w-5xl text-[#F2F4FA]">
         <p className="text-sm font-semibold text-[#A99BFF]">Byound · Admission</p>
         <h1 className="mt-3 text-[clamp(2.2rem,5vw,3.25rem)] font-extrabold leading-[1.05] tracking-[-0.04em]">
-          {app ? "Ta candidature Byound" : "Crée ton profil Byound."}
+          {app ? "Votre candidature Byound" : "Créez votre profil Byound."}
         </h1>
-        <p className="mt-3 text-[#9AA3BD]">Ton potentiel d’abord. L’entreprise et le financement viennent après l’admission.</p>
+        <p className="mt-3 text-[#9AA3BD]">Votre potentiel d’abord. L’entreprise et le financement viennent après l’admission.</p>
         <AdmissionFrieze
           current={friezeFromStatus(app?.status ?? "profile")}
           onSelect={
@@ -259,13 +259,13 @@ export function CfaApplicationFlow() {
               const educationLevel = String(form.get("educationLevel") ?? "").trim() || profile.educationLevel.trim();
               const specialization = String(form.get("specialization") ?? "").trim() || profile.specialization.trim();
               if (!specialization) {
-                setError("Choisis une spécialisation.");
+                setError("Choisissez une spécialisation.");
                 return;
               }
               void send("POST", { firstName, lastName, email, phone, birthDate, educationLevel, specialization });
             }}>
-              <Title overline="Profil · environ 2 minutes">Dis-nous qui tu es.</Title>
-              <p className="mt-3 text-sm text-[#9AA3BD]">{connected ? "Ton compte Byound a rempli le nom, l’e-mail et le téléphone. Tu peux les corriger." : "Aucune entreprise n’est demandée à cette étape."}</p>
+              <Title overline="Profil · environ 2 minutes">Présentez-vous.</Title>
+              <p className="mt-3 text-sm text-[#9AA3BD]">{connected ? "Votre compte Byound a rempli le nom, l’e-mail et le téléphone. Vous pouvez les corriger." : "Aucune entreprise n’est demandée à cette étape."}</p>
               <input type="hidden" name="specialization" value={profile.specialization} />
               <div className="mt-8 grid gap-5 sm:grid-cols-2">
                 <Input name="firstName" label="Prénom" value={profile.firstName} onChange={(value) => setProfile({ ...profile, firstName: value })} />
@@ -438,9 +438,9 @@ function CandidateDossier({
 
   return (
     <div>
-      <Title overline="Ton dossier">Dépose tes fichiers.</Title>
+      <Title overline="Votre dossier">Déposez vos fichiers.</Title>
       <p className="mt-3 text-sm text-[#9AA3BD]">
-        Tes informations ont déjà été enregistrées. Ajoute tes pièces pour que l’équipe Byound puisse avancer.
+        Vos informations ont déjà été enregistrées. Ajoutez vos pièces pour que l’équipe Byound puisse avancer.
       </p>
       <dl className="mt-8 grid gap-3 sm:grid-cols-2">
         {rows.map(([label, value]) => (

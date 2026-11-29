@@ -51,7 +51,7 @@ export function ChallengeReviewStep({
   return (
     <div className="mt-10 space-y-6">
       <div className="rounded-[28px] border border-[#1F2850] bg-[#0E1430] p-6 sm:p-8">
-        <h2 className="text-2xl font-bold tracking-tight">Relis ta candidature.</h2>
+        <h2 className="text-2xl font-bold tracking-tight">Relisez votre candidature.</h2>
         <p className="mt-2 text-sm text-[#9AA3BD]">
           Filière {getCfaSpecializationLabel(specialization)}. Tu peux encore modifier avant l’envoi.
         </p>

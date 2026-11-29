@@ -13,11 +13,13 @@ function bodyWithEyebrow(eyebrow: string | undefined, body: string, tone: "light
   return `<p style="margin:0 0 16px;font-size:13px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:${color}">${eyebrow}</p>${body}`;
 }
 
-export function cfaDarkEmailTemplate({ eyebrow, title, body }: CfaEmailTemplateOptions): string {
+export function cfaDarkEmailTemplate({ eyebrow, title, body, cta }: CfaEmailTemplateOptions): string {
+  const href = String(cta?.href ?? "").trim();
   return buildEdgeEmailShell({
     tone: "dark",
     title,
     bodyHtml: bodyWithEyebrow(eyebrow, body, "dark"),
+    cta: href ? { label: cta!.label, href } : undefined,
   });
 }
 

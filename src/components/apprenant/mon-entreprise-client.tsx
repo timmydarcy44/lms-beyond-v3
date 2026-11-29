@@ -234,7 +234,7 @@ export function MonEntrepriseClient() {
   const submit = async () => {
     if (!selected) return;
     if (note.trim().length < MIN_PROOF_TEXT) {
-      setError(`Écris au moins ${MIN_PROOF_TEXT} caractères pour décrire ton travail.`);
+      setError(`Écrivez au moins ${MIN_PROOF_TEXT} caractères pour décrire votre travail.`);
       return;
     }
     setBusy(true);
@@ -372,7 +372,7 @@ export function MonEntrepriseClient() {
 
       {["assigned", "changes_requested"].includes(selected.status) ? (
         <div className="mt-6 flex min-h-0 flex-1 flex-col">
-          <p className="text-sm font-extrabold text-white">Prouve ton travail</p>
+          <p className="text-sm font-extrabold text-white">Prouvez votre travail</p>
           {selected.status === "changes_requested" && selected.tutorComment ? (
             <div className="mt-3 rounded-xl border p-3 text-sm" style={{ borderColor: C.amber, color: C.amber }}>
               Message du tuteur : {selected.tutorComment}
@@ -443,7 +443,7 @@ export function MonEntrepriseClient() {
           ) : null}
           {selected.skillLabel ? (
             <div className="mt-4 rounded-xl px-3 py-2.5 text-xs leading-relaxed" style={{ background: "rgba(110,91,255,0.18)", color: C.violetSoft }}>
-              ✦ Une fois validée, cette preuve s’ajoute aussi à ta compétence <strong>{selected.skillLabel}</strong>.
+              ✦ Une fois validée, cette preuve s’ajoute aussi à votre compétence <strong>{selected.skillLabel}</strong>.
             </div>
           ) : null}
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
@@ -476,7 +476,7 @@ export function MonEntrepriseClient() {
             </p>
           ) : null}
           <p className="text-sm font-semibold" style={{ color: C.blue }}>
-            En attente de ton tuteur
+            En attente de votre tuteur
           </p>
           {selected.canWithdraw ? (
             <button
@@ -595,13 +595,13 @@ export function MonEntrepriseClient() {
           },
           {
             n: String(counts.withTutor),
-            label: "Chez ton tuteur",
+            label: "Chez votre tuteur",
             hint: "En attente de validation",
           },
           {
             n: String(counts.validated),
             label: "Validées",
-            hint: "Elles comptent pour ton titre pro.",
+            hint: "Elles comptent pour votre titre pro.",
           },
           {
             n: counts.nextDue?.date ? formatDueShort(counts.nextDue.date) || "—" : "—",

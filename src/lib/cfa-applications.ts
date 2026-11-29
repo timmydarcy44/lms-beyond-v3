@@ -88,25 +88,25 @@ export const CFA_CHALLENGE_QUESTIONS = [
     id: "first_clients",
     eyebrow: "Curiosité business",
     question:
-      "Une entreprise fictive lance un nouveau produit demain. Comment trouverais-tu ses 10 premiers clients ?",
+      "Une entreprise fictive lance un nouveau produit demain. Comment trouveriez-vous ses 10 premiers clients ?",
   },
   {
     id: "improve_offer",
     eyebrow: "Raisonnement",
     question:
-      "Un produit plaît beaucoup mais se vend peu. Quelles seraient les trois premières choses que tu chercherais à comprendre ?",
+      "Un produit plaît beaucoup mais se vend peu. Quelles seraient les trois premières choses que vous chercheriez à comprendre ?",
   },
   {
     id: "ai_use",
     eyebrow: "Projection",
     question:
-      "Si tu avais une IA comme collègue commercial pendant une journée, que lui demanderais-tu de faire ?",
+      "Si vous aviez une IA comme collègue commercial pendant une journée, que lui demanderiez-vous de faire ?",
   },
   {
     id: "motivation",
     eyebrow: "Motivation",
     question:
-      "Quel projet aimerais-tu être capable de construire dans deux ans grâce à Byound ?",
+      "Quel projet aimeriez-vous être capable de construire dans deux ans grâce à Byound ?",
   },
 ] as const;
 

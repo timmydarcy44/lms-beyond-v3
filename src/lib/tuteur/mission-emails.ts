@@ -57,7 +57,7 @@ export async function notifyLearnerMissionAssigned(params: {
     .join("\n");
   const subject =
     params.missions.length > 1
-      ? `${params.missions.length} nouvelles missions de ton tuteur`
+      ? `${params.missions.length} nouvelles missions de votre tuteur`
       : `Nouvelle mission : ${params.missions[0]?.title ?? "Mission"}`;
   const html = buildEdgeEmailShell({
     title: "Nouvelle mission",
@@ -65,10 +65,10 @@ export async function notifyLearnerMissionAssigned(params: {
     bodyHtml: [
       paragraph(`Bonjour ${learner.name},`),
       paragraph(
-        `${params.tutorName} t’a confié ${params.missions.length > 1 ? "des missions" : "une mission"} en entreprise.`,
+        `${params.tutorName} vous a confié ${params.missions.length > 1 ? "des missions" : "une mission"} en entreprise.`,
       ),
       `<pre style="margin:0 0 12px;white-space:pre-wrap;font-family:inherit;line-height:1.5">${escapeEdgeEmailHtml(list)}</pre>`,
-      paragraph("Connecte-toi pour lire le détail et déposer ta preuve."),
+      paragraph("Connectez-vous pour lire le détail et déposer votre preuve."),
       cta(`${appBase()}/dashboard/apprenant/mon-entreprise`, "Voir mes missions"),
     ].join(""),
     footerNote: "Byound School · Alternance",
@@ -113,7 +113,7 @@ export async function notifyTutorMissionSubmitted(params: {
     );
   }
   parts.push(
-    paragraph("Tu peux valider ou demander une correction depuis ton espace tuteur."),
+    paragraph("Vous pouvez valider ou demander une correction depuis votre espace tuteur."),
     cta(`${appBase()}/dashboard/tuteur/missions?statut=a_valider`, "Ouvrir les missions à valider"),
   );
   const html = buildEdgeEmailShell({
@@ -149,7 +149,7 @@ export async function notifyLearnerCorrectionRequested(params: {
     bodyHtml: [
       paragraph(`Bonjour ${learner.name},`),
       paragraph(
-        `${params.tutorName} te demande une correction sur la mission « ${params.missionTitle} ».`,
+        `${params.tutorName} vous demande une correction sur la mission « ${params.missionTitle} ».`,
       ),
       paragraph("Message du tuteur :"),
       `<pre style="margin:0 0 12px;white-space:pre-wrap;font-family:inherit;line-height:1.5">${escapeEdgeEmailHtml(params.message)}</pre>`,
@@ -185,7 +185,7 @@ export async function notifyLearnerMissionValidated(params: {
     bodyHtml: [
       paragraph(`Bonjour ${learner.name},`),
       paragraph(
-        `${params.tutorName} a validé ta mission « ${params.missionTitle} ».`,
+        `${params.tutorName} a validé votre mission « ${params.missionTitle} ».`,
       ),
       params.message
         ? `<pre style="margin:0 0 12px;white-space:pre-wrap;font-family:inherit;line-height:1.5">${escapeEdgeEmailHtml(params.message)}</pre>`

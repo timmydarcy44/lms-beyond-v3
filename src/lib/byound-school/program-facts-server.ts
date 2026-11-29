@@ -1,4 +1,5 @@
 import { CFA_SPECIALIZATIONS, type CfaSpecialization } from "@/lib/cfa-applications";
+import { cfaPlaquettePath } from "@/lib/cfa/program-urls";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import {
   allDefaultByoundProgramFacts,
@@ -6,6 +7,11 @@ import {
   mergeByoundProgramFacts,
   type ByoundProgramFacts,
 } from "@/lib/byound-school/program-facts";
+
+function publicizePdf(facts: ByoundProgramFacts): ByoundProgramFacts {
+  if (!facts.programPdfUrl) return facts;
+  return { ...facts, programPdfUrl: cfaPlaquettePath(facts.specialization) };
+}
 
 export type ByoundLmsCourseOption = { id: string; title: string };
 
@@ -52,7 +58,7 @@ export async function getByoundProgramFacts(
     .maybeSingle();
   if (error || !data) return defaults;
   const [merged] = await resolveCourseTitles([mergeByoundProgramFacts(specialization, data)]);
-  return merged ?? defaults;
+  return publicizePdf(merged ?? defaults);
 }
 
 export async function listByoundProgramFacts(): Promise<ByoundProgramFacts[]> {

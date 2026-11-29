@@ -202,7 +202,7 @@ export async function PATCH(
     if (!hasValidProofText(note)) {
       return NextResponse.json(
         {
-          error: `Écris au moins 20 caractères pour décrire ton travail (actuellement ${note.length}).`,
+          error: `Écrivez au moins 20 caractères pour décrire votre travail (actuellement ${note.length}).`,
         },
         { status: 400 },
       );
@@ -306,7 +306,7 @@ export async function PATCH(
     }
     if ((owned.mission as { tutor_opened_at?: string | null }).tutor_opened_at) {
       return NextResponse.json(
-        { error: "Ton tuteur a déjà ouvert la preuve — tu ne peux plus retirer l’envoi." },
+        { error: "Votre tuteur a déjà ouvert la preuve — vous ne pouvez plus retirer l’envoi." },
         { status: 400 },
       );
     }

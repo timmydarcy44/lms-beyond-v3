@@ -197,14 +197,14 @@ export async function POST(request: NextRequest) {
     const href = invited.passwordSetupUrl || cfaCandidaterUrl(resumeToken);
     emailSent = await sendCandidateEmail({
       to: input.email,
-      subject: "Crée ton mot de passe Byound",
+      subject: "Créez votre mot de passe Byound",
       html: cfaEmailTemplate({
         eyebrow: "Admission",
-        title: "Crée ton mot de passe.",
-        body: `<p>Bonjour ${escapeHtml(input.firstName)},</p><p>L’équipe Byound a ouvert ton dossier d’admission. Crée d’abord ton mot de passe, puis dépose tes fichiers. Ton nom, ton cursus et tes coordonnées seront déjà remplis.</p>`,
+        title: "Créez votre mot de passe.",
+        body: `<p>Bonjour ${escapeHtml(input.firstName)},</p><p>L’équipe Byound a ouvert votre dossier d’admission. Créez d’abord votre mot de passe, puis déposez vos fichiers. Votre nom, votre cursus et vos coordonnées seront déjà remplis.</p>`,
         cta: { label: "Créer mon mot de passe", href },
       }),
-      text: `Bonjour ${input.firstName},\n\nCrée ton mot de passe Byound, puis dépose tes fichiers :\n${href}\n`,
+      text: `Bonjour ${input.firstName},\n\nCréez votre mot de passe Byound, puis déposez vos fichiers :\n${href}\n`,
     });
     if (emailSent) {
       await recordCfaTouch(db, {

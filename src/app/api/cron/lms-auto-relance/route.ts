@@ -101,8 +101,8 @@ export async function GET(request: NextRequest) {
     }
 
     if (lastAt <= day7 && row.email) {
-      const subject = `On reprend où tu t’étais arrêté${row.first_name ? "e" : ""} ?`;
-      const text = `Bonjour ${row.first_name || ""},\n\nCela fait une semaine sans connexion. Reprends ta formation quand tu veux.\n\nL’équipe Byound`;
+      const subject = `On reprend où vous vous étiez arrêté${row.first_name ? "e" : ""} ?`;
+      const text = `Bonjour ${row.first_name || ""},\n\nCela fait une semaine sans connexion. Reprenez votre formation quand vous voulez.\n\nL’équipe Byound`;
       const html = buildEdgeEmailShell({
         title: subject,
         preheader: subject,

@@ -8,6 +8,8 @@ import {
   type CfaSpecialization,
 } from "@/lib/cfa-applications";
 import { cfaDarkEmailTemplate } from "@/lib/cfa-emails";
+import { fetchProgramPdfBuffer } from "@/lib/cfa/fetch-program-pdf";
+import { cfaCandidaterPublicUrl, cfaPlaquettePath, cfaPlaquetteUrl } from "@/lib/cfa/program-urls";
 import { recordCfaTouch, upsertCfaPerson } from "@/lib/cfa/upsert-cfa-person";
 import { parseUtmAttribution } from "@/lib/cfa/utm-attribution";
 import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
@@ -57,19 +59,16 @@ export async function POST(request: NextRequest) {
   const db = getServiceRoleClient();
   if (!db) return NextResponse.json({ error: "Service indisponible." }, { status: 503 });
 
-  const { data: program, error: programError } = await db
-    .from("byound_school_programs")
-    .select("program_pdf_url")
-    .eq("specialization", specialization)
-    .maybeSingle();
-
-  const downloadUrl = String(program?.program_pdf_url ?? "").trim();
-  if (programError || !downloadUrl) {
+  const pdf = await fetchProgramPdfBuffer(db, specialization);
+  if (!pdf) {
     return NextResponse.json(
       { error: "Le programme n’est pas encore disponible au téléchargement." },
       { status: 404 },
     );
   }
+  const downloadUrl = cfaPlaquettePath(specialization);
+  const plaquetteUrl = cfaPlaquetteUrl(specialization);
+  const candidaterUrl = cfaCandidaterPublicUrl(specialization);
 
   const cookieStore = await cookies();
   const utm = parseUtmAttribution(
@@ -104,7 +103,8 @@ export async function POST(request: NextRequest) {
       const html = cfaDarkEmailTemplate({
         eyebrow: "Byound",
         title: "Merci pour votre téléchargement.",
-        body: `<p style="margin:0 0 14px">Bonjour ${escapeHtml(firstName)},</p><p style="margin:0">Vous venez de télécharger la fiche du cursus <strong style="color:#ffffff">${escapeHtml(cursus)}</strong>. L’équipe Byound reste à votre disposition pour échanger sur cette formation.</p>`,
+        body: `<p style="margin:0 0 14px">Bonjour ${escapeHtml(firstName)},</p><p style="margin:0 0 14px">Vous venez de télécharger la fiche du cursus <strong style="color:#ffffff">${escapeHtml(cursus)}</strong>. L’équipe Byound reste à votre disposition pour échanger sur cette formation.</p><p style="margin:0">Vous pouvez relire le programme ici : <a href="${escapeHtml(plaquetteUrl)}" style="color:#ffffff">ouvrir la plaquette</a>.</p>`,
+        cta: { label: "Candidater", href: candidaterUrl },
       });
       const sent = await sendEmail({
         to: email,
@@ -112,17 +112,14 @@ export async function POST(request: NextRequest) {
         html,
         from: EDGE_COCKPIT_FROM,
         skipBcc: true,
+        attachments: [{ filename: pdf.filename, content: pdf.buffer }],
       });
       if (sent.success) {
         await recordCfaTouch(db, {
           personId: upserted.person.id,
           type: "email_sent",
           detail: "Bienvenue plaquette",
-        });
-        await recordCfaTouch(db, {
-          personId: upserted.person.id,
-          type: "follow_up",
-          detail: "Rappel conseillé sous 48 h",
+          proofUrl: plaquetteUrl,
         });
       }
     }

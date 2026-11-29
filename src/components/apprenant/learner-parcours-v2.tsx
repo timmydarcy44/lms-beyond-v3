@@ -98,7 +98,7 @@ export function LearnerParcoursV2() {
       >
         <div className="min-w-0">
           <p className="text-xs font-bold text-[#C9C2FF]">
-            {data.resume ? "Reprendre où tu t’es arrêté·e" : "Commencer"}
+            {data.resume ? "Reprendre où vous vous êtes arrêté·e" : "Commencer"}
           </p>
           <h2 className="mt-2 text-2xl font-extrabold">
             {data.resume?.title || "Ton premier module"}
@@ -220,9 +220,9 @@ export function LearnerParcoursV2() {
 
         <div className="space-y-4">
           <article className="rounded-3xl border p-5" style={{ background: C.card, borderColor: C.border }}>
-            <h3 className="font-extrabold">Construire ton parcours avec un expert</h3>
+            <h3 className="font-extrabold">Construire votre parcours avec un expert</h3>
             <p className="mt-2 text-sm" style={{ color: C.secondary }}>
-              Un échange de 30 min pour prioriser les modules et ton premier badge.
+              Un échange de 30 min pour prioriser les modules et votre premier badge.
             </p>
             <Link
               href={data.expertHref}

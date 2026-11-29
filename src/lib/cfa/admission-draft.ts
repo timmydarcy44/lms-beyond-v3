@@ -138,15 +138,15 @@ export async function finalizeAdmissionSubmit(
   const challenge = (current.challenge_v2 ?? body.challengeV2 ?? {}) as ChallengeV2State;
   const responses = (challenge.responses ?? []) as ChallengeResponse[];
   if (responses.length < 3 || responses.some((r) => !isResponseComplete(r))) {
-    return { ok: false, error: "Complète les trois questions avant d’envoyer.", status: 400 };
+    return { ok: false, error: "Complétez les trois questions avant d’envoyer.", status: 400 };
   }
   const parcours = (current.parcours ?? body.parcours ?? {}) as ParcoursState;
   if (!parcours.diploma || !parcours.situation) {
-    return { ok: false, error: "Indique ton diplôme et ta situation.", status: 400 };
+    return { ok: false, error: "Indiquez votre diplôme et votre situation.", status: 400 };
   }
   const alternance = clean(current.alternance_status ?? body.alternanceStatus, 40);
   if (!["company_found", "searching"].includes(alternance)) {
-    return { ok: false, error: "Indique où tu en es avec l’entreprise.", status: 400 };
+    return { ok: false, error: "Indiquez où vous en êtes avec l’entreprise.", status: 400 };
   }
 
   // Accessibilité — jamais dans cfa_applications
@@ -176,11 +176,11 @@ export async function finalizeAdmissionSubmit(
       await sendCfaEmail(
         {
           to: String(current.email),
-          subject: "Ta demande a bien été transmise à notre référente handicap",
+          subject: "Votre demande a bien été transmise à notre référente handicap",
           html: cfaEmailTemplate({
             eyebrow: "Accessibilité",
-            title: "Ta demande est bien transmise.",
-            body: `<p>Notre référente handicap te contactera sous ${escapeHtml(DELAI_REFERENTE_HANDICAP)}.</p>`,
+            title: "Votre demande est bien transmise.",
+            body: `<p>Notre référente handicap vous contactera sous ${escapeHtml(DELAI_REFERENTE_HANDICAP)}.</p>`,
           }),
         },
         true,
@@ -215,7 +215,7 @@ export async function finalizeAdmissionSubmit(
       html: cfaEmailTemplate({
         eyebrow: "Candidature reçue",
         title: "Candidature bien reçue.",
-        body: `<p>Filière : <strong>${escapeHtml(getCfaSpecializationLabel(String(current.specialization)))}</strong><br>Date : ${escapeHtml(new Date().toLocaleDateString("fr-FR"))}</p><p>On revient vers toi sous ${escapeHtml(DELAI_DECISION)} pour te proposer un entretien.</p>`,
+        body: `<p>Filière : <strong>${escapeHtml(getCfaSpecializationLabel(String(current.specialization)))}</strong><br>Date : ${escapeHtml(new Date().toLocaleDateString("fr-FR"))}</p><p>Nous revenons vers vous sous ${escapeHtml(DELAI_DECISION)} pour vous proposer un entretien.</p>`,
       }),
     },
     !isTest,
@@ -255,11 +255,11 @@ export async function sendContinueLaterEmail(input: {
   await sendCfaEmail(
     {
       to: input.email,
-      subject: "Reprends ta candidature Byound",
+      subject: "Reprenez votre candidature Byound",
       html: cfaEmailTemplate({
         eyebrow: "Continuer plus tard",
-        title: "On t’a envoyé un lien pour reprendre où tu en étais.",
-        body: `<p>Bonjour ${escapeHtml(input.firstName)},</p><p>Ton lien de reprise est valable 30 jours.</p>`,
+        title: "Nous vous avons envoyé un lien pour reprendre où vous en étiez.",
+        body: `<p>Bonjour ${escapeHtml(input.firstName)},</p><p>Votre lien de reprise est valable 30 jours.</p>`,
         cta: { label: "Reprendre ma candidature", href: resumeUrl },
       }),
     },

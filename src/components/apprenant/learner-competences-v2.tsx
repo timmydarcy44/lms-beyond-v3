@@ -220,7 +220,7 @@ export function LearnerCompetencesV2() {
         <div>
           <h1 className="text-[34px] font-extrabold tracking-tight sm:text-[40px]">Mes compétences</h1>
           <p className="mt-1 text-sm" style={{ color: C.secondary }}>
-            Ce que tu sais faire — « Prouvée » seulement après validation Byound
+            Ce que vous savez faire — « Prouvée » seulement après validation Byound
           </p>
         </div>
         <Link
@@ -241,7 +241,7 @@ export function LearnerCompetencesV2() {
           {
             n: rows.filter((r) => r.pending).length,
             label: "En classement",
-            hint: "tes mots, rattachement",
+            hint: "vos mots, rattachement",
             color: C.violet,
           },
         ].map((c) => (
@@ -423,7 +423,7 @@ export function LearnerCompetencesV2() {
 
             {selected.status === "refused" ? (
               <p className="mt-4 text-xs" style={{ color: C.tertiary }}>
-                Tu peux supprimer cette déclaration ou en créer une nouvelle si tu as une autre preuve.
+                Vous pouvez supprimer cette déclaration ou en créer une nouvelle si vous avez une autre preuve.
               </p>
             ) : null}
 

@@ -443,7 +443,7 @@ export function TutorMissionsPage() {
                     return (
                       <p className="text-sm text-[var(--tutor-text-3)]">
                         Aucune fiche cursus / structure référentielle n’est rattachée à cet alternant.
-                        Tu peux créer la mission « à partir de zéro », ou faire renseigner la fiche cursus côté école.
+                        Vous pouvez créer la mission « à partir de zéro », ou faire renseigner la fiche cursus côté école.
                       </p>
                     );
                   }

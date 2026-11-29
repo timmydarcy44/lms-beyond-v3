@@ -161,10 +161,10 @@ export function LearnerHomeV2() {
             </p>
             <p className="mt-2 text-2xl font-extrabold">
               {data.alternance.mode === "ecole"
-                ? "Tu es à l’école"
+                ? "Vous êtes à l’école"
                 : data.alternance.mode === "vacances"
-                  ? "Tu es en vacances"
-                  : "Tu es en entreprise"}
+                  ? "Vous êtes en vacances"
+                  : "Vous êtes en entreprise"}
             </p>
             {data.alternance.companyName ? (
               <p className="mt-2 text-sm" style={{ color: COLORS.secondary }}>
@@ -178,7 +178,7 @@ export function LearnerHomeV2() {
               {data.alternance.nextChangeLabel || "Prochain changement"}
             </p>
             <p className="mt-2 text-lg font-bold">
-              {data.alternance.nextChangeWhen || "Dès que ton planning est synchronisé"}
+              {data.alternance.nextChangeWhen || "Dès que votre planning est synchronisé"}
             </p>
             {data.alternance.daysUntil != null ? (
               <p className="mt-2 text-sm" style={{ color: COLORS.tertiary }}>
@@ -269,7 +269,7 @@ export function LearnerHomeV2() {
       <section className="rounded-3xl border p-5" style={{ background: COLORS.card, borderColor: COLORS.border }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-extrabold">
-            {apprentice ? "Ton année d’alternance" : "Où tu en es"}
+            {apprentice ? "Votre année d’alternance" : "Où vous en êtes"}
           </h2>
           <Link
             href={apprentice ? "/dashboard/apprenant/planning" : "/dashboard/apprenant/parcours"}
@@ -351,7 +351,7 @@ export function LearnerHomeV2() {
             </p>
           ) : (
             <p className="mt-2 text-sm" style={{ color: COLORS.secondary }}>
-              Définis ton objectif pour voir les compétences à travailler.
+              Définissez votre objectif pour voir les compétences à travailler.
             </p>
           )}
 
@@ -466,7 +466,7 @@ export function LearnerHomeV2() {
               Partager ma page
             </p>
             <p className="mt-2 text-sm" style={{ color: COLORS.secondary }}>
-              Copie le lien /p/… pour l’envoyer à une entreprise ou ton réseau.
+              Copiez le lien /p/… pour l’envoyer à une entreprise ou votre réseau.
             </p>
           </button>
 
@@ -479,7 +479,7 @@ export function LearnerHomeV2() {
             <div>
               <p className="font-extrabold">Besoin de souffler ?</p>
               <p className="mt-1 text-sm" style={{ color: "#E8B4C4" }}>
-                Des professionnels t’écoutent, en toute confidentialité.
+                Des professionnels vous écoutent, en toute confidentialité.
               </p>
             </div>
           </Link>
@@ -513,7 +513,7 @@ export function LearnerHomeV2() {
           >
             <p className="text-sm font-extrabold">Réclamation qualité</p>
             <p className="mt-1 text-xs leading-relaxed" style={{ color: COLORS.secondary }}>
-              Un problème sur ta formation ou la plateforme ? Dépose une réclamation.
+              Un problème sur votre formation ou la plateforme ? Déposez une réclamation.
             </p>
             <p className="mt-3 text-sm font-semibold text-[#A99BFF]">Ouvrir →</p>
           </Link>

@@ -44,10 +44,10 @@ describe("ouverture de module", () => {
     );
     expect(scheduleLockForModule(modules, 0, ctx({ enrolledAt: Date.parse("2026-10-27T12:00:00Z") }))).toBeNull();
     expect(scheduleLockForModule(modules, 0, ctx({ enrolledAt: undefined, ready: false }))).toBe(
-      "Ce module s’ouvre 1 semaine après ton inscription.",
+      "Ce module s’ouvre 1 semaine après votre inscription.",
     );
     expect(scheduleLockForModule(modules, 0, ctx({ enrolledAt: null }))).toBe(
-      "Ce module s’ouvre 1 semaine après ton inscription.",
+      "Ce module s’ouvre 1 semaine après votre inscription.",
     );
   });
 

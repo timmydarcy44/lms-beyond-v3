@@ -132,18 +132,18 @@ export async function POST(request: Request) {
   const birthDate = clean(body.birthDate, 12);
   const age = ageFromBirthDate(birthDate) ?? (Number.isInteger(Number(body.age)) ? Number(body.age) : NaN);
 
-  if (!firstName) return NextResponse.json({ error: "Indique ton prénom." }, { status: 400 });
-  if (!lastName) return NextResponse.json({ error: "Indique ton nom." }, { status: 400 });
-  if (!EMAIL_RE.test(email)) return NextResponse.json({ error: "Indique un e-mail valide." }, { status: 400 });
-  if (!educationLevel) return NextResponse.json({ error: "Indique ton niveau d’études." }, { status: 400 });
+  if (!firstName) return NextResponse.json({ error: "Indiquez votre prénom." }, { status: 400 });
+  if (!lastName) return NextResponse.json({ error: "Indiquez votre nom." }, { status: 400 });
+  if (!EMAIL_RE.test(email)) return NextResponse.json({ error: "Indiquez un e-mail valide." }, { status: 400 });
+  if (!educationLevel) return NextResponse.json({ error: "Indiquez votre niveau d’études." }, { status: 400 });
   if (!isSpecialization(specialization)) {
-    return NextResponse.json({ error: "Choisis une spécialisation." }, { status: 400 });
+    return NextResponse.json({ error: "Choisissez une spécialisation." }, { status: 400 });
   }
   if (!Number.isInteger(age) || Number.isNaN(age)) {
-    return NextResponse.json({ error: "Indique ta date de naissance." }, { status: 400 });
+    return NextResponse.json({ error: "Indiquez votre date de naissance." }, { status: 400 });
   }
   if (age < 15 || age > 99) {
-    return NextResponse.json({ error: "L’admission est ouverte à partir de 15 ans. Vérifie ta date de naissance." }, { status: 400 });
+    return NextResponse.json({ error: "L’admission est ouverte à partir de 15 ans. Vérifiez votre date de naissance." }, { status: 400 });
   }
 
   const db = getServiceRoleClient();

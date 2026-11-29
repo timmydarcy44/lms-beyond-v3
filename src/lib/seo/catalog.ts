@@ -177,6 +177,14 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
       "Préparez le titre Responsable de développement commercial et apprenez à faire grandir une entreprise grâce aux alliances.",
   },
   {
+    path: "/ecole/alternative-bts",
+    label: "Alternative BTS NDRC / MCO",
+    group: "École",
+    title: "BTS NDRC et MCO Caen Le Havre | alternative RNCP",
+    meta_description:
+      "Vous cherchez un BTS NDRC ou un BTS MCO à Caen ou au Havre ? Byound School propose des titres RNCP en alternance, pas des BTS.",
+  },
+  {
     path: "/financer-ma-formation",
     label: "Financer ma formation",
     group: "École",

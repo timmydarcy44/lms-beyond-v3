@@ -19,7 +19,6 @@ import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-sh
 import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server";
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
-import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 
 export function generateMetadata() {
   return generatePathMetadata("/ecole/ntc/ai-business");
@@ -532,7 +531,6 @@ export default async function NtcAiBusinessPage() {
         </div>
       </section>
       <AlternantsRecruitingSection cursus="AI Business" />
-      <SeoOnPageBlock path="/ecole/ntc/ai-business" />
     </EdgePremiumShell>
   );
 }

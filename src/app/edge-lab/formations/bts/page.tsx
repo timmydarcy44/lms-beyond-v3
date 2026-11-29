@@ -1,7 +1,11 @@
-import { EdgeMarketingRoutePage, createMarketingPageMeta } from "@/components/edge-site/marketing/edge-marketing-route-page";
+import { redirect } from "next/navigation";
 
-export const generateMetadata = () => createMarketingPageMeta("formationsBts");
+import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
-export default function Page() {
-  return <EdgeMarketingRoutePage contentKey="formationsBts" />;
+export function generateMetadata() {
+  return generatePathMetadata("/ecole/alternative-bts");
+}
+
+export default function FormationsBtsRedirectPage() {
+  redirect("/ecole/alternative-bts");
 }

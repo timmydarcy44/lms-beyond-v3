@@ -3,7 +3,6 @@ import { EdgePremiumBrandPillars } from "@/components/edge-site/premium/edge-pre
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 import { fetchPublicTrainingCourses } from "@/lib/training-courses/queries";
 import { getServerClient } from "@/lib/supabase/server";
-import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
 export function generateMetadata() {
@@ -18,7 +17,6 @@ export default async function Page() {
     <EdgePremiumShell overlayNav={false}>
       <EdgeBusinessFormerEquipesPage initialCourses={courses} />
       <EdgePremiumBrandPillars />
-      <SeoOnPageBlock path="/business/former-vos-equipes" tone="light" />
     </EdgePremiumShell>
   );
 }

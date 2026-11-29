@@ -5,7 +5,6 @@ import { HomeFooter } from "@/components/home/site-footer";
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 import { getHomeContent } from "@/content/home";
 import { getEdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
-import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
 const manrope = Manrope({ subsets: ["latin"] });
@@ -23,7 +22,6 @@ export default async function Page() {
     <EdgePremiumShell overlayNav showTopBar={false} showFooter={false}>
       <div className={manrope.className}>
         <TestsPage demoHref={routes.contact} takeHref="/soft-skills/test" />
-        <SeoOnPageBlock path="/business/diagnostics" tone="light" />
         <HomeFooter columns={content.footer} legal={content.legal} />
       </div>
     </EdgePremiumShell>

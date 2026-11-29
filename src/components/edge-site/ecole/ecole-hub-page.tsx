@@ -3,7 +3,6 @@ import { ArrowRight, GraduationCap, Handshake, MapPin, Sparkles } from "lucide-r
 
 import { EdgePremiumButton } from "@/components/edge-site/premium/edge-premium-button";
 import type { EdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
-import { seoPublishedCopyByPath } from "@/lib/seo/published-copy";
 
 const CURSUS = [
   {
@@ -121,21 +120,6 @@ const STEPS = [
   },
 ] as const;
 
-const FAQ =
-  seoPublishedCopyByPath("/ecole")?.faq ??
-  [
-    {
-      question: "La formation école en alternance Caen Le Havre se suit-elle à Caen et au Havre ?",
-      answer:
-        "Oui. Byound School est une école en alternance à Caen et au Havre, en Normandie. Les cursus sont des titres RNCP, pas des BTS.",
-    },
-    {
-      question: "Faut-il déjà une entreprise pour candidater ?",
-      answer:
-        "Non. Vous déposez votre candidature en ligne. L’équipe vous accompagne ensuite dans la recherche d’entreprise si besoin.",
-    },
-  ];
-
 type Props = {
   routes: EdgeMarketingRoutes;
 };
@@ -167,6 +151,12 @@ export function EcoleHubPage({ routes }: Props) {
             >
               Voir les cursus
               <ArrowRight size={16} aria-hidden />
+            </a>
+            <a
+              href="/ecole/alternative-bts"
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+            >
+              Alternative BTS NDRC / MCO
             </a>
           </div>
           <div className="mt-12 flex flex-wrap gap-6 text-sm text-white/55">
@@ -268,20 +258,6 @@ export function EcoleHubPage({ routes }: Props) {
                   />
                 </span>
               </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="border-t border-white/10 px-5 py-16 sm:px-8 lg:px-10">
-        <div className="mx-auto max-w-5xl">
-          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Questions fréquentes</h2>
-          <div className="mt-8 space-y-4">
-            {FAQ.map((item) => (
-              <div key={item.question} className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-5">
-                <h3 className="font-semibold">{item.question}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/65">{item.answer}</p>
-              </div>
             ))}
           </div>
         </div>

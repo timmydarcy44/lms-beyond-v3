@@ -19,7 +19,6 @@ import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server"
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
 import { getProgramContributors } from "@/lib/expert/program-contributors";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
-import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 
 export function generateMetadata() {
   return generatePathMetadata("/ecole/rdc/strategic-partnerships");
@@ -595,7 +594,6 @@ export default async function RdcStrategicPartnershipsPage() {
         </div>
       </section>
       <AlternantsRecruitingSection cursus="Strategic Partnerships" />
-      <SeoOnPageBlock path="/ecole/rdc/strategic-partnerships" />
     </EdgePremiumShell>
   );
 }

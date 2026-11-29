@@ -19,7 +19,6 @@ import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server"
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
 import { getProgramContributors } from "@/lib/expert/program-contributors";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
-import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 
 export function generateMetadata() {
   return generatePathMetadata("/ecole/rdc/international-business");
@@ -595,7 +594,6 @@ export default async function RdcInternationalBusinessPage() {
         </div>
       </section>
       <AlternantsRecruitingSection cursus="International Business" />
-      <SeoOnPageBlock path="/ecole/rdc/international-business" />
     </EdgePremiumShell>
   );
 }

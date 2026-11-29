@@ -15,7 +15,7 @@ export const SEO_ORG_FACTS = [
   "Byound est un organisme de formation certifié Qualiopi.",
   "Byound School est une école en alternance à Caen et au Havre, en Normandie.",
   "Les cursus Byound School sont des titres RNCP (NTC, MEM, REM, RDC), pas des BTS.",
-  "Byound Business forme les équipes en entreprise partout en France (intra, LMS, Open Badges, compétences), sans se limiter à une ville.",
+  "Byound Business forme les équipes en entreprise partout en France : IA, management, commercial, compétences, intra, LMS et Open Badges, sans se limiter à une ville.",
 ].join(" ");
 
 const AVOID_BTS = ["BTS MCO", "BTS NDRC", "BTS GPME", "école de commerce générique sans Caen, Le Havre ni métier"];
@@ -26,10 +26,15 @@ const RULES: SeoKeywordStrategy[] = [
     prefix: "/ecole/ntc/ai-business",
     cluster: "cursus",
     primary: "formation commercial IA Caen",
-    secondary: ["formation commercial IA Le Havre", "négociateur technico-commercial IA", "bachelor IA business alternance"],
-    avoid: AVOID_BTS,
+    secondary: [
+      "formation commercial IA Le Havre",
+      "négociateur technico-commercial IA",
+      "BTS NDRC Caen",
+      "BTS NDRC Le Havre",
+    ],
+    avoid: ["se présenter comme un BTS"],
     titlePattern: "[mot-clé] | Byound School",
-    brief: "Fiche NTC × IA. Mot-clé local unique ; ne pas se battre sur BTS.",
+    brief: "Fiche NTC × IA. Alternative factuelle au BTS NDRC, sans dire que c’est un BTS.",
   },
   {
     prefix: "/ecole/ntc/business-sport",
@@ -53,8 +58,8 @@ const RULES: SeoKeywordStrategy[] = [
     prefix: "/ecole/mem/retail-experience",
     cluster: "cursus",
     primary: "manager magasin alternance Caen",
-    secondary: ["manager magasin alternance Le Havre", "expérience client retail Caen"],
-    avoid: AVOID_BTS,
+    secondary: ["manager magasin alternance Le Havre", "BTS MCO Caen", "BTS MCO Le Havre"],
+    avoid: ["se présenter comme un BTS"],
     titlePattern: "[mot-clé] | Byound School",
     brief: "MEM expérience client.",
   },
@@ -151,17 +156,17 @@ const RULES: SeoKeywordStrategy[] = [
   {
     prefix: "/business/former-vos-equipes",
     cluster: "of_national",
-    primary: "formation intra-entreprise commerciale",
-    secondary: ["former vos équipes commerciales", "organisme de formation Qualiopi"],
+    primary: "formation intra-entreprise",
+    secondary: ["former vos équipes", "formation IA entreprise", "organisme de formation Qualiopi"],
     avoid: [...AVOID_CFA_GEO, "BTS"],
     titlePattern: "[mot-clé] | Byound",
-    brief: "OF national, pas de geo Caen ni Le Havre. Intra-entreprise commerciale.",
+    brief: "OF national, pas de geo Caen ni Le Havre. Intra : IA, management, commercial, compétences.",
   },
   {
     prefix: "/business/formations-entreprises",
     cluster: "of_national",
     primary: "formation en entreprise",
-    secondary: ["organisme de formation commerciale", "Qualiopi OPCO"],
+    secondary: ["organisme de formation Qualiopi", "formation IA management", "Qualiopi OPCO"],
     avoid: [...AVOID_CFA_GEO, "BTS"],
     titlePattern: "[mot-clé] | Organisme de formation | Byound",
     brief: "Catalogue OF. Mot-clé d’achat, pas un slogan de marque.",
@@ -196,7 +201,7 @@ const RULES: SeoKeywordStrategy[] = [
   {
     prefix: "/entreprises/financement-opco",
     cluster: "of_national",
-    primary: "financement OPCO formation commerciale",
+    primary: "financement OPCO formation entreprise",
     secondary: ["prise en charge OPCO Qualiopi"],
     avoid: AVOID_CFA_GEO,
     titlePattern: "[mot-clé] | Byound",
@@ -214,16 +219,28 @@ const RULES: SeoKeywordStrategy[] = [
   {
     prefix: "/business",
     cluster: "of_national",
-    primary: "organisme de formation commerciale Qualiopi",
+    primary: "organisme de formation IA et management",
     secondary: [
+      "organisme de formation Qualiopi",
       "formation en entreprise",
-      "formation commerciale IA",
-      "formation intra-entreprise commerciale",
+      "formation IA entreprise",
+      "formation management",
+      "formation commerciale",
     ],
-    avoid: [...AVOID_CFA_GEO, "BTS MCO", "slogan sans mot-clé"],
+    avoid: [...AVOID_CFA_GEO, "slogan sans mot-clé"],
     titlePattern: "[mot-clé] | Byound",
     brief:
-      "Hub OF France. Ne pas écrire un slogan de marque. Mettre le mot-clé en tête. Qualiopi dans le title. Ne pas viser « organisme de formation » seul. Ne pas copier Cegos (stage 1-2 jours) : parler parcours, équipes, compétences. Pas de geo Caen / Le Havre.",
+      "Hub OF France. Byound n’est pas qu’un OF commercial : IA, management, compétences, LMS, Open Badges. Mot-clé en tête. Qualiopi dans le title. Pas de geo Caen / Le Havre.",
+  },
+  {
+    prefix: "/ecole/alternative-bts",
+    cluster: "cfa_local",
+    primary: "BTS NDRC Caen",
+    secondary: ["BTS NDRC Le Havre", "BTS MCO Caen", "BTS MCO Le Havre", "alternative BTS NDRC", "alternative BTS MCO"],
+    avoid: ["prétendre délivrer un BTS"],
+    titlePattern: "[mot-clé] | alternative RNCP | Byound School",
+    brief:
+      "Page de comparaison. Viser BTS NDRC / MCO Caen et Le Havre comme requêtes d’entrée, répondre clairement : pas un BTS, titres RNCP Byound School.",
   },
   {
     prefix: "/ecole/candidater",
@@ -254,11 +271,15 @@ const RULES: SeoKeywordStrategy[] = [
       "école en alternance Le Havre",
       "bachelor en alternance Caen",
       "bachelor en alternance Le Havre",
+      "BTS NDRC Caen",
+      "BTS NDRC Le Havre",
+      "BTS MCO Caen",
+      "BTS MCO Le Havre",
     ],
-    avoid: AVOID_BTS,
+    avoid: ["école de commerce générique sans Caen, Le Havre ni métier"],
     titlePattern: "[mot-clé] | Byound School",
     brief:
-      "Hub école. Deux campus : Caen et Le Havre. Title avec les deux villes. Ne pas se présenter comme une école de commerce BTS. Titres RNCP + spécialités. Les fiches cursus gardent Caen en mot-clé principal (volume) et Le Havre en secondaire.",
+      "Hub école. Deux campus : Caen et Le Havre. Title avec les deux villes. Se positionner comme alternative aux BTS NDRC et MCO, sans prétendre délivrer un BTS. Titres RNCP + spécialités. Les fiches cursus gardent Caen en mot-clé principal (volume) et Le Havre en secondaire.",
   },
   {
     prefix: "/contact",
@@ -331,6 +352,10 @@ const EXTRA_CFA_TARGETS: SeoKeywordTarget[] = [
   { keyword: "école en alternance Le Havre", cluster: "cfa_local", prefix: "/ecole" },
   { keyword: "formation alternance Le Havre", cluster: "cfa_local", prefix: "/ecole" },
   { keyword: "CFA Caen", cluster: "cfa_local", prefix: "/ecole" },
+  { keyword: "BTS NDRC Caen", cluster: "cfa_local", prefix: "/ecole/alternative-bts" },
+  { keyword: "BTS NDRC Le Havre", cluster: "cfa_local", prefix: "/ecole/alternative-bts" },
+  { keyword: "BTS MCO Caen", cluster: "cfa_local", prefix: "/ecole/alternative-bts" },
+  { keyword: "BTS MCO Le Havre", cluster: "cfa_local", prefix: "/ecole/alternative-bts" },
 ];
 
 export function listSeoKeywordTargets(): SeoKeywordTarget[] {

@@ -10,18 +10,20 @@ describe("keyword board", () => {
   });
 
   it("matches strategy targets loosely", () => {
-    expect(queryMatchesTarget("organisme de formation commerciale", "organisme de formation commerciale")).toBe(true);
-    expect(queryMatchesTarget("organisme de formation commerciale caen", "organisme de formation commerciale")).toBe(
+    expect(queryMatchesTarget("organisme de formation IA et management", "organisme de formation IA et management")).toBe(
       true,
     );
-    expect(queryMatchesTarget("bts mco", "organisme de formation commerciale")).toBe(false);
+    expect(
+      queryMatchesTarget("organisme de formation IA et management france", "organisme de formation IA et management"),
+    ).toBe(true);
+    expect(queryMatchesTarget("bts mco", "organisme de formation IA et management")).toBe(false);
   });
 
   it("flags strategy targets and missing gaps", () => {
     const rows = buildKeywordRows(
       [
         {
-          query: "organisme de formation commerciale",
+          query: "organisme de formation IA et management",
           impressions: 80,
           clicks: 4,
           position: 8.2,

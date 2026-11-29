@@ -11,7 +11,6 @@ import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server"
 import { getProgramContributors } from "@/lib/expert/program-contributors";
 import { QUALIOPI_ACCESSIBILITY_CONTACT_LINE } from "@/lib/qualiopi/public-copy";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
-import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 
 export function generateMetadata() {
   return generatePathMetadata("/ecole/ntc/real-estate");
@@ -371,7 +370,6 @@ export default async function NtcRealEstatePage() {
         </div>
       </section>
       <AlternantsRecruitingSection cursus="Real Estate" />
-      <SeoOnPageBlock path="/ecole/ntc/real-estate" />
     </EdgePremiumShell>
   );
 }

@@ -19,7 +19,6 @@ import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server"
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
 import { getProgramContributors } from "@/lib/expert/program-contributors";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
-import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 
 export function generateMetadata() {
   return generatePathMetadata("/ecole/mem/luxury-premium");
@@ -580,7 +579,6 @@ export default async function MemLuxuryPremiumPage() {
         </div>
       </section>
       <AlternantsRecruitingSection cursus="Luxury & Premium" />
-      <SeoOnPageBlock path="/ecole/mem/luxury-premium" />
     </EdgePremiumShell>
   );
 }

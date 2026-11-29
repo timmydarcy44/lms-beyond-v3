@@ -4,7 +4,6 @@ import { headers } from "next/headers";
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 import { EdgePremiumTarifs } from "@/components/edge-site/premium/edge-premium-tarifs";
 import { getEdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
-import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +28,6 @@ export default async function TarifsPage() {
           contactHref={routes.contact}
           signupHref={routes.entrepriseSignup}
         />
-        <SeoOnPageBlock path="/tarifs" tone="light" />
       </div>
     </EdgePremiumShell>
   );

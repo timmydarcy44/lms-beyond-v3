@@ -5,8 +5,7 @@ describe("resolveSeoKeywordStrategy", () => {
   it("mappe le hub Business vers l’OF national", () => {
     const strategy = resolveSeoKeywordStrategy("/business");
     expect(strategy.cluster).toBe("of_national");
-    expect(strategy.primary).toMatch(/organisme de formation commerciale/i);
-    expect(strategy.avoid.join(" ")).toMatch(/BTS MCO/i);
+    expect(strategy.primary).toMatch(/organisme de formation IA et management/i);
   });
 
   it("préfère la fiche cursus au hub /ecole", () => {
@@ -28,6 +27,14 @@ describe("resolveSeoKeywordStrategy", () => {
 
   it("cible aussi CFA Le Havre dans le tableau mots-clés", () => {
     expect(listSeoKeywordTargets().some((item) => item.keyword === "CFA Le Havre")).toBe(true);
+  });
+
+  it("cible BTS NDRC et MCO Caen / Le Havre sur la page alternative", () => {
+    const strategy = resolveSeoKeywordStrategy("/ecole/alternative-bts");
+    expect(strategy.primary).toMatch(/BTS NDRC Caen/i);
+    expect(strategy.secondary.join(" ")).toMatch(/BTS MCO/i);
+    const targets = listSeoKeywordTargets().map((item) => item.keyword);
+    expect(targets).toEqual(expect.arrayContaining(["BTS NDRC Caen", "BTS NDRC Le Havre", "BTS MCO Caen", "BTS MCO Le Havre"]));
   });
 
   it("respecte un mot-clé déjà saisi", () => {

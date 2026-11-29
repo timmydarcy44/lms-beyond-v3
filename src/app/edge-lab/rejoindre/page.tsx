@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 import { RejoindreChooserPage } from "@/components/edge-site/rejoindre-chooser-page";
-import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 import { getEdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
 
@@ -17,7 +16,6 @@ export default async function Page() {
   return (
     <EdgePremiumShell overlayNav showTopBar={false}>
       <RejoindreChooserPage routes={routes} />
-      <SeoOnPageBlock path="/rejoindre" />
     </EdgePremiumShell>
   );
 }

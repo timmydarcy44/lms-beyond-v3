@@ -19,7 +19,6 @@ import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server"
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
 import { getProgramContributors } from "@/lib/expert/program-contributors";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
-import { SeoOnPageBlock } from "@/components/edge-site/seo/seo-on-page-block";
 
 export function generateMetadata() {
   return generatePathMetadata("/ecole/mem/retail-experience");
@@ -577,7 +576,6 @@ export default async function MemRetailExperiencePage() {
         </div>
       </section>
       <AlternantsRecruitingSection cursus="Retail Experience" />
-      <SeoOnPageBlock path="/ecole/mem/retail-experience" />
     </EdgePremiumShell>
   );
 }

@@ -25,6 +25,13 @@ describe("SEO_PUBLISHED_COPY", () => {
     expect(fails).toEqual([]);
   });
 
+  it("garde des titles et metas uniques", () => {
+    const titles = SEO_PUBLISHED_COPY.map((item) => item.title.toLowerCase());
+    const metas = SEO_PUBLISHED_COPY.map((item) => item.meta_description.toLowerCase());
+    expect(new Set(titles).size).toBe(titles.length);
+    expect(new Set(metas).size).toBe(metas.length);
+  });
+
   it("prépare un résumé IA, une image OG et au moins deux H2", () => {
     const fails: string[] = [];
     for (const page of SEO_PUBLISHED_COPY) {

@@ -11,6 +11,7 @@ describe("byoundSeoCatalog", () => {
     expect(paths).toContain("/business");
     expect(paths).toContain("/business/former-vos-equipes");
     expect(paths).toContain("/contact");
+    expect(paths).toContain("/ecole/alternative-bts");
   });
 
   it("n’inclut pas les landing Edge devenues hors produit", () => {

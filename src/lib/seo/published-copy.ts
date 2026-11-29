@@ -2,7 +2,7 @@ import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { getMarketingContent } from "@/lib/edge-site/marketing-content";
 import { BYOUND_SEO_PAGES } from "@/lib/seo/catalog";
 import { suggestedJsonLdTypes } from "@/lib/seo/jsonld-types";
-import { seoWordCount } from "@/lib/seo/score";
+import { containsKeyword, seoWordCount } from "@/lib/seo/score";
 
 function canonicalUrl(path: string) {
   return `${BYOUND_PUBLIC_ORIGIN}${path === "/" ? "/" : path}`;
@@ -34,6 +34,11 @@ const faqCfa = (topic: string): SeoPublishedCopy["faq"] => [
     answer:
       "Non. Vous déposez votre candidature en ligne. L’équipe vous accompagne ensuite dans la recherche d’entreprise si besoin.",
   },
+  {
+    question: "Est-ce un BTS NDRC ou un BTS MCO ?",
+    answer:
+      "Non. Byound School prépare des titres RNCP (NTC, MEM, REM, RDC) à Caen et au Havre, en alternative au BTS NDRC et au BTS MCO.",
+  },
 ];
 
 const faqOf = (topic: string): SeoPublishedCopy["faq"] => [
@@ -41,6 +46,11 @@ const faqOf = (topic: string): SeoPublishedCopy["faq"] => [
     question: `${topic} est-il certifié Qualiopi ?`,
     answer:
       "Byound est un organisme de formation certifié Qualiopi. Les parcours en entreprise peuvent être financés par les OPCO selon votre accord.",
+  },
+  {
+    question: "Formez-vous seulement le commercial ?",
+    answer:
+      "Non. Byound Business forme aussi l’IA, le management, les compétences, l’académie interne, les Open Badges et les parcours intra, partout en France.",
   },
   {
     question: "Intervenez-vous partout en France ?",
@@ -95,6 +105,11 @@ function defaultH2(path: string): string[] {
   return ["En résumé", "Questions fréquentes"];
 }
 
+function ensureKeyword(text: string, keyword: string) {
+  if (!keyword.trim() || containsKeyword(text, keyword)) return text;
+  return `${keyword}. ${text}`.replace(/\s+/g, " ").trim();
+}
+
 function page(
   path: string,
   focus: string,
@@ -102,8 +117,8 @@ function page(
   meta: string,
   extra: Partial<Pick<SeoPublishedCopy, "h1" | "h2" | "keywords" | "ai_summary" | "faq" | "jsonld_types">> = {},
 ): SeoPublishedCopy {
-  title = fitTitle(title);
-  meta = fitMeta(meta);
+  title = fitTitle(ensureKeyword(title, focus));
+  meta = fitMeta(ensureKeyword(meta, focus));
   return {
     path,
     focus_keyword: focus,
@@ -277,6 +292,46 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     { h1: "Formation partenariats stratégiques à Caen et au Havre", keywords: ["formation partenariats stratégiques", "alliances commerciales"] },
   ),
   page(
+    "/ecole/alternative-bts",
+    "BTS NDRC Caen",
+    "BTS NDRC Caen et BTS MCO Le Havre | Byound",
+    "BTS NDRC Caen, BTS NDRC Le Havre, BTS MCO Caen, BTS MCO Le Havre : Byound School est l’alternative RNCP en alternance, pas un BTS.",
+    {
+      h1: "Alternative au BTS NDRC et au BTS MCO à Caen et au Havre",
+      h2: ["BTS NDRC à Caen et au Havre", "BTS MCO à Caen et au Havre"],
+      keywords: [
+        "BTS NDRC Caen",
+        "BTS NDRC Le Havre",
+        "BTS MCO Caen",
+        "BTS MCO Le Havre",
+        "alternative BTS NDRC",
+        "alternative BTS MCO",
+      ],
+      faq: [
+        {
+          question: "Proposez-vous un BTS NDRC à Caen ?",
+          answer:
+            "Non. À Caen, Byound School prépare des titres RNCP Négociateur technico-commercial et Responsable de développement commercial, en alternative au BTS NDRC.",
+        },
+        {
+          question: "Proposez-vous un BTS NDRC au Havre ?",
+          answer:
+            "Non. Au Havre comme à Caen, l’offre Byound School est un titre RNCP en alternance, pas un BTS NDRC.",
+        },
+        {
+          question: "Proposez-vous un BTS MCO à Caen ?",
+          answer:
+            "Non. L’équivalent métier du BTS MCO à Caen est le titre Manager d’établissement marchand (retail, merchandising, luxe, sport).",
+        },
+        {
+          question: "Proposez-vous un BTS MCO au Havre ?",
+          answer:
+            "Non. Au Havre, Byound School propose le même titre RNCP Manager d’établissement marchand, pas un BTS MCO.",
+        },
+      ],
+    },
+  ),
+  page(
     "/financer-ma-formation",
     "financer formation alternance Caen",
     "Financer formation alternance Caen | Byound School",
@@ -292,27 +347,32 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
   ),
   page(
     "/business",
-    "organisme de formation commerciale Qualiopi",
-    "Organisme de formation commerciale Qualiopi | Byound",
-    "Organisme de formation commerciale Qualiopi : parcours intra, LMS, Open Badges et compétences pour vos équipes, partout en France. Demandez une démo.",
+    "organisme de formation IA et management",
+    "Organisme de formation IA et management | Qualiopi",
+    "Organisme de formation IA, management et compétences : Byound Business (Qualiopi) forme vos équipes en intra, LMS et Open Badges, partout en France.",
     {
-      keywords: ["organisme de formation commerciale Qualiopi", "formation en entreprise", "formation commerciale IA"],
-      faq: faqOf("Byound"),
+      h1: "Organisme de formation IA et management",
+      keywords: [
+        "organisme de formation IA et management",
+        "organisme de formation Qualiopi",
+        "formation en entreprise",
+        "formation commerciale",
+      ],
     },
   ),
   page(
     "/business/former-vos-equipes",
-    "formation intra-entreprise commerciale",
-    "Formation intra-entreprise commerciale | Byound",
-    "Formation intra-entreprise commerciale Qualiopi : parcours sur mesure pour vos équipes commerciales, présentiel, distanciel ou blended, partout en France.",
-    { keywords: ["formation intra-entreprise commerciale", "former vos équipes commerciales"] },
+    "formation intra-entreprise",
+    "Formation intra-entreprise IA management | Byound",
+    "Formation intra-entreprise Qualiopi : IA, management, commercial et compétences. Parcours sur mesure, présentiel, distanciel ou blended, partout en France.",
+    { h1: "Formation intra-entreprise IA, management et commercial", keywords: ["formation intra-entreprise", "former vos équipes", "formation IA entreprise"] },
   ),
   page(
     "/business/formations-entreprises",
     "formation en entreprise",
     "Formation en entreprise Qualiopi | organisme Byound",
     "Formation en entreprise : catalogue commercial, management, IA et compétences. Organisme de formation Qualiopi, prise en charge OPCO selon votre accord.",
-    { keywords: ["formation en entreprise", "organisme de formation commerciale", "Qualiopi OPCO"] },
+    { keywords: ["formation en entreprise", "organisme de formation Qualiopi", "formation IA management"] },
   ),
   page(
     "/business/academie-interne",
@@ -375,7 +435,7 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "formation entreprise Qualiopi",
     "Formation entreprise Qualiopi | Byound Business",
     "Formation entreprise Qualiopi : Byound Business accompagne vos équipes, votre académie interne et vos financements OPCO, partout en France.",
-    { keywords: ["formation entreprise Qualiopi", "organisme de formation commerciale"] },
+    { keywords: ["formation entreprise Qualiopi", "organisme de formation IA et management"] },
   ),
   page(
     "/tarifs",

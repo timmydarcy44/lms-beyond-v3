@@ -1,1 +1,1 @@
-export { default, metadata } from "@/app/edge-lab/ecole/candidater/page";
+export { default, generateMetadata } from "@/app/edge-lab/ecole/candidater/page";

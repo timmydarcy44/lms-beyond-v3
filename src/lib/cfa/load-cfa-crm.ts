@@ -91,17 +91,25 @@ export async function loadCfaApplicationBoard(db: Db, access: "staff" | "admin" 
   const accessibilityQuery = appIds.length
     ? await db
         .from("admission_accessibility")
-        .select("application_id, needs_accommodation")
+        .select("application_id, needs_accommodation, needs_detail, rqth")
         .in("application_id", appIds)
     : { data: [], error: null };
   // Ignore missing table until migration applied.
-  const accommodationByApp = new Map<string, boolean>();
+  const accessibilityByApp = new Map<
+    string,
+    { needsAccommodation: boolean | null; needsDetail: string | null; rqth: string | null }
+  >();
   for (const row of (accessibilityQuery.error ? [] : accessibilityQuery.data ?? []) as Array<{
     application_id: string;
     needs_accommodation: boolean | null;
+    needs_detail?: string | null;
+    rqth?: string | null;
   }>) {
-    // Flag booléen uniquement — jamais de motif ni RQTH vers le jury.
-    if (row.needs_accommodation === true) accommodationByApp.set(row.application_id, true);
+    accessibilityByApp.set(row.application_id, {
+      needsAccommodation: row.needs_accommodation,
+      needsDetail: row.needs_detail ?? null,
+      rqth: row.rqth ?? null,
+    });
   }
   const placementsQuery = appIds.length
     ? await db
@@ -173,7 +181,8 @@ export async function loadCfaApplicationBoard(db: Db, access: "staff" | "admin" 
     return {
       ...application,
       placement,
-      interview_accommodation_needed: accommodationByApp.get(id) === true,
+      interview_accommodation_needed: accessibilityByApp.get(id)?.needsAccommodation === true,
+      accessibility: access === "admin" ? accessibilityByApp.get(id) ?? null : null,
       created_by_initials: initials || null,
       created_by_label: label,
       promoted_from_prospect: promotedIds.has(id) || String((application as { first_touch?: string }).first_touch ?? "") === "web_brochure",

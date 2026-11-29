@@ -61,8 +61,8 @@ export function registerTypeLabel(type: string) {
     preregistration: "Pré-inscription",
     email_sent: "E-mail envoyé",
     email_opened: "E-mail ouvert",
-    call: "Appel",
-    meeting: "Rencontre",
+    call: "Appel téléphonique",
+    meeting: "Entretien en face à face",
     stage_change: "Changement d’étape",
     created: "Création du dossier",
     follow_up: "Relance",
@@ -71,6 +71,7 @@ export function registerTypeLabel(type: string) {
     placement: "Entreprise / tuteur",
     curriculum: "Cursus",
     note: "Note",
+    visio: "Visio",
   };
   return labels[type] ?? type;
 }
@@ -106,10 +107,12 @@ export async function appendCfaRegister(
     actorId?: string | null;
     proofUrl?: string | null;
     payload?: Record<string, unknown> | null;
+    occurredAt?: string | null;
   },
 ) {
   const actor = await resolveCfaActor(db, input.actorId);
-  const occurredAt = new Date().toISOString();
+  const parsed = input.occurredAt ? new Date(input.occurredAt) : new Date();
+  const occurredAt = Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
   const full = {
     person_id: input.personId,
     type: input.type,
@@ -181,11 +184,14 @@ export async function loadCfaRegister(db: SupabaseClient, personId: string): Pro
     (row) => {
       const actorId = String(row.created_by ?? "");
       const profile = byId.get(actorId);
+      const proof = row.proof && typeof row.proof === "object" ? (row.proof as Record<string, unknown>) : {};
+      const type = String(row.type ?? "note");
+      const channel = String(proof.channel ?? "");
       return {
         id: `touch-${row.id}`,
         occurredAt: String(row.created_at ?? ""),
-        type: String(row.type ?? "note"),
-        title: registerTypeLabel(String(row.type ?? "")),
+        type,
+        title: channel === "visio" ? "Visio" : registerTypeLabel(type),
         detail: row.detail ? String(row.detail) : null,
         actorName: String(row.actor_name ?? profile?.name ?? (actorId ? "Équipe CFA" : SITE_ACTOR.name)),
         actorEmail: (row.actor_email as string | null) ?? profile?.email ?? null,

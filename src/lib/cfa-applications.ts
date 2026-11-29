@@ -143,6 +143,12 @@ export type CfaApplication = {
   interview_notes?: string | null;
   interview_at?: string | null;
   interview_realized_at?: string | null;
+  interview_accommodation_needed?: boolean;
+  accessibility?: {
+    needsAccommodation: boolean | null;
+    needsDetail: string | null;
+    rqth: string | null;
+  } | null;
   birth_date?: string | null;
   share_with_companies?: boolean | null;
   share_with_companies_at?: string | null;

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, Calendar, ClipboardList, FolderOpen, ListChecks, Mail } from "lucide-react";
+import { Building2, Calendar, ClipboardList, FolderOpen, ListChecks, Mail, NotebookPen } from "lucide-react";
 import { Manrope } from "next/font/google";
 
 import { CfaJuryChallengePanel } from "@/components/control/cfa-jury-challenge-panel";
@@ -73,6 +73,19 @@ const CLASS_OPTIONS = ["Seconde", "Première", "Terminale", "BTS", "Licence", "M
 const DIPLOMA_OPTIONS = ["Aucun", "CAP / BEP", "Baccalauréat", "Bac+2", "Bac+3 ou plus"];
 const YES_NO = ["Oui", "Non"];
 const FIELD = "mt-1 h-11 w-full rounded-2xl border border-[#1E2848] bg-[#0B1122] px-3 text-sm text-[#EEF1F8]";
+
+function rqthAdmissionLabel(value: string | null | undefined) {
+  if (value === "yes" || value === "Oui") return "Oui";
+  if (value === "no" || value === "Non") return "Non";
+  if (value === "prefer_not") return "Préfère ne pas dire";
+  return "Non déclaré";
+}
+
+function accommodationLabel(value: boolean | null | undefined) {
+  if (value === true) return "Oui";
+  if (value === false) return "Non";
+  return "Non déclaré";
+}
 
 function Segments({ filled, total, color }: { filled: number; total: number; color: string }) {
   return (
@@ -234,7 +247,7 @@ export function FicheApprenant({ id }: { id: string }) {
   const [linkQuery, setLinkQuery] = useState("");
   const [linkHits, setLinkHits] = useState<Array<{ id: string; firstName: string; lastName: string; email: string; phone: string; sameName: boolean; samePhone: boolean; linkedElsewhere: boolean }>>([]);
   const [linkPending, setLinkPending] = useState<{ id: string; label: string } | null>(null);
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({ entreprise: true, candidature: true, inscription: true, documents: true, entretien: true });
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({ entreprise: true, candidature: true, inscription: true, documents: true, suivi: true });
   const [saveHint, setSaveHint] = useState("");
   const [curricula, setCurricula] = useState<Array<{ id: string; name: string; code?: string | null }>>([]);
   const [curriculumBusy, setCurriculumBusy] = useState(false);
@@ -321,7 +334,7 @@ export function FicheApprenant({ id }: { id: string }) {
 
   useEffect(() => {
     if (loading) return;
-    const nodes = ["entreprise", "candidature", "inscription", "documents", "entretien"]
+    const nodes = ["entreprise", "candidature", "inscription", "documents", "suivi"]
       .map((sectionId) => document.getElementById(sectionId))
       .filter((node): node is HTMLElement => Boolean(node));
     if (!nodes.length) return;
@@ -375,12 +388,6 @@ export function FicheApprenant({ id }: { id: string }) {
       return aMatch ? -1 : 1;
     });
 
-  const showRqthField = Boolean(
-    application &&
-      (application.status === "administrative" ||
-        application.status === "admitted" ||
-        application.status === "contract"),
-  );
   const feesApplicable = Boolean(
     application &&
       application.financing_path &&
@@ -388,7 +395,6 @@ export function FicheApprenant({ id }: { id: string }) {
   );
 
   const filledCerfa = CERFA_FIELDS.filter(([key]) => {
-    if (key === "rqth" && !showRqthField) return true; // hors sélection : ne pénalise pas le compteur
     if (key === "socialSecurityNumber") return Boolean((cerfa[key] ?? "").trim() || cerfa.socialSecurityNumberMask);
     if (key === "rqth") return Boolean((cerfa[key] ?? "").trim() || cerfa.rqthPresent);
     return Boolean((cerfa[key] ?? "").trim());
@@ -523,7 +529,7 @@ export function FicheApprenant({ id }: { id: string }) {
   });
   const existingAccount = application.origin === "existing_account" || Boolean(application.profile_id);
   const placementLabel = !company ? "Sans entreprise" : placed ? "Placé" : "Tuteur à assigner";
-  const cerfaFieldTotal = showRqthField ? CERFA_FIELDS.length : CERFA_FIELDS.filter(([key]) => key !== "rqth").length;
+  const cerfaFieldTotal = CERFA_FIELDS.length;
 
   return (
     <main className={`${manrope.className} min-h-screen bg-[#0A0F1E] px-4 py-6 text-[#EEF1F8] sm:px-6`}>
@@ -619,7 +625,7 @@ export function FicheApprenant({ id }: { id: string }) {
             <button type="button" className="h-11 rounded-full border border-[#FF8A98] px-4 text-sm font-semibold text-[#FF8A98]" onClick={() => setRejectOpen(true)}>Marquer non retenu</button>
             <button type="button" className="h-11 rounded-full border border-[#FF5D73] px-4 text-sm font-semibold text-[#FF8A98]" onClick={() => setDeleteOpen(true)}>Supprimer le dossier</button>
             <a href={`mailto:${application.email}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#26304F] px-4 text-sm font-semibold"><Mail className="h-4 w-4" />Envoyer un email</a>
-            <a href="#entretien" onClick={() => setOpenSections((current) => ({ ...current, entretien: true }))} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"><Calendar className="h-4 w-4" />Planifier l'entretien</a>
+            <a href="#suivi" onClick={() => setOpenSections((current) => ({ ...current, suivi: true }))} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"><Calendar className="h-4 w-4" />Planifier l'entretien</a>
           </div>
         </div>
         <div className="mt-6">
@@ -664,7 +670,7 @@ export function FicheApprenant({ id }: { id: string }) {
           { id: "candidature", label: "Candidature", state: `${challengeCount} / 3 réponses`, color: "#2F7CF6", done: challengeCount >= 3 },
           { id: "inscription", label: "Inscription", state: `${filledCerfa} / ${cerfaFieldTotal} champs`, color: "#14A37F", done: filledCerfa >= cerfaFieldTotal },
           { id: "documents", label: "Documents", state: `${docsReceived} / ${DOCS.length} reçus`, color: "#E7A92C", done: docsReceived === DOCS.length },
-          { id: "entretien", label: "Entretien", state: (application as { interview_realized_at?: string | null }).interview_realized_at ? "Réalisé" : application.interview_at ? "Planifié" : "À planifier", color: "#D9459E", done: Boolean((application as { interview_realized_at?: string | null }).interview_realized_at || application.interview_at) },
+          { id: "suivi", label: "Suivi de l'apprenant", state: (application as { interview_realized_at?: string | null }).interview_realized_at ? "Entretien réalisé" : application.interview_at ? "Entretien planifié" : "Échanges", color: "#D9459E", done: Boolean((application as { interview_realized_at?: string | null }).interview_realized_at || application.interview_at) },
         ].map((tile) => (
           <a key={tile.id} href={`#${tile.id}`} onClick={() => setOpenSections((current) => ({ ...current, [tile.id]: true }))} className={`min-w-[180px] rounded-[20px] border bg-[#111831] px-3 py-3 text-sm min-[900px]:min-w-0 ${visibleSection === tile.id ? "border-[#6E5BFF]" : "border-[#1A2340]"}`}>
             <span className="flex items-center gap-2 font-extrabold">
@@ -1023,7 +1029,7 @@ export function FicheApprenant({ id }: { id: string }) {
                 ["lastClass", "Dernière classe suivie", "class"],
                 ["highestDiploma", "Diplôme le plus élevé", "diploma"],
                 ["highLevelAthlete", "Sportif de haut niveau", "yesno"],
-                ...(showRqthField ? [["rqth", "RQTH", "rqth"] as const] : []),
+                ["rqth", "RQTH", "rqth"],
               ]],
             ] as const).map(([title, fields]) => (
               <div key={title} className="mt-5">
@@ -1083,6 +1089,25 @@ export function FicheApprenant({ id }: { id: string }) {
                 </div>
               </div>
             ))}
+            <div className="mt-5 rounded-2xl border border-[#1A2340] bg-[#0B1122] p-4">
+              <p className="text-sm font-extrabold text-[#6BE3C0]">Besoins spécifiques</p>
+              <p className="mt-1 text-xs text-[#6C7593]">Déclaré à l’admission. Le détail n’est pas transmis au jury.</p>
+              <dl className="mt-3 grid gap-3 sm:grid-cols-2 text-sm">
+                <div>
+                  <dt className="text-xs text-[#AEB6CC]">Aménagement demandé</dt>
+                  <dd className="mt-1 font-semibold">{accommodationLabel(application.accessibility?.needsAccommodation ?? application.interview_accommodation_needed)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-[#AEB6CC]">RQTH (admission)</dt>
+                  <dd className="mt-1 font-semibold">{rqthAdmissionLabel(application.accessibility?.rqth)}</dd>
+                </div>
+              </dl>
+              {application.accessibility?.needsDetail ? (
+                <p className="mt-3 rounded-2xl border border-[#26304F] px-3 py-2 text-sm text-[#C9D2E8]">
+                  {application.accessibility.needsDetail}
+                </p>
+              ) : null}
+            </div>
           </section>
 
           <section id="documents" className={`scroll-mt-28 overflow-hidden rounded-[26px] border border-[#1A2340] border-t-4 border-t-[#E7A92C] bg-[#111831] p-5 ${openSections.documents ? "" : "[&>*:not(header)]:hidden"}`}>
@@ -1175,6 +1200,78 @@ export function FicheApprenant({ id }: { id: string }) {
               })}
             </div>
           </section>
+
+          <section id="suivi" className={`scroll-mt-28 overflow-hidden rounded-[26px] border border-[#1A2340] border-t-4 border-t-[#D9459E] bg-[#111831] p-5 ${openSections.suivi ? "" : "[&>*:not(header)]:hidden"}`}>
+            <SectionHead
+              step="5 · Suivi"
+              title="Suivi de l'apprenant"
+              explain="Tous les échanges (appel, face à face, visio, e-mail) sont enregistrés, horodatés et signés."
+              pill={(application as { interview_realized_at?: string | null }).interview_realized_at ? "Entretien réalisé" : application.interview_at ? "Entretien planifié" : "À suivre"}
+              color="#D9459E"
+              soft="#F29BCB"
+              icon={<NotebookPen className="h-5 w-5" />}
+              expanded={openSections.suivi}
+              onToggle={() => setOpenSections((current) => ({ ...current, suivi: !current.suivi }))}
+            />
+            {(application.interview_accommodation_needed || application.accessibility?.needsAccommodation) ? (
+              <p className="mt-3 rounded-2xl border border-[#26304F] bg-[#0B1122] px-3 py-2 text-xs text-[#AEB6CC]">
+                Aménagement prévu pour l’entretien : voir avec la référente handicap
+              </p>
+            ) : null}
+            <div className="mt-4 rounded-2xl border border-[#1A2340] bg-[#0B1122] p-4">
+              <p className="text-sm font-extrabold">Entretien d’admission</p>
+              <p className="mt-1 text-xs text-[#AEB6CC]">La date et le message partent au candidat.</p>
+              {application.interview_at && !editingInterview ? (
+                <div className="mt-3">
+                  <p className="text-sm">{createdLabel(application.interview_at)}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" className="h-10 rounded-full border border-[#26304F] px-4 text-sm font-semibold" onClick={() => setEditingInterview(true)}>Modifier</button>
+                    {!(application as { interview_realized_at?: string | null }).interview_realized_at ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="h-10 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"
+                        onClick={() =>
+                          void send("/api/super-admin/crm/cfa", "PATCH", {
+                            action: "mark_interview_realized",
+                            id,
+                          })
+                        }
+                      >
+                        Marquer réalisé
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <label className="mt-3 block text-xs text-[#AEB6CC]">Date et heure
+                    <input aria-label="Date et heure de l'entretien" type="datetime-local" value={interviewAt} onChange={(event) => setInterviewAt(event.target.value)} className="mt-1 h-11 w-full rounded-2xl border border-[#26304F] bg-[#111831] px-3 text-sm text-[#EEF1F8]" style={{ colorScheme: "dark" }} />
+                  </label>
+                  <label className="mt-3 block text-xs text-[#AEB6CC]">Message au candidat
+                    <textarea aria-label="Message au candidat" value={interviewNotes} onChange={(event) => setInterviewNotes(event.target.value)} rows={4} className="mt-1 w-full rounded-2xl border border-[#26304F] bg-[#111831] p-3 text-sm text-[#EEF1F8]" />
+                  </label>
+                  <button type="button" disabled={busy} className="mt-3 h-11 w-full rounded-full bg-[#6E5BFF] text-sm font-extrabold text-white" onClick={() => {
+                    if (!interviewAt) { setMessage("Choisis une date et une heure."); return; }
+                    void fetch("/api/super-admin/crm/cfa", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status: "interview", interviewAt: new Date(interviewAt).toISOString(), interviewNotes }) }).then(async (response) => {
+                      const result = await response.json();
+                      if (!response.ok) setMessage(result.error || "Entretien impossible");
+                      else { setEditingInterview(false); setMessage(result.emailSent ? "Invitation envoyée." : "Entretien enregistré."); await load(true); }
+                    });
+                  }}>Envoyer l&apos;invitation</button>
+                </>
+              )}
+            </div>
+            <div className="mt-4">
+              <CfaPersonRegister
+                personId={id}
+                allowLog
+                followUpOnly
+                title="Échanges avec l’apprenant"
+                subtitle="Appels, entretiens, visios et notes : stockés, horodatés, avec le nom de la personne qui enregistre."
+              />
+            </div>
+          </section>
         </div>
 
         <aside className="space-y-4 min-[1200px]:sticky min-[1200px]:top-4">
@@ -1188,54 +1285,6 @@ export function FicheApprenant({ id }: { id: string }) {
                 <li key={item.label} className={item.done ? "text-[#6BE3C0]" : "text-[#5D6785]"}>{item.done ? "✓" : "○"} {item.label}</li>
               ))}
             </ul>
-          </section>
-          <section id="entretien" className={`scroll-mt-28 overflow-hidden rounded-[26px] border border-[#1A2340] border-t-4 border-t-[#D9459E] bg-[#111831] p-5 ${openSections.entretien ? "" : "[&>*:not(header)]:hidden"}`}>
-            <SectionHead step="5 · Entretien" title="Planifier l'entretien" explain="La date et le message partent au candidat." pill={(application as { interview_realized_at?: string | null }).interview_realized_at ? "Réalisé" : application.interview_at ? "Planifié" : "À planifier"} color="#D9459E" soft="#F29BCB" icon={<Calendar className="h-5 w-5" />} expanded={openSections.entretien} onToggle={() => setOpenSections((current) => ({ ...current, entretien: !current.entretien }))} />
-            {(application as { interview_accommodation_needed?: boolean }).interview_accommodation_needed ? (
-              <p className="mt-3 rounded-2xl border border-[#26304F] bg-[#0B1122] px-3 py-2 text-xs text-[#AEB6CC]">
-                Aménagement prévu pour l’entretien : voir avec la référente handicap
-              </p>
-            ) : null}
-            {application.interview_at && !editingInterview ? (
-              <div className="mt-3">
-                <p className="text-sm">{createdLabel(application.interview_at)}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" className="h-10 rounded-full border border-[#26304F] px-4 text-sm font-semibold" onClick={() => setEditingInterview(true)}>Modifier</button>
-                  {!(application as { interview_realized_at?: string | null }).interview_realized_at ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      className="h-10 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"
-                      onClick={() =>
-                        void send("/api/super-admin/crm/cfa", "PATCH", {
-                          action: "mark_interview_realized",
-                          id,
-                        })
-                      }
-                    >
-                      Marquer réalisé
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            ) : (
-              <>
-                <label className="mt-3 block text-xs text-[#AEB6CC]">Date et heure
-                  <input aria-label="Date et heure de l'entretien" type="datetime-local" value={interviewAt} onChange={(event) => setInterviewAt(event.target.value)} className="mt-1 h-11 w-full rounded-2xl border border-[#26304F] bg-[#0B1122] px-3 text-sm text-[#EEF1F8]" style={{ colorScheme: "dark" }} />
-                </label>
-                <label className="mt-3 block text-xs text-[#AEB6CC]">Message au candidat
-                  <textarea aria-label="Message au candidat" value={interviewNotes} onChange={(event) => setInterviewNotes(event.target.value)} rows={4} className="mt-1 w-full rounded-2xl border border-[#26304F] bg-[#0B1122] p-3 text-sm text-[#EEF1F8]" />
-                </label>
-                <button type="button" disabled={busy} className="mt-3 h-11 w-full rounded-full bg-[#6E5BFF] text-sm font-extrabold text-white" onClick={() => {
-                  if (!interviewAt) { setMessage("Choisis une date et une heure."); return; }
-                  void fetch("/api/super-admin/crm/cfa", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status: "interview", interviewAt: new Date(interviewAt).toISOString(), interviewNotes }) }).then(async (response) => {
-                    const result = await response.json();
-                    if (!response.ok) setMessage(result.error || "Entretien impossible");
-                    else { setEditingInterview(false); setMessage(result.emailSent ? "Invitation envoyée." : "Entretien enregistré."); await load(true); }
-                  });
-                }}>Envoyer l'invitation</button>
-              </>
-            )}
           </section>
           {feesApplicable ? (
           <section className={`rounded-[26px] p-5 ${application.registration_fee_paid_at ? "bg-[#0E2A1D] text-[#6BE3C0]" : "bg-[#3A2A0E] text-[#F6D68B]"}`}>

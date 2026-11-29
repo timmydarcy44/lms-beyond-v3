@@ -178,7 +178,7 @@ export function SeoEditor({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Publication impossible");
-      toast.success("Publié — page, sitemap et llms.txt revalidés.");
+      toast.success("En ligne sur byound.fr — pas de commit ni de déploiement.");
       onSaved();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Publication impossible");

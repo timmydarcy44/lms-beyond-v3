@@ -98,3 +98,53 @@ export function pageTotals(rows: GscRow[]) {
   }
   return map;
 }
+
+export type SiteQueryRank = {
+  query: string;
+  impressions: number;
+  clicks: number;
+  position: number;
+  page: string;
+};
+
+/** Agrège toutes les requêtes du site (meilleure page = plus d’impressions). */
+export function siteQueryRanks(rows: GscRow[], limit = 250): SiteQueryRank[] {
+  const map = new Map<
+    string,
+    { impressions: number; clicks: number; weighted: number; pages: Map<string, number> }
+  >();
+  for (const row of rows) {
+    if (!row.query) continue;
+    const current = map.get(row.query) ?? {
+      impressions: 0,
+      clicks: 0,
+      weighted: 0,
+      pages: new Map<string, number>(),
+    };
+    current.impressions += row.impressions;
+    current.clicks += row.clicks;
+    current.weighted += row.position * row.impressions;
+    current.pages.set(row.page, (current.pages.get(row.page) ?? 0) + row.impressions);
+    map.set(row.query, current);
+  }
+  return [...map.entries()]
+    .map(([query, value]) => {
+      let page = "/";
+      let best = -1;
+      for (const [landing, impressions] of value.pages) {
+        if (impressions > best) {
+          best = impressions;
+          page = landing;
+        }
+      }
+      return {
+        query,
+        impressions: value.impressions,
+        clicks: value.clicks,
+        position: value.impressions ? Math.round((value.weighted / value.impressions) * 10) / 10 : 0,
+        page,
+      };
+    })
+    .sort((a, b) => b.impressions - a.impressions)
+    .slice(0, limit);
+}

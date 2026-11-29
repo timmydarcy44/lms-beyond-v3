@@ -6,7 +6,7 @@ import { DEFAULT_SEO_TEMPLATES, SEO_TEMPLATE_LABELS } from "@/lib/seo/overview";
 import { fillGeneratedFields } from "@/lib/seo/templates";
 import { loadSeoTemplateExamples, loadSeoTemplates, seedSeoTemplatesIfEmpty } from "@/lib/seo/resolve-generated";
 import { seoHeadingsManagedByTool } from "@/lib/seo/parse-html";
-import { loadAllGscQueries, loadGscOverview, loadGscPageStats } from "@/lib/seo/gsc-load";
+import { loadAllGscQueries, loadGscOverview, loadGscPageStats, loadKeywordBoard } from "@/lib/seo/gsc-load";
 import { draftFromBody, seoFieldsSchema } from "@/lib/seo/seo-fields";
 
 export const SEO_SQL_HINT =
@@ -32,7 +32,12 @@ export async function GET() {
     title: page.title,
     meta_description: page.meta_description,
   }));
-  const [gsc, pageStats, queryMap] = await Promise.all([loadGscOverview(), loadGscPageStats(), loadAllGscQueries()]);
+  const [gsc, pageStats, queryMap, keywords] = await Promise.all([
+    loadGscOverview(),
+    loadGscPageStats(),
+    loadAllGscQueries(),
+    loadKeywordBoard(),
+  ]);
   const pages = catalog.map((item, index) => {
     const page = merged[index];
     const scored = seoScore(page, peers);
@@ -80,6 +85,7 @@ export async function GET() {
     pages,
     gsc,
     templates,
+    keywords,
   });
 }
 

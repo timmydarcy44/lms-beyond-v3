@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gscWindows, pageTotals, pathFromGscPage, percentDelta, summarizeGsc, topQueries } from "../gsc";
+import { gscWindows, pageTotals, pathFromGscPage, percentDelta, siteQueryRanks, summarizeGsc, topQueries } from "../gsc";
 
 describe("pathFromGscPage", () => {
   it("keeps the pathname of www.byound.fr", () => {
@@ -46,5 +46,11 @@ describe("aggregations", () => {
   it("computes percent deltas", () => {
     expect(percentDelta(112, 100)).toBe(12);
     expect(percentDelta(10, 0)).toBe(100);
+  });
+
+  it("aggregates queries across pages and picks the landing with most impressions", () => {
+    const ranked = siteQueryRanks(rows, 10);
+    expect(ranked[0]).toMatchObject({ query: "byound", impressions: 160, clicks: 17, page: "/" });
+    expect(ranked[0].position).toBe(4.9);
   });
 });

@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getSession } from "@/lib/auth/session";
@@ -6,6 +5,7 @@ import { getServiceRoleClient } from "@/lib/supabase/server";
 import { byoundSeoCatalog, loadSeoPage, seoScore, type SeoPageRecord } from "@/lib/seo/byound-seo";
 import { persistSeoScore } from "@/lib/seo/persist-score";
 import { draftFromBody, liveRowFromDraft, seoFieldsSchema } from "@/lib/seo/seo-fields";
+import { revalidatePublishedSeo } from "@/lib/seo/revalidate-published";
 
 const SEO_SQL_HINT =
   "Table site_seo_pages absente — collez supabase/migrations/20261027210000_site_seo_pages.sql puis 20261028100000_seo_v2.sql dans le SQL Editor.";
@@ -73,10 +73,7 @@ export async function POST(req: NextRequest) {
   const checks = await persistSeoScore(current as SeoPageRecord, peers);
   const scored = seoScore(current, peers);
 
-  revalidatePath(path === "/" ? "/" : path);
-  revalidatePath("/sitemap.xml");
-  revalidatePath("/llms.txt");
-  revalidatePath("/robots.txt");
+  revalidatePublishedSeo(path);
 
   void import("@/lib/seo/refresh-headings").then((mod) => mod.refreshHeadingsForPath(path, true)).catch(() => undefined);
 

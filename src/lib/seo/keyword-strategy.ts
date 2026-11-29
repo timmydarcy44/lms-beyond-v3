@@ -302,3 +302,21 @@ export function seoClusterLabel(cluster: SeoCluster) {
   if (cluster === "cursus") return "Fiche cursus";
   return "Page générale";
 }
+
+export type SeoKeywordTarget = {
+  keyword: string;
+  cluster: SeoCluster;
+  prefix: string;
+};
+
+export function listSeoKeywordTargets(): SeoKeywordTarget[] {
+  const seen = new Set<string>();
+  const out: SeoKeywordTarget[] = [];
+  for (const rule of RULES) {
+    const key = rule.primary.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ keyword: rule.primary, cluster: rule.cluster, prefix: rule.prefix });
+  }
+  return out;
+}

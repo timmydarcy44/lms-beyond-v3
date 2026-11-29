@@ -1,6 +1,15 @@
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { gscIsConfigured } from "@/lib/seo/gsc-auth";
-import { gscWindows, pageTotals, percentDelta, summarizeGsc, topQueries, type GscRow } from "@/lib/seo/gsc";
+import {
+  gscWindows,
+  pageTotals,
+  percentDelta,
+  siteQueryRanks,
+  summarizeGsc,
+  topQueries,
+  type GscRow,
+} from "@/lib/seo/gsc";
+import { buildKeywordRows, buildKeywordTargetGaps, type KeywordBoardPayload } from "@/lib/seo/keyword-board";
 
 export type GscOverview = {
   configured: boolean;
@@ -81,4 +90,32 @@ export async function loadAllGscQueries() {
     map.set(path, topQueries(rows, path, 5));
   }
   return map;
+}
+
+export async function loadKeywordBoard(): Promise<KeywordBoardPayload> {
+  const configured = gscIsConfigured();
+  const windows = gscWindows();
+  const empty: KeywordBoardPayload = {
+    configured,
+    connected: false,
+    window: windows.current,
+    rows: [],
+    targets: buildKeywordTargetGaps([]),
+  };
+  if (!configured) return empty;
+  const [currentRows, previousRows] = await Promise.all([
+    loadRange(windows.current.start, windows.current.end, undefined, true),
+    loadRange(windows.previous.start, windows.previous.end, undefined, true),
+  ]);
+  const current = siteQueryRanks(currentRows, 250);
+  const previous = siteQueryRanks(previousRows, 500);
+  const previousByQuery = new Map(previous.map((row) => [row.query, row.position]));
+  const rows = buildKeywordRows(current, previousByQuery);
+  return {
+    configured: true,
+    connected: true,
+    window: windows.current,
+    rows,
+    targets: buildKeywordTargetGaps(rows),
+  };
 }

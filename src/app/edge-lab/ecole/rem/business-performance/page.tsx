@@ -200,11 +200,8 @@ export default async function RemBusinessPerformancePage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/55">
               Byound School · Management · Alternance
             </p>
-            <p className="mt-7 text-[clamp(3.2rem,7vw,6.5rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
+            <h1 className="mt-7 text-[clamp(3.2rem,7vw,6.5rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
               Business Performance
-            </p>
-            <h1 className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
-              Formation performance commerciale data à Caen et au Havre
             </h1>
             <p className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
               Responsable de développement commercial

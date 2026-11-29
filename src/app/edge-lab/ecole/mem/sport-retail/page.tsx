@@ -189,11 +189,8 @@ export default async function MemSportRetailPage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/55">
               Byound School · Alternance
             </p>
-            <p className="mt-7 text-[clamp(3.2rem,7vw,6.5rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
+            <h1 className="mt-7 text-[clamp(3.4rem,7.5vw,7rem)] font-semibold leading-[0.86] tracking-[-0.065em]">
               Sport Retail
-            </p>
-            <h1 className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
-              Formation magasin de sport à Caen et au Havre
             </h1>
             <p className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
               Manager d’établissement marchand

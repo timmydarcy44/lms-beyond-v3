@@ -134,12 +134,11 @@ export function EcoleHubPage({ routes }: Props) {
             Byound School
           </p>
           <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-            École en alternance à Caen et au Havre
+            L’école en alternance pour construire un métier qui compte.
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
-            L’école en alternance pour construire un métier qui compte. Bachelor après le bac,
-            spécialités business concrètes, accompagnement jusqu’à l’entreprise. Rentrée septembre ·
-            inscriptions ouvertes.
+            Bachelor après le bac, spécialités business concrètes, accompagnement jusqu’à
+            l’entreprise. Caen · rentrée septembre · inscriptions ouvertes.
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <EdgePremiumButton href={routes.ecoleCandidater} variant="white" shape="revolut">
@@ -161,7 +160,7 @@ export function EcoleHubPage({ routes }: Props) {
           </div>
           <div className="mt-12 flex flex-wrap gap-6 text-sm text-white/55">
             <span className="inline-flex items-center gap-2">
-              <MapPin size={16} aria-hidden /> Caen · Le Havre
+              <MapPin size={16} aria-hidden /> Caen
             </span>
             <span className="inline-flex items-center gap-2">
               <GraduationCap size={16} aria-hidden /> Alternance rémunérée

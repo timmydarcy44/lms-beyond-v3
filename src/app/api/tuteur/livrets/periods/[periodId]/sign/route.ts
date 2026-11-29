@@ -7,7 +7,7 @@ import { periodPrefill } from "@/lib/tuteur/followup-server";
 import { requireTutorClient } from "@/lib/tuteur/require-tutor";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ periodId: string }> }) {
-  const auth = await requireTutorClient();
+  const auth = await requireTutorClient({ write: true });
   if (!auth.ok) return NextResponse.json({ error: auth.message }, { status: auth.status });
   const { periodId } = await params;
   const period = await auth.ctx.supabase.from("booklet_periods").select("*").eq("id", periodId).maybeSingle();

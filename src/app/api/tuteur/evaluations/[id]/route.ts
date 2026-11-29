@@ -27,7 +27,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireTutorClient();
+  const auth = await requireTutorClient({ write: true });
   if (!auth.ok) return NextResponse.json({ error: auth.message }, { status: auth.status });
   const { id } = await params;
   if (isJadeDemoEmail(auth.ctx.email)) return NextResponse.json({ ok: true });

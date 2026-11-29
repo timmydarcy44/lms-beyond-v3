@@ -22,7 +22,7 @@ async function owned(supabase: SupabaseClient, tutorId: string, id: string) {
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireTutorClient();
+  const auth = await requireTutorClient({ write: true });
   if (!auth.ok) return NextResponse.json({ error: auth.message }, { status: auth.status });
   if (isJadeDemoEmail(auth.ctx.email)) return NextResponse.json({ ok: true });
   const { id } = await params;
@@ -44,7 +44,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 }
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireTutorClient();
+  const auth = await requireTutorClient({ write: true });
   if (!auth.ok) return NextResponse.json({ error: auth.message }, { status: auth.status });
   if (isJadeDemoEmail(auth.ctx.email)) return NextResponse.json({ ok: true });
   const { id } = await params;

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { isHandicapPortfolioOnlyRoleType } from "@/lib/auth/school-role-type-guards";
 import { BtocClientFileView } from "@/components/control/btoc-client-file";
@@ -26,6 +26,11 @@ export default async function UserDetailsPage({
 
   const service = getServiceRoleClient();
   if (service) {
+    const tutorHit = await service.from("company_tutors").select("id").eq("user_id", userId).limit(1);
+    const tutorId = (tutorHit.data ?? [])[0]?.id;
+    if (tutorId) {
+      redirect(`/super/crm/cfa/tuteurs/${tutorId}`);
+    }
     let { data: roleRow } = await service
       .from("profiles")
       .select("id, email, full_name, role, role_type")

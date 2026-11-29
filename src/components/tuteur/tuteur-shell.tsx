@@ -70,6 +70,7 @@ export function TuteurShell({ children, tutorName, navBadges }: Props) {
   const [counts, setCounts] = useState(navBadges);
   const [name, setName] = useState(tutorName);
   const [switches, setSwitches] = useState<Array<{ href: string; label: string }>>([]);
+  const [preview, setPreview] = useState(false);
   const pathname = usePathname();
   useEffect(() => {
     void fetch("/api/tuteur/nav-counts", { cache: "no-store" })
@@ -89,6 +90,12 @@ export function TuteurShell({ children, tutorName, navBadges }: Props) {
               .filter((row: { href: string; label: string }) => row.href && row.label),
           );
         }
+      })
+      .catch(() => undefined);
+    void fetch("/api/super/learner-preview", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        setPreview(Boolean(json?.active && json?.space === "tuteur"));
       })
       .catch(() => undefined);
   }, [pathname]);
@@ -119,6 +126,11 @@ export function TuteurShell({ children, tutorName, navBadges }: Props) {
           <p className="truncate px-4 pt-4 text-sm font-semibold text-[#DADDE4]">{name}</p>
         </aside>
         <div className="min-w-0 flex-1">
+          {preview ? (
+            <p className="bg-[#2A220E] px-4 py-2 text-center text-xs font-semibold text-[#F2CF6B]">
+              Accompagnement lecture seule — les actions du tuteur sont bloquées.
+            </p>
+          ) : null}
           <header className="flex items-center justify-between gap-3 border-b border-[#262A36] px-4 py-3 lg:hidden">
             <p className="text-sm font-semibold">Byound School</p>
             <button type="button" className="rounded-full bg-[#1E2130] p-2" onClick={() => setOpen(true)} aria-label="Ouvrir le menu">

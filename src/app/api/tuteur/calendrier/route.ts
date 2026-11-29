@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireTutorClient();
+  const auth = await requireTutorClient({ write: true });
   if (!auth.ok) return NextResponse.json({ error: auth.message }, { status: auth.status });
   const parsed = planSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Vérifiez la date, l'heure et le lieu." }, { status: 400 });

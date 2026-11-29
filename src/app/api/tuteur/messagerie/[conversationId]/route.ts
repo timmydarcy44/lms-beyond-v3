@@ -35,7 +35,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ conversationId: string }> }) {
-  const auth = await requireTutorClient();
+  const auth = await requireTutorClient({ write: true });
   if (!auth.ok) return NextResponse.json({ error: auth.message }, { status: auth.status });
   const { conversationId } = await params;
   const body = await request.json().catch(() => null);

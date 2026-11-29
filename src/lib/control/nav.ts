@@ -134,8 +134,8 @@ export const CONTROL_NAV_SECTIONS: ControlNavSection[] = [
       {
         id: "tuteurs",
         label: "Tuteurs",
-        href: "/super/utilisateurs?role=tutor",
-        match: (pathname, role) => pathname === "/super/utilisateurs" && role === "tutor",
+        href: "/super/crm/cfa/tuteurs",
+        match: under("/super/crm/cfa/tuteurs"),
       },
       { id: "livrets", label: "Livrets et émargements", soon: true, match: () => false },
     ],

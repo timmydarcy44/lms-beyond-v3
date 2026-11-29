@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireTutorClient } from "@/lib/tuteur/require-tutor";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ periodId: string }> }) {
-  const auth = await requireTutorClient();
+  const auth = await requireTutorClient({ write: true });
   if (!auth.ok) return NextResponse.json({ error: auth.message }, { status: auth.status });
   const { periodId } = await params;
   const body = await request.json().catch(() => null);

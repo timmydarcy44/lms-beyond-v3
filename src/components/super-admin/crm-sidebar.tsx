@@ -97,6 +97,13 @@ const CFA_LINKS: CrmNavLink[] = [
     section: "commercial",
   },
   {
+    href: "/super/crm/cfa/tuteurs",
+    label: "Tuteurs",
+    icon: UserCheck,
+    featured: true,
+    section: "commercial",
+  },
+  {
     href: "/super/offres-publiques",
     label: "Offres à relire",
     icon: ClipboardList,
@@ -141,7 +148,7 @@ const CRM_LINKS: CrmNavLink[] = [
   { href: "/super/crm/formations", label: "Legacy Qualiopi", icon: ClipboardList, section: "formation" },
   { href: "/super/utilisateurs?role=learner", label: "Apprenants", icon: UserCircle, section: "formation" },
   { href: "/super/utilisateurs?role=instructor", label: "Formateurs", icon: GraduationCap, section: "formation" },
-  { href: "/super/utilisateurs?role=tutor", label: "Tuteurs", icon: UserCheck, section: "formation" },
+  { href: "/super/crm/cfa/tuteurs", label: "Tuteurs", icon: UserCheck, section: "formation" },
   { href: "/super/crm/validators", label: "Validateurs", icon: ShieldCheck, section: "certification" },
   { href: "/super/crm/qualiopi", label: "Qualiopi", icon: FileBadge, section: "certification" },
   { href: "/super/crm/qualiopi/veilles", label: "Veilles", icon: Newspaper, section: "certification" },

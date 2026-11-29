@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { workplaceAccommodationsForTutor } from "@/lib/handicap/workplace-for-tutor";
 import { buildTutorHome, type TutorHomeStudent } from "@/lib/tuteur/tutor-home-server";
 
 function missing(error: { code?: string; message?: string } | null) {
@@ -28,6 +29,7 @@ export type TutorFiche = {
   milestones: Array<{ id: string; title: string; kind: string; dueOn: string; doneAt: string | null }>;
   agendaDays: Array<{ date: string; lieu: "ecole" | "entreprise" | "weekend" | null; absence: boolean }>;
   shares: Array<{ scope: "disc" | "idmc" | "soft_skills"; grantedAt: string }>;
+  workplaceAccommodations: Array<{ id: string; label: string; details: string | null }>;
 };
 
 export async function loadTutorFiche(
@@ -150,6 +152,8 @@ export async function loadTutorFiche(
         .filter((row) => row.scope === "disc" || row.scope === "idmc" || row.scope === "soft_skills")
         .map((row) => ({ scope: row.scope as TutorFiche["shares"][number]["scope"], grantedAt: String(row.granted_at) }));
 
+  const workplace = await workplaceAccommodationsForTutor(supabase, learnerId);
+
   return {
     student,
     diploma: profile?.organisme_formation || profile?.ecole || null,
@@ -159,5 +163,6 @@ export async function loadTutorFiche(
     milestones,
     agendaDays,
     shares,
+    workplaceAccommodations: workplace.items,
   };
 }

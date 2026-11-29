@@ -34,7 +34,7 @@ export async function GET() {
   let lastName: string | null = null;
   let email: string | null = null;
   let avatarUrl: string | null = null;
-  let space: "apprenant" | "salarie" = "apprenant";
+  let space: "apprenant" | "salarie" | "tuteur" = "apprenant";
   if (service) {
     const { data: target } = await service
       .from("profiles")
@@ -47,7 +47,8 @@ export async function GET() {
       email = target.email ? String(target.email) : null;
       avatarUrl =
         "avatar_url" in target && target.avatar_url ? String(target.avatar_url) : null;
-      if (isSalarieProfile(target.role, target.role_type)) space = "salarie";
+      if (["tutor", "tuteur"].includes(String(target.role ?? "").toLowerCase())) space = "tuteur";
+      else if (isSalarieProfile(target.role, target.role_type)) space = "salarie";
     }
   }
   return NextResponse.json({
@@ -129,11 +130,37 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  const wantTuteur = String(body.space ?? "").toLowerCase() === "tuteur" || ["tutor", "tuteur"].includes(String(role ?? "").toLowerCase());
+  if (wantTuteur && String(body.space ?? "").toLowerCase() === "tuteur") {
+    const cookie = await buildLearnerPreviewCookie({
+      staffId: user.id,
+      targetUserId: userId,
+      targetName,
+    });
+    if (!cookie) {
+      return NextResponse.json({ error: "Secret d'accompagnement manquant" }, { status: 503 });
+    }
+    await service.from("cfa_audit_events").insert({
+      actor_id: user.id,
+      action: "tutor_space_preview",
+      new_value: userId,
+    });
+    const response = NextResponse.json({
+      ok: true,
+      targetUserId: userId,
+      targetName,
+      href: "/dashboard/tuteur",
+      space: "tuteur",
+    });
+    response.cookies.set(LEARNER_PREVIEW_COOKIE, cookie.token, cookie.options);
+    return response;
+  }
+
   const wantSalarie = String(body.space ?? "").toLowerCase() === "salarie" || isSalarieProfile(role, roleType);
   const allowBtoc = isBtocRole(role, roleType);
   if (!wantSalarie && !allowBtoc) {
     return NextResponse.json(
-      { error: "Réservé aux clients BtoC / apprenants ou collaborateurs salariés" },
+      { error: "Réservé aux clients BtoC / apprenants, collaborateurs salariés ou tuteurs" },
       { status: 400 },
     );
   }

@@ -65,7 +65,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ missionId: string }> },
 ) {
-  const auth = await requireTutorClient();
+  const auth = await requireTutorClient({ write: true });
   if (!auth.ok) {
     return NextResponse.json({ error: auth.message }, { status: auth.status });
   }

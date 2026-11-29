@@ -8,6 +8,7 @@ import { ACCOMPANIMENT_PLAN_LABEL } from "@/lib/handicap/plan-storage";
 import { resolveDisabilityCaseId } from "@/lib/handicap/resolve-case";
 import {
   buildTrainerShareEmailHtml,
+  containsForbiddenDisabilityTerms,
   selectAccommodationsForTrainerShare,
 } from "@/lib/handicap/share-trainer-guard";
 import { requireDisabilityStaff } from "@/lib/handicap/staff";
@@ -189,6 +190,39 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       await touchCase(service, caseId);
     } else if (col.error) {
       return NextResponse.json({ error: col.error.message }, { status: 400 });
+    }
+  } else if (action === "set_rqth_share_consent") {
+    const granted = Boolean(body.granted ?? body.confirmed);
+    if (granted && !body.confirmed) {
+      return NextResponse.json(
+        { error: "Confirmation requise : l’alternant a donné son avis pour évoquer la RQTH." },
+        { status: 400 },
+      );
+    }
+    const { error } = await service
+      .from("disability_cases")
+      .update({
+        rqth_share_consent_at: granted ? new Date().toISOString() : null,
+        rqth_share_consent_by: granted ? gate.userId : null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", caseId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  } else if (action === "share_workplace_with_tutor") {
+    const { data: accs } = await service
+      .from("disability_accommodations")
+      .select("id, label, details, category")
+      .eq("case_id", caseId);
+    const now = new Date().toISOString();
+    const workplace = new Set(["locaux", "materiel", "rythme"]);
+    for (const row of accs ?? []) {
+      if (!workplace.has(String(row.category))) continue;
+      const text = `${row.label ?? ""} ${row.details ?? ""}`;
+      if (containsForbiddenDisabilityTerms(text) && !body.rqth_ok) continue;
+      await service
+        .from("disability_accommodations")
+        .update({ shared_with_tutor_at: now })
+        .eq("id", row.id);
     }
   } else if (action === "set_company_informed") {
     const informed = Boolean(body.company_informed);

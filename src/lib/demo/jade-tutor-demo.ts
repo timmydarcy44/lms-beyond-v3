@@ -216,6 +216,7 @@ function ficheFrom(learnerId: string, shared: TutorFiche["shares"]): TutorFiche 
     ],
     agendaDays: days.map((day) => ({ date: day.date, lieu: day.lieu, absence: day.absence && learnerId === "l-ines" })),
     shares: shared,
+    workplaceAccommodations: [],
   };
 }
 

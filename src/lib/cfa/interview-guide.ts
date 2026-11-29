@@ -97,23 +97,72 @@ export function interviewGuideComplete(guide: CfaInterviewGuide) {
   return CFA_INTERVIEW_QUESTIONS.every((item) => (guide.answers[item.id] ?? "").trim().length > 0);
 }
 
-export function parseInterviewAiVerdict(raw: unknown): Pick<CfaInterviewGuide, "verdict" | "reservations" | "rationale"> {
+const DOUBT_IN_NOTES =
+  /mitig|doute|flou|vague|pas clair|peu clair|incohér|ne sait pas|pas convainc|manque de|inquiét|alerte|risque|fragile|instable|pose question|questionnable|réserv|peu motiv|pas motiv|aucun projet|projet absent|mensonge|hostil|refus d’|ne veut pas/i;
+
+export const INTERVIEW_AVIS_SYSTEM =
+  "Tu es un adjoint pédagogique Byound, CFA, public 16–25 ans. Tu es exigeant et prudent. Un entretien mitigé n’est jamais favorable. Tu préfères « des réserves » à un avis trop généreux. Tu t’appuies uniquement sur les notes staff. Un besoin d’aménagement n’est pas un motif de refus. Tu ne décides pas à la place du jury.";
+
+export function buildInterviewAvisPrompt(input: {
+  firstName: string;
+  lastName: string;
+  specializationLabel: string;
+  notes: string;
+}) {
+  return `Candidat : ${input.firstName} ${input.lastName}
+Cursus visé : ${input.specializationLabel}
+
+Notes d’entretien (staff Byound) :
+${input.notes}
+
+Règles de verdict, dans cet ordre :
+1. defavorable si les notes montrent un blocage net (aucune motivation, projet inexistant, posture incompatible, mensonge, refus du rythme d’alternance).
+2. reserve dès qu’il y a un doute, un flou, une incohérence, un « mais », un point qui pose question — même un seul. Liste chaque réserve.
+3. favorable UNIQUEMENT si les 8 notes sont clairement positives, sans doute, sans « mitigé », sans point de vigilance métier. C’est rare.
+
+canBeFavorable doit être false dès qu’il existe une réserve ou un doute.
+Réponds en JSON { "verdict": "favorable"|"reserve"|"defavorable", "canBeFavorable": boolean, "blocking": boolean, "reservations": ["..."], "rationale": "..." }.`;
+}
+
+export function parseInterviewAiVerdict(
+  raw: unknown,
+  notes = "",
+): Pick<CfaInterviewGuide, "verdict" | "reservations" | "rationale"> {
   const row = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const verdictRaw = String(row.verdict ?? "").trim().toLowerCase();
-  const verdict: CfaInterviewVerdict =
+  const verdictRaw = String(row.verdict ?? "").trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  let verdict: CfaInterviewVerdict =
     verdictRaw === "favorable" || verdictRaw === "favorables"
       ? "favorable"
-      : verdictRaw === "defavorable" || verdictRaw === "défavorable" || verdictRaw === "non_favorable" || verdictRaw === "non favorable"
+      : verdictRaw.includes("defavorable") || verdictRaw.includes("non favorable") || verdictRaw.includes("non_favorable")
         ? "defavorable"
-        : verdictRaw === "reserve" || verdictRaw === "réserve" || verdictRaw === "reserves" || verdictRaw === "réserves"
+        : verdictRaw.includes("reserve")
           ? "reserve"
           : "";
-  const reservations = Array.isArray(row.reservations)
-    ? row.reservations.map((item) => String(item ?? "").trim()).filter(Boolean).slice(0, 8)
-    : [];
+  const reservations = [
+    ...(Array.isArray(row.reservations) ? row.reservations : []),
+    ...(Array.isArray(row.concerns) ? row.concerns : []),
+  ]
+    .map((item) => String(item ?? "").trim())
+    .filter(Boolean)
+    .slice(0, 8);
+  const canBeFavorable = row.canBeFavorable === true;
+  const blocking = row.blocking === true;
+  const notesHaveDoubt = DOUBT_IN_NOTES.test(notes);
+
+  if (blocking || verdict === "defavorable") {
+    verdict = "defavorable";
+  } else if (!canBeFavorable || reservations.length > 0 || notesHaveDoubt || verdict !== "favorable") {
+    verdict = verdict === "defavorable" ? "defavorable" : "reserve";
+    if (!reservations.length && notesHaveDoubt) {
+      reservations.push("Les notes d’entretien sont mitigées ou posent question.");
+    }
+  } else {
+    verdict = "favorable";
+  }
+
   return {
     verdict: verdict || "reserve",
-    reservations: (verdict || "reserve") === "reserve" ? reservations : reservations.slice(0, 3),
+    reservations: verdict === "favorable" ? [] : reservations,
     rationale: String(row.rationale ?? "").trim().slice(0, 1200),
   };
 }

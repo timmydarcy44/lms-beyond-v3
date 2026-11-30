@@ -55,6 +55,21 @@ export default function SidebarSalarie() {
             ? pathname === hrefPath
             : pathname.startsWith(hrefPath);
         const Icon = item.icon;
+        if (item.soon) {
+          return (
+            <div
+              key={item.label}
+              aria-disabled="true"
+              className="flex h-11 items-center gap-3 rounded-full px-4 text-sm font-semibold text-[#6C7280]"
+            >
+              <Icon size={18} strokeWidth={1.75} />
+              <span className="flex-1">{item.label}</span>
+              <span className="text-[10px] font-extrabold uppercase tracking-wide text-[#C9C2FF]">
+                Prochainement
+              </span>
+            </div>
+          );
+        }
         return (
           <Link
             key={item.label}

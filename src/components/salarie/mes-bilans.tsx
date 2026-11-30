@@ -472,12 +472,9 @@ export function MesBilans() {
               Formation « {view.nextStep.formation.title} » →
             </Link>
           ) : null}
-          <Link
-            href={view.nextStep.coachHref}
-            className="inline-flex h-12 items-center justify-center rounded-full border border-white/25 px-6 text-sm font-semibold text-white"
-          >
-            Parler à un coach
-          </Link>
+          <span className="inline-flex h-12 items-center justify-center rounded-full border border-white/15 px-6 text-sm font-semibold text-white/40">
+            Parler à un coach · Prochainement
+          </span>
         </div>
       </section>
 

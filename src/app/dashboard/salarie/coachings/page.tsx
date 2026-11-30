@@ -1,12 +1,5 @@
-"use client";
-
-import { Suspense } from "react";
-import SalarieCoachingsPageClient from "./coachings-client";
+import { SalarieAccompagnementSoon } from "@/components/salarie/salarie-accompagnement-soon";
 
 export default function SalarieCoachingsPage() {
-  return (
-    <Suspense fallback={<p className="p-10 text-sm text-white/50">Chargement…</p>}>
-      <SalarieCoachingsPageClient />
-    </Suspense>
-  );
+  return <SalarieAccompagnementSoon />;
 }

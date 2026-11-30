@@ -92,13 +92,7 @@ export default function SalarieParcoursPage() {
                       </span>
                     ))}
                   </div>
-                  <Link
-                    href={`/dashboard/salarie/coachings?focus=${encodeURIComponent(blocks.coaching.specialites[0] ?? "")}`}
-                    className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-violet-300 hover:text-violet-200"
-                  >
-                    Voir le praticien
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
+                  <p className="mt-5 text-sm font-semibold text-white/40">Accompagnement · Prochainement</p>
                 </>
               ) : (
                 <p className="mt-4 text-sm text-white/50">

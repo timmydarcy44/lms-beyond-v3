@@ -64,20 +64,6 @@ type Home = {
 
 type TabId = "formation" | "bilans" | "skills" | "badges";
 
-function formatDate(iso: string | null) {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-}
-
-function monthLabel(iso: string) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const label = date.toLocaleDateString("fr-FR", { month: "long" });
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
 export function SalarieHome({ variant = "home" }: { variant?: "home" | "bilans" }) {
   const [home, setHome] = useState<Home | null>(null);
   const [error, setError] = useState(false);
@@ -404,15 +390,13 @@ export function SalarieHome({ variant = "home" }: { variant?: "home" | "bilans" 
       </section>
 
       <section id="accompagnement" className="mt-8 rounded-[28px] bg-[#12141A] p-5 sm:p-6">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-2 flex items-center justify-between gap-4">
           <h2 className="text-lg font-extrabold">Mon accompagnement</h2>
-          <Link href="/dashboard/salarie/objectifs" className="text-sm font-semibold text-[#C9C2FF]">Tout voir</Link>
+          <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#C9C2FF]">
+            Prochainement
+          </span>
         </div>
-        {home.history.length === 0 ? (
-          <p className="text-sm text-[#B5BAC6]">Votre historique apparaîtra ici.</p>
-        ) : (
-          <HistoryList items={home.history} />
-        )}
+        <p className="text-sm text-[#B5BAC6]">Cette partie n’est pas encore ouverte.</p>
       </section>
 
       <section className="mt-4">
@@ -526,50 +510,6 @@ function NextStepCard({ step, onNeed }: { step: EmployeeNextStep; onNeed: () => 
     <Link href={step.href} className={className}>{inner}</Link>
   ) : (
     <section className={className}>{inner}</section>
-  );
-}
-
-function HistoryList({ items }: { items: Home["history"] }) {
-  const groups: Array<{ month: string; rows: Home["history"] }> = [];
-  for (const item of items) {
-    const month = monthLabel(item.at);
-    const last = groups[groups.length - 1];
-    if (!last || last.month !== month) groups.push({ month, rows: [item] });
-    else last.rows.push(item);
-  }
-  return (
-    <div className="space-y-5">
-      {groups.map((group) => (
-        <div key={group.month}>
-          <p className="mb-2 text-sm font-semibold text-[#B5BAC6]">{group.month}</p>
-          <ul>
-            {group.rows.map((item) => (
-              <li key={item.id} className="flex min-h-16 items-center gap-3 border-t border-[#262A36] py-2">
-                <span
-                  className={cn(
-                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white",
-                    item.kind === "coaching" && "bg-[#6E5BFF]",
-                    item.kind === "bilan" && "bg-[#2F7CF6]",
-                    item.kind === "demande" && "bg-[#1E2130]",
-                    item.kind === "intervention" && "bg-[#1E2130]",
-                  )}
-                >
-                  <BookOpen className="h-4 w-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-bold">{item.title}</span>
-                  <span className="block truncate text-[13px] text-[#9096A3]">{item.subtitle}</span>
-                </span>
-                <span className="text-right">
-                  <span className={cn("block text-sm font-extrabold", item.done ? "text-[#6BE39B]" : "text-[#C9C2FF]")}>{item.status}</span>
-                  <span className="block text-xs text-[#9096A3]">{formatDate(item.at)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
   );
 }
 

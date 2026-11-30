@@ -14,6 +14,7 @@ export type SalarieNavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
+  soon?: boolean;
 };
 
 export const SALARIE_NAV_ITEMS: SalarieNavItem[] = [
@@ -23,7 +24,7 @@ export const SALARIE_NAV_ITEMS: SalarieNavItem[] = [
   { label: "Mes formations", href: "/dashboard/salarie/formations", icon: BookOpen },
   { label: "Wallet", href: "/dashboard/salarie/badges", icon: Wallet },
   { label: "Mes compétences", href: "/dashboard/salarie/competences", icon: UserCircle },
-  { label: "Accompagnement", href: "/dashboard/salarie/accompagnement", icon: Users },
+  { label: "Accompagnement", href: "/dashboard/salarie/accompagnement", icon: Users, soon: true },
   { label: "Réclamation", href: "/dashboard/salarie/reclamation", icon: MessageSquareWarning },
   { label: "Signalement", href: "/dashboard/salarie/signalement", icon: MessageSquareWarning },
   { label: "Mon compte", href: "/dashboard/salarie/profil", icon: UserCircle },

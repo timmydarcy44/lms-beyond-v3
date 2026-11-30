@@ -83,7 +83,7 @@ export function buildJadeSalarieHome(): SalarieHomePayload {
       upcoming: {
         title: "Coaching commercial",
         dateLabel: daysAhead(3),
-        href: "/dashboard/salarie/coachings",
+        href: null,
       },
     }),
     history: [

@@ -218,7 +218,7 @@ export function getEcoleMenuConfig(routes: EdgeMarketingRoutes): EcoleMenuConfig
         href: routes.contact,
       },
       alternatives: {
-        label: "Alternatives au BTS →",
+        label: "Une alternative aux BTS",
         href: routes.alternativeBts,
       },
     },

@@ -97,45 +97,56 @@ function TrackColumn({
 
 function ActionCard({
   action,
+  alternatives,
   onNavigate,
 }: {
   action: EcoleMenuConfig["action"];
+  alternatives: EcoleMenuConfig["footer"]["alternatives"];
   onNavigate?: () => void;
 }) {
   return (
-    <aside
-      className="w-[300px] shrink-0 rounded-3xl border border-[#2E3570] p-[26px]"
-      style={{
-        background: "linear-gradient(160deg, #2A2270 0%, #151B3A 60%)",
-      }}
-    >
-      <p className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#F2F4FA]">
-        <span
-          className="h-2 w-2 rounded-full"
-          style={{ backgroundColor: ecoleAdmissionStatusColor(action.status) }}
-          aria-hidden
-        />
-        {action.statusLabel}
-      </p>
-      <h3 className="mt-4 text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] text-white">
-        {action.intakeTitle}
-      </h3>
-      <p className="mt-3 text-sm leading-relaxed text-[#B7BED3]">{action.body}</p>
-      <Link
-        href={action.candidaterHref}
-        onClick={onNavigate}
-        className="mt-6 flex h-[50px] w-full items-center justify-center rounded-full bg-white text-[15px] font-bold text-[#070C1C] transition hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A99BFF]"
+    <div className="w-[300px] shrink-0">
+      <aside
+        className="rounded-3xl border border-[#2E3570] p-[26px]"
+        style={{
+          background: "linear-gradient(160deg, #2A2270 0%, #151B3A 60%)",
+        }}
       >
-        Candidater →
-      </Link>
+        <p className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#F2F4FA]">
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: ecoleAdmissionStatusColor(action.status) }}
+            aria-hidden
+          />
+          {action.statusLabel}
+        </p>
+        <h3 className="mt-4 text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] text-white">
+          {action.intakeTitle}
+        </h3>
+        <p className="mt-3 text-sm leading-relaxed text-[#B7BED3]">{action.body}</p>
+        <Link
+          href={action.candidaterHref}
+          onClick={onNavigate}
+          className="mt-6 flex h-[50px] w-full items-center justify-center rounded-full bg-white text-[15px] font-bold text-[#070C1C] transition hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A99BFF]"
+        >
+          Candidater →
+        </Link>
+        <Link
+          href={action.rendezVousHref}
+          onClick={onNavigate}
+          className="mt-3 block text-center text-[14px] font-semibold text-[#C9C2FF] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A99BFF]"
+        >
+          Prendre rendez-vous
+        </Link>
+      </aside>
       <Link
-        href={action.rendezVousHref}
+        href={alternatives.href}
         onClick={onNavigate}
-        className="mt-3 block text-center text-[14px] font-semibold text-[#C9C2FF] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A99BFF]"
+        className="mt-3.5 block text-center text-[14px] font-semibold text-[#C9C2FF] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A99BFF]"
       >
-        Prendre rendez-vous
+        {alternatives.label} →
       </Link>
-    </aside>
+    </div>
   );
 }
 
@@ -165,7 +176,11 @@ export function EcoleMegaMenu({
         <TrackColumn track={menu.tracks[0]} onNavigate={onNavigate} />
         <div className="w-px shrink-0 self-stretch bg-[#1F2850]" aria-hidden />
         <TrackColumn track={menu.tracks[1]} onNavigate={onNavigate} />
-        <ActionCard action={menu.action} onNavigate={onNavigate} />
+        <ActionCard
+          action={menu.action}
+          alternatives={menu.footer.alternatives}
+          onNavigate={onNavigate}
+        />
       </div>
       <div className="flex items-center justify-between gap-6 border-t border-[#1F2850] bg-[#0B1028] px-10 py-[18px]">
         <Link
@@ -182,14 +197,6 @@ export function EcoleMegaMenu({
             className="transition hover:text-[#F2F4FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A99BFF]"
           >
             {menu.footer.finance.label}
-          </Link>
-          <span className="hidden h-4 w-px bg-[#26304F] sm:block" aria-hidden />
-          <Link
-            href={menu.footer.alternatives.href}
-            onClick={onNavigate}
-            className="transition hover:text-[#F2F4FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A99BFF]"
-          >
-            {menu.footer.alternatives.label}
           </Link>
           <span className="hidden h-4 w-px bg-[#26304F] sm:block" aria-hidden />
           <Link
@@ -240,6 +247,13 @@ export function EcoleMobileAccordion({
           Candidater →
         </Link>
       </div>
+      <Link
+        href={menu.footer.alternatives.href}
+        onClick={onNavigate}
+        className="block rounded-xl px-3 py-2 text-center text-[14px] font-semibold text-[#C9C2FF] hover:text-white"
+      >
+        {menu.footer.alternatives.label} →
+      </Link>
 
       {menu.tracks.map((track) => (
         <details key={track.id} className="group rounded-2xl border border-[#1F2850] bg-[#0E1430] open:pb-2">
@@ -281,7 +295,7 @@ export function EcoleMobileAccordion({
       ))}
 
       <div className="space-y-1 border-t border-white/10 pt-3">
-        {[menu.footer.alternatives, menu.footer.finance, menu.footer.discover, { label: "Prendre rendez-vous →", href: menu.action.rendezVousHref }].map(
+        {[menu.footer.finance, menu.footer.discover, { label: "Prendre rendez-vous →", href: menu.action.rendezVousHref }].map(
           (link) => (
             <Link
               key={link.label}

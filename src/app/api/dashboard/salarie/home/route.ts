@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { resolveEffectiveSalarieUserId } from "@/lib/control/learner-preview";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { buildJadeSalarieHome } from "@/lib/demo/jade-salarie-home";
+import { listDemoFollowItems } from "@/lib/entreprise/follow-demo-store";
 import { loadSalarieHome } from "@/lib/salarie/load-employee-home";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -14,7 +15,20 @@ export async function GET() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user?.id) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
-  if (isJadeDemoEmail(user.email)) return NextResponse.json(buildJadeSalarieHome());
+  if (isJadeDemoEmail(user.email)) {
+    const home = buildJadeSalarieHome();
+    const imported = listDemoFollowItems().map((item) => ({
+      id: item.id,
+      kind: "intervention" as const,
+      title: item.title,
+      subtitle:
+        item.kind === "objective" ? "Objectif" : item.kind === "formation" ? "Formation" : "Mission",
+      status: item.status === "completed" ? "Terminé" : "En cours",
+      done: item.status === "completed",
+      at: item.created_at,
+    }));
+    return NextResponse.json({ ...home, history: [...imported, ...home.history] });
+  }
 
   const { userId, preview } = await resolveEffectiveSalarieUserId(user.id);
   let email = user.email ?? null;

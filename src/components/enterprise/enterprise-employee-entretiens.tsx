@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { isEdgebsDemoEmployeeId } from "@/lib/entreprise/edgebs-demo-enrich";
+import { isVirtualFollowEmployeeId, upsertDemoFollowDocument } from "@/lib/entreprise/follow-demo-store";
 import { cn } from "@/lib/utils";
 
 export type HrDocument = {
@@ -35,6 +35,10 @@ export type InterviewDetails = {
   employee_feedback: string;
   hr_feedback: string;
   extra_notes: string;
+  employee_message: string;
+  summary: string;
+  stored_data: string;
+  status: "planned" | "in_progress" | "done";
   signature_token?: string;
   signature_requested_at?: string;
   signed_at?: string;
@@ -43,6 +47,9 @@ export type InterviewDetails = {
 
 const DOC_TYPE_LABEL: Record<string, string> = {
   entretien_individuel: "Entretien individuel",
+  entretien_professionnel: "Entretien professionnel",
+  entretien_parcours: "Entretien de parcours",
+  entretien_annuel: "Entretien annuel",
   bilan_annuel: "Bilan annuel",
   autre: "Autre",
 };
@@ -54,6 +61,10 @@ const EMPTY_DETAILS: InterviewDetails = {
   employee_feedback: "",
   hr_feedback: "",
   extra_notes: "",
+  employee_message: "",
+  summary: "",
+  stored_data: "",
+  status: "planned",
 };
 
 type FormState = {
@@ -82,6 +93,15 @@ export function parseInterviewDetails(notes: string | null | undefined): Intervi
         employee_feedback: String(parsed.employee_feedback ?? ""),
         hr_feedback: String(parsed.hr_feedback ?? ""),
         extra_notes: String(parsed.extra_notes ?? (parsed.kind ? "" : notes)),
+        employee_message: String(parsed.employee_message ?? ""),
+        summary: String(parsed.summary ?? ""),
+        stored_data: String(parsed.stored_data ?? ""),
+        status:
+          parsed.signed_at
+            ? "done"
+            : parsed.status === "in_progress" || parsed.status === "done" || parsed.status === "planned"
+              ? parsed.status
+              : "planned",
         signature_token: parsed.signature_token ? String(parsed.signature_token) : undefined,
         signature_requested_at: parsed.signature_requested_at
           ? String(parsed.signature_requested_at)
@@ -105,6 +125,10 @@ export function serializeInterviewDetails(details: InterviewDetails): string {
     employee_feedback: details.employee_feedback.trim(),
     hr_feedback: details.hr_feedback.trim(),
     extra_notes: details.extra_notes.trim(),
+    employee_message: details.employee_message.trim(),
+    summary: details.summary.trim(),
+    stored_data: details.stored_data.trim(),
+    status: details.status,
     signature_token: details.signature_token || undefined,
     signature_requested_at: details.signature_requested_at || undefined,
     signed_at: details.signed_at || undefined,
@@ -126,6 +150,7 @@ type Props = {
   onDocumentsChange: (docs: HrDocument[]) => void;
   openSignal?: number;
   hideSection?: boolean;
+  openDocId?: string | null;
 };
 
 export function EnterpriseEmployeeEntretiensSection({
@@ -136,6 +161,7 @@ export function EnterpriseEmployeeEntretiensSection({
   onDocumentsChange,
   openSignal = 0,
   hideSection = false,
+  openDocId = null,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -144,8 +170,10 @@ export function EnterpriseEmployeeEntretiensSection({
   const [savedDocId, setSavedDocId] = useState<string | null>(null);
   const [sendingSignature, setSendingSignature] = useState(false);
   const [hrName, setHrName] = useState("");
-  const [requestSignature, setRequestSignature] = useState(true);
+  const [requestSignature, setRequestSignature] = useState(false);
   const [participantsEdited, setParticipantsEdited] = useState(false);
+  const [mode, setMode] = useState<"plan" | "session">("plan");
+  const [summarizing, setSummarizing] = useState(false);
 
   const signatureLabel = employeeFirstName?.trim()
     ? `Envoyer à ${employeeFirstName.trim()} pour signature`
@@ -163,6 +191,22 @@ export function EnterpriseEmployeeEntretiensSection({
     // Le signal vient du bouton Planifier de l'onglet Suivi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSignal]);
+
+  const notifyOpened = (docId: string) => {
+    void fetch(`/api/dashboard/entreprise/employees/${encodeURIComponent(employeeId)}/interviews/open`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ docId, firstName: employeeFirstName }),
+    }).catch(() => undefined);
+  };
+
+  useEffect(() => {
+    if (!openDocId) return;
+    const doc = documents.find((row) => row.id === openDocId);
+    if (!doc) return;
+    openEdit(doc, "session");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openDocId, documents]);
 
   useEffect(() => {
     let cancelled = false;
@@ -191,7 +235,14 @@ export function EnterpriseEmployeeEntretiensSection({
   const entretiens = useMemo(
     () =>
       documents.filter((d) =>
-        ["entretien_individuel", "bilan_annuel", "autre"].includes(d.document_type),
+        [
+          "entretien_individuel",
+          "entretien_professionnel",
+          "entretien_parcours",
+          "entretien_annuel",
+          "bilan_annuel",
+          "autre",
+        ].includes(d.document_type),
       ),
     [documents],
   );
@@ -199,8 +250,9 @@ export function EnterpriseEmployeeEntretiensSection({
   const openCreate = () => {
     setSavedDocId(null);
     setEditingId(null);
-    setRequestSignature(true);
+    setRequestSignature(false);
     setParticipantsEdited(false);
+    setMode("plan");
     setForm({
       ...EMPTY_FORM,
       document_date: new Date().toISOString().slice(0, 10),
@@ -210,22 +262,32 @@ export function EnterpriseEmployeeEntretiensSection({
     setOpen(true);
   };
 
-  const openEdit = (doc: HrDocument) => {
+  const openEdit = (doc: HrDocument, preferredMode?: "plan" | "session") => {
     setSavedDocId(null);
     setRequestSignature(false);
     setParticipantsEdited(true);
     setEditingId(doc.id);
+    const details = parseInterviewDetails(doc.notes);
+    const today = new Date().toISOString().slice(0, 10);
+    const sessionReady =
+      details.status === "in_progress" ||
+      details.status === "done" ||
+      Boolean(details.hr_feedback || details.employee_feedback || details.summary) ||
+      (doc.document_date ? doc.document_date <= today : false);
+    const nextMode = preferredMode ?? (sessionReady ? "session" : "plan");
+    setMode(nextMode);
     setForm({
       document_type: doc.document_type || "entretien_individuel",
       title: doc.title,
       document_date: doc.document_date ?? "",
-      details: parseInterviewDetails(doc.notes),
+      details,
     });
     setOpen(true);
+    if (nextMode === "session") notifyOpened(doc.id);
   };
 
   const sendSignatureRequest = async (docId: string) => {
-    if (isEdgebsDemoEmployeeId(employeeId)) {
+    if (isVirtualFollowEmployeeId(employeeId)) {
       toast.success("Entretien enregistré. Signature notée sur cette fiche démo.");
       setOpen(false);
       return;
@@ -252,16 +314,54 @@ export function EnterpriseEmployeeEntretiensSection({
     }
   };
 
+  const notifyInvite = async (docId: string) => {
+    const res = await fetch(
+      `/api/dashboard/entreprise/employees/${encodeURIComponent(employeeId)}/interviews/invite`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          docId,
+          title: form.title.trim() || defaultTitle(form.document_type, form.document_date),
+          document_date: form.document_date,
+          time: form.details.time,
+          location: form.details.location,
+          participants: form.details.participants,
+          message: form.details.employee_message,
+        }),
+      },
+    );
+    const json = (await res.json()) as { mailed_employee?: boolean; mailed_hr?: boolean; demo?: boolean; error?: string };
+    if (!res.ok) throw new Error(json.error ?? "Convocation impossible");
+    if (json.demo) {
+      toast.success("Entretien planifié. Convocation simulée sur cette fiche démo.");
+      return;
+    }
+    const bits = [
+      json.mailed_employee ? "collaborateur notifié" : null,
+      json.mailed_hr ? "RH notifiée" : null,
+    ].filter(Boolean);
+    toast.success(bits.length ? `Entretien planifié · ${bits.join(" · ")}` : "Entretien planifié (e-mail seulement vers les adresses de test).");
+  };
+
   const save = async () => {
     const title = form.title.trim() || defaultTitle(form.document_type, form.document_date);
     if (!form.document_date) {
       toast.error("La date est requise");
       return;
     }
+    if (mode === "plan" && !form.details.time) {
+      toast.error("L'heure est requise");
+      return;
+    }
+    const details = {
+      ...form.details,
+      status: mode === "session" ? (form.details.signed_at ? "done" : "in_progress") : "planned",
+    };
     setSaving(true);
     try {
-      const notes = serializeInterviewDetails(form.details);
-      const isDemo = isEdgebsDemoEmployeeId(employeeId);
+      const notes = serializeInterviewDetails(details);
+      const isDemo = isVirtualFollowEmployeeId(employeeId);
 
       if (isDemo) {
         const nextDoc: HrDocument = {
@@ -274,16 +374,35 @@ export function EnterpriseEmployeeEntretiensSection({
           file_name: null,
           created_at: new Date().toISOString(),
         };
+        upsertDemoFollowDocument(employeeId, nextDoc);
         if (editingId) {
           onDocumentsChange(documents.map((d) => (d.id === editingId ? { ...d, ...nextDoc, id: editingId } : d)));
         } else {
           onDocumentsChange([nextDoc, ...documents]);
         }
+        if (mode === "plan") {
+          await fetch(`/api/dashboard/entreprise/employees/${encodeURIComponent(employeeId)}/interviews/invite`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              docId: nextDoc.id,
+              title,
+              document_date: form.document_date,
+              time: form.details.time,
+              location: form.details.location,
+              participants: form.details.participants,
+              message: form.details.employee_message,
+            }),
+          });
+          toast.success("Entretien planifié. Convocation simulée sur cette fiche démo.");
+          setOpen(false);
+          return;
+        }
         if (requestSignature) {
           await sendSignatureRequest(nextDoc.id);
           return;
         }
-        toast.success(editingId ? "Entretien mis à jour" : "Entretien ajouté");
+        toast.success(editingId ? "Compte rendu enregistré" : "Entretien ajouté");
         setOpen(false);
         return;
       }
@@ -306,11 +425,16 @@ export function EnterpriseEmployeeEntretiensSection({
         const json = (await res.json()) as { document?: HrDocument; error?: string };
         if (!res.ok || !json.document) throw new Error(json.error ?? "Erreur");
         onDocumentsChange(documents.map((d) => (d.id === editingId ? json.document! : d)));
+        if (mode === "plan") {
+          await notifyInvite(editingId);
+          setOpen(false);
+          return;
+        }
         if (requestSignature) {
           await sendSignatureRequest(editingId);
           return;
         }
-        toast.success("Entretien mis à jour");
+        toast.success("Compte rendu enregistré");
         setOpen(false);
       } else {
         const formData = new FormData();
@@ -325,11 +449,16 @@ export function EnterpriseEmployeeEntretiensSection({
         const json = (await res.json()) as { document?: HrDocument; error?: string };
         if (!res.ok || !json.document) throw new Error(json.error ?? "Erreur");
         onDocumentsChange([json.document, ...documents]);
+        if (mode === "plan") {
+          await notifyInvite(json.document.id);
+          setOpen(false);
+          return;
+        }
         if (requestSignature) {
           await sendSignatureRequest(json.document.id);
           return;
         }
-        toast.success("Entretien ajouté");
+        toast.success("Compte rendu enregistré");
         setOpen(false);
       }
     } catch (e) {
@@ -342,7 +471,7 @@ export function EnterpriseEmployeeEntretiensSection({
   const remove = async (docId: string) => {
     if (!confirm("Supprimer cet entretien ?")) return;
     try {
-      if (isEdgebsDemoEmployeeId(employeeId)) {
+      if (isVirtualFollowEmployeeId(employeeId)) {
         onDocumentsChange(documents.filter((d) => d.id !== docId));
         toast.success("Entretien supprimé");
         return;
@@ -361,12 +490,13 @@ export function EnterpriseEmployeeEntretiensSection({
   };
 
   return (
+    <>
     <section className={cn("rounded-2xl border border-gray-200 bg-white p-6 shadow-sm", hideSection && "hidden")}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-black tracking-tight text-gray-950">Entretiens &amp; bilans RH</h2>
           <p className="mt-1 text-sm text-gray-500">
-            Ajoutez ou modifiez un entretien : participants, lieu, retours collaborateur et RH.
+            Planifiez (date, lieu, heure, participants), tenez le compte rendu, puis faites signer par OTP.
           </p>
         </div>
         <Button
@@ -375,7 +505,7 @@ export function EnterpriseEmployeeEntretiensSection({
           className="rounded-full bg-[#0f766e] text-white hover:bg-[#0d9488]"
         >
           <Plus className="h-4 w-4" />
-          Ajouter
+          Planifier un entretien
         </Button>
       </div>
 
@@ -404,6 +534,7 @@ export function EnterpriseEmployeeEntretiensSection({
                             ? ` · ${new Date(doc.document_date).toLocaleDateString("fr-FR")}`
                             : ""}
                           {details.time ? ` · ${details.time}` : ""}
+                          {` · ${details.signed_at ? "Signé" : details.status === "in_progress" ? "En cours" : "Planifié"}`}
                         </p>
                         {details.participants ? (
                           <p className="mt-2 flex items-start gap-1.5 text-sm text-gray-700">
@@ -439,6 +570,15 @@ export function EnterpriseEmployeeEntretiensSection({
                     </div>
                   </div>
                   <div className="flex gap-1">
+                    {details.status === "planned" && !details.signed_at ? (
+                      <button
+                        type="button"
+                        onClick={() => openEdit(doc, "session")}
+                        className="rounded-full border border-[#E7E6E1] px-3 py-1 text-xs font-semibold text-[#0B0F1E]"
+                      >
+                        Tenir l&apos;entretien
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => openEdit(doc)}
@@ -464,14 +604,44 @@ export function EnterpriseEmployeeEntretiensSection({
           })
         )}
       </ul>
+    </section>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-[24px]">
           <DialogHeader>
-            <DialogTitle>{editingId ? "Modifier l'entretien" : "Ajouter un entretien"}</DialogTitle>
+            <DialogTitle>
+              {mode === "plan"
+                ? editingId
+                  ? "Modifier la convocation"
+                  : "Planifier un entretien"
+                : "Compte rendu d'entretien"}
+            </DialogTitle>
             <DialogDescription>
-              Renseignez le cadre de l&apos;entretien et les retours collaborateur / RH.
+              {mode === "plan"
+                ? "Date, lieu, heure, participants et un message pour le collaborateur. Collaborateur et RH reçoivent un e-mail."
+                : "Ce que dit la RH, ce que dit le collaborateur, synthèse IA, puis lien de signature OTP."}
             </DialogDescription>
+            {editingId ? (
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMode("plan")}
+                  className={cn("rounded-full px-3 py-1 text-xs font-semibold", mode === "plan" ? "bg-[#0B0F1E] text-white" : "bg-[#F4F4F1]")}
+                >
+                  Convocation
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("session");
+                    if (editingId) notifyOpened(editingId);
+                  }}
+                  className={cn("rounded-full px-3 py-1 text-xs font-semibold", mode === "session" ? "bg-[#0B0F1E] text-white" : "bg-[#F4F4F1]")}
+                >
+                  Compte rendu
+                </button>
+              </div>
+            ) : null}
           </DialogHeader>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -483,6 +653,9 @@ export function EnterpriseEmployeeEntretiensSection({
                 className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
               >
                 <option value="entretien_individuel">Entretien individuel</option>
+                <option value="entretien_professionnel">Entretien professionnel</option>
+                <option value="entretien_parcours">Entretien de parcours</option>
+                <option value="entretien_annuel">Entretien annuel</option>
                 <option value="bilan_annuel">Bilan annuel</option>
                 <option value="autre">Autre</option>
               </select>
@@ -551,9 +724,44 @@ export function EnterpriseEmployeeEntretiensSection({
               />
             </label>
 
+            {mode === "plan" ? (
             <label className="space-y-1.5 sm:col-span-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Retour du collaborateur
+                Message pour le collaborateur
+              </span>
+              <Textarea
+                value={form.details.employee_message}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    details: { ...prev.details, employee_message: e.target.value },
+                  }))
+                }
+                placeholder="Ce que vous souhaitez lui préciser avant l'entretien…"
+                className="min-h-[96px]"
+              />
+            </label>
+            ) : (
+            <>
+            <label className="space-y-1.5 sm:col-span-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Ce que dit la RH
+              </span>
+              <Textarea
+                value={form.details.hr_feedback}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    details: { ...prev.details, hr_feedback: e.target.value },
+                  }))
+                }
+                placeholder="Points RH, décisions, prochaines étapes…"
+                className="min-h-[96px]"
+              />
+            </label>
+            <label className="space-y-1.5 sm:col-span-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Ce que dit le collaborateur
               </span>
               <Textarea
                 value={form.details.employee_feedback}
@@ -570,40 +778,72 @@ export function EnterpriseEmployeeEntretiensSection({
 
             <label className="space-y-1.5 sm:col-span-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Retour du RH
+                Données à conserver
               </span>
               <Textarea
-                value={form.details.hr_feedback}
+                value={form.details.stored_data}
                 onChange={(e) =>
                   setForm((prev) => ({
                     ...prev,
-                    details: { ...prev.details, hr_feedback: e.target.value },
+                    details: { ...prev.details, stored_data: e.target.value },
                   }))
                 }
-                placeholder="Observation RH, décisions, prochaines étapes…"
+                placeholder="Décisions, chiffres, engagements, pièces…"
+                className="min-h-[80px]"
+              />
+            </label>
+            <label className="space-y-1.5 sm:col-span-2">
+              <span className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Synthèse
+                <button
+                  type="button"
+                  disabled={summarizing}
+                  onClick={() => {
+                    setSummarizing(true);
+                    void fetch(
+                      `/api/dashboard/entreprise/employees/${encodeURIComponent(employeeId)}/interviews/summarize`,
+                      {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          title: form.title,
+                          hr_feedback: form.details.hr_feedback,
+                          employee_feedback: form.details.employee_feedback,
+                          stored_data: form.details.stored_data,
+                          extra_notes: form.details.extra_notes,
+                        }),
+                      },
+                    )
+                      .then(async (res) => {
+                        const json = (await res.json()) as { summary?: string; error?: string };
+                        if (!res.ok || !json.summary) throw new Error(json.error ?? "Synthèse impossible");
+                        setForm((prev) => ({ ...prev, details: { ...prev.details, summary: json.summary! } }));
+                      })
+                      .catch((err: unknown) => toast.error(err instanceof Error ? err.message : "Synthèse impossible"))
+                      .finally(() => setSummarizing(false));
+                  }}
+                  className="normal-case tracking-normal text-[#6E5BFF]"
+                >
+                  {summarizing ? "Génération…" : "Générer avec l'IA"}
+                </button>
+              </span>
+              <Textarea
+                value={form.details.summary}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    details: { ...prev.details, summary: e.target.value },
+                  }))
+                }
+                placeholder="La synthèse à faire signer…"
                 className="min-h-[96px]"
               />
             </label>
-
-            <label className="space-y-1.5 sm:col-span-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Notes complémentaires
-              </span>
-              <Textarea
-                value={form.details.extra_notes}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    details: { ...prev.details, extra_notes: e.target.value },
-                  }))
-                }
-                placeholder="Optionnel"
-                className="min-h-[72px]"
-              />
-            </label>
+            </>
+            )}
           </div>
 
-          {!savedDocId ? (
+          {mode === "session" && !savedDocId ? (
             <label className="flex items-start gap-3 rounded-2xl border border-[#E3E0D8] bg-[#F7F7F5] px-4 py-3">
               <input
                 type="checkbox"
@@ -611,7 +851,9 @@ export function EnterpriseEmployeeEntretiensSection({
                 onChange={(e) => setRequestSignature(e.target.checked)}
                 className="mt-0.5 h-4 w-4 accent-[#111111]"
               />
-              <span className="text-sm font-medium text-[#111111]">{signatureLabel}</span>
+              <span className="text-sm font-medium text-[#111111]">
+                Envoyer un lien de signature OTP à {employeeFirstName?.trim() || "le collaborateur"}
+              </span>
             </label>
           ) : null}
 
@@ -630,7 +872,7 @@ export function EnterpriseEmployeeEntretiensSection({
                     className="bg-[#111111] text-white hover:bg-[#111111]"
                     disabled={sendingSignature}
                     onClick={() => {
-                      if (isEdgebsDemoEmployeeId(employeeId)) {
+                      if (isVirtualFollowEmployeeId(employeeId)) {
                         toast.success("Demande enregistrée sur cette fiche démo");
                         setOpen(false);
                         return;
@@ -671,13 +913,19 @@ export function EnterpriseEmployeeEntretiensSection({
                   disabled={saving}
                   onClick={() => void save()}
                 >
-                  {saving ? "Enregistrement…" : editingId ? "Enregistrer" : "Ajouter l'entretien"}
+                  {saving
+                    ? "Enregistrement…"
+                    : mode === "plan"
+                      ? "Envoyer la convocation"
+                      : requestSignature
+                        ? "Enregistrer et envoyer la signature OTP"
+                        : "Enregistrer le compte rendu"}
                 </Button>
               </>
             )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </>
   );
 }

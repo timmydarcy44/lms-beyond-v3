@@ -11,6 +11,7 @@ export default function SidebarSalarie() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [isTutor, setIsTutor] = useState(false);
+  const [pendingUpdates, setPendingUpdates] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -22,6 +23,12 @@ export default function SidebarSalarie() {
       .catch(() => {
         if (!cancelled) setIsTutor(false);
       });
+    void fetch("/api/dashboard/salarie/objectifs", { credentials: "include", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { pending_updates?: number } | null) => {
+        if (!cancelled) setPendingUpdates(Number(json?.pending_updates ?? 0));
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -59,7 +66,12 @@ export default function SidebarSalarie() {
             )}
           >
             <Icon size={18} strokeWidth={1.75} />
-            {item.label}
+            <span className="flex-1">{item.label}</span>
+            {item.href === "/dashboard/salarie/objectifs" && pendingUpdates > 0 ? (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F2CF6B] px-1.5 text-[11px] font-extrabold text-[#070B18]">
+                {pendingUpdates}
+              </span>
+            ) : null}
           </Link>
         );
       })}

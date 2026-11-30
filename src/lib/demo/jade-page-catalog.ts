@@ -11,6 +11,8 @@ export type JadeDemoPage = {
 const EXACT_REAL = new Set([
   "/dashboard/salarie",
   "/dashboard/salarie/profil",
+  "/dashboard/salarie/missions",
+  "/dashboard/salarie/objectifs",
   "/dashboard/salarie/formations",
   "/dashboard/salarie/competences",
   "/dashboard/salarie/accompagnement",
@@ -48,6 +50,8 @@ const PREFIX_REAL = [
   "/dashboard/entreprise/recrutement",
   "/dashboard/entreprise/formations/creer",
   "/dashboard/entreprise/formations/gerer",
+  "/dashboard/salarie/missions",
+  "/dashboard/salarie/objectifs",
   "/dashboard/salarie/formations",
   "/dashboard/tuteur",
   "/dashboard/apprenant/livret",
@@ -332,6 +336,10 @@ const PAGES: Record<string, JadeDemoPage> = {
   "/dashboard/salarie/missions": page("salarie", "Missions", "Espace salarié", [["Missions", "3"], ["À rendre", "1"], ["Faites", "2"]], ["Mission", "Demandée par", "Échéance", "Statut"], [
     { cells: ["10 appels qualifiés", "Byound Business", "Vendredi", "À rendre"] },
     { cells: ["Compte-rendu CRM", "Camille Bernard", "Mardi", "Rendue"] },
+  ]),
+  "/dashboard/salarie/objectifs": page("salarie", "Objectifs", "Espace salarié", [["À jour", "2"], ["En cours", "4"], ["Terminés", "2"]], ["Objectif", "Mesure", "Échéance", "Statut"], [
+    { cells: ["25 rendez-vous / mois", "21 en octobre", "Juin 2027", "À mettre à jour"] },
+    { cells: ["Remise sous 8 %", "10 %", "Mars 2027", "À mettre à jour"] },
   ]),
   "/dashboard/salarie/coachings": page("salarie", "Accompagnement", "Espace salarié", [["Séances", "2"], ["À venir", "1"], ["Faites", "1"]], ["Séance", "Avec", "Date", "Statut"], [
     { cells: ["Coaching commercial", "Camille Bernard", ahead(3), "Planifié"] },

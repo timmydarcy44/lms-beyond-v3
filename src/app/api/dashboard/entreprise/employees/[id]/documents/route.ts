@@ -4,7 +4,14 @@ import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-const VALID_TYPES = new Set(["entretien_individuel", "bilan_annuel", "autre"]);
+const VALID_TYPES = new Set([
+  "entretien_individuel",
+  "entretien_professionnel",
+  "entretien_parcours",
+  "entretien_annuel",
+  "bilan_annuel",
+  "autre",
+]);
 
 async function assertEmployeeAccess(employeeId: string) {
   const access = await resolveEntrepriseOverviewAccess();

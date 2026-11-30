@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import type { FollowDetailItem } from "@/components/salarie/follow-item-workspace";
 import {
   SALARIE_CARD,
   SALARIE_PAGE_KICKER,
@@ -10,35 +12,21 @@ import {
 } from "@/lib/salarie/connect-nav";
 import { cn } from "@/lib/utils";
 
-type Mission = {
-  id: string;
-  title: string;
-  description: string | null;
-  due_date: string | null;
-  status: string;
-  created_at: string;
-  updated_at: string;
+type Mission = FollowDetailItem & {
+  created_at?: string;
+  updated_at?: string;
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: "En attente",
-  in_progress: "En cours",
-  completed: "Terminée",
-  cancelled: "Annulée",
-};
-
-const STATUS_PROGRESS: Record<string, number> = {
-  pending: 0,
-  in_progress: 55,
-  completed: 100,
-  cancelled: 0,
+const KIND_LABEL: Record<string, string> = {
+  objective: "Objectif",
+  mission: "Mission",
+  formation: "Formation",
 };
 
 export function LearnerMissionsPanel({ kicker = "Organisation" }: { kicker?: string }) {
   const [missions, setMissions] = useState<Mission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,113 +60,55 @@ export function LearnerMissionsPanel({ kicker = "Organisation" }: { kicker?: str
     return () => window.removeEventListener("focus", onFocus);
   }, [load]);
 
-  const updateStatus = async (id: string, status: string) => {
-    setUpdatingId(id);
-    try {
-      const res = await fetch("/api/dashboard/apprenant/missions", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status }),
-      });
-      const payload = (await res.json().catch(() => ({}))) as { mission?: Mission };
-      if (res.ok && payload.mission) {
-        setMissions((prev) => prev.map((m) => (m.id === id ? payload.mission! : m)));
-      }
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
   return (
     <div className={SALARIE_PAGE_SHELL}>
       <section className="space-y-2">
         <p className={SALARIE_PAGE_KICKER}>{kicker}</p>
         <h1 className={SALARIE_PAGE_TITLE}>Mes missions</h1>
         <p className={SALARIE_PAGE_LEAD}>
-          Missions assignées par votre entreprise. Mettez à jour votre avancement et suivez vos
-          échéances.
+          Objectifs, missions et formations décidés avec votre entreprise. Ouvrez une fiche pour
+          envoyer une preuve écrite ou un fichier.
         </p>
       </section>
 
       {loading ? (
-        <p className="text-sm text-white/50">Chargement…</p>
+        <p className="mt-6 text-sm text-white/50">Chargement…</p>
       ) : error ? (
-        <div className={cn(SALARIE_CARD, "text-red-300")}>{error}</div>
+        <div className={cn(SALARIE_CARD, "mt-6 text-red-300")}>{error}</div>
       ) : missions.length === 0 ? (
-        <div className={SALARIE_CARD}>
+        <div className={cn(SALARIE_CARD, "mt-6")}>
           <p className="text-sm text-white/60">Aucune mission pour le moment.</p>
           <p className="mt-2 text-xs text-white/40">
-            Votre RH peut vous assigner des missions depuis l&apos;espace entreprise.
+            Votre RH peut en ajouter depuis l&apos;onglet Entretiens et suivi.
           </p>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="mt-6 space-y-3">
           {missions.map((mission) => (
-            <li key={mission.id} className={SALARIE_CARD}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
+            <li key={mission.id}>
+              <Link
+                href={`/dashboard/salarie/missions/${mission.id}`}
+                className={cn(SALARIE_CARD, "block w-full text-left transition hover:border-white/20")}
+              >
+                <div className="flex items-start justify-between gap-3">
                   <p className="font-semibold text-white">{mission.title}</p>
-                  {mission.description ? (
-                    <p className="mt-1 text-sm text-white/55">{mission.description}</p>
-                  ) : null}
-                  <div className="mt-3">
-                    <div className="flex items-center justify-between text-[11px] text-white/40">
-                      <span>Avancement</span>
-                      <span>{STATUS_PROGRESS[mission.status] ?? 0} %</span>
-                    </div>
-                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className="h-full rounded-full bg-violet-500 transition-all"
-                        style={{ width: `${STATUS_PROGRESS[mission.status] ?? 0}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-2 text-xs text-white/40">
-                    <span>{STATUS_LABEL[mission.status] ?? mission.status}</span>
-                    {mission.due_date ? (
-                      <span>
-                        · Échéance{" "}
-                        {new Date(mission.due_date).toLocaleDateString("fr-FR", {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        })}
-                      </span>
-                    ) : null}
-                    <span>
-                      · Créée le{" "}
-                      {new Date(mission.created_at).toLocaleDateString("fr-FR", {
-                        day: "numeric",
-                        month: "short",
-                      })}
-                    </span>
-                  </div>
+                  <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/80">
+                    {KIND_LABEL[mission.kind ?? "mission"] ?? "Mission"}
+                  </span>
                 </div>
-                {mission.status !== "completed" && mission.status !== "cancelled" ? (
-                  <div className="flex flex-wrap gap-2">
-                    {mission.status === "pending" ? (
-                      <button
-                        type="button"
-                        disabled={updatingId === mission.id}
-                        onClick={() => void updateStatus(mission.id, "in_progress")}
-                        className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-medium text-white/80 hover:bg-white/5"
-                      >
-                        Démarrer
-                      </button>
-                    ) : null}
-                    {mission.status === "in_progress" ? (
-                      <button
-                        type="button"
-                        disabled={updatingId === mission.id}
-                        onClick={() => void updateStatus(mission.id, "completed")}
-                        className="rounded-full bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
-                      >
-                        Marquer terminée
-                      </button>
-                    ) : null}
-                  </div>
+                {mission.description ? (
+                  <p className="mt-1 text-sm text-white/55">{mission.description}</p>
                 ) : null}
-              </div>
+                <p className="mt-3 text-xs text-white/40">
+                    {mission.difficulty_text
+                    ? "Difficulté signalée"
+                    : mission.proof_submitted_at
+                    ? "Preuve envoyée"
+                    : mission.status === "completed"
+                      ? "Terminé"
+                      : "Ouvrir la fiche complète"}
+                </p>
+              </Link>
             </li>
           ))}
         </ul>

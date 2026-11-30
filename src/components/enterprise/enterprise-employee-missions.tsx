@@ -100,7 +100,7 @@ export function EnterpriseEmployeeMissions({
     <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
       <h2 className="text-lg font-black tracking-tight text-gray-950">Missions</h2>
       <p className="mt-1 text-sm text-gray-600">
-        Missions visibles dans l&apos;onglet « Mes missions » du dashboard apprenant.
+        Missions visibles dans l&apos;onglet « Mes objectifs » du dashboard salarié.
       </p>
 
       {editing ? (

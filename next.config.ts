@@ -106,6 +106,16 @@ const nextConfig: NextConfig = {
         destination: "/badgeclasses/:badgeClassId/criteria",
         permanent: false,
       },
+      {
+        source: "/dashboard/salarie/missions",
+        destination: "/dashboard/salarie/objectifs",
+        statusCode: 301,
+      },
+      {
+        source: "/dashboard/salarie/missions/:id",
+        destination: "/dashboard/salarie/objectifs/:id",
+        statusCode: 301,
+      },
     ];
   },
   async rewrites() {

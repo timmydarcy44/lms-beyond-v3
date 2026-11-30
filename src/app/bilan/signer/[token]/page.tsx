@@ -9,8 +9,10 @@ type Summary = {
   hr_feedback: string;
   employee_feedback: string;
   extra_notes: string;
+  summary?: string;
   signed_at: string | null;
   signed_name: string | null;
+  otp_sent_to?: string | null;
 };
 
 export default function BilanSignerPage() {
@@ -19,7 +21,10 @@ export default function BilanSignerPage() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState("");
   const [name, setName] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [otpBusy, setOtpBusy] = useState(false);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
@@ -34,6 +39,7 @@ export default function BilanSignerPage() {
       }
       setSummary(json);
       if (json.signed_name) setName(json.signed_name);
+      if (json.otp_sent_to) setOtpSentTo(json.otp_sent_to);
       if (json.signed_at) setDone(true);
     })();
     return () => {
@@ -48,7 +54,7 @@ export default function BilanSignerPage() {
       const res = await fetch(`/api/bilan/signer/${token}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, otp_code: otp }),
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(json.error ?? "Signature impossible");
@@ -89,6 +95,12 @@ export default function BilanSignerPage() {
                 <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">{summary.employee_feedback}</p>
               </section>
             ) : null}
+            {summary.summary ? (
+              <section>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#8A8F98]">Synthèse</p>
+                <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">{summary.summary}</p>
+              </section>
+            ) : null}
             {summary.extra_notes ? (
               <section>
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#8A8F98]">Notes</p>
@@ -107,6 +119,37 @@ export default function BilanSignerPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="mt-2 w-full rounded-2xl border border-[#E3E0D8] px-4 py-3 text-base outline-none focus:border-[#111111]"
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={otpBusy}
+                  onClick={() => {
+                    setOtpBusy(true);
+                    void fetch(`/api/bilan/signer/${token}`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "otp" }),
+                    })
+                      .then(async (res) => {
+                        const json = (await res.json()) as { error?: string; otp_sent_to?: string };
+                        if (!res.ok) throw new Error(json.error ?? "Envoi du code impossible");
+                        setOtpSentTo(json.otp_sent_to ?? "votre e-mail");
+                      })
+                      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Envoi impossible"))
+                      .finally(() => setOtpBusy(false));
+                  }}
+                  className="rounded-full border border-[#E3E0D8] px-5 py-3 text-sm font-semibold"
+                >
+                  {otpBusy ? "Envoi…" : otpSentTo ? `Renvoyer le code (${otpSentTo})` : "Recevoir le code par e-mail"}
+                </button>
+                <label className="block text-sm font-medium">
+                  Code à 6 chiffres
+                  <input
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    inputMode="numeric"
+                    className="mt-2 w-full rounded-2xl border border-[#E3E0D8] px-4 py-3 text-base tracking-[0.3em] outline-none focus:border-[#111111]"
                   />
                 </label>
                 <button

@@ -10,12 +10,14 @@ import {
   Compass,
   GraduationCap,
   LayoutGrid,
+  ListChecks,
   MoreHorizontal,
   Search,
   Sparkles,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import type { FollowDetailItem } from "@/components/salarie/follow-item-workspace";
 import { CrossProfileBadgeCelebration } from "@/components/apprenant/cross-profile-badge-celebration";
 import { listPublicCatalogEntries } from "@/lib/hard-skills/skill-catalog-policy";
 import type { EmployeeNextStep } from "@/lib/salarie/employee-next-step";
@@ -85,6 +87,7 @@ export function SalarieHome({ variant = "home" }: { variant?: "home" | "bilans" 
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [companyOpen, setCompanyOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [missions, setMissions] = useState<FollowDetailItem[]>([]);
   const [badgeCelebration, setBadgeCelebration] = useState<{
     badgeName: string;
     badgeImageUrl: string | null;
@@ -100,6 +103,21 @@ export function SalarieHome({ variant = "home" }: { variant?: "home" | "bilans" 
       })
       .catch(() => {
         if (!cancelled) setError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/dashboard/salarie/objectifs", { credentials: "include", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { items: [] }))
+      .then((json: { items?: FollowDetailItem[] }) => {
+        if (!cancelled) setMissions(json.items ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setMissions([]);
       });
     return () => {
       cancelled = true;
@@ -328,6 +346,7 @@ export function SalarieHome({ variant = "home" }: { variant?: "home" | "bilans" 
           ) : (
             <RoundAction href="#bilans" label="Bilans" primary icon={Sparkles} />
           )}
+          <RoundAction href="/dashboard/salarie/objectifs" label="Mes objectifs" icon={ListChecks} />
           <RoundAction href="/dashboard/salarie/profil" label="Mes compétences" icon={LayoutGrid} />
           <button type="button" onClick={() => setNeedOpen(true)} className="flex w-[88px] flex-col items-center gap-2 text-[13px] font-semibold text-[#DADDE4]">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10"><Compass className="h-5 w-5" /></span>
@@ -338,6 +357,37 @@ export function SalarieHome({ variant = "home" }: { variant?: "home" | "bilans" 
       </section>
 
       <NextStepCard step={home.nextStep} onNeed={() => setNeedOpen(true)} />
+
+      <section className="mt-8 rounded-[28px] bg-[#12141A] p-5 sm:p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-extrabold">Mes objectifs</h2>
+            <p className="mt-1 text-sm text-[#B5BAC6]">Ce que tu as décidé avec ton entreprise, et où tu en es.</p>
+          </div>
+          <Link href="/dashboard/salarie/objectifs" className="text-sm font-semibold text-[#C9C2FF]">
+            Tout voir
+          </Link>
+        </div>
+        {missions.length === 0 ? (
+          <p className="text-sm text-[#B5BAC6]">Rien n&apos;est encore assigné.</p>
+        ) : (
+          <ul className="space-y-2">
+            {missions.slice(0, 4).map((item) => (
+              <li key={item.id}>
+                <Link
+                  href={`/dashboard/salarie/objectifs/${item.id}`}
+                  className="flex w-full items-center justify-between rounded-2xl bg-white/[0.04] px-4 py-3 text-left"
+                >
+                  <span className="font-semibold text-white">{item.title}</span>
+                  <span className="text-xs text-[#B5BAC6]">
+                    {item.difficulty_text ? "Difficulté" : item.proof_submitted_at ? "Preuve envoyée" : "Ouvrir"}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section id="bilans" className="mt-8 rounded-[28px] bg-[#12141A] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-4">
@@ -356,7 +406,7 @@ export function SalarieHome({ variant = "home" }: { variant?: "home" | "bilans" 
       <section id="accompagnement" className="mt-8 rounded-[28px] bg-[#12141A] p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-extrabold">Mon accompagnement</h2>
-          <Link href="/dashboard/salarie/missions" className="text-sm font-semibold text-[#C9C2FF]">Tout voir</Link>
+          <Link href="/dashboard/salarie/objectifs" className="text-sm font-semibold text-[#C9C2FF]">Tout voir</Link>
         </div>
         {home.history.length === 0 ? (
           <p className="text-sm text-[#B5BAC6]">Votre historique apparaîtra ici.</p>

@@ -95,7 +95,7 @@ export function getCollaboratorSignatureEmail(params: {
       preheader: `${params.companyName} vous demande de signer la synthèse de votre entretien.`,
       title: "Votre signature",
       intro: `${name ? `${escapeEdgeEmailHtml(name)}, ` : ""}${escapeEdgeEmailHtml(params.companyName)} vous demande de signer la synthèse « ${escapeEdgeEmailHtml(params.title)} ».`,
-      extra: "La signature confirme que vous avez pris connaissance de la synthèse. Elle n'a pas valeur de signature électronique qualifiée.",
+      extra: "Ouvrez le lien, demandez un code à 6 chiffres par e-mail, puis signez. Cette confirmation atteste que vous avez pris connaissance de la synthèse.",
       cta: { label: "Lire et signer", href: params.signLink },
     }),
   };

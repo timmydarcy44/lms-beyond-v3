@@ -3,6 +3,7 @@ import {
   BookOpen,
   ClipboardList,
   Home,
+  ListChecks,
   MessageSquareWarning,
   UserCircle,
   Users,
@@ -17,6 +18,7 @@ export type SalarieNavItem = {
 
 export const SALARIE_NAV_ITEMS: SalarieNavItem[] = [
   { label: "Accueil", href: "/dashboard/salarie", icon: Home },
+  { label: "Mes objectifs", href: "/dashboard/salarie/objectifs", icon: ListChecks },
   { label: "Mes bilans", href: "/dashboard/salarie/bilans", icon: ClipboardList },
   { label: "Mes formations", href: "/dashboard/salarie/formations", icon: BookOpen },
   { label: "Wallet", href: "/dashboard/salarie/badges", icon: Wallet },

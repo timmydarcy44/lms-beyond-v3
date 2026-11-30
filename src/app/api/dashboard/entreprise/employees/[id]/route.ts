@@ -28,6 +28,7 @@ import { listSalarieAssignedFormations } from "@/lib/salarie/assigned-formations
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { buildJadeEmployeeDetailPayload } from "@/lib/demo/jade-dashboard-mocks";
+import { getDemoFollowState } from "@/lib/entreprise/follow-demo-store";
 import { buildInclusionFromEmployeeRqth } from "@/lib/entreprise/inclusion-accommodations";
 
 export const dynamic = "force-dynamic";
@@ -86,7 +87,14 @@ export async function GET(
   if (isEdgebsDemoEmployeeId(employeeId) || !UUID_RE.test(employeeId)) {
     if (isJadeDemoEmail(access.viewer.email)) {
       const jadePayload = buildJadeEmployeeDetailPayload(employeeId);
-      if (jadePayload) return NextResponse.json(jadePayload);
+      if (jadePayload) {
+        const extra = getDemoFollowState(employeeId);
+        return NextResponse.json({
+          ...jadePayload,
+          hr_documents: [...extra.documents, ...((jadePayload.hr_documents as unknown[]) ?? [])],
+          missions: [...extra.items, ...((jadePayload.missions as unknown[]) ?? [])],
+        });
+      }
     }
     if (isEdgebsDemoEmployeeId(employeeId)) {
       const demoPayload = buildEdgebsDemoEmployeeDetailPayload(employeeId);

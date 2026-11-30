@@ -1,0 +1,276 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { toast } from "sonner";
+
+type Extracted = {
+  type: string | null;
+  date: string | null;
+  manager_name: string | null;
+  wishes: string | null;
+  signed: boolean | null;
+  objectives: Array<{ title: string; metric?: string | null; target?: number | null }>;
+  missions: Array<{ title: string; description?: string | null }>;
+  training_needs: Array<{ title: string }>;
+};
+
+export function ImportInterviewModal({
+  employeeId,
+  open,
+  onClose,
+  onImported,
+}: {
+  employeeId: string;
+  open: boolean;
+  onClose: () => void;
+  onImported: () => void;
+}) {
+  const [tab, setTab] = useState<"paste" | "file">("file");
+  const [text, setText] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [extracted, setExtracted] = useState<Extracted | null>(null);
+  const [nextDate, setNextDate] = useState<string | null>(null);
+  const [create, setCreate] = useState({ objectives: true, missions: true, training: true });
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  if (!open || typeof document === "undefined") return null;
+
+  const canExtract = tab === "file" ? Boolean(file) : text.trim().length >= 20;
+
+  const extract = async () => {
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.set("action", "extract");
+      if (tab === "file" && file) form.set("file", file);
+      else form.set("text", text);
+      const res = await fetch(`/api/dashboard/entreprise/employees/${employeeId}/follow/import`, {
+        method: "POST",
+        body: form,
+      });
+      const json = (await res.json()) as {
+        extracted?: Extracted;
+        nextLegal?: { items?: Array<{ key: string; date: string }> };
+        text?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.extracted) throw new Error(json.error ?? "Extraction impossible");
+      setExtracted(json.extracted);
+      if (json.text) setText(json.text);
+      setNextDate(json.nextLegal?.items?.find((item) => item.key === "next_parcours")?.date ?? null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Extraction impossible");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const commit = async () => {
+    if (!extracted) return;
+    setBusy(true);
+    try {
+      const createItems = [
+        create.objectives ? "objectives" : null,
+        create.missions ? "missions" : null,
+        create.training ? "training" : null,
+      ].filter(Boolean);
+      const form = new FormData();
+      form.set("action", "commit");
+      form.set("extracted", JSON.stringify(extracted));
+      form.set("create_items", JSON.stringify(createItems));
+      form.set("text", text);
+      if (file) form.set("file", file);
+      const res = await fetch(`/api/dashboard/entreprise/employees/${employeeId}/follow/import`, {
+        method: "POST",
+        body: form,
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? "Enregistrement impossible");
+      toast.success("Compte rendu enregistré, plan d'action en suivi");
+      onImported();
+      setExtracted(null);
+      setText("");
+      setFile(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Enregistrement impossible");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-[200] grid place-items-center bg-black/40 p-4 lg:pl-[248px]">
+      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-[28px] bg-white">
+        <div className="flex items-start justify-between border-b border-[#E7E6E1] px-6 py-4">
+          <div>
+            <h2 className="text-xl font-extrabold text-[#0B0F1E]">Importer un entretien passé</h2>
+            <p className="mt-1 text-sm text-[#6B7185]">
+              Déposez le compte rendu déjà fait : Byound en sort le plan d&apos;action, vous vérifiez avant d&apos;enregistrer
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="text-[#6B7185]">
+            ×
+          </button>
+        </div>
+        <div className="grid min-h-0 flex-1 gap-0 overflow-auto lg:grid-cols-2">
+          <div className="border-b border-[#E7E6E1] p-5 lg:border-b-0 lg:border-r">
+            <div className="mb-3 inline-flex rounded-full bg-[#F4F4F1] p-1 text-sm font-semibold">
+              <button
+                type="button"
+                onClick={() => setTab("file")}
+                className={`rounded-full px-3 py-1 ${tab === "file" ? "bg-white text-[#0B0F1E]" : "text-[#6B7185]"}`}
+              >
+                Déposer un fichier
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("paste")}
+                className={`rounded-full px-3 py-1 ${tab === "paste" ? "bg-white text-[#0B0F1E]" : "text-[#6B7185]"}`}
+              >
+                Coller le texte
+              </button>
+            </div>
+            {tab === "file" ? (
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  const next = event.dataTransfer.files[0];
+                  if (next) {
+                    setFile(next);
+                    setExtracted(null);
+                  }
+                }}
+                className="flex min-h-[280px] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-[#C9C6BF] bg-[#FBFBF8] px-4 text-center"
+              >
+                <input
+                  ref={inputRef}
+                  type="file"
+                  accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp,application/pdf,image/*"
+                  className="hidden"
+                  onChange={(event) => {
+                    const next = event.target.files?.[0] ?? null;
+                    setFile(next);
+                    setExtracted(null);
+                  }}
+                />
+                <p className="font-semibold text-[#0B0F1E]">
+                  {file ? file.name : "PDF, Word, image ou texte"}
+                </p>
+                <p className="mt-1 text-sm text-[#6B7185]">
+                  {file ? `${Math.round(file.size / 1024)} Ko · cliquez pour changer` : "Glissez-déposez ou cliquez · 8 Mo max"}
+                </p>
+              </button>
+            ) : (
+              <textarea
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                rows={16}
+                placeholder="ENTRETIEN PROFESSIONNEL — date, bilan, souhaits, plan d'action…"
+                className="w-full rounded-2xl border border-[#E7E6E1] px-3 py-3 font-mono text-sm"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => void extract()}
+              disabled={busy || !canExtract}
+              className="mt-3 h-10 rounded-full bg-[#0B0F1E] px-4 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {busy ? "Lecture…" : "Analyser et extraire le plan d'action"}
+            </button>
+          </div>
+          <div className="p-5">
+            <p className="text-sm font-extrabold text-[#0B0F1E]">Ce que Byound a compris</p>
+            {extracted ? (
+              <dl className="mt-3 space-y-2 text-sm">
+                {(
+                  [
+                    ["Type", extracted.type ?? ""],
+                    ["Date", extracted.date ?? ""],
+                    ["Avec", extracted.manager_name ?? ""],
+                    ["Souhaits", extracted.wishes ?? ""],
+                    ["Signé", extracted.signed == null ? "" : extracted.signed ? "Oui" : "Non"],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-3 border-b border-[#F1EFE9] py-2">
+                    <dt className="text-[#6B7185]">{label}</dt>
+                    <dd className="text-right font-semibold text-[#0B0F1E]">{value || "—"}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-4 text-sm text-[#6B7185]">
+                Importez un compte rendu déjà réalisé, puis cliquez sur Analyser.
+              </p>
+            )}
+            {extracted ? (
+              <div className="mt-4 space-y-2">
+                <p className="text-sm font-extrabold">Plan d&apos;action à suivre</p>
+                {extracted.objectives.length === 0 &&
+                extracted.missions.length === 0 &&
+                extracted.training_needs.length === 0 ? (
+                  <p className="text-sm text-[#6B7185]">
+                    Aucune action extraite. Vous pourrez en ajouter à la main après l&apos;enregistrement.
+                  </p>
+                ) : null}
+                {extracted.objectives.map((row) => (
+                  <label key={row.title} className="flex items-start gap-2 rounded-2xl bg-[#F4F1FF] px-3 py-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={create.objectives}
+                      onChange={(e) => setCreate((c) => ({ ...c, objectives: e.target.checked }))}
+                    />
+                    Objectif · {row.title}
+                  </label>
+                ))}
+                {extracted.missions.map((row) => (
+                  <label key={row.title} className="flex items-start gap-2 rounded-2xl bg-[#F4F1FF] px-3 py-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={create.missions}
+                      onChange={(e) => setCreate((c) => ({ ...c, missions: e.target.checked }))}
+                    />
+                    Action · {row.title}
+                  </label>
+                ))}
+                {extracted.training_needs.map((row) => (
+                  <label key={row.title} className="flex items-start gap-2 rounded-2xl bg-[#F4F1FF] px-3 py-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={create.training}
+                      onChange={(e) => setCreate((c) => ({ ...c, training: e.target.checked }))}
+                    />
+                    Formation · {row.title}
+                  </label>
+                ))}
+                {nextDate ? (
+                  <p className="rounded-2xl bg-[#E6F6EC] px-3 py-2 text-sm text-[#1E8E4E]">
+                    Prochain entretien de parcours recalculé : avant le {new Date(nextDate).toLocaleDateString("fr-FR")}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-[#E7E6E1] px-6 py-4">
+          <button type="button" onClick={onClose} className="h-11 rounded-full px-4 text-sm font-semibold">
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={() => void commit()}
+            disabled={!extracted || busy}
+            className="h-11 rounded-full bg-[#6E5BFF] px-4 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            Enregistrer et lancer le suivi
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

@@ -7,7 +7,7 @@ export const EMPLOYEE_TABS = [
   { id: "overview", label: "Vue d'ensemble" },
   { id: "skills", label: "Compétences" },
   { id: "tests", label: "Tests" },
-  { id: "follow", label: "Suivi" },
+  { id: "follow", label: "Entretiens et suivi" },
 ] as const;
 
 export type EmployeeTabId = (typeof EMPLOYEE_TABS)[number]["id"];
@@ -19,9 +19,11 @@ export function parseEmployeeTab(value: string | null | undefined): EmployeeTabI
 export function ProfileTabs({
   current,
   onChange,
+  followPending = 0,
 }: {
   current: EmployeeTabId;
   onChange: (tab: EmployeeTabId) => void;
+  followPending?: number;
 }) {
   return (
     <div role="tablist" aria-label="Sections de la fiche" className="mt-6 inline-flex max-w-full flex-wrap gap-1 rounded-full bg-white p-1">
@@ -38,11 +40,16 @@ export function ProfileTabs({
             onClick={() => onChange(tab.id)}
             className={
               active
-                ? "h-10 rounded-full bg-[#07080B] px-4 text-sm font-semibold text-white"
-                : "h-10 rounded-full px-4 text-sm font-semibold text-[#3A3D45]"
+                ? "inline-flex h-10 items-center gap-2 rounded-full bg-[#07080B] px-4 text-sm font-semibold text-white"
+                : "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-[#3A3D45]"
             }
           >
             {tab.label}
+            {tab.id === "follow" && followPending > 0 ? (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#FFF3E0] px-1.5 text-[11px] font-bold text-[#B26A00]">
+                {followPending}
+              </span>
+            ) : null}
           </button>
         );
       })}

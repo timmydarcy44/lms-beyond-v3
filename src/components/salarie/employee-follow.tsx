@@ -2,69 +2,71 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { DatePill, EmptyState, SegmentBar } from "@/components/salarie/employee-fiche-blocks";
-import { parseInterviewDetails, type HrDocument } from "@/components/enterprise/enterprise-employee-entretiens";
+import type { HrDocument } from "@/components/enterprise/enterprise-employee-entretiens";
+import { parseInterviewDetails } from "@/components/enterprise/enterprise-employee-entretiens";
 import type { EmployeeMission } from "@/components/enterprise/enterprise-employee-missions";
-import { summarizeFicheGaps, type SoftSkillGap } from "@/lib/entreprise/metier-skill-gaps";
-import { AXES_LABELS, IDMC_AXIS_KEYS, type AxisKey } from "@/lib/idmc/idmc-display";
-import { foldSkillKey } from "@/lib/hard-skills/skill-catalog-policy";
+import {
+  computeCareerInterviewDeadlines,
+  isCareerInterviewDocument,
+  type CareerDeadlineStatus,
+} from "@/lib/entreprise/career-interview-deadlines";
+import type { EmployeeTestResults } from "@/lib/entreprise/employee-profile-diagnostics";
+import { buildLeanFollowContext } from "@/lib/entreprise/follow-lean-context";
+import { formationProgress, objectiveProgress } from "@/lib/entreprise/follow-progress";
+import { FollowItemDetailModal, type FollowDetailItem } from "@/components/salarie/follow-item-detail-modal";
 
-type DiscScores = { D: number; I: number; S: number; C: number };
-type FormationRow = { id: string; title: string; progress: number };
+type FollowItem = EmployeeMission & {
+  kind?: "objective" | "mission" | "formation";
+  progress_pct?: number | null;
+  metric_label?: string | null;
+  start_value?: number | null;
+  current_value?: number | null;
+  target_value?: number | null;
+  visible_to_employee?: boolean;
+  skill_labels?: string[];
+  modules_done?: number | null;
+  modules_total?: number | null;
+  external_org?: string | null;
+  deliverable?: string | null;
+  proof_text?: string | null;
+  proof_file_path?: string | null;
+  proof_file_name?: string | null;
+  proof_submitted_at?: string | null;
+  difficulty_text?: string | null;
+  difficulty_at?: string | null;
+};
+
+type FollowEvent = {
+  id: string;
+  kind: string;
+  title: string;
+  description: string | null;
+  occurred_at: string;
+  author_label: string | null;
+  file_url: string | null;
+};
+
 type NoteRow = { id: string; body: string; author: string; created_at: string };
 
-const INTERVIEW_TYPES = ["entretien_individuel", "bilan_annuel", "autre"];
-const TYPE_LABEL: Record<string, string> = {
-  entretien_individuel: "Entretien individuel",
-  bilan_annuel: "Bilan annuel",
-  autre: "Autre",
+const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }> = {
+  to_plan: { bg: "#FFF3E0", color: "#B26A00", label: "À planifier" },
+  planned: { bg: "#E8EEFD", color: "#2D5BD7", label: "Planifié" },
+  waiting: { bg: "#FFF3E0", color: "#B26A00", label: "En attente" },
+  upcoming: { bg: "#F4F4F1", color: "#6B7185", label: "À venir" },
+  late: { bg: "#FDECEC", color: "#B42318", label: "En retard" },
 };
-const MISSION_LABEL: Record<string, string> = {
-  pending: "En attente",
-  in_progress: "En cours",
-  completed: "Terminée",
-  cancelled: "Annulée",
+
+const KIND_PILL: Record<string, { bg: string; color: string; label: string }> = {
+  objective: { bg: "#EEEBFF", color: "#6E5BFF", label: "Objectif" },
+  mission: { bg: "#E8EEFD", color: "#2D5BD7", label: "Mission" },
+  formation: { bg: "#E6F6EC", color: "#1E8E4E", label: "Formation" },
 };
-const BEHAVIOR = [
-  { key: "D" as const, label: "Décisionnel", sentence: "Privilégie l'action, les décisions rapides et les objectifs clairs." },
-  { key: "I" as const, label: "Relationnel", sentence: "Mise sur la communication, l'enthousiasme et la mobilisation des autres." },
-  { key: "S" as const, label: "Stable", sentence: "Recherche la stabilité, l'écoute et un rythme de travail régulier." },
-  { key: "C" as const, label: "Structuré", sentence: "Valorise la rigueur, la qualité et le respect des procédures." },
-];
 
 function formatLong(value: string | null | undefined) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-}
-
-function startOfDay(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
-
-function addMonths(value: string, months: number) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  const next = new Date(date);
-  next.setMonth(next.getMonth() + months);
-  return next;
-}
-
-function monthsSince(value: string) {
-  const start = new Date(value);
-  if (Number.isNaN(start.getTime())) return null;
-  const now = new Date();
-  let months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
-  if (now.getDate() < start.getDate()) months -= 1;
-  return months;
-}
-
-function isProfessional(doc: HrDocument) {
-  return /entretien professionnel/i.test(doc.title);
+  return date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
 
 export function EmployeeFollow({
@@ -75,14 +77,14 @@ export function EmployeeFollow({
   documents,
   missions,
   onMissionsChange,
-  gaps,
-  shareConsent,
-  disc,
-  idmcAxes,
   formations,
-  byoundSkills,
+  hasDiagnostics,
+  diagnosticPending,
   onPlanInterview,
-  onAssignFormation,
+  onImportInterview,
+  onHireDateSaved,
+  onPendingChange,
+  testResults,
 }: {
   employeeId: string;
   firstName: string;
@@ -91,448 +93,741 @@ export function EmployeeFollow({
   documents: HrDocument[];
   missions: EmployeeMission[];
   onMissionsChange: (missions: EmployeeMission[]) => void;
-  gaps: SoftSkillGap[];
-  shareConsent: boolean;
-  disc: DiscScores | null;
-  idmcAxes: Record<string, number> | null;
-  formations: FormationRow[];
-  byoundSkills: Array<{ name: string; status: "declared" | "proof" | "badge" }>;
-  onPlanInterview: () => void;
-  onAssignFormation: () => void;
+  formations: Array<{ id: string; title: string; progress: number }>;
+  hasDiagnostics: boolean;
+  diagnosticPending: boolean;
+  onPlanInterview: (type?: string) => void;
+  onImportInterview: () => void;
+  onHireDateSaved?: (value: string) => void;
+  onPendingChange?: (count: number) => void;
+  testResults?: EmployeeTestResults | null;
 }) {
-  const [prepareOpen, setPrepareOpen] = useState(false);
-  const [missionOpen, setMissionOpen] = useState(false);
-  const [missionTitle, setMissionTitle] = useState("");
-  const [missionDue, setMissionDue] = useState("");
-  const [missionDetail, setMissionDetail] = useState("");
-  const [savingMission, setSavingMission] = useState(false);
+  const name = firstName.trim() || "ce collaborateur";
+  const [items, setItems] = useState<FollowItem[]>(missions as FollowItem[]);
+  const [events, setEvents] = useState<FollowEvent[]>([]);
   const [notes, setNotes] = useState<NoteRow[]>([]);
   const [canManageNotes, setCanManageNotes] = useState(false);
-  const [notesUnavailable, setNotesUnavailable] = useState(false);
-  const [notesLoading, setNotesLoading] = useState(true);
-  const [noteOpen, setNoteOpen] = useState(false);
   const [noteBody, setNoteBody] = useState("");
-  const [savingNote, setSavingNote] = useState(false);
-  const name = firstName.trim() || "Ce collaborateur";
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const interviews = useMemo(
-    () => documents.filter((doc) => INTERVIEW_TYPES.includes(doc.document_type)),
-    [documents],
-  );
-  const nextInterview = useMemo(() => {
-    return interviews
-      .filter((doc) => {
-        const date = doc.document_date ? startOfDay(doc.document_date) : null;
-        return date != null && date.getTime() >= today.getTime();
-      })
-      .sort((a, b) => String(a.document_date).localeCompare(String(b.document_date)))[0] ?? null;
-  }, [interviews, today]);
-
-  const professional = useMemo(() => {
-    const rows = interviews.filter(isProfessional).filter((doc) => doc.document_date);
-    const past = rows
-      .filter((doc) => {
-        const date = startOfDay(doc.document_date!);
-        return date != null && date.getTime() <= today.getTime();
-      })
-      .sort((a, b) => String(b.document_date).localeCompare(String(a.document_date)));
-    const upcoming = rows
-      .filter((doc) => {
-        const date = startOfDay(doc.document_date!);
-        return date != null && date.getTime() > today.getTime();
-      })
-      .sort((a, b) => String(a.document_date).localeCompare(String(b.document_date)));
-    const last = past[0]?.document_date ?? null;
-    const nextFromDoc = upcoming[0]?.document_date ?? null;
-    const computed = last ? addMonths(last, 24) : hireDate ? addMonths(hireDate, 24) : null;
-    const elapsed = last ? monthsSince(last) : null;
-    const needsPlan = (!last && !nextFromDoc) || (elapsed != null && elapsed > 22);
-    return { last, next: nextFromDoc ?? computed?.toISOString() ?? null, needsPlan };
-  }, [interviews, hireDate, today]);
-
-  const workGaps = summarizeFicheGaps(gaps).work;
-  const inProgress = formations.filter((item) => item.progress < 100);
-  const done = formations.filter((item) => item.progress >= 100);
-  const badgeNames = byoundSkills.filter((skill) => skill.status === "badge").map((skill) => foldSkillKey(skill.name));
+  const [addOpen, setAddOpen] = useState(false);
+  const [prepareOpen, setPrepareOpen] = useState(false);
+  const [filter, setFilter] = useState<"all" | "interview" | "formation" | "mission">("all");
+  const [hireDraft, setHireDraft] = useState("");
+  const [savingHire, setSavingHire] = useState(false);
+  const [openItem, setOpenItem] = useState<FollowItem | null>(null);
+  const [thread, setThread] = useState<Array<{
+    id: string;
+    mission_id?: string;
+    kind: string;
+    body: string | null;
+    help_status: string | null;
+    author_label: string | null;
+    created_at: string;
+  }>>([]);
+  const [interviewPrep, setInterviewPrep] = useState<string | null>(null);
+  const [reply, setReply] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
-    void fetch(`/api/dashboard/entreprise/employees/${encodeURIComponent(employeeId)}/notes`)
+    setItems(missions as FollowItem[]);
+  }, [missions]);
+
+  useEffect(() => {
+    void fetch(`/api/dashboard/entreprise/employees/${employeeId}/follow/items`)
       .then((res) => res.json())
-      .then((payload: { notes?: NoteRow[]; canManage?: boolean; unavailable?: boolean }) => {
-        if (cancelled) return;
+      .then((payload: { items?: FollowItem[] }) => {
+        if (payload.items) setItems(payload.items);
+      })
+      .catch(() => undefined);
+    void fetch(`/api/dashboard/entreprise/employees/${employeeId}/follow/events`)
+      .then((res) => res.json())
+      .then((payload: { items?: FollowEvent[] }) => setEvents(payload.items ?? []))
+      .catch(() => undefined);
+    void fetch(`/api/dashboard/entreprise/employees/${employeeId}/follow/thread`)
+      .then((res) => res.json())
+      .then((payload: { thread?: typeof thread; interview_prep?: string | null }) => {
+        setThread(payload.thread ?? []);
+        setInterviewPrep(payload.interview_prep ?? null);
+      })
+      .catch(() => undefined);
+    void fetch(`/api/dashboard/entreprise/employees/${employeeId}/notes`)
+      .then((res) => res.json())
+      .then((payload: { notes?: NoteRow[]; canManage?: boolean }) => {
         setNotes(payload.notes ?? []);
         setCanManageNotes(Boolean(payload.canManage));
-        setNotesUnavailable(Boolean(payload.unavailable));
       })
-      .catch(() => {
-        if (!cancelled) setNotesUnavailable(true);
-      })
-      .finally(() => {
-        if (!cancelled) setNotesLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+      .catch(() => undefined);
   }, [employeeId]);
 
-  const saveMission = async () => {
-    if (!missionTitle.trim()) return;
-    setSavingMission(true);
-    try {
-      const res = await fetch(`/api/dashboard/entreprise/employees/${encodeURIComponent(employeeId)}/missions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: missionTitle.trim(),
-          description: missionDetail.trim() || null,
-          due_date: missionDue || null,
-        }),
+  const lastProfessional = useMemo(() => {
+    return documents
+      .filter((doc) => isCareerInterviewDocument(doc) && doc.document_date)
+      .sort((a, b) => String(b.document_date).localeCompare(String(a.document_date)))[0]?.document_date ?? null;
+  }, [documents]);
+
+  const legal = useMemo(
+    () => computeCareerInterviewDeadlines({ hireDate, lastProfessionalDate: lastProfessional }),
+    [hireDate, lastProfessional],
+  );
+
+  const nextInterview = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return documents
+      .filter((doc) => doc.document_date && doc.document_date >= today)
+      .sort((a, b) => String(a.document_date).localeCompare(String(b.document_date)))[0] ?? null;
+  }, [documents]);
+
+  const todoCards = useMemo(() => {
+    const cards: Array<{ key: string; status: string; title: string; bold: string; sub: string; action: string; onClick: () => void }> = [];
+    cards.push({
+      key: "import",
+      status: "to_plan",
+      title: "Importer un compte rendu existant",
+      bold: "PDF, Word, image ou texte collé",
+      sub: "Pour reprendre les entretiens déjà faits et lancer le plan d'action",
+      action: "Importer",
+      onClick: onImportInterview,
+    });
+    const nextLegal = legal.items.find((item) => item.key === "next_parcours");
+    if (nextLegal && (nextLegal.status === "to_plan" || nextLegal.status === "late" || nextLegal.status === "upcoming")) {
+      cards.push({
+        key: "parcours",
+        status: nextLegal.status === "upcoming" ? "upcoming" : nextLegal.status === "late" ? "late" : "to_plan",
+        title: "Entretien de parcours professionnel",
+        bold: nextLegal.status === "late" ? `En retard depuis le ${formatLong(nextLegal.date)}` : `À tenir avant le ${formatLong(nextLegal.date)}`,
+        sub: legal.periodYears === 4 ? "Tous les 4 ans · depuis le dernier entretien" : `Tous les ${legal.periodYears} ans · accord collectif`,
+        action: "Planifier",
+        onClick: () => onPlanInterview("entretien_parcours"),
       });
-      const payload = (await res.json().catch(() => ({}))) as { mission?: EmployeeMission; error?: string };
-      if (!res.ok || !payload.mission) throw new Error(payload.error ?? "Impossible d'ajouter la mission");
-      onMissionsChange([payload.mission, ...missions]);
-      setMissionTitle("");
-      setMissionDue("");
-      setMissionDetail("");
-      setMissionOpen(false);
-      toast.success("Mission assignée");
+    }
+    if (nextInterview) {
+      const details = parseInterviewDetails(nextInterview.notes);
+      cards.push({
+        key: "planned",
+        status: "planned",
+        title: nextInterview.title,
+        bold: [formatLong(nextInterview.document_date), details.time].filter(Boolean).join(" · "),
+        sub: details.participants ? `Avec ${details.participants}` : "Support prêt : objectifs, compétences, formations",
+        action: "Préparer l'entretien",
+        onClick: () => setPrepareOpen(true),
+      });
+    }
+    if (diagnosticPending && !hasDiagnostics) {
+      cards.push({
+        key: "diag",
+        status: "waiting",
+        title: "Diagnostic de compétences",
+        bold: "pas encore fait",
+        sub: "Il alimente le support d'entretien",
+        action: `Relancer ${name}`,
+        onClick: () => {
+          void fetch(`/api/dashboard/entreprise/employees/${employeeId}/follow/remind`, { method: "POST" })
+            .then(async (res) => {
+              const json = (await res.json()) as { error?: string };
+              if (!res.ok) throw new Error(json.error ?? "Relance impossible");
+              toast.success("Relance enregistrée");
+            })
+            .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Relance impossible"));
+        },
+      });
+    }
+    const openHelp = thread.find((row) => row.help_status === "open");
+    if (openHelp) {
+      cards.push({
+        key: "help",
+        status: "waiting",
+        title: "Aide demandée",
+        bold: openHelp.body || "Difficulté signalée",
+        sub: "Visible aussi dans l'objectif concerné",
+        action: "Ouvrir",
+        onClick: () => {
+          const source = items.find((item) => item.id === openHelp.mission_id);
+          if (source) setOpenItem(source);
+        },
+      });
+    }
+    return cards.slice(0, 4);
+  }, [legal, nextInterview, diagnosticPending, hasDiagnostics, name, employeeId, onPlanInterview, onImportInterview, thread, items]);
+
+  useEffect(() => {
+    onPendingChange?.(todoCards.filter((card) => card.status !== "upcoming").length);
+  }, [todoCards, onPendingChange]);
+
+  const unified = useMemo(() => {
+    const fromItems = items.map((item) => {
+      const kind = item.kind ?? "mission";
+      const progress =
+        kind === "objective"
+          ? objectiveProgress(item.start_value ?? null, item.current_value ?? item.progress_pct ?? null, item.target_value ?? null)
+          : kind === "formation"
+            ? formationProgress(item.modules_done ?? null, item.modules_total ?? null) ?? item.progress_pct ?? null
+            : item.progress_pct ?? (item.status === "completed" ? 100 : 40);
+      return {
+        id: item.id,
+        kind,
+        title: item.title,
+        sub:
+          kind === "objective"
+            ? `Objectif · ${item.current_value ?? "—"} en moyenne`
+            : kind === "formation"
+              ? `Formation · ${item.modules_done ?? 0} modules sur ${item.modules_total ?? "?"}`
+              : `Mission · ${item.description ?? "en cours"}`,
+        progress: progress ?? 0,
+      };
+    });
+    const fromFormations = formations.map((row) => ({
+      id: `f-${row.id}`,
+      kind: "formation" as const,
+      title: row.title,
+      sub: "Formation · catalogue",
+      progress: Math.round(row.progress),
+    }));
+    return [...fromItems, ...fromFormations];
+  }, [items, formations]);
+
+  const history = useMemo(() => {
+    const fromDocs = documents.map((doc) => ({
+      id: doc.id,
+      kind: "interview",
+      occurred_at: doc.document_date || doc.created_at,
+      title: doc.title,
+      description: parseInterviewDetails(doc.notes).extra_notes || parseInterviewDetails(doc.notes).hr_feedback || "",
+      author_label: doc.document_type === "entretien_importe" ? "par import" : "par le manager",
+      file_url: doc.file_url
+        ? /^https?:\/\//i.test(doc.file_url)
+          ? doc.file_url
+          : `/api/dashboard/entreprise/employees/${employeeId}/follow/file?docId=${doc.id}`
+        : null,
+    }));
+    const merged = [...events, ...fromDocs].sort((a, b) => String(b.occurred_at).localeCompare(String(a.occurred_at)));
+    if (filter === "all") return merged;
+    if (filter === "interview") return merged.filter((row) => /interview|entretien/i.test(row.kind + row.title));
+    if (filter === "formation") return merged.filter((row) => /formation/i.test(row.kind + row.title));
+    return merged.filter((row) => /mission|objectif/i.test(row.kind + row.title));
+  }, [documents, events, filter, employeeId]);
+
+  const saveHire = async () => {
+    if (!hireDraft) return;
+    setSavingHire(true);
+    try {
+      const res = await fetch(`/api/dashboard/entreprise/employees/${employeeId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hire_date: hireDraft }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? "Enregistrement impossible");
+      onHireDateSaved?.(hireDraft);
+      toast.success("Date d'arrivée enregistrée");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Impossible d'ajouter la mission");
+      toast.error(error instanceof Error ? error.message : "Enregistrement impossible");
     } finally {
-      setSavingMission(false);
+      setSavingHire(false);
     }
   };
 
   const saveNote = async () => {
     if (!noteBody.trim()) return;
-    setSavingNote(true);
-    try {
-      const res = await fetch(`/api/dashboard/entreprise/employees/${encodeURIComponent(employeeId)}/notes`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: noteBody.trim() }),
-      });
-      const payload = (await res.json().catch(() => ({}))) as { note?: NoteRow; error?: string };
-      if (!res.ok || !payload.note) throw new Error(payload.error ?? "Impossible d'ajouter la note");
-      setNotes((current) => [payload.note!, ...current]);
-      setNoteBody("");
-      setNoteOpen(false);
-      toast.success("Note enregistrée");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Impossible d'ajouter la note");
-    } finally {
-      setSavingNote(false);
+    const res = await fetch(`/api/dashboard/entreprise/employees/${employeeId}/notes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body: noteBody.trim() }),
+    });
+    const payload = (await res.json()) as { note?: NoteRow; error?: string };
+    if (!res.ok || !payload.note) {
+      toast.error(payload.error ?? "Impossible d'ajouter la note");
+      return;
     }
+    setNotes((current) => [payload.note!, ...current]);
+    setNoteBody("");
   };
 
-  const nextDetails = nextInterview ? parseInterviewDetails(nextInterview.notes) : null;
-  const nextLine = nextInterview
-    ? [
-        formatLong(nextInterview.document_date),
-        nextDetails?.time || null,
-        nextDetails?.participants ? `avec ${nextDetails.participants}` : fullName ? `avec ${fullName}` : null,
-        nextDetails?.location || null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
-
-  const dominant = disc
-    ? [...BEHAVIOR].sort((a, b) => Number(disc[b.key]) - Number(disc[a.key]))[0]
-    : null;
-  const weakestAxis = shareConsent && idmcAxes
-    ? IDMC_AXIS_KEYS.map((key) => ({ key, score: Number(idmcAxes[key] ?? 0) }))
-        .filter((axis) => axis.score > 0)
-        .sort((a, b) => a.score - b.score)[0]
-    : null;
-
   return (
-    <div className="mt-6 grid grid-cols-1 gap-4 min-[1100px]:grid-cols-[1.3fr_1fr]">
-      <div className="space-y-4">
-        {nextInterview ? (
-          <section className="rounded-[26px] bg-[#6E5BFF] px-6 py-5 text-white">
-            {nextInterview.document_date ? <DatePill date={nextInterview.document_date} tone="white" /> : null}
-            <p className="mt-4 text-sm font-semibold text-white/80">Prochain entretien</p>
-            <p className="mt-1 text-[22px] font-extrabold">{TYPE_LABEL[nextInterview.document_type] ?? nextInterview.title}</p>
-            <p className="mt-2 text-sm text-white/80">{nextLine}</p>
+    <div className="mt-6 space-y-4">
+      {!hireDate ? (
+        <section className="rounded-[26px] border border-[#E7E6E1] bg-white p-5">
+          <p className="font-semibold text-[#0B0F1E]">
+            Renseigne la date d&apos;arrivée de {name} pour calculer ses échéances
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <input
+              type="date"
+              value={hireDraft}
+              onChange={(event) => setHireDraft(event.target.value)}
+              className="h-11 rounded-full border border-[#E7E6E1] px-4 text-sm"
+            />
             <button
               type="button"
-              onClick={() => setPrepareOpen(true)}
-              className="mt-5 h-11 rounded-full bg-white px-4 text-sm font-semibold text-[#1A0C04]"
+              onClick={() => void saveHire()}
+              disabled={savingHire || !hireDraft}
+              className="h-11 rounded-full bg-[#6E5BFF] px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
-              Préparer
-            </button>
-          </section>
-        ) : (
-          <EmptyState
-            title="Aucun entretien prévu"
-            detail={`Aucun entretien à venir n'est enregistré pour ${name}.`}
-            action={{ label: "Planifier", onClick: onPlanInterview }}
-          />
-        )}
-
-        <section className="rounded-[26px] bg-white px-6 py-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-extrabold text-[#07080B]">Entretiens et bilans</h2>
-            <button type="button" onClick={onPlanInterview} className="h-11 rounded-full bg-[#07080B] px-4 text-sm font-semibold text-white">
-              Planifier
+              Enregistrer
             </button>
           </div>
-          {interviews.length === 0 ? (
-            <p className="mt-4 text-sm text-[#6B6F7A]">Aucun entretien enregistré.</p>
-          ) : (
-            <ul className="mt-2">
-              {interviews.map((doc) => {
-                const details = parseInterviewDetails(doc.notes);
-                const date = doc.document_date ? startOfDay(doc.document_date) : null;
-                const doneInterview = Boolean(details.hr_feedback || details.employee_feedback || (date && date.getTime() < today.getTime()));
-                const detail = [
-                  details.participants ? `avec ${details.participants}` : null,
-                  details.location || null,
-                  details.hr_feedback || details.employee_feedback || doc.file_name ? "compte rendu" : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ");
-                return (
-                  <li key={doc.id} className="flex items-center gap-3 border-t border-[#F1EFE9] py-4 first:border-t-0">
-                    {doc.document_date ? <DatePill date={doc.document_date} /> : <span className="w-14" />}
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-[#07080B]">{TYPE_LABEL[doc.document_type] ?? doc.title}</p>
-                      {detail ? <p className="text-sm text-[#6B6F7A]">{detail}</p> : null}
-                    </div>
-                    <span
-                      className="rounded-full px-3 py-1 text-xs font-semibold"
-                      style={doneInterview ? { background: "#E3F6EC", color: "#126B3B" } : { background: "#EEEBFF", color: "#4B3BD1" }}
-                    >
-                      {doneInterview ? "Fait" : "Planifié"}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
         </section>
+      ) : null}
 
-        <section className="rounded-[26px] bg-white px-6 py-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-extrabold text-[#07080B]">Missions</h2>
-            <button type="button" onClick={() => setMissionOpen(true)} className="h-11 rounded-full bg-[#07080B] px-4 text-sm font-semibold text-white">
-              Assigner une mission
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-xl font-extrabold text-[#0B0F1E]">À faire pour {name}</h2>
+          <p className="text-sm text-[#6B7185]">
+            {todoCards.filter((card) => card.status !== "upcoming").length} action(s) en attente
+          </p>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {todoCards.map((card) => {
+            const tone = STATUS_STYLE[card.status] ?? STATUS_STYLE.upcoming;
+            return (
+              <article key={card.key} className="rounded-[26px] border border-[#E7E6E1] bg-white p-5">
+                <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: tone.bg, color: tone.color }}>
+                  {tone.label}
+                </span>
+                <h3 className="mt-3 text-lg font-extrabold text-[#0B0F1E]">{card.title}</h3>
+                <p className="mt-2 text-sm text-[#6B7185]">
+                  <strong className="font-semibold text-[#0B0F1E]">{card.bold}</strong>
+                </p>
+                <p className="mt-1 text-sm text-[#6B7185]">{card.sub}</p>
+                <button
+                  type="button"
+                  onClick={card.onClick}
+                  className="mt-4 h-10 rounded-full border border-[#E7E6E1] px-4 text-sm font-semibold text-[#0B0F1E]"
+                >
+                  {card.action}
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+        <section className="rounded-[26px] border border-[#E7E6E1] bg-white p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-[#0B0F1E]">Objectifs, missions et formations</h2>
+              <p className="text-sm text-[#6B7185]">Ce qui a été décidé avec {name}, et où il en est</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              className="h-10 rounded-full bg-[#0B0F1E] px-4 text-sm font-semibold text-white"
+            >
+              + Ajouter
             </button>
           </div>
-          {missions.length === 0 ? (
-            <p className="mt-4 text-sm text-[#6B6F7A]">Aucune mission assignée.</p>
-          ) : (
-            <ul className="mt-4 space-y-4">
-              {missions.map((mission) => (
-                <li key={mission.id}>
+          <ul className="mt-5 space-y-5">
+            {unified.map((row) => {
+              const pill = KIND_PILL[row.kind] ?? KIND_PILL.mission;
+              const source = items.find((item) => item.id === row.id);
+              const hasProof = Boolean(source?.proof_submitted_at || source?.proof_text || source?.proof_file_name);
+              return (
+                <li key={row.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (source) setOpenItem(source);
+                    }}
+                    className="w-full rounded-2xl text-left transition hover:bg-[#FBFBF8]"
+                  >
                   <div className="flex items-start justify-between gap-3">
-                    <p className="font-semibold text-[#07080B]">{mission.title}</p>
-                    <span className="text-sm text-[#6B6F7A]">{MISSION_LABEL[mission.status] ?? mission.status}</span>
+                    <p className="font-semibold text-[#0B0F1E]">{row.title}</p>
+                    <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: pill.bg, color: pill.color }}>
+                      {pill.label}
+                    </span>
                   </div>
-                  {mission.due_date ? (
-                    <p className="mt-1 text-sm text-[#6B6F7A]">
-                      Échéance {new Date(mission.due_date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
-                    </p>
+                  <p className="mt-1 text-sm text-[#6B7185]">{row.sub}</p>
+                  {hasProof ? <p className="mt-1 text-xs font-semibold text-[#1E8E4E]">Preuve reçue</p> : null}
+                  {source?.difficulty_text || thread.some((row) => row.mission_id === source?.id && row.help_status === "open") ? (
+                    <p className="mt-1 text-xs font-semibold text-[#B26A00]">Difficulté signalée</p>
                   ) : null}
-                  {mission.status === "completed" ? (
-                    <div className="mt-2">
-                      <SegmentBar segments={[{ value: 1, color: "#1F9D57" }]} />
-                    </div>
-                  ) : null}
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#F4F4F1]">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${row.progress}%`,
+                        background: row.kind === "formation" ? "#1E8E4E" : row.kind === "mission" ? "#2D5BD7" : "#6E5BFF",
+                      }}
+                    />
+                  </div>
+                  <p className="mt-1 text-right text-xs font-semibold text-[#6B7185]">{row.progress} %</p>
+                  </button>
                 </li>
-              ))}
-            </ul>
-          )}
-          {missions.length > 0 ? (
-            <p className="mt-3 text-sm text-[#6B6F7A]">Aucun objectif chiffré n'est enregistré sur les missions.</p>
-          ) : null}
+              );
+            })}
+            {unified.length === 0 ? <p className="text-sm text-[#6B7185]">Rien n&apos;est encore suivi.</p> : null}
+          </ul>
         </section>
-      </div>
 
-      <div className="space-y-4">
-        <section className={`rounded-[26px] px-6 py-5 ${professional.needsPlan ? "bg-[#FFF1E2]" : "bg-white"}`}>
-          <h2 className="text-lg font-extrabold text-[#07080B]">Entretien professionnel</h2>
-          <p className="mt-1 text-sm text-[#6B6F7A]">Obligatoire tous les 2 ans</p>
-          <p className="mt-3 text-sm text-[#3A3D45]">
-            Dernier : {professional.last ? formatLong(professional.last) : "aucun enregistré"}
-          </p>
-          <p className="mt-1 text-sm text-[#3A3D45]">
-            Prochain : {professional.next ? formatLong(professional.next) : "date non calculable"}
-          </p>
-          {professional.needsPlan ? (
-            <p className="mt-3 text-sm font-semibold text-[#8A4B0F]">
-              À planifier{professional.next ? ` avant le ${formatLong(professional.next)}` : ""}.
+        <div className="space-y-4">
+          <section className="rounded-[26px] border border-[#E7E6E1] bg-white p-5">
+            <h2 className="text-lg font-extrabold text-[#0B0F1E]">Obligations légales</h2>
+            <p className="mt-1 text-sm text-[#6B7185]">
+              Calculées depuis l&apos;arrivée{hireDate ? ` (${formatLong(hireDate)})` : ""} et le dernier entretien
             </p>
-          ) : null}
-        </section>
-
-        <section className="rounded-[26px] bg-white px-6 py-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-extrabold text-[#07080B]">Formations</h2>
-            <button type="button" onClick={onAssignFormation} className="h-11 rounded-full bg-[#6E5BFF] px-4 text-sm font-semibold text-white">
-              Assigner
-            </button>
-          </div>
-          {workGaps.length === 0 && formations.length === 0 ? (
-            <p className="mt-4 text-sm text-[#6B6F7A]">Aucune formation assignée, et aucun écart à travailler.</p>
-          ) : (
-            <ul className="mt-3 space-y-3">
-              {workGaps.map((gap) => (
-                <li key={gap.skill} className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-[#07080B]">{gap.skill}</p>
-                    <p className="text-sm text-[#6B6F7A]">Écart à travailler. Aucune formation n'est liée à cette compétence.</p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-[#FFF1E2] px-3 py-1 text-xs font-semibold text-[#8A4B0F]">À assigner</span>
-                </li>
-              ))}
-              {inProgress.map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-[#07080B]">{item.title}</p>
-                    <p className="text-sm text-[#6B6F7A]">{Math.round(item.progress)} %</p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-[#F4F4F1] px-3 py-1 text-xs font-semibold text-[#3A3D45]">En cours</span>
-                </li>
-              ))}
-              {done.map((item) => {
-                const earned = badgeNames.includes(foldSkillKey(item.title));
-                return (
-                  <li key={item.id} className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-[#07080B]">{item.title}</p>
-                      {earned ? <p className="text-sm text-[#6B6F7A]">Badge obtenu</p> : null}
+            {!legal.computable ? (
+              <p className="mt-4 text-sm text-[#6B7185]">Renseigne d&apos;abord la date d&apos;arrivée.</p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {legal.items.map((item) => (
+                  <li key={item.key} className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2">
+                      <span
+                        className="mt-1 h-2.5 w-2.5 rounded-full"
+                        style={{
+                          background:
+                            item.status === "done" ? "#1E8E4E" : item.status === "late" ? "#B42318" : "#C9C6BF",
+                        }}
+                      />
+                      <div>
+                        <p className="text-sm font-semibold text-[#0B0F1E]">{item.title}</p>
+                        <p className="text-sm text-[#6B7185]">
+                          {item.status === "done" ? formatLong(item.date) : `avant le ${formatLong(item.date)}`}
+                        </p>
+                      </div>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[#E3F6EC] px-3 py-1 text-xs font-semibold text-[#126B3B]">Terminée</span>
+                    <LegalChip status={item.status} />
                   </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                ))}
+              </ul>
+            )}
+            <p className="mt-4 rounded-2xl bg-[#F4F4F1] px-3 py-2 text-xs leading-relaxed text-[#6B7185]">
+              Règles de la loi du 24 octobre 2025 : 1er entretien dans l&apos;année qui suit l&apos;embauche, puis tous
+              les {legal.periodYears} ans. Entretien de mi-carrière à 45 ans.
+            </p>
+          </section>
 
-        <section className="rounded-[26px] bg-white px-6 py-5">
-          <h2 className="text-lg font-extrabold text-[#07080B]">Notes RH</h2>
-          <p className="mt-1 text-sm text-[#6B6F7A]">Visibles par les admins RH uniquement</p>
-          {notesLoading ? (
-            <div className="mt-4 h-16 animate-pulse rounded-2xl bg-[#ECE9E1]" />
-          ) : !canManageNotes ? (
-            <p className="mt-4 text-sm text-[#6B6F7A]">Ces notes sont réservées aux admins RH.</p>
-          ) : notesUnavailable ? (
-            <p className="mt-4 text-sm text-[#6B6F7A]">Le journal n'est pas encore disponible. Le SQL des notes RH doit être collé dans Supabase.</p>
-          ) : (
-            <>
-              {notes.length === 0 ? <p className="mt-4 text-sm text-[#6B6F7A]">Aucune note.</p> : null}
+          {canManageNotes ? (
+            <section className="rounded-[26px] border border-[#E7E6E1] bg-white p-5">
+              <h2 className="text-lg font-extrabold text-[#0B0F1E]">Notes RH</h2>
+              <p className="mt-1 text-sm text-[#6B7185]">
+                Visibles uniquement par les admins RH, jamais par {name}
+              </p>
               <ul className="mt-3 space-y-3">
                 {notes.map((note) => (
                   <li key={note.id}>
-                    <p className="text-sm text-[#07080B]">{note.body}</p>
-                    <p className="mt-1 text-xs text-[#6B6F7A]">
+                    <p className="text-sm text-[#0B0F1E]">« {note.body} »</p>
+                    <p className="mt-1 text-xs text-[#6B7185]">
                       {note.author} · {formatLong(note.created_at)}
                     </p>
                   </li>
                 ))}
               </ul>
-              {noteOpen ? (
-                <div className="mt-4">
-                  <textarea
-                    value={noteBody}
-                    onChange={(event) => setNoteBody(event.target.value)}
-                    rows={3}
-                    className="w-full rounded-2xl border border-[#E3E0D8] px-3 py-2 text-sm text-[#07080B]"
-                    placeholder="Note factuelle"
-                  />
-                  <p className="mt-2 text-xs text-[#6B6F7A]">Restez factuel : le salarié peut demander à consulter ces notes.</p>
-                  <button
-                    type="button"
-                    onClick={() => void saveNote()}
-                    disabled={savingNote || !noteBody.trim()}
-                    className="mt-3 h-10 rounded-full bg-[#07080B] px-4 text-sm font-semibold text-white disabled:opacity-50"
-                  >
-                    {savingNote ? "Enregistrement…" : "Enregistrer"}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setNoteOpen(true)}
-                  className="mt-4 h-11 w-full rounded-full border border-dashed border-[#D6D2C8] text-sm font-semibold text-[#3A3D45]"
-                >
-                  + Ajouter une note
-                </button>
-              )}
-            </>
-          )}
-        </section>
+              <input
+                value={noteBody}
+                onChange={(event) => setNoteBody(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") void saveNote();
+                }}
+                placeholder="Ajouter une note…"
+                className="mt-3 h-11 w-full rounded-2xl border border-[#E7E6E1] px-3 text-sm"
+              />
+            </section>
+          ) : null}
+        </div>
       </div>
 
+      <section className="rounded-[26px] border border-[#E7E6E1] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold text-[#0B0F1E]">Historique du suivi</h2>
+            <p className="text-sm text-[#6B7185]">Tout ce qui s&apos;est passé avec {name}, au même endroit</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onImportInterview}
+              className="h-9 rounded-full bg-[#6E5BFF] px-4 text-sm font-semibold text-white"
+            >
+              Importer un CR
+            </button>
+          <div className="flex flex-wrap gap-1 rounded-full bg-[#F4F4F1] p-1">
+            {[
+              ["all", "Tout"],
+              ["interview", "Entretiens"],
+              ["formation", "Formations"],
+              ["mission", "Missions"],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setFilter(id as typeof filter)}
+                className={`h-9 rounded-full px-3 text-sm font-semibold ${filter === id ? "bg-[#0B0F1E] text-white" : "text-[#6B7185]"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          </div>
+        </div>
+        {history.length === 0 ? (
+          <div className="mt-8 rounded-[24px] bg-[#F4F4F1] px-6 py-10 text-center">
+            <p className="text-lg font-extrabold text-[#0B0F1E]">
+              Vous avez déjà fait des entretiens avec {name} ?
+            </p>
+            <p className="mt-2 text-sm text-[#6B7185]">Importez-les pour reprendre le fil.</p>
+            <button
+              type="button"
+              onClick={onImportInterview}
+              className="mt-4 h-11 rounded-full bg-[#6E5BFF] px-4 text-sm font-semibold text-white"
+            >
+              Importer un entretien passé
+            </button>
+          </div>
+        ) : (
+          <ul className="mt-5 space-y-4">
+            {history.map((row) => (
+              <li key={row.id} className="flex gap-4 border-t border-[#F1EFE9] pt-4 first:border-t-0 first:pt-0">
+                <p className="w-28 shrink-0 text-sm text-[#6B7185]">{formatLong(row.occurred_at)}</p>
+                <div>
+                  <p className="font-semibold text-[#0B0F1E]">{row.title}</p>
+                  {row.description ? <p className="mt-1 text-sm text-[#6B7185]">{row.description}</p> : null}
+                  <p className="mt-1 text-xs text-[#6B7185]">{row.author_label}</p>
+                  {row.file_url ? (
+                    <a href={row.file_url} className="mt-1 inline-block text-xs font-semibold text-[#6E5BFF]">
+                      Compte rendu PDF
+                    </a>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {openItem ? (
+        <FollowItemDetailModal
+          item={openItem as FollowDetailItem}
+          lean={buildLeanFollowContext(testResults ?? null, openItem)}
+          mode="rh"
+          employeeId={employeeId}
+          onClose={() => setOpenItem(null)}
+        />
+      ) : null}
       {prepareOpen ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
           <div className="max-h-[80vh] w-full max-w-lg overflow-auto rounded-[26px] bg-white p-6">
-            <h2 className="text-lg font-extrabold text-[#07080B]">Trame pour {name}</h2>
-            <p className="mt-2 text-sm text-[#6B6F7A]">Construite à partir des écarts{shareConsent ? " et des tests partagés" : ""}.</p>
-            {workGaps.length > 0 ? (
-              <ul className="mt-4 space-y-2">
-                {workGaps.map((gap) => (
-                  <li key={gap.skill} className="text-sm text-[#07080B]">
-                    {gap.skill} : {gap.actual}/15, cible {gap.target}/15
-                  </li>
-                ))}
-              </ul>
+            <h2 className="text-lg font-extrabold">Support d&apos;entretien — {name}</h2>
+            {interviewPrep ? (
+              <div className="mt-4 rounded-2xl bg-[#F4F4F1] px-4 py-3 text-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7185]">Note de préparation du collaborateur</p>
+                <p className="mt-1 whitespace-pre-wrap">{interviewPrep}</p>
+              </div>
             ) : (
-              <p className="mt-4 text-sm text-[#6B6F7A]">Aucun écart à travailler.</p>
+              <p className="mt-4 text-sm text-[#6B7185]">Pas encore de note de préparation.</p>
             )}
-            {shareConsent && dominant ? <p className="mt-4 text-sm text-[#3A3D45]">Dominante {dominant.label}. {dominant.sentence}</p> : null}
-            {weakestAxis ? (
-              <p className="mt-2 text-sm text-[#3A3D45]">
-                Axe IDMC le plus bas : {AXES_LABELS[weakestAxis.key as AxisKey]} ({Math.round(weakestAxis.score)}/100).
-              </p>
-            ) : null}
-            <button type="button" onClick={() => setPrepareOpen(false)} className="mt-5 h-11 rounded-full bg-[#07080B] px-4 text-sm font-semibold text-white">
+            <ul className="mt-4 space-y-2 text-sm">
+              {unified.map((row) => (
+                <li key={row.id}>
+                  {row.title} · {row.progress} %
+                </li>
+              ))}
+              {unified.length === 0 ? <li>Aucun objectif en cours.</li> : null}
+            </ul>
+            <button type="button" onClick={() => setPrepareOpen(false)} className="mt-5 h-11 rounded-full bg-[#0B0F1E] px-4 text-sm font-semibold text-white">
               Fermer
             </button>
           </div>
         </div>
       ) : null}
-
-      {missionOpen ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-[26px] bg-white p-6">
-            <h2 className="text-lg font-extrabold text-[#07080B]">Assigner une mission</h2>
-            <input
-              value={missionTitle}
-              onChange={(event) => setMissionTitle(event.target.value)}
-              placeholder="Titre"
-              className="mt-4 w-full rounded-2xl border border-[#E3E0D8] px-3 py-2 text-sm"
-            />
-            <input
-              type="date"
-              value={missionDue}
-              onChange={(event) => setMissionDue(event.target.value)}
-              className="mt-3 w-full rounded-2xl border border-[#E3E0D8] px-3 py-2 text-sm"
-            />
-            <textarea
-              value={missionDetail}
-              onChange={(event) => setMissionDetail(event.target.value)}
-              rows={3}
-              placeholder="Description"
-              className="mt-3 w-full rounded-2xl border border-[#E3E0D8] px-3 py-2 text-sm"
-            />
-            <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => void saveMission()} disabled={savingMission || !missionTitle.trim()} className="h-11 rounded-full bg-[#07080B] px-4 text-sm font-semibold text-white disabled:opacity-50">
-                {savingMission ? "Ajout…" : "Assigner"}
-              </button>
-              <button type="button" onClick={() => setMissionOpen(false)} className="h-11 rounded-full bg-[#F4F4F1] px-4 text-sm font-semibold text-[#07080B]">
-                Annuler
-              </button>
-            </div>
-          </div>
-        </div>
+      {addOpen ? (
+        <AddFollowModal
+          employeeId={employeeId}
+          firstName={name}
+          documents={documents}
+          onClose={() => setAddOpen(false)}
+          onCreated={(item) => {
+            setItems((current) => [item, ...current]);
+            onMissionsChange([item, ...items]);
+            setAddOpen(false);
+          }}
+        />
       ) : null}
+    </div>
+  );
+}
+
+function LegalChip({ status }: { status: CareerDeadlineStatus }) {
+  const map = {
+    done: { bg: "#E6F6EC", color: "#1E8E4E", label: "Fait" },
+    to_plan: { bg: "#FFF3E0", color: "#B26A00", label: "À planifier" },
+    late: { bg: "#FDECEC", color: "#B42318", label: "En retard" },
+    upcoming: { bg: "#F4F4F1", color: "#6B7185", label: "À venir" },
+  } as const;
+  const tone = map[status];
+  return (
+    <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: tone.bg, color: tone.color }}>
+      {tone.label}
+    </span>
+  );
+}
+
+function AddFollowModal({
+  employeeId,
+  firstName,
+  documents,
+  onClose,
+  onCreated,
+}: {
+  employeeId: string;
+  firstName: string;
+  documents: HrDocument[];
+  onClose: () => void;
+  onCreated: (item: FollowItem) => void;
+}) {
+  const [kind, setKind] = useState<"objective" | "mission" | "formation">("objective");
+  const [title, setTitle] = useState("");
+  const [metric, setMetric] = useState("");
+  const [startValue, setStartValue] = useState("");
+  const [target, setTarget] = useState("");
+  const [due, setDue] = useState("");
+  const [description, setDescription] = useState("");
+  const [why, setWhy] = useState("");
+  const [deliverable, setDeliverable] = useState("");
+  const [visible, setVisible] = useState(true);
+  const [checkpoint, setCheckpoint] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [interviewId, setInterviewId] = useState("");
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/dashboard/entreprise/employees/${employeeId}/follow/items`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind,
+          title,
+          metric_label: metric || null,
+          start_value: startValue ? Number(startValue) : 0,
+          current_value: startValue ? Number(startValue) : 0,
+          target_value: target ? Number(target) : null,
+          due_date: due || null,
+          description: description || null,
+          deliverable: deliverable || null,
+          manager_why: why || null,
+          visible_to_employee: visible,
+          checkpoint_months: checkpoint ? 3 : null,
+          decided_at_interview_id: interviewId || null,
+        }),
+      });
+      const json = (await res.json()) as { item?: FollowItem; error?: string };
+      if (!res.ok || !json.item) throw new Error(json.error ?? "Création impossible");
+      onCreated(json.item);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Création impossible");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-auto rounded-[28px] bg-white p-6">
+        <div className="flex items-start justify-between">
+          <div>
+            <h2 className="text-xl font-extrabold text-[#0B0F1E]">Ajouter pour {firstName}</h2>
+            <p className="mt-1 text-sm text-[#6B7185]">Un objectif, une mission ou une formation à suivre</p>
+          </div>
+          <button type="button" onClick={onClose} className="text-[#6B7185]">
+            ×
+          </button>
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {(
+            [
+              ["objective", "Objectif", "Un résultat à atteindre"],
+              ["mission", "Mission", "Un travail à réaliser"],
+              ["formation", "Formation", "Du catalogue ou externe"],
+            ] as const
+          ).map(([id, label, hint]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setKind(id)}
+              className={`rounded-2xl border px-3 py-3 text-left ${kind === id ? "border-[#6E5BFF] bg-[#F4F1FF]" : "border-[#E7E6E1]"}`}
+            >
+              <p className="text-sm font-extrabold">{label}</p>
+              <p className="mt-1 text-xs text-[#6B7185]">{hint}</p>
+            </button>
+          ))}
+        </div>
+        <label className="mt-4 block text-sm font-semibold">
+          {kind === "objective" ? "Objectif" : kind === "mission" ? "Mission" : "Formation"} *
+          <input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 h-11 w-full rounded-2xl border border-[#E7E6E1] px-3 font-normal" />
+        </label>
+        {kind === "objective" ? (
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <label className="text-sm font-semibold">
+              Comment on le mesure
+              <input value={metric} onChange={(e) => setMetric(e.target.value)} className="mt-1 h-11 w-full rounded-2xl border border-[#E7E6E1] px-3 font-normal" />
+            </label>
+            <label className="text-sm font-semibold">
+              Point de départ
+              <input value={startValue} onChange={(e) => setStartValue(e.target.value)} className="mt-1 h-11 w-full rounded-2xl border border-[#E7E6E1] px-3 font-normal" />
+            </label>
+            <label className="text-sm font-semibold">
+              Cible *
+              <input value={target} onChange={(e) => setTarget(e.target.value)} className="mt-1 h-11 w-full rounded-2xl border border-[#E7E6E1] px-3 font-normal" />
+            </label>
+          </div>
+        ) : null}
+        <textarea
+          value={why}
+          onChange={(e) => setWhy(e.target.value)}
+          placeholder="Pourquoi, selon toi (visible par le collaborateur)"
+          className="mt-3 w-full rounded-2xl border border-[#E7E6E1] px-3 py-2 text-sm"
+          rows={2}
+        />
+        {kind === "mission" ? (
+          <>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" className="mt-3 w-full rounded-2xl border border-[#E7E6E1] px-3 py-2 text-sm" rows={2} />
+            <input value={deliverable} onChange={(e) => setDeliverable(e.target.value)} placeholder="Livrable" className="mt-3 h-11 w-full rounded-2xl border border-[#E7E6E1] px-3 text-sm" />
+          </>
+        ) : null}
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="text-sm font-semibold">
+            Échéance {kind !== "formation" ? "*" : ""}
+            <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="mt-1 h-11 w-full rounded-2xl border border-[#E7E6E1] px-3 font-normal" />
+          </label>
+          <label className="text-sm font-semibold">
+            Décidé lors de
+            <select value={interviewId} onChange={(e) => setInterviewId(e.target.value)} className="mt-1 h-11 w-full rounded-2xl border border-[#E7E6E1] px-3 font-normal">
+              <option value="">—</option>
+              {documents.map((doc) => (
+                <option key={doc.id} value={doc.id}>
+                  {doc.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className="mt-4 flex items-start justify-between gap-3 rounded-2xl bg-[#F4F4F1] px-4 py-3 text-sm">
+          <span>
+            <strong>Visible par {firstName} dans son espace</strong>
+            <span className="mt-1 block text-[#6B7185]">Il voit l&apos;objectif, sa progression et peut la mettre à jour</span>
+          </span>
+          <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
+        </label>
+        <label className="mt-2 flex items-start justify-between gap-3 rounded-2xl bg-[#F4F4F1] px-4 py-3 text-sm">
+          <span>
+            <strong>Point d&apos;étape automatique</strong>
+            <span className="mt-1 block text-[#6B7185]">Rappel au manager et à {firstName} tous les 3 mois</span>
+          </span>
+          <input type="checkbox" checked={checkpoint} onChange={(e) => setCheckpoint(e.target.checked)} />
+        </label>
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="h-11 rounded-full px-4 text-sm font-semibold">
+            Annuler
+          </button>
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={saving || !title.trim() || (kind === "objective" && !target) || (kind !== "formation" && !due)}
+            className="h-11 rounded-full bg-[#6E5BFF] px-4 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            {kind === "objective" ? "Ajouter l'objectif" : kind === "mission" ? "Ajouter la mission" : "Ajouter la formation"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -68,7 +68,7 @@ function mapCourse(
   const jade = JADE_SESSION[course.slug];
   const positioningDone = jade
     ? jade.positioningDone
-    : earnedBadgeNames.has(badgeName.trim().toLowerCase());
+    : earnedBadgeNames.has(String(badgeName ?? "").trim().toLowerCase());
 
   return {
     id: course.id,

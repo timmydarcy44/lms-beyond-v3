@@ -13,6 +13,7 @@ import {
   type HrDocument,
 } from "@/components/enterprise/enterprise-employee-hr-panel";
 import { EnterpriseEmployeeEntretiensSection } from "@/components/enterprise/enterprise-employee-entretiens";
+import { ImportInterviewModal } from "@/components/enterprise/import-interview-modal";
 import { EnterpriseEmployeeInclusionCta } from "@/components/enterprise/enterprise-employee-inclusion";
 import { formatSeniority } from "@/lib/entreprise/seniority";
 import { gapStatusLabel, type SoftSkillGap } from "@/lib/entreprise/metier-skill-gaps";
@@ -254,6 +255,8 @@ export default function SalarieDetailPage() {
   const [formationsInProgress, setFormationsInProgress] = useState(0);
   const [assignedFormations, setAssignedFormations] = useState<Array<{ id: string; title: string; progress: number }>>([]);
   const [interviewSignal, setInterviewSignal] = useState(0);
+  const [importInterviewOpen, setImportInterviewOpen] = useState(false);
+  const [followPending, setFollowPending] = useState(0);
   const [declaredSkills, setDeclaredSkills] = useState(0);
   const [badgesEarned, setBadgesEarned] = useState(0);
   const [activity, setActivity] = useState<Array<{ id: string; label: string; at: string }>>([]);
@@ -650,7 +653,15 @@ export default function SalarieDetailPage() {
           <EmployeeHeader
             name={fullName}
             initials={initials(displayEmployee.first_name, displayEmployee.last_name)}
-            subtitle={[displayEmployee.metier ?? metierMatch?.title ?? displayEmployee.job_title, displayEmployee.department].filter(Boolean).join(" · ") || "Métier non renseigné"}
+            subtitle={[
+              displayEmployee.metier ?? metierMatch?.title ?? displayEmployee.job_title,
+              displayEmployee.department,
+              displayEmployee.hire_date
+                ? `arrivé le ${new Date(displayEmployee.hire_date).toLocaleDateString("fr-FR")}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ") || "Métier non renseigné"}
             pills={pills}
             email={displayEmployee.email?.trim() || "Non renseigné"}
             phone={displayEmployee.phone?.trim() || "Non renseigné"}
@@ -670,8 +681,8 @@ export default function SalarieDetailPage() {
             openSpaceBusy={openingSpace}
             onAssignFormation={() => router.push("/dashboard/entreprise/formations/gerer")}
             onPlanInterview={() => {
-              goTab("overview");
-              window.setTimeout(() => document.getElementById("employee-entretiens")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+              goTab("follow");
+              setInterviewSignal((value) => value + 1);
             }}
             onResendInvite={() => {
               if (!employeeId) return;
@@ -720,7 +731,7 @@ export default function SalarieDetailPage() {
             );
           }}
         />
-        <ProfileTabs current={tab} onChange={goTab} />
+        <ProfileTabs current={tab} onChange={goTab} followPending={followPending} />
 
         {/* Header profil */}
         <section className="hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
@@ -932,9 +943,7 @@ export default function SalarieDetailPage() {
           onOpenTests={() => goTab("tests")}
           onOpenFollow={() => goTab("follow")}
           onAssignFormation={() => router.push("/dashboard/entreprise/formations/gerer")}
-          onPrepareInterview={() => {
-            window.setTimeout(() => document.getElementById("employee-entretiens")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-          }}
+          onPrepareInterview={() => setInterviewSignal((value) => value + 1)}
           onEdit={startEditing}
         />
         <div className="mt-6">
@@ -981,14 +990,26 @@ export default function SalarieDetailPage() {
             documents={hrDocuments}
             missions={missions}
             onMissionsChange={setMissions}
-            gaps={metierMatch?.soft_skill_gaps ?? []}
-            shareConsent={shareConsent}
-            disc={testResults?.disc ?? null}
-            idmcAxes={testResults?.idmc_axes ?? null}
             formations={assignedFormations}
-            byoundSkills={byoundSkills}
+            hasDiagnostics={hasDiagnostics}
+            diagnosticPending={Boolean(displayEmployee.email) && !hasDiagnostics}
             onPlanInterview={() => setInterviewSignal((value) => value + 1)}
-            onAssignFormation={() => router.push("/dashboard/entreprise/formations/gerer")}
+            onImportInterview={() => setImportInterviewOpen(true)}
+            onHireDateSaved={(value) =>
+              setEmployee((prev) => (prev ? { ...prev, hire_date: value } : prev))
+            }
+            onPendingChange={setFollowPending}
+            testResults={
+              testResults
+                ? {
+                    disc: testResults.disc,
+                    idmc_score: testResults.idmc_score,
+                    idmc_axes: testResults.idmc_axes ?? null,
+                    soft_skills: testResults.soft_skills,
+                    updated_at: testResults.idmc_at ?? testResults.disc_at ?? testResults.soft_skills_at ?? null,
+                  }
+                : null
+            }
           />
         )}
         <div id="employee-entretiens" className={tab === "overview" ? "mt-6" : undefined}>
@@ -999,9 +1020,19 @@ export default function SalarieDetailPage() {
             documents={hrDocuments}
             onDocumentsChange={setHrDocuments}
             openSignal={interviewSignal}
-            hideSection={tab !== "overview"}
+            openDocId={searchParams.get("entretien")}
+            hideSection={tab !== "overview" && !searchParams.get("entretien")}
           />
         </div>
+        <ImportInterviewModal
+          employeeId={employeeId!}
+          open={importInterviewOpen}
+          onClose={() => setImportInterviewOpen(false)}
+          onImported={() => {
+            setImportInterviewOpen(false);
+            window.location.reload();
+          }}
+        />
         </div>
       </main>
     </div>

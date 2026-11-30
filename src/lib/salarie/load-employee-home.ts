@@ -291,7 +291,7 @@ export async function loadSalarieHome(userId: string, email: string | null): Pro
   if (employeeId) {
     const { data: missions } = await db
       .from("employee_missions")
-      .select("id, title, description, due_date, status, created_at")
+      .select("id, title, description, due_date, status, created_at, visible_to_employee")
       .eq("employee_id", employeeId)
       .order("created_at", { ascending: false })
       .limit(30);
@@ -303,13 +303,15 @@ export async function loadSalarieHome(userId: string, email: string | null): Pro
         due_date?: string | null;
         status?: string | null;
         created_at?: string | null;
+        visible_to_employee?: boolean | null;
       };
+      if (row.visible_to_employee === false) continue;
       const done = String(row.status ?? "").toLowerCase() === "done";
       history.push({
         id: row.id,
         kind: /coaching/i.test(String(row.title ?? "")) ? "coaching" : "intervention",
         title: String(row.title ?? "Intervention"),
-        subtitle: "Planifié par votre entreprise",
+        subtitle: "Planifié par ton entreprise",
         status: done ? "Terminé" : "Planifié",
         done,
         at: row.due_date || row.created_at || new Date(0).toISOString(),

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendEmail } from "@/lib/email/resend-client";
 import { getCollaboratorSignatureEmail } from "@/lib/emails/templates/collaborator-mail";
-import { isEdgebsDemoEmployeeId } from "@/lib/entreprise/edgebs-demo-enrich";
+import { isVirtualFollowEmployeeId } from "@/lib/entreprise/follow-demo-store";
+import { canSendInterviewEmail } from "@/lib/entreprise/interview-mail-guard";
 import { resolveEntrepriseOverviewAccess } from "@/lib/entreprise/overview-route";
 import { publicAppUrl } from "@/lib/env";
 import { getServiceRoleClient } from "@/lib/supabase/server";
@@ -16,8 +17,8 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id: employeeId } = await context.params;
-  if (isEdgebsDemoEmployeeId(employeeId) || !UUID_RE.test(employeeId)) {
-    return NextResponse.json({ error: "Action non disponible sur un profil démo" }, { status: 400 });
+  if (isVirtualFollowEmployeeId(employeeId) || !UUID_RE.test(employeeId)) {
+    return NextResponse.json({ ok: true, demo: true, signLink: `${publicAppUrl()}/bilan/signer/demo` });
   }
 
   const access = await resolveEntrepriseOverviewAccess();
@@ -82,15 +83,19 @@ export async function POST(
     .eq("id", access.organizationId)
     .maybeSingle();
 
+  const signLink = `${publicAppUrl()}/bilan/signer/${token}`;
+  if (!canSendInterviewEmail(email, employee.first_name)) {
+    return NextResponse.json({ ok: true, mailed: false, signLink });
+  }
   const mail = getCollaboratorSignatureEmail({
     firstName: String(employee.first_name ?? ""),
     title: String(doc.title ?? "Entretien"),
     companyName: String(org?.name ?? "votre entreprise"),
-    signLink: `${publicAppUrl()}/bilan/signer/${token}`,
+    signLink,
   });
-  const sent = await sendEmail({ to: email, subject: mail.subject, html: mail.html });
+  const sent = await sendEmail({ to: email, subject: mail.subject, html: mail.html, skipBcc: true });
   if (!sent.success) {
     return NextResponse.json({ error: sent.error ?? "Envoi impossible" }, { status: 502 });
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, mailed: true, signLink });
 }

@@ -49,6 +49,7 @@ export type EcoleMenuConfig = {
     discover: EcoleMenuFooterLink;
     finance: EcoleMenuFooterLink;
     hesitate: EcoleMenuFooterLink;
+    alternatives: EcoleMenuFooterLink;
   };
 };
 
@@ -215,6 +216,10 @@ export function getEcoleMenuConfig(routes: EdgeMarketingRoutes): EcoleMenuConfig
       hesitate: {
         label: "Tu hésites ? Prendre rendez-vous →",
         href: routes.contact,
+      },
+      alternatives: {
+        label: "Alternatives au BTS →",
+        href: routes.alternativeBts,
       },
     },
   };

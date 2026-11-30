@@ -177,12 +177,36 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
       "Préparez le titre Responsable de développement commercial et apprenez à faire grandir une entreprise grâce aux alliances.",
   },
   {
-    path: "/ecole/alternative-bts",
-    label: "Alternative BTS NDRC / MCO",
+    path: "/alternative-bts-alternance",
+    label: "Alternatives au BTS",
     group: "École",
-    title: "BTS NDRC et MCO Caen Le Havre | alternative RNCP",
+    title: "BTS NDRC Caen Le Havre | NTC MEM RPMS",
     meta_description:
-      "Vous cherchez un BTS NDRC ou un BTS MCO à Caen ou au Havre ? Byound School propose des titres RNCP en alternance, pas des BTS.",
+      "BTS NDRC, MCO et GPME à Caen et au Havre : Byound School prépare les titres pro NTC, MEM et RPMS, même niveau Bac+2, en alternance. Pas de BTS.",
+  },
+  {
+    path: "/alternative-bts-ndrc",
+    label: "Alternative BTS NDRC · NTC",
+    group: "École",
+    title: "BTS NDRC Caen Le Havre | titre pro NTC",
+    meta_description:
+      "BTS NDRC Caen et Le Havre : Byound prépare le titre pro NTC, même niveau Bac+2, en 1 an en alternance. Pas un BTS.",
+  },
+  {
+    path: "/alternative-bts-mco",
+    label: "Alternative BTS MCO · MEM",
+    group: "École",
+    title: "BTS MCO Caen Le Havre | titre pro MEM",
+    meta_description:
+      "BTS MCO Caen et Le Havre : Byound prépare le titre pro MEM, même niveau Bac+2, en 1 an en alternance. Pas un BTS.",
+  },
+  {
+    path: "/alternative-bts-gpme",
+    label: "Alternative BTS GPME · RPMS",
+    group: "École",
+    title: "BTS GPME Caen Le Havre | titre pro RPMS",
+    meta_description:
+      "BTS GPME Caen et Le Havre : Byound prépare le titre pro RPMS, même niveau Bac+2, en alternance. Pas un BTS.",
   },
   {
     path: "/financer-ma-formation",

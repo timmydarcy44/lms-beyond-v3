@@ -152,10 +152,10 @@ export function EcoleHubPage({ routes }: Props) {
               <ArrowRight size={16} aria-hidden />
             </a>
             <a
-              href="/ecole/alternative-bts"
+              href="/alternative-bts-alternance"
               className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
             >
-              Alternative BTS NDRC / MCO
+              Alternatives au BTS
             </a>
           </div>
           <div className="mt-12 flex flex-wrap gap-6 text-sm text-white/55">

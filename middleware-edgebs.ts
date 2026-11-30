@@ -36,6 +36,10 @@ const EDGE_BS_PUBLIC_PREFIXES: readonly string[] = [
   "/guides",
   "/webinaires",
   "/contact",
+  "/alternative-bts-alternance",
+  "/alternative-bts-ndrc",
+  "/alternative-bts-mco",
+  "/alternative-bts-gpme",
 ];
 
 const STATIC_FILE_RE = /\.(png|jpe?g|webp|svg|ico|pdf|gif|css|js|mjs|woff2?|ttf|eot|map)$/i;

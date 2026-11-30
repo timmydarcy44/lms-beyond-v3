@@ -14,5 +14,6 @@ export async function SeoCatalogExtras() {
   const pathname = (await headers()).get("x-url-pathname") || "/";
   const path = publicPathFromHeaders(pathname);
   if (!isByoundSeoPath(path)) return null;
+  if (path.startsWith("/alternative-bts")) return null;
   return <SeoOnPageBlock path={path} includeJsonLd />;
 }

@@ -1,3 +1,4 @@
+import { ALTERNATIVE_BTS_HUB, ALTERNATIVE_BTS_PAGES } from "@/lib/ecole/alternative-bts";
 import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { getMarketingContent } from "@/lib/edge-site/marketing-content";
 import { BYOUND_SEO_PAGES } from "@/lib/seo/catalog";
@@ -37,7 +38,7 @@ const faqCfa = (topic: string): SeoPublishedCopy["faq"] => [
   {
     question: "Est-ce un BTS NDRC ou un BTS MCO ?",
     answer:
-      "Non. Byound School prépare des titres RNCP (NTC, MEM, REM, RDC) à Caen et au Havre, en alternative au BTS NDRC et au BTS MCO.",
+      "Non. Byound School prépare des titres RNCP (NTC, MEM, REM, RDC), pas des BTS. NTC et MEM sont de même niveau qu’un BTS (niveau 5, Bac+2), à Caen et au Havre.",
   },
 ];
 
@@ -196,139 +197,160 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
   page(
     "/ecole/ntc/ai-business",
     "formation commercial IA Caen",
-    "Formation commercial IA Caen en alternance | Byound",
+    "Formation commercial IA Caen Le Havre | NTC",
     "Formation commercial IA à Caen, aussi au Havre : titre RNCP Négociateur technico-commercial, spécialité intelligence artificielle appliquée au business.",
     { h1: "AI Business", keywords: ["formation commercial IA Caen", "formation commercial IA Le Havre", "négociateur technico-commercial IA"] },
   ),
   page(
     "/ecole/ntc/business-sport",
     "formation business sport Caen",
-    "Formation business sport Caen en alternance | Byound",
+    "Formation business sport Caen Le Havre | NTC",
     "Formation business sport à Caen, aussi au Havre : titre RNCP Négociateur technico-commercial orienté écosystème sportif, en alternance.",
     { h1: "Business Sport", keywords: ["formation business sport Caen", "formation business sport Le Havre"] },
   ),
   page(
     "/ecole/ntc/real-estate",
     "formation commerciale immobilier Caen",
-    "Formation commerciale immobilier Caen | Byound School",
+    "Formation commerciale immobilier Caen Havre | NTC",
     "Formation commerciale immobilier à Caen, aussi au Havre : titre RNCP Négociateur technico-commercial, pas un BTS professions immobilières.",
     { h1: "Real Estate", keywords: ["formation commerciale immobilier Caen", "formation commerciale immobilier Le Havre"] },
   ),
   page(
     "/ecole/mem/retail-experience",
     "manager magasin alternance Caen",
-    "Manager magasin alternance Caen | Byound School",
+    "Manager magasin alternance Caen Havre | MEM",
     "Manager magasin en alternance à Caen, aussi au Havre : titre RNCP Manager d’établissement marchand, expérience client en magasin et en ligne.",
     { h1: "Retail Experience", keywords: ["manager magasin alternance Caen", "manager magasin alternance Le Havre"] },
   ),
   page(
     "/ecole/mem/merchandising",
     "formation merchandising Caen",
-    "Formation merchandising Caen en alternance | Byound",
+    "Formation merchandising Caen Le Havre | MEM",
     "Formation merchandising à Caen, aussi au Havre : titre RNCP Manager d’établissement marchand, espaces de vente qui attirent et font vendre.",
     { h1: "Merchandising", keywords: ["formation merchandising Caen", "formation merchandising Le Havre"] },
   ),
   page(
     "/ecole/mem/luxury-premium",
     "formation luxe Caen alternance",
-    "Formation luxe Caen alternance | Byound School",
+    "Formation luxe Caen alternance Havre | MEM",
     "Formation luxe à Caen en alternance, aussi au Havre : titre RNCP Manager d’établissement marchand, codes du luxe et relation client premium.",
     { h1: "Luxury & Premium", keywords: ["formation luxe Caen alternance", "formation luxe Le Havre"] },
   ),
   page(
     "/ecole/mem/sport-retail",
     "formation magasin de sport Caen",
-    "Formation magasin de sport Caen | Byound School",
+    "Formation magasin de sport Caen Havre | MEM",
     "Formation magasin de sport à Caen, aussi au Havre : titre RNCP Manager d’établissement marchand, retail sport et boutiques de club.",
     { h1: "Sport Retail", keywords: ["formation magasin de sport Caen", "formation magasin de sport Le Havre"] },
   ),
   page(
     "/ecole/rem/ai-management",
     "formation IA management commercial",
-    "Formation IA management commercial | Byound School",
+    "Formation IA management commercial Havre | REM",
     "Formation IA management commercial à Caen et au Havre : titre Responsable de développement commercial, adoption de l’IA en équipe commerciale.",
     { h1: "AI Management", keywords: ["formation IA management commercial", "formation IA management Le Havre"] },
   ),
   page(
     "/ecole/rem/business-performance",
     "formation performance commerciale data",
-    "Formation performance commerciale data | Byound",
+    "Formation performance commerciale data Havre",
     "Formation performance commerciale data à Caen et au Havre : titre Responsable de développement commercial, chiffres, process et décision.",
     { h1: "Business Performance", keywords: ["formation performance commerciale data", "responsable développement commercial Caen"] },
   ),
   page(
     "/ecole/rem/transition-innovation",
     "formation RSE innovation commerciale",
-    "Formation RSE innovation commerciale | Byound",
+    "Formation RSE innovation commerciale Havre",
     "Formation RSE et innovation commerciale à Caen et au Havre : titre Responsable de développement commercial, transition et conduite du changement.",
     { h1: "Transition & Innovation", keywords: ["formation RSE innovation commerciale", "transition entreprise alternance Caen"] },
   ),
   page(
     "/ecole/rdc/growth-acquisition",
     "formation growth acquisition",
-    "Formation growth acquisition en alternance | Byound",
+    "Formation growth acquisition Caen Le Havre",
     "Formation growth et acquisition à Caen et au Havre : titre Responsable de développement commercial, expérimentation et accélération commerciale.",
     { h1: "Growth & Acquisition", keywords: ["formation growth acquisition", "acquisition commerciale alternance"] },
   ),
   page(
     "/ecole/rdc/entrepreneurship",
     "formation entrepreneuriat alternance Caen",
-    "Formation entrepreneuriat alternance Caen | Byound",
+    "Formation entrepreneuriat alternance Caen Havre",
     "Formation entrepreneuriat en alternance à Caen, aussi au Havre : titre Responsable de développement commercial, créer et lancer un projet.",
     { h1: "Entrepreneurship", keywords: ["formation entrepreneuriat alternance Caen", "formation entrepreneuriat Le Havre"] },
   ),
   page(
     "/ecole/rdc/international-business",
     "formation commerce international Caen",
-    "Formation commerce international Caen | Byound",
+    "Formation commerce international Caen Havre",
     "Formation commerce international à Caen, aussi au Havre : titre RNCP développement commercial, pas un BTS commerce international.",
     { h1: "International Business", keywords: ["formation commerce international Caen", "formation commerce international Le Havre"] },
   ),
   page(
     "/ecole/rdc/strategic-partnerships",
     "formation partenariats stratégiques",
-    "Formation partenariats stratégiques | Byound School",
+    "Formation partenariats stratégiques Caen Havre",
     "Formation partenariats stratégiques à Caen et au Havre : titre Responsable de développement commercial, alliances, réseaux et mécénat.",
     { h1: "Strategic Partnerships", keywords: ["formation partenariats stratégiques", "alliances commerciales"] },
   ),
   page(
-    "/ecole/alternative-bts",
+    "/alternative-bts-alternance",
     "BTS NDRC Caen",
-    "BTS NDRC Caen et BTS MCO Le Havre | Byound",
-    "BTS NDRC Caen, BTS NDRC Le Havre, BTS MCO Caen, BTS MCO Le Havre : Byound School est l’alternative RNCP en alternance, pas un BTS.",
+    ALTERNATIVE_BTS_HUB.title,
+    ALTERNATIVE_BTS_HUB.metaDescription,
     {
-      h1: "Alternative au BTS NDRC et au BTS MCO",
-      h2: ["BTS NDRC", "BTS MCO"],
+      h1: ALTERNATIVE_BTS_HUB.h1,
+      h2: ["Quel titre Byound pour quel BTS ?", "BTS ou titre professionnel : quelle différence ?"],
       keywords: [
         "BTS NDRC Caen",
         "BTS NDRC Le Havre",
         "BTS MCO Caen",
         "BTS MCO Le Havre",
-        "alternative BTS NDRC",
-        "alternative BTS MCO",
+        "BTS GPME Caen",
+        "titre pro NTC",
+        "titre pro MEM",
+        "titre pro RPMS",
       ],
-      faq: [
-        {
-          question: "Proposez-vous un BTS NDRC à Caen ?",
-          answer:
-            "Non. À Caen, Byound School prépare des titres RNCP Négociateur technico-commercial et Responsable de développement commercial, en alternative au BTS NDRC.",
-        },
-        {
-          question: "Proposez-vous un BTS NDRC au Havre ?",
-          answer:
-            "Non. Au Havre comme à Caen, l’offre Byound School est un titre RNCP en alternance, pas un BTS NDRC.",
-        },
-        {
-          question: "Proposez-vous un BTS MCO à Caen ?",
-          answer:
-            "Non. L’équivalent métier du BTS MCO à Caen est le titre Manager d’établissement marchand (retail, merchandising, luxe, sport).",
-        },
-        {
-          question: "Proposez-vous un BTS MCO au Havre ?",
-          answer:
-            "Non. Au Havre, Byound School propose le même titre RNCP Manager d’établissement marchand, pas un BTS MCO.",
-        },
-      ],
+      jsonld_types: ["EducationalOrganization", "FAQPage"],
+      faq: ALTERNATIVE_BTS_HUB.faq,
+    },
+  ),
+  page(
+    "/alternative-bts-ndrc",
+    "BTS NDRC Caen",
+    ALTERNATIVE_BTS_PAGES.ndrc.title,
+    ALTERNATIVE_BTS_PAGES.ndrc.metaDescription,
+    {
+      h1: `${ALTERNATIVE_BTS_PAGES.ndrc.h1Lead} : ${ALTERNATIVE_BTS_PAGES.ndrc.h1Rest}`,
+      h2: ["BTS NDRC ou titre pro NTC : le comparatif", "Pourquoi choisir le NTC plutôt que le BTS NDRC ?"],
+      keywords: ["BTS NDRC Caen", "BTS NDRC Le Havre", "titre pro NTC", "Négociateur technico-commercial"],
+      jsonld_types: ["Course", "FAQPage"],
+      faq: ALTERNATIVE_BTS_PAGES.ndrc.faq,
+    },
+  ),
+  page(
+    "/alternative-bts-mco",
+    "BTS MCO Caen",
+    ALTERNATIVE_BTS_PAGES.mco.title,
+    ALTERNATIVE_BTS_PAGES.mco.metaDescription,
+    {
+      h1: `${ALTERNATIVE_BTS_PAGES.mco.h1Lead} : ${ALTERNATIVE_BTS_PAGES.mco.h1Rest}`,
+      h2: ["BTS MCO ou titre pro MEM : le comparatif", "Pourquoi choisir le MEM plutôt que le BTS MCO ?"],
+      keywords: ["BTS MCO Caen", "BTS MCO Le Havre", "titre pro MEM", "Manager d’établissement marchand"],
+      jsonld_types: ["Course", "FAQPage"],
+      faq: ALTERNATIVE_BTS_PAGES.mco.faq,
+    },
+  ),
+  page(
+    "/alternative-bts-gpme",
+    "BTS GPME Caen",
+    ALTERNATIVE_BTS_PAGES.gpme.title,
+    ALTERNATIVE_BTS_PAGES.gpme.metaDescription,
+    {
+      h1: `${ALTERNATIVE_BTS_PAGES.gpme.h1Lead} : ${ALTERNATIVE_BTS_PAGES.gpme.h1Rest}`,
+      h2: ["BTS GPME ou titre pro RPMS : le comparatif", "Pourquoi choisir le RPMS plutôt que le BTS GPME ?"],
+      keywords: ["BTS GPME Caen", "BTS GPME Le Havre", "titre pro RPMS", "Responsable de petite et moyenne structure"],
+      jsonld_types: ["Course", "FAQPage"],
+      faq: ALTERNATIVE_BTS_PAGES.gpme.faq,
     },
   ),
   page(

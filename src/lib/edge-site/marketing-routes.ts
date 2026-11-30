@@ -26,6 +26,10 @@ export const EDGE_MARKETING_PATHS = {
   ecoleRdcInternationalBusiness: "/ecole/rdc/international-business",
   ecoleRdcStrategicPartnerships: "/ecole/rdc/strategic-partnerships",
   ecoleCandidater: "/ecole/candidater",
+  alternativeBts: "/alternative-bts-alternance",
+  alternativeBtsNdrc: "/alternative-bts-ndrc",
+  alternativeBtsMco: "/alternative-bts-mco",
+  alternativeBtsGpme: "/alternative-bts-gpme",
   /** Chooser 3 portes (École / Entreprise / Particulier) — CTA header ambigu. */
   rejoindre: "/rejoindre",
   /** Legacy : redirige vers /ecole (contenu « comprendre l’alternance » dans le hub). */
@@ -101,7 +105,7 @@ export const EDGE_MARKETING_PATHS = {
   particulierCoaching: "/contact",
   particulierAccompagnement: "/contact",
   formationsSpecialites: "/formations",
-  formationsTitresPro: "/formations/bts",
+  formationsTitresPro: "/alternative-bts-alternance",
 } as const;
 
 export type EdgeMarketingRoutes = {

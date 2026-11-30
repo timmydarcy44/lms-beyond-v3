@@ -95,7 +95,7 @@ Règles strictes :
 - français vouvoiement, factuel
 - n'inventez jamais de chiffres, de prix, de durées, de taux ou de promesses absents du contenu / des faits établissement
 - pas de superlatif (n°1, garanti, 100%)
-- ne pas prétendre délivrer un BTS. Sur /ecole et /ecole/alternative-bts, vous pouvez viser « BTS NDRC » et « BTS MCO » (Caen, Le Havre) comme requêtes d’entrée, en disant clairement que Byound propose des titres RNCP en alternative
+- ne pas prétendre délivrer un BTS. Sur /ecole et /alternative-bts-*, visez « BTS NDRC », « BTS MCO », « BTS GPME » (Caen, Le Havre) et les titres pro NTC, MEM, RPMS. Dites « même niveau (niveau 5, Bac+2) », jamais « équivalent au BTS » ni « vaut un BTS ».
 - ne pas se présenter comme une école de commerce générique sans Caen, Le Havre ni métier
 - cluster OF : pas de geo Caen ni Le Havre dans le title ; cluster CFA hub : Caen et Le Havre ; fiches cursus : Caen en title, Le Havre en meta si naturel
 - chaque champ est une chaîne, jamais un objet imbriqué`,

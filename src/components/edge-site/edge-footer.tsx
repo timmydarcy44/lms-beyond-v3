@@ -25,6 +25,9 @@ export function EdgeFooter() {
           <Link href={EDGE_HREFS.entreprises} className="transition-colors hover:text-white">
             Entreprises
           </Link>
+          <Link href="/alternative-bts-alternance" className="transition-colors hover:text-white">
+            Alternatives au BTS
+          </Link>
           <Link href={EDGE_HREFS.login} className="transition-colors hover:text-white">
             Connexion
           </Link>

@@ -51,6 +51,7 @@ export function EdgePremiumFooter() {
         { label: "Qui sommes-nous ?", href: R.aPropos },
         { label: "Contact", href: R.contact },
         { label: "Découvrir Byound", href: R.decouvrir },
+        { label: "Alternatives au BTS", href: R.alternativeBts },
       ],
     },
   ] as const;

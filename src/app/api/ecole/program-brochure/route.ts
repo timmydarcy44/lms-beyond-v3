@@ -35,6 +35,7 @@ export async function POST(request: NextRequest) {
   const email = String(body?.email ?? "").trim().toLowerCase();
   const phone = String(body?.phone ?? "").trim();
   const specialization = String(body?.specialization ?? "").trim();
+  const sourceDetail = String(body?.sourceDetail ?? "").trim().slice(0, 180) || null;
   const contactConsent = body?.contactConsent === true;
 
   if (!firstName || !lastName) {
@@ -91,12 +92,15 @@ export async function POST(request: NextRequest) {
       intendedStage: "prospect",
       sourceFamily: "web",
       sourceChannel: "web_brochure",
+      sourceDetail,
       brochureId: specialization,
       utm,
       contactConsent: true,
       followUpHours: 48,
       touchType: "brochure_download",
-      touchDetail: "Téléchargement de plaquette",
+      touchDetail: sourceDetail
+        ? `Téléchargement de plaquette (${sourceDetail})`
+        : "Téléchargement de plaquette",
     });
     if (looksLikeTestCfaEmail(email) || process.env.CFA_BLOCK_LIVE_MAILS !== "1") {
       const cursus = getCfaSpecializationLabel(specialization);

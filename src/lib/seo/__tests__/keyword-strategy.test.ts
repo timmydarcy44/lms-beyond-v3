@@ -29,12 +29,22 @@ describe("resolveSeoKeywordStrategy", () => {
     expect(listSeoKeywordTargets().some((item) => item.keyword === "CFA Le Havre")).toBe(true);
   });
 
-  it("cible BTS NDRC et MCO Caen / Le Havre sur la page alternative", () => {
-    const strategy = resolveSeoKeywordStrategy("/ecole/alternative-bts");
+  it("cible BTS NDRC et MCO Caen / Le Havre sur les pages alternative", () => {
+    const strategy = resolveSeoKeywordStrategy("/alternative-bts-alternance");
     expect(strategy.primary).toMatch(/BTS NDRC Caen/i);
     expect(strategy.secondary.join(" ")).toMatch(/BTS MCO/i);
+    expect(resolveSeoKeywordStrategy("/alternative-bts-ndrc").secondary.join(" ")).toMatch(/NTC/i);
     const targets = listSeoKeywordTargets().map((item) => item.keyword);
-    expect(targets).toEqual(expect.arrayContaining(["BTS NDRC Caen", "BTS NDRC Le Havre", "BTS MCO Caen", "BTS MCO Le Havre"]));
+    expect(targets).toEqual(
+      expect.arrayContaining([
+        "BTS NDRC Caen",
+        "BTS NDRC Le Havre",
+        "BTS MCO Caen",
+        "BTS MCO Le Havre",
+        "BTS GPME Caen",
+        "titre pro NTC",
+      ]),
+    );
   });
 
   it("respecte un mot-clé déjà saisi", () => {

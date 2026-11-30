@@ -185,6 +185,14 @@ export function EcoleMegaMenu({
           </Link>
           <span className="hidden h-4 w-px bg-[#26304F] sm:block" aria-hidden />
           <Link
+            href={menu.footer.alternatives.href}
+            onClick={onNavigate}
+            className="transition hover:text-[#F2F4FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A99BFF]"
+          >
+            {menu.footer.alternatives.label}
+          </Link>
+          <span className="hidden h-4 w-px bg-[#26304F] sm:block" aria-hidden />
+          <Link
             href={menu.footer.hesitate.href}
             onClick={onNavigate}
             className="transition hover:text-[#F2F4FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A99BFF]"
@@ -273,7 +281,7 @@ export function EcoleMobileAccordion({
       ))}
 
       <div className="space-y-1 border-t border-white/10 pt-3">
-        {[menu.footer.finance, menu.footer.discover, { label: "Prendre rendez-vous →", href: menu.action.rendezVousHref }].map(
+        {[menu.footer.alternatives, menu.footer.finance, menu.footer.discover, { label: "Prendre rendez-vous →", href: menu.action.rendezVousHref }].map(
           (link) => (
             <Link
               key={link.label}

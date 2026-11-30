@@ -13,6 +13,7 @@ import {
 import { MemEvaluationSection } from "@/components/edge-site/cfa/mem-evaluation-section";
 import { ProgramContributorsSection } from "@/components/edge-site/cfa/program-contributors-section";
 import { ProgramFactsCard } from "@/components/edge-site/cfa/program-facts-card";
+import { BtsSeekerBanner } from "@/components/edge-site/ecole/bts-seeker-banner";
 import { AlternantsRecruitingSection } from "@/components/offres/public-offer";
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 import { getByoundProgramFacts } from "@/lib/byound-school/program-facts-server";
@@ -240,6 +241,7 @@ export default async function MemSportRetailPage() {
       </section>
 
       <ProgramFactsCard facts={facts} />
+      <BtsSeekerBanner bts="BTS MCO" href="/alternative-bts-mco" />
 
       <nav className="sticky top-16 z-30 border-b border-black/[0.06] bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl gap-7 overflow-x-auto px-5 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-black/45 sm:px-8 lg:px-10">

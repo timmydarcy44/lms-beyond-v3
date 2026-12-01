@@ -61,6 +61,11 @@ export function shouldSkipEdgeBsMiddleware(pathname: string): boolean {
     return true;
   }
   if (pathname === "/favicon.ico") return true;
+  if (pathname === "/favicon-16x16.png" || pathname === "/favicon-32x32.png") return true;
+  if (pathname === "/apple-touch-icon.png" || pathname === "/apple-icon.png" || pathname === "/icon.png") {
+    return true;
+  }
+  if (pathname.startsWith("/icons/")) return true;
   if (pathname === "/robots.txt") return true;
   if (pathname === "/sitemap.xml") return true;
   if (pathname === "/llms.txt") return true;

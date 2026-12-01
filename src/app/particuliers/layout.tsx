@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-const BYOUND_ICON = "/icons/byound/byound-B-icone-carre-bleu-nuit-180.png?v=3";
-
 export const metadata: Metadata = {
   applicationName: "Byound",
   manifest: "/manifest-edge.json",
   icons: {
-    icon: [{ url: BYOUND_ICON, type: "image/png", sizes: "180x180" }],
-    apple: [{ url: BYOUND_ICON, sizes: "180x180", type: "image/png" }],
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+      { url: "/icons/byound/byound-B-icone-carre-bleu-nuit-192.png?v=4", type: "image/png", sizes: "192x192" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,

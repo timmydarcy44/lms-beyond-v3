@@ -12,7 +12,16 @@ import { headers } from "next/headers";
 import { BYOUND_PUBLIC_ORIGIN, bareHostname } from "@/lib/edge-site/byound-host";
 import { getServerClient } from "@/lib/supabase/server";
 
-const BYOUND_ICON = "/icons/byound/byound-B-icone-carre-bleu-nuit-180.png";
+const BYOUND_ICONS: NonNullable<Metadata["icons"]> = {
+  icon: [
+    { url: "/favicon.ico", sizes: "48x48" },
+    { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+    { url: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
+    { url: "/icons/byound/byound-B-icone-carre-bleu-nuit-192.png?v=4", type: "image/png", sizes: "192x192" },
+  ],
+  shortcut: "/favicon.ico",
+  apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const h = await headers();
@@ -27,15 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
       },
       applicationName: "Byound",
       manifest: "/manifest-edge.json",
-      icons: {
-        icon: [
-          { url: `${BYOUND_ICON}?v=3`, type: "image/png", sizes: "180x180" },
-        ],
-        shortcut: [`${BYOUND_ICON}?v=3`],
-        apple: [
-          { url: `${BYOUND_ICON}?v=3`, sizes: "180x180", type: "image/png" },
-        ],
-      },
+      icons: BYOUND_ICONS,
       appleWebApp: {
         capable: true,
         statusBarStyle: "black-translucent",
@@ -50,9 +51,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     manifest: "/manifest.json",
+    icons: BYOUND_ICONS,
     appleWebApp: {
       capable: true,
       statusBarStyle: "black-translucent",
+      title: "Byound",
     },
   };
 }

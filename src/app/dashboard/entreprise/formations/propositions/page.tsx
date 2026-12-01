@@ -6,9 +6,9 @@ import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { requireEntrepriseOrgId } from "@/lib/org/require-dashboard-org";
 import {
   formatProposalDate,
-  listProposedSurMesureForOrg,
   proposalStatusLabel,
 } from "@/lib/training-courses/surmesure-proposals";
+import { listProposedSurMesureForOrg } from "@/lib/training-courses/surmesure-proposals-server";
 
 export const dynamic = "force-dynamic";
 

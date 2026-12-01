@@ -5,7 +5,7 @@ import {
   buildSurMesureProposalPdf,
   proposalPdfFilename,
 } from "@/lib/training-courses/surmesure-proposal-pdf";
-import { getProposedSurMesureForOrg } from "@/lib/training-courses/surmesure-proposals";
+import { getProposedSurMesureForOrg } from "@/lib/training-courses/surmesure-proposals-server";
 
 export const dynamic = "force-dynamic";
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveEntrepriseAssistantAccess } from "@/lib/entreprise/assistant-access";
-import { getProposedSurMesureForOrg } from "@/lib/training-courses/surmesure-proposals";
+import { getProposedSurMesureForOrg } from "@/lib/training-courses/surmesure-proposals-server";
 
 export const dynamic = "force-dynamic";
 

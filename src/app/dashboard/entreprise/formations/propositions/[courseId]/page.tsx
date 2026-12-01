@@ -5,7 +5,7 @@ import { OrgFormationsShell } from "@/components/org/org-formations-shell";
 import { OrgSurMesureProposalFiche } from "@/components/org/org-surmesure-proposal-fiche";
 import { requireEntrepriseOrgId } from "@/lib/org/require-dashboard-org";
 import { getServiceRoleClient } from "@/lib/supabase/server";
-import { getProposedSurMesureForOrg } from "@/lib/training-courses/surmesure-proposals";
+import { getProposedSurMesureForOrg } from "@/lib/training-courses/surmesure-proposals-server";
 
 export const dynamic = "force-dynamic";
 

@@ -133,7 +133,7 @@ export function AccountSurMesureTab({
                 </div>
                 {course.proposal_status === "change_requested" ? (
                   <p className="mt-3 text-xs font-semibold text-[#FFB020]">
-                    Modification demandée par la RH
+                    Modification demandée par la RH — ouvrez pour ajuster la structure
                   </p>
                 ) : course.proposed_at ? (
                   <p className="mt-3 text-xs font-semibold text-[#6BE39B]">Proposée au client</p>

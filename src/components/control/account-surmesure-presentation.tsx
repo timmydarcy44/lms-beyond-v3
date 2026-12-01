@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileText, Loader2, Pencil, Presentation, Send, Sparkles } from "lucide-react";
-import {
-  createId,
-  type TrainingProgramSection,
-  type TrainingProgramSubchapterKind,
-} from "@/lib/training-courses/cms-types";
+import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import { AccountFormationRequestWizard } from "@/components/control/account-formation-request-wizard";
 import { AccountSurMesureDeck } from "@/components/control/account-surmesure-deck";
+import { TrainingProgramBuilder } from "@/components/super-admin/training-cms/training-program-builder";
 import {
   type SurMesureCourse,
   splitPrerequisites,
@@ -31,150 +28,6 @@ type OrgAddress = {
   addressCity: string | null;
   siret?: string | null;
 };
-
-function kindLabel(kind?: TrainingProgramSubchapterKind) {
-  if (kind === "quiz") return "Quiz";
-  if (kind === "experiential_interview") return "Entretien";
-  return null;
-}
-
-function StructureOutline({
-  sections,
-  onChange,
-}: {
-  sections: TrainingProgramSection[];
-  onChange: (next: TrainingProgramSection[]) => void;
-}) {
-  function addActivity(
-    sectionIndex: number,
-    chapterIndex: number,
-    kind: "quiz" | "experiential_interview",
-  ) {
-    onChange(
-      sections.map((section, si) => {
-        if (si !== sectionIndex) return section;
-        return {
-          ...section,
-          chapters: section.chapters.map((chapter, ci) => {
-            if (ci !== chapterIndex) return chapter;
-            return {
-              ...chapter,
-              subchapters: [
-                ...chapter.subchapters,
-                {
-                  id: createId(),
-                  title: kind === "quiz" ? "Quiz de validation" : "Entretien expérientiel",
-                  kind,
-                },
-              ],
-            };
-          }),
-        };
-      }),
-    );
-  }
-
-  function removeSubchapter(sectionIndex: number, chapterIndex: number, subIndex: number) {
-    onChange(
-      sections.map((section, si) => {
-        if (si !== sectionIndex) return section;
-        return {
-          ...section,
-          chapters: section.chapters.map((chapter, ci) => {
-            if (ci !== chapterIndex) return chapter;
-            return {
-              ...chapter,
-              subchapters: chapter.subchapters.filter((_, i) => i !== subIndex),
-            };
-          }),
-        };
-      }),
-    );
-  }
-
-  if (!sections.length) {
-    return (
-      <p className="rounded-2xl border border-dashed border-[#26304F] px-4 py-8 text-center text-sm text-[#8A93AE]">
-        Structure non générée. Lancez Byound AI pour proposer sections, chapitres et sous-chapitres.
-      </p>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      <p className="text-xs text-[#8A93AE]">
-        Structure seule — pas d’édition de contenu. Ajoutez un quiz ou un entretien si besoin.
-      </p>
-      {sections.map((section, si) => (
-        <div key={section.id} className="rounded-2xl border border-[#26304F] bg-[#111831] p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#C4B8FF]">
-            Section {si + 1}
-          </p>
-          <h4 className="mt-1 text-sm font-extrabold text-white">{section.title}</h4>
-          {section.description ? (
-            <p className="mt-1 text-xs text-[#8A93AE]">{section.description}</p>
-          ) : null}
-          <div className="mt-3 space-y-3">
-            {section.chapters.map((chapter, ci) => (
-              <div key={chapter.id} className="rounded-xl border border-[#1A2340] bg-[#0B1122] p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8A93AE]">
-                  Chapitre {ci + 1}
-                </p>
-                <p className="mt-0.5 text-sm font-semibold text-[#E8ECF8]">{chapter.title}</p>
-                <ul className="mt-2 space-y-1.5">
-                  {chapter.subchapters.map((sub, subi) => {
-                    const label = kindLabel(sub.kind);
-                    return (
-                      <li
-                        key={sub.id}
-                        className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs text-[#C9D2E8]"
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="text-[#5A6480]">↳</span>
-                          <span className="truncate">{sub.title}</span>
-                          {label ? (
-                            <span className="shrink-0 rounded-full bg-[#241C3E] px-2 py-0.5 text-[10px] font-semibold text-[#C4B8FF]">
-                              {label}
-                            </span>
-                          ) : null}
-                        </span>
-                        {sub.kind === "quiz" || sub.kind === "experiential_interview" ? (
-                          <button
-                            type="button"
-                            className="shrink-0 text-[#FF8A9B] hover:underline"
-                            onClick={() => removeSubchapter(si, ci, subi)}
-                          >
-                            Retirer
-                          </button>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="rounded-full border border-[#26304F] px-2.5 py-1 text-[11px] font-semibold text-[#C9D2E8]"
-                    onClick={() => addActivity(si, ci, "quiz")}
-                  >
-                    + Quiz
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-full border border-[#26304F] px-2.5 py-1 text-[11px] font-semibold text-[#C9D2E8]"
-                    onClick={() => addActivity(si, ci, "experiential_interview")}
-                  >
-                    + Entretien
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function PillList({ items }: { items: string[] }) {
   if (!items.length) return <p className="text-sm text-[#8A93AE]">—</p>;
@@ -221,6 +74,13 @@ export function AccountSurMesurePresentation({
   const [foreignClients, setForeignClients] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (persistTimer.current) clearTimeout(persistTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -247,7 +107,6 @@ export function AccountSurMesurePresentation({
   );
 
   async function persistStructure(next: TrainingProgramSection[]) {
-    setStructure(next);
     try {
       const res = await fetch(
         `/api/super/comptes-clients/${organizationId}/surmesure/${course.id}`,
@@ -259,10 +118,18 @@ export function AccountSurMesurePresentation({
       );
       const json = (await res.json()) as { course?: SurMesureCourse; error?: string };
       if (!res.ok || !json.course) throw new Error(json.error || "Maj structure impossible");
-      setCourse(json.course);
+      setCourse({ ...json.course, program_structure: next });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Maj structure impossible");
     }
+  }
+
+  function onStructureChange(next: TrainingProgramSection[]) {
+    setStructure(next);
+    if (persistTimer.current) clearTimeout(persistTimer.current);
+    persistTimer.current = setTimeout(() => {
+      void persistStructure(next);
+    }, 450);
   }
 
   async function regenerate() {
@@ -299,6 +166,11 @@ export function AccountSurMesurePresentation({
     setProposing(true);
     setError(null);
     try {
+      if (persistTimer.current) {
+        clearTimeout(persistTimer.current);
+        persistTimer.current = null;
+        await persistStructure(structure);
+      }
       const res = await fetch(
         `/api/super/comptes-clients/${organizationId}/surmesure/${course.id}/propose`,
         {
@@ -372,7 +244,11 @@ export function AccountSurMesurePresentation({
             className="inline-flex items-center gap-2 rounded-full bg-[#6BE39B] px-4 py-2 text-sm font-semibold text-[#0A0F1E] disabled:opacity-50"
           >
             {proposing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            {course.proposed_at ? "Mettre à jour la proposition" : "Proposer aux clients"}
+            {course.proposal_status === "change_requested"
+              ? "Renvoyer la proposition à la RH"
+              : course.proposed_at
+                ? "Mettre à jour la proposition"
+                : "Proposer aux clients"}
           </button>
           <button
             type="button"
@@ -427,14 +303,28 @@ export function AccountSurMesurePresentation({
         </div>
       ) : null}
       {notice ? <p className="text-sm text-[#6BE39B]">{notice}</p> : null}
-      {course.proposal_status === "change_requested" && course.proposal_change_request ? (
+      {course.proposal_status === "change_requested" ? (
         <div className="rounded-[24px] border border-[#FFB020]/35 bg-[#2A2208] p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-[#FFB020]">
             Demande de modification RH
           </p>
-          <p className="mt-2 whitespace-pre-wrap text-sm text-[#E8ECF8]">
-            {course.proposal_change_request}
+          {course.proposal_change_request ? (
+            <p className="mt-2 whitespace-pre-wrap text-sm text-[#E8ECF8]">
+              {course.proposal_change_request}
+            </p>
+          ) : null}
+          <p className="mt-3 text-sm text-[#C9D2E8]">
+            Modifiez le programme ci-dessous, puis renvoyez la proposition.
           </p>
+          <button
+            type="button"
+            className="mt-3 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0A0F1E]"
+            onClick={() =>
+              document.getElementById("programme-structure")?.scrollIntoView({ behavior: "smooth" })
+            }
+          >
+            Modifier la structure
+          </button>
         </div>
       ) : null}
 
@@ -539,9 +429,22 @@ export function AccountSurMesurePresentation({
         </section>
       ) : null}
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-extrabold">Programme détaillé</h2>
-        <StructureOutline sections={structure} onChange={(next) => void persistStructure(next)} />
+      <section id="programme-structure" className="space-y-3">
+        <div>
+          <h2 className="text-lg font-extrabold">Programme détaillé</h2>
+          <p className="mt-1 text-sm text-[#8A93AE]">
+            Ajoutez, renommez ou retirez des sections, chapitres et sous-chapitres. L’enregistrement
+            est automatique ; renvoyez ensuite la proposition à la RH.
+          </p>
+        </div>
+        <div className="overflow-hidden rounded-[28px] bg-white p-4 text-[#111827] sm:p-5">
+          <TrainingProgramBuilder
+            sections={structure}
+            onChange={onStructureChange}
+            onAiGenerate={() => void regenerate()}
+            aiGenerating={generating}
+          />
+        </div>
       </section>
 
       {quoteOpen ? (

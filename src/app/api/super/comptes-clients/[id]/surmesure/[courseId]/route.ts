@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
-import { SURMESURE_SELECT, splitLines } from "@/lib/training-courses/surmesure";
+import { SURMESURE_SELECT, SURMESURE_SELECT_CORE, splitLines } from "@/lib/training-courses/surmesure";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +16,23 @@ async function requireStaff() {
 type Ctx = { params: Promise<{ id: string; courseId: string }> };
 
 async function loadOwned(service: NonNullable<ReturnType<typeof getServiceRoleClient>>, orgId: string, courseId: string) {
-  const { data, error } = await service
+  const first = await service
     .from("training_courses")
     .select(SURMESURE_SELECT)
     .eq("id", courseId)
     .eq("organization_id", orgId)
     .eq("source", "surmesure")
     .maybeSingle();
-  return { data, error };
+  if (first.error && /proposed_at|proposal_status/i.test(first.error.message)) {
+    return service
+      .from("training_courses")
+      .select(SURMESURE_SELECT_CORE)
+      .eq("id", courseId)
+      .eq("organization_id", orgId)
+      .eq("source", "surmesure")
+      .maybeSingle();
+  }
+  return first;
 }
 
 export async function GET(_request: NextRequest, context: Ctx) {

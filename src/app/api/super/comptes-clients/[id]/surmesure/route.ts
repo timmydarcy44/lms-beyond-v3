@@ -4,6 +4,7 @@ import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
 import {
   SURMESURE_SELECT,
+  SURMESURE_SELECT_CORE,
   slugifySurMesure,
   splitLines,
 } from "@/lib/training-courses/surmesure";
@@ -22,12 +23,23 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
   const service = await requireStaff();
   if (!service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
 
-  const { data, error } = await service
+  let query = await service
     .from("training_courses")
     .select(SURMESURE_SELECT)
     .eq("organization_id", orgId)
     .eq("source", "surmesure")
     .order("updated_at", { ascending: false });
+
+  if (query.error && /proposed_at|proposal_status/i.test(query.error.message)) {
+    query = await service
+      .from("training_courses")
+      .select(SURMESURE_SELECT_CORE)
+      .eq("organization_id", orgId)
+      .eq("source", "surmesure")
+      .order("updated_at", { ascending: false });
+  }
+
+  const { data, error } = query;
 
   if (error) {
     if (/organization_id|specific_needs|source/i.test(error.message)) {
@@ -107,11 +119,21 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     updated_at: new Date().toISOString(),
   };
 
-  const { data, error } = await service
+  let inserted = await service
     .from("training_courses")
     .insert(payload)
     .select(SURMESURE_SELECT)
     .single();
+
+  if (inserted.error && /proposed_at|proposal_status/i.test(inserted.error.message)) {
+    inserted = await service
+      .from("training_courses")
+      .insert(payload)
+      .select(SURMESURE_SELECT_CORE)
+      .single();
+  }
+
+  const { data, error } = inserted;
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

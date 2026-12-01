@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileText, Loader2, Pencil, Presentation, Sparkles } from "lucide-react";
+import { FileText, Loader2, Pencil, Presentation, Send, Sparkles } from "lucide-react";
 import {
   createId,
   type TrainingProgramSection,
@@ -217,6 +217,7 @@ export function AccountSurMesurePresentation({
   const [generating, setGenerating] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [deckOpen, setDeckOpen] = useState(false);
+  const [proposing, setProposing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -293,6 +294,36 @@ export function AccountSurMesurePresentation({
     }
   }
 
+  async function proposeToClient() {
+    if (
+      !confirm(
+        course.proposed_at
+          ? "Mettre à jour la proposition visible sur le dashboard entreprise de la RH ?"
+          : "Proposer cette fiche aux clients ? Elle apparaîtra dans Formations → Proposition de formation du dashboard entreprise.",
+      )
+    ) {
+      return;
+    }
+    setProposing(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/super/comptes-clients/${organizationId}/surmesure/${course.id}/propose`,
+        { method: "POST" },
+      );
+      const json = (await res.json()) as { course?: SurMesureCourse; error?: string };
+      if (!res.ok || !json.course) throw new Error(json.error || "Proposition impossible");
+      setCourse(json.course);
+      setNotice(
+        "Proposition envoyée : la RH la retrouvera dans Formations → Proposition de formation.",
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Proposition impossible");
+    } finally {
+      setProposing(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <header className="overflow-hidden rounded-[32px] border border-[#6E5BFF]/35 bg-gradient-to-br from-[#1A1440] via-[#111831] to-[#0A0F1E] p-8">
@@ -310,6 +341,11 @@ export function AccountSurMesurePresentation({
             course.duration,
             course.level,
             course.domain,
+            course.proposal_status === "change_requested"
+              ? "Modification demandée par la RH"
+              : course.proposed_at
+                ? "Proposée au client"
+                : null,
             sectionsCount ? `${sectionsCount} sections` : null,
             chaptersCount ? `${chaptersCount} chapitres` : null,
             subchaptersCount ? `${subchaptersCount} sous-chapitres` : null,
@@ -322,6 +358,15 @@ export function AccountSurMesurePresentation({
             ))}
         </div>
         <div className="mt-6 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={proposing}
+            onClick={() => void proposeToClient()}
+            className="inline-flex items-center gap-2 rounded-full bg-[#6BE39B] px-4 py-2 text-sm font-semibold text-[#0A0F1E] disabled:opacity-50"
+          >
+            {proposing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            {course.proposed_at ? "Mettre à jour la proposition" : "Proposer aux clients"}
+          </button>
           <button
             type="button"
             onClick={() => setQuoteOpen(true)}
@@ -360,6 +405,16 @@ export function AccountSurMesurePresentation({
 
       {error ? <p className="text-sm text-[#FF8A9B]">{error}</p> : null}
       {notice ? <p className="text-sm text-[#6BE39B]">{notice}</p> : null}
+      {course.proposal_status === "change_requested" && course.proposal_change_request ? (
+        <div className="rounded-[24px] border border-[#FFB020]/35 bg-[#2A2208] p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#FFB020]">
+            Demande de modification RH
+          </p>
+          <p className="mt-2 whitespace-pre-wrap text-sm text-[#E8ECF8]">
+            {course.proposal_change_request}
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-[28px] border border-[#1A2340] bg-[#111831] p-5">

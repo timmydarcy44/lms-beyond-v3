@@ -2,6 +2,7 @@ import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 
 export type SurMesureCourse = {
   id: string;
+  slug?: string | null;
   title: string;
   short_description: string | null;
   long_description: string | null;
@@ -19,6 +20,10 @@ export type SurMesureCourse = {
   program_structure: TrainingProgramSection[] | null;
   updated_at: string | null;
   created_at: string | null;
+  proposed_at?: string | null;
+  proposal_status?: "draft" | "proposed" | "change_requested" | null;
+  proposal_change_request?: string | null;
+  proposal_change_requested_at?: string | null;
 };
 
 export type SurMesureDraft = {

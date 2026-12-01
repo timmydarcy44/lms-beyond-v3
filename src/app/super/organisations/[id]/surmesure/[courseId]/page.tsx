@@ -4,7 +4,7 @@ import { SurMesureShell } from "@/components/control/account-surmesure-shell";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { loadAccountDetail } from "@/lib/control/load";
 import { getServiceRoleClient } from "@/lib/supabase/server";
-import { SURMESURE_SELECT } from "@/lib/training-courses/surmesure";
+import { SURMESURE_SELECT, SURMESURE_SELECT_CORE } from "@/lib/training-courses/surmesure";
 import type { SurMesureCourse } from "@/lib/training-courses/surmesure-ui";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export default async function SurMesureDetailPage({
   const service = getServiceRoleClient();
   if (!service) notFound();
 
-  const { data, error } = await service
+  let loaded = await service
     .from("training_courses")
     .select(SURMESURE_SELECT)
     .eq("id", courseId)
@@ -31,6 +31,17 @@ export default async function SurMesureDetailPage({
     .eq("source", "surmesure")
     .maybeSingle();
 
+  if (loaded.error && /proposed_at|proposal_status/i.test(loaded.error.message)) {
+    loaded = await service
+      .from("training_courses")
+      .select(SURMESURE_SELECT_CORE)
+      .eq("id", courseId)
+      .eq("organization_id", id)
+      .eq("source", "surmesure")
+      .maybeSingle();
+  }
+
+  const { data, error } = loaded;
   if (error || !data) notFound();
 
   const admin = detail.members.find((m) => m.role === "admin" && m.email.includes("@"));

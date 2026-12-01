@@ -131,6 +131,13 @@ export function AccountSurMesureTab({
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
+                {course.proposal_status === "change_requested" ? (
+                  <p className="mt-3 text-xs font-semibold text-[#FFB020]">
+                    Modification demandée par la RH
+                  </p>
+                ) : course.proposed_at ? (
+                  <p className="mt-3 text-xs font-semibold text-[#6BE39B]">Proposée au client</p>
+                ) : null}
                 {course.short_description ? (
                   <p className="mt-3 line-clamp-2 text-sm text-[#C9D2E8]">
                     {course.short_description}

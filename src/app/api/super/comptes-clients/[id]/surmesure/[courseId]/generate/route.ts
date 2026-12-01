@@ -3,7 +3,7 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { generateJSON } from "@/lib/ai/openai-client";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
-import { SURMESURE_SELECT } from "@/lib/training-courses/surmesure";
+import { SURMESURE_SELECT, SURMESURE_SELECT_CORE } from "@/lib/training-courses/surmesure";
 import {
   formatOrgContextForPrompt,
   loadSurMesureOrgContext,
@@ -69,13 +69,25 @@ export async function POST(request: NextRequest, context: Ctx) {
   const service = getServiceRoleClient();
   if (!service) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
 
-  const { data: course, error: loadError } = await service
+  let loaded = await service
     .from("training_courses")
     .select(SURMESURE_SELECT)
     .eq("id", courseId)
     .eq("organization_id", orgId)
     .eq("source", "surmesure")
     .maybeSingle();
+
+  if (loaded.error && /proposed_at|proposal_status/i.test(loaded.error.message)) {
+    loaded = await service
+      .from("training_courses")
+      .select(SURMESURE_SELECT_CORE)
+      .eq("id", courseId)
+      .eq("organization_id", orgId)
+      .eq("source", "surmesure")
+      .maybeSingle();
+  }
+
+  const { data: course, error: loadError } = loaded;
 
   if (loadError) return NextResponse.json({ error: loadError.message }, { status: 500 });
   if (!course) return NextResponse.json({ error: "Formation introuvable" }, { status: 404 });

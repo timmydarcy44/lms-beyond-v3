@@ -1,8 +1,12 @@
 import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import type { TrainingCourseRow } from "@/lib/training-courses/types";
 
-export const SURMESURE_SELECT =
+export const SURMESURE_SELECT_CORE =
   "id,slug,title,short_description,long_description,domain,cover_url,duration,level,formats,objectives,skills,program,program_structure,prerequisites,audience,intra_price,inter_price,max_intra_participants,badge_name,specific_needs,organization_id,source,is_active,created_at,updated_at";
+
+export const SURMESURE_SELECT = `${SURMESURE_SELECT_CORE},proposed_at,proposed_by,proposal_status,proposal_change_request,proposal_change_requested_at,proposal_change_requested_by`;
+
+export type SurMesureProposalStatus = "draft" | "proposed" | "change_requested";
 
 export type SurMesureCourse = Pick<
   TrainingCourseRow,
@@ -31,6 +35,12 @@ export type SurMesureCourse = Pick<
   source: "surmesure";
   specific_needs: string | null;
   program_structure: TrainingProgramSection[] | null;
+  proposed_at: string | null;
+  proposed_by?: string | null;
+  proposal_status: SurMesureProposalStatus | null;
+  proposal_change_request: string | null;
+  proposal_change_requested_at: string | null;
+  proposal_change_requested_by?: string | null;
 };
 
 export function slugifySurMesure(title: string, orgId: string): string {

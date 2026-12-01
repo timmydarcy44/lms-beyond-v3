@@ -9,14 +9,14 @@ const students: Array<{
   rythme: string;
   company: CompanyContext;
 }> = [
-  { id: "l-lea", assignmentId: "a-lea", name: "Léa Bernard", first: "Léa", formation: "Bachelor · AI Business", rythme: "3 jours entreprise · 2 jours école", company: { name: "Byound", sector: "Formation professionnelle", city: "Le Havre" } },
-  { id: "l-ines", assignmentId: "a-ines", name: "Inès Morel", first: "Inès", formation: "Bachelor · AI Business", rythme: "3 jours entreprise · 2 jours école", company: { name: "Horizon Sport", sector: "Commerce d'articles de sport", city: "Le Havre" } },
-  { id: "l-noah", assignmentId: "a-noah", name: "Noah Petit", first: "Noah", formation: "Bachelor · AI Business", rythme: "3 jours entreprise · 2 jours école", company: { name: "Atelier Nova", sector: "Édition de logiciels", city: "Paris" } },
-  { id: "l-tom", assignmentId: "a-tom", name: "Tom Leroy", first: "Tom", formation: "Bachelor · AI Business", rythme: "3 jours entreprise · 2 jours école", company: { name: "Maison Leroy", sector: "Négoce alimentaire", city: "Rouen" } },
+  { id: "l-lea", assignmentId: "a-lea", name: "Léa Bernard", first: "Léa", formation: "Bac+2 · AI Business", rythme: "3 jours entreprise · 2 jours école", company: { name: "Byound", sector: "Formation professionnelle", city: "Le Havre" } },
+  { id: "l-ines", assignmentId: "a-ines", name: "Inès Morel", first: "Inès", formation: "Bac+2 · AI Business", rythme: "3 jours entreprise · 2 jours école", company: { name: "Horizon Sport", sector: "Commerce d'articles de sport", city: "Le Havre" } },
+  { id: "l-noah", assignmentId: "a-noah", name: "Noah Petit", first: "Noah", formation: "Bac+2 · AI Business", rythme: "3 jours entreprise · 2 jours école", company: { name: "Atelier Nova", sector: "Édition de logiciels", city: "Paris" } },
+  { id: "l-tom", assignmentId: "a-tom", name: "Tom Leroy", first: "Tom", formation: "Bac+2 · AI Business", rythme: "3 jours entreprise · 2 jours école", company: { name: "Maison Leroy", sector: "Négoce alimentaire", city: "Rouen" } },
 ];
 
 const CURSUS_SKILLS = [
-  { id: "b-ccp1", code: "CCP1", title: "Prospection", brief: "Organiser et planifier sa prospection à partir du référentiel Bachelor AI Business" },
+  { id: "b-ccp1", code: "CCP1", title: "Prospection", brief: "Organiser et planifier sa prospection à partir du référentiel Bac+2 AI Business" },
   { id: "b-ccp2", code: "CCP2", title: "Découverte et négociation", brief: "Conduire un entretien de découverte et argumenter selon le référentiel" },
   { id: "b-ccp3", code: "CCP3", title: "Closing et suivi", brief: "Conclure, formaliser le dossier et assurer le suivi prévu au référentiel" },
 ];
@@ -61,7 +61,7 @@ export function jadeMissionsBoard() {
         learnerName: student.name,
         referential: {
           id: "ref-bachelor-ai-business",
-          title: "Bachelor AI Business",
+          title: "Bac+2 AI Business",
           source: "cursus" as const,
           company: student.company,
           blocks: CURSUS_SKILLS.map((skill) => ({ id: skill.id, code: skill.code, title: skill.title })),
@@ -204,11 +204,11 @@ export function jadeCalendar(anchorIso: string | null) {
 
 export function jadeConversations() {
   return [
-    { id: "c-lea", name: "Léa Bernard", role: "Alternante · Bachelor AI Business", kind: "alternant", initials: "LB", learnerId: "l-lea", preview: "J'ai déposé le compte rendu de ma campagne…", at: "09:42", unread: 0 },
+    { id: "c-lea", name: "Léa Bernard", role: "Alternante · Bac+2 AI Business", kind: "alternant", initials: "LB", learnerId: "l-lea", preview: "J'ai déposé le compte rendu de ma campagne…", at: "09:42", unread: 0 },
     { id: "c-cfa", name: "Camille Ferrand", role: "Formateur référent · Byound School", kind: "cfa", initials: "CF", learnerId: null, preview: "On confirme la visite de jeudi 14 h ?", at: "08:15", unread: 1 },
-    { id: "c-ines", name: "Inès Morel", role: "Alternante · Bachelor AI Business", kind: "alternant", initials: "IM", learnerId: "l-ines", preview: "Désolée pour mardi, j'étais malade.", at: "Hier", unread: 1 },
-    { id: "c-noah", name: "Noah Petit", role: "Alternant · Bachelor AI Business", kind: "alternant", initials: "NP", learnerId: "l-noah", preview: "Merci pour vos retours !", at: "Lun.", unread: 0 },
-    { id: "c-tom", name: "Tom Leroy", role: "Alternant · Bachelor AI Business", kind: "alternant", initials: "TL", learnerId: "l-tom", preview: "C'est noté pour demain 10 h.", at: "16 oct.", unread: 0 },
+    { id: "c-ines", name: "Inès Morel", role: "Alternante · Bac+2 AI Business", kind: "alternant", initials: "IM", learnerId: "l-ines", preview: "Désolée pour mardi, j'étais malade.", at: "Hier", unread: 1 },
+    { id: "c-noah", name: "Noah Petit", role: "Alternant · Bac+2 AI Business", kind: "alternant", initials: "NP", learnerId: "l-noah", preview: "Merci pour vos retours !", at: "Lun.", unread: 0 },
+    { id: "c-tom", name: "Tom Leroy", role: "Alternant · Bac+2 AI Business", kind: "alternant", initials: "TL", learnerId: "l-tom", preview: "C'est noté pour demain 10 h.", at: "16 oct.", unread: 0 },
     { id: "c-school", name: "Byound School", role: "Byound School", kind: "cfa", initials: "BY", learnerId: null, preview: "Calendrier de novembre disponible.", at: "14 oct.", unread: 1 },
   ];
 }

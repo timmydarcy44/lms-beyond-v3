@@ -140,7 +140,7 @@ export default async function NtcBusinessSportPage() {
             <p className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
               Négociateur technico-commercial
             </p>
-            <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8c86ff]">
+            <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D4AF37]">
               Niveau Bac+2 · Titre du Ministère du Travail
             </p>
             <p className="mt-8 text-[clamp(1.25rem,2.4vw,2rem)] font-medium tracking-[-0.03em]">
@@ -213,7 +213,7 @@ export default async function NtcBusinessSportPage() {
         <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <div className="grid gap-8 lg:grid-cols-[.85fr_1.15fr] lg:gap-16">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8c86ff]">Spécialisation Byound</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#D4AF37]">Spécialisation Byound</p>
               <div className="mt-5 flex items-center gap-5">
                 <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
                   <Image src={SPORT_BADGE} alt="Badge de spécialisation Byound Business Sport" fill sizes="112px" className="object-contain" />
@@ -239,7 +239,7 @@ export default async function NtcBusinessSportPage() {
                 <div className="relative mx-auto aspect-square w-full max-w-[140px]">
                   <Image src={badge.image} alt={`Open Badge ${badge.title}`} fill sizes="140px" className="object-contain" />
                 </div>
-                <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8c86ff]">Open Badge · {badge.code}</p>
+                <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Open Badge · {badge.code}</p>
                 <h3 className="mt-2 text-base font-semibold">{badge.title}</h3>
                 <p className="mt-3 text-sm leading-relaxed text-white/50">{badge.description}</p>
               </article>
@@ -347,7 +347,7 @@ export default async function NtcBusinessSportPage() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <div className="grid gap-12 lg:grid-cols-[1fr_.8fr] lg:items-end">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8c86ff]">Rentrée septembre 2027</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#D4AF37]">Rentrée septembre 2027</p>
               <h2 className="mt-5 text-[clamp(2.8rem,5vw,5.2rem)] font-semibold leading-[0.92] tracking-[-0.055em]">Prêt à développer le business du sport ?</h2>
               <div className="mt-10 grid gap-4 sm:grid-cols-3">
                 {[
@@ -366,7 +366,7 @@ export default async function NtcBusinessSportPage() {
               </div>
             </div>
             <div className="rounded-[28px] border border-white/10 bg-white/[0.06] p-7 backdrop-blur sm:p-9">
-              <BriefcaseBusiness className="h-7 w-7 text-[#8c86ff]" strokeWidth={1.5} />
+              <BriefcaseBusiness className="h-7 w-7 text-[#D4AF37]" strokeWidth={1.5} />
               <h3 className="mt-8 text-2xl font-semibold tracking-[-0.03em]">Candidater à Business Sport</h3>
               <p className="mt-3 text-sm leading-relaxed text-white/50">Échangez avec l’équipe Byound School pour préparer votre admission.</p>
               <a href="/ecole/candidater?track=ntc&specialization=sport_business" className="mt-8 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-[#070b1f]">

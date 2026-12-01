@@ -48,6 +48,11 @@ const UPDATABLE_FIELDS = [
   "financing_modalities",
   "price_on_quote",
   "results_method_override",
+  "afficher_dans_hero_particuliers",
+  "ordre_hero_particuliers",
+  "mise_en_avant",
+  "cpf_eligible",
+  "cpf_code",
 ] as const;
 
 export async function PATCH(

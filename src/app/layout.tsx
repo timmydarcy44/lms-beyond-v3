@@ -12,8 +12,7 @@ import { headers } from "next/headers";
 import { BYOUND_PUBLIC_ORIGIN, bareHostname } from "@/lib/edge-site/byound-host";
 import { getServerClient } from "@/lib/supabase/server";
 
-const EDGE_ICON = "/icons/edge/edge-icon-E.png";
-const EDGE_APPLE_ICON = "/icons/edge/apple-touch-icon-180.png";
+const BYOUND_ICON = "/icons/byound/byound-B-icone-carre-bleu-nuit-180.png";
 
 export async function generateMetadata(): Promise<Metadata> {
   const h = await headers();
@@ -30,12 +29,11 @@ export async function generateMetadata(): Promise<Metadata> {
       manifest: "/manifest-edge.json",
       icons: {
         icon: [
-          { url: `${EDGE_ICON}?v=2`, type: "image/png", sizes: "1024x1024" },
+          { url: `${BYOUND_ICON}?v=3`, type: "image/png", sizes: "180x180" },
         ],
-        shortcut: [`${EDGE_ICON}?v=2`],
+        shortcut: [`${BYOUND_ICON}?v=3`],
         apple: [
-          { url: `${EDGE_APPLE_ICON}?v=2`, sizes: "180x180", type: "image/png" },
-          { url: `${EDGE_ICON}?v=2`, sizes: "1024x1024", type: "image/png" },
+          { url: `${BYOUND_ICON}?v=3`, sizes: "180x180", type: "image/png" },
         ],
       },
       appleWebApp: {

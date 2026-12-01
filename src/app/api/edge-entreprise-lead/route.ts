@@ -19,6 +19,15 @@ export async function POST(request: Request) {
     const taille = String(body.taille ?? "").trim();
     const besoin = String(body.besoin ?? "").trim();
     const message = String(body.message ?? "").trim();
+    const intent = String(body.intent ?? "").trim();
+    const sourcePage = String(body.sourcePage ?? "").trim() || "/business";
+    const buttonLabel = String(body.buttonLabel ?? "").trim();
+    const referrer = String(body.referrer ?? "").trim();
+    const utm_source = String(body.utm_source ?? "").trim();
+    const utm_medium = String(body.utm_medium ?? "").trim();
+    const utm_campaign = String(body.utm_campaign ?? "").trim();
+    const utm_content = String(body.utm_content ?? "").trim();
+    const utm_term = String(body.utm_term ?? "").trim();
 
     if (!nom || !email || !entreprise || !taille || !besoin || !message) {
       return NextResponse.json({ error: "Champs obligatoires manquants" }, { status: 400 });
@@ -93,7 +102,21 @@ Besoin principal : ${escapeHtml(besoin)}</p>
             courseTitle: besoin,
             contactName: nom,
             contactEmail: email,
-            notes: [`Taille: ${taille}`, message].filter(Boolean).join("\n"),
+            notes: [
+              `Source: page business (${sourcePage})`,
+              buttonLabel ? `Bouton: ${buttonLabel}` : null,
+              intent ? `Intent: ${intent}` : null,
+              `Taille: ${taille}`,
+              utm_source ? `utm_source=${utm_source}` : null,
+              utm_medium ? `utm_medium=${utm_medium}` : null,
+              utm_campaign ? `utm_campaign=${utm_campaign}` : null,
+              utm_content ? `utm_content=${utm_content}` : null,
+              utm_term ? `utm_term=${utm_term}` : null,
+              referrer ? `Referrer: ${referrer}` : null,
+              message,
+            ]
+              .filter(Boolean)
+              .join("\n"),
           });
           dossierId = dossier.id;
         }

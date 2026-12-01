@@ -88,6 +88,18 @@ export type TrainingCourseRow = {
   > | null;
   /** Surfaces catalogue : entreprise, particulier, reconversion (null = toutes). */
   catalog_surfaces?: string[] | null;
+  /** Thématique hero Business (ia | management | vente | diagnostic…). */
+  thematique?: string | null;
+  accroche_courte?: string | null;
+  media_video_url?: string | null;
+  media_poster_url?: string | null;
+  ordre_hero?: number | null;
+  afficher_dans_hero_business?: boolean | null;
+  afficher_dans_hero_particuliers?: boolean | null;
+  ordre_hero_particuliers?: number | null;
+  mise_en_avant?: boolean | null;
+  cpf_eligible?: boolean | null;
+  cpf_code?: string | null;
   created_at: string | null;
   updated_at: string | null;
 };

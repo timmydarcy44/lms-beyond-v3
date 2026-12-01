@@ -78,11 +78,11 @@ export function getNeoMegaMenus(routes: EdgeMarketingRoutes): NeoMegaMenuConfig[
         id: "bachelor",
         tone: "navy",
         eyebrow: "Après le bac",
-        title: "Bachelor en alternance",
+        title: "Bac+2 en 1 an après le bac",
         groups: [
           {
             label: "Business et sales",
-            href: routes.formationsBachelor,
+            href: routes.ecole,
             pills: [
               { label: "AI Business", href: routes.ecoleNtcAiBusiness },
               { label: "Business Sport", href: routes.ecoleNtcBusinessSport },
@@ -192,6 +192,7 @@ export function getNeoMegaMenus(routes: EdgeMarketingRoutes): NeoMegaMenuConfig[
       {
         title: "Ressources",
         links: [
+          { title: "Tarifs", subtitle: "Les offres par collaborateur", href: routes.tarifs },
           { title: "Financer vos formations", subtitle: "Devis et prise en charge entreprise", href: routes.contact },
           { title: "Open Badges", subtitle: "Certifier les compétences acquises", href: routes.businessOpenBadges },
           { title: "Test", subtitle: "Mesurer le niveau de départ", href: routes.businessDiagnostics },

@@ -1,10 +1,17 @@
-import { EntreprisesPageContent } from "@/components/edge-site/entreprises-page-content";
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { permanentRedirect } from "next/navigation";
 
-export async function generateMetadata() {
-  const { loadSeoPage, toNextMetadata } = await import("@/lib/seo/byound-seo");
-  return toNextMetadata(await loadSeoPage("/entreprises"));
-}
+import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
+import { getEdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
+
+export const metadata: Metadata = {
+  title: "Formation IA, vente et management en entreprise | Byound Business",
+  alternates: { canonical: `${BYOUND_PUBLIC_ORIGIN}/business` },
+  robots: { index: false, follow: true },
+};
 
 export default async function EntreprisesPage() {
-  return <EntreprisesPageContent />;
+  const host = (await headers()).get("host");
+  permanentRedirect(getEdgeMarketingRoutes(host).business);
 }

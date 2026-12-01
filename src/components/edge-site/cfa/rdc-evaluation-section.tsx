@@ -1,6 +1,8 @@
 type RdcEvaluationSectionProps = {
   specialization?: string;
   practiceLine?: string;
+  family?: "RDC" | "REM";
+  titleName?: string;
 };
 
 const TITLE_BLOCKS = [
@@ -15,6 +17,10 @@ const TITLE_BLOCKS = [
 export function RdcEvaluationSection({
   specialization = "Growth & Acquisition",
   practiceLine = "Ateliers, cas PME et start-up, labo growth et challenges terrain",
+  family = "RDC",
+  titleName = family === "REM"
+    ? "professionnel de niveau 6 · Management"
+    : "Responsable de développement commercial",
 }: RdcEvaluationSectionProps) {
   const levels = [
     ["1. Compétences", practiceLine, "Progression pédagogique"],
@@ -22,7 +28,7 @@ export function RdcEvaluationSection({
     [
       "3. Titre RNCP",
       "3 blocs évalués par contrôles continus, épreuves nationales et grand oral",
-      "Niveau 6 · RDC",
+      `Niveau 6 · ${family}`,
     ],
   ] as const;
 
@@ -36,7 +42,7 @@ export function RdcEvaluationSection({
           Comment le titre est évalué.
         </h3>
         <p className="mt-4 text-base leading-relaxed text-black/55">
-          L’évaluation du titre Responsable de développement commercial repose sur 3 blocs de
+          L’évaluation du titre {titleName} repose sur 3 blocs de
           compétences, des contrôles continus, des épreuves nationales et un grand oral — pas sur
           des partiels scolaires isolés.
         </p>
@@ -50,7 +56,7 @@ export function RdcEvaluationSection({
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-black/[0.06] px-6 py-5 sm:px-8">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/40">
-              Titre RDC complet
+              Titre {family} complet
             </p>
             <p className="mt-1 text-lg font-semibold text-[#070b1f]">3 temps d’évaluation</p>
           </div>

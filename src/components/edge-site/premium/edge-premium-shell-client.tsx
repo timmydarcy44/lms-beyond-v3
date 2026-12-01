@@ -28,7 +28,7 @@ export function EdgePremiumShellClient({
         className={
           navChrome === "light"
             ? "min-h-screen bg-white font-sans antialiased"
-            : "min-h-screen bg-[#060D28] font-sans antialiased"
+            : "min-h-screen bg-[#070C1C] font-sans antialiased"
         }
       >
         <EdgePremiumFixedHeader

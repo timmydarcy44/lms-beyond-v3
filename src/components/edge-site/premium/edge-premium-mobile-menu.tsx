@@ -100,7 +100,9 @@ export function EdgePremiumMobileMenu({
             (menu.id === "entreprises" &&
               (pathname.includes("/business") || pathname.includes("/entreprises"))) ||
             (menu.id === "particuliers" && pathname.includes("/particuliers")) ||
-            (menu.id === "plateforme" && pathname.includes("/business/diagnostics"));
+            (menu.id === "plateforme" &&
+              (pathname.includes("/business/gestion-competences") ||
+                pathname.includes("/business/diagnostics")));
           return (
             <div key={menu.id} className="border-b border-white/10">
               <div className="flex min-h-14 items-center gap-2">
@@ -158,13 +160,6 @@ export function EdgePremiumMobileMenu({
           onClick={onClose}
         >
           Offres d&apos;emploi
-        </Link>
-        <Link
-          href={config.routes.tarifs}
-          className="flex min-h-14 items-center border-b border-white/10 text-[17px] font-bold text-white"
-          onClick={onClose}
-        >
-          Tarifs
         </Link>
         {tabs.map((tab) => {
           const open = openPanel === tab.id;

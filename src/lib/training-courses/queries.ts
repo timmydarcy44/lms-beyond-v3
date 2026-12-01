@@ -11,9 +11,13 @@ const SELECT_COLS_LEGACY =
 const SELECT_COLS_QUALIOPI = `${SELECT_COLS_LEGACY},recognition_type,recognition_detail,pedagogical_modality,pedagogical_modality_detail,financing_modalities,price_on_quote,results_method_override,contact_referent,quality_indicators`;
 const SELECT_COLS_HANDICAP = `${SELECT_COLS_QUALIOPI},handicap_referent`;
 const SELECT_COLS = `${SELECT_COLS_HANDICAP},catalog_surfaces`;
+const SELECT_COLS_HERO = `${SELECT_COLS},thematique,accroche_courte,media_video_url,media_poster_url,ordre_hero,afficher_dans_hero_business,afficher_dans_hero_particuliers,ordre_hero_particuliers,mise_en_avant,cpf_eligible,cpf_code`;
+const SELECT_COLS_HERO_BUSINESS = `${SELECT_COLS},thematique,accroche_courte,media_video_url,media_poster_url,ordre_hero,afficher_dans_hero_business`;
 
 /** Du plus complet au plus ancien : repli si des colonnes ne sont pas encore migrées. */
 const SELECT_TIERS = [
+  SELECT_COLS_HERO,
+  SELECT_COLS_HERO_BUSINESS,
   SELECT_COLS,
   `${SELECT_COLS_QUALIOPI},catalog_surfaces`,
   SELECT_COLS_HANDICAP,
@@ -31,7 +35,7 @@ function isMissingTableError(error: { code?: string; message?: string } | null):
 
 function isMissingQualiopiFicheCols(error: { message?: string } | null): boolean {
   if (!error?.message) return false;
-  return /recognition_type|pedagogical_modality|financing_modalities|price_on_quote|results_method_override|contact_referent|handicap_referent|quality_indicators|catalog_surfaces/i.test(
+  return /recognition_type|pedagogical_modality|financing_modalities|price_on_quote|results_method_override|contact_referent|handicap_referent|quality_indicators|catalog_surfaces|thematique|accroche_courte|media_video_url|media_poster_url|ordre_hero|afficher_dans_hero_business|afficher_dans_hero_particuliers|ordre_hero_particuliers|mise_en_avant|cpf_eligible|cpf_code/i.test(
     error.message,
   );
 }

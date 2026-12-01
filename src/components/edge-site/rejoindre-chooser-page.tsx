@@ -23,7 +23,7 @@ export function RejoindreChooserPage({ routes }: Props) {
       id: "ecole",
       eyebrow: "Jeune · famille",
       title: "Byound School",
-      body: "Bachelor en alternance, candidature en ligne, accompagnement jusqu’à l’entreprise.",
+      body: "Bac+2 en 1 an après le bac, candidature en ligne, accompagnement jusqu’à l’entreprise.",
       cta: "Candidater à l’école",
       href: routes.ecoleCandidater,
       icon: GraduationCap,

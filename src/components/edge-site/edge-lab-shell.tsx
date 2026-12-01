@@ -20,8 +20,6 @@ const MINIMAL_SHELL_PATHS = [
 const LEGACY_SHELL_PATH_PREFIXES = [
   "/edge-lab/parcours",
   "/parcours",
-  "/edge-lab/entreprises",
-  "/entreprises",
   "/edge-lab/edge-online",
   "/edge-online",
 ];

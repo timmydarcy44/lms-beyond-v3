@@ -54,7 +54,7 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
     group: "École",
     title: "Byound School — École en alternance",
     meta_description:
-      "École en alternance à Caen et au Havre : bachelors RNCP AI Business, sport, immobilier, retail. Candidature en ligne.",
+      "École en alternance à Caen et au Havre : titres Bac+2 et Bac+3, 14 spécialités, candidature en ligne.",
   },
   {
     path: "/ecole/candidater",
@@ -126,7 +126,7 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
     group: "École",
     title: "AI Management — Byound School",
     meta_description:
-      "Préparez le titre Responsable de développement commercial et apprenez à piloter l’arrivée de l’IA dans une entreprise.",
+      "Préparez un titre professionnel de niveau 6 en management et apprenez à piloter l’arrivée de l’IA dans une entreprise.",
   },
   {
     path: "/ecole/rem/business-performance",
@@ -134,7 +134,7 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
     group: "École",
     title: "Business Performance — Byound School",
     meta_description:
-      "Préparez le titre Responsable de développement commercial et apprenez à améliorer la performance d’une entreprise.",
+      "Préparez un titre professionnel de niveau 6 en management et apprenez à améliorer la performance d’une entreprise.",
   },
   {
     path: "/ecole/rem/transition-innovation",
@@ -142,7 +142,7 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
     group: "École",
     title: "Transition & Innovation — Byound School",
     meta_description:
-      "Préparez le titre Responsable de développement commercial et apprenez à transformer une entreprise : transition, innovation, équipes.",
+      "Préparez un titre professionnel de niveau 6 en management et apprenez à transformer une entreprise : transition, innovation, équipes.",
   },
   {
     path: "/ecole/rdc/growth-acquisition",
@@ -250,7 +250,7 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
   },
   {
     path: "/business/gestion-competences",
-    label: "Gestion des compétences",
+    label: "La plateforme",
     group: "Business",
     key: "businessCompetences",
   },
@@ -284,6 +284,22 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
     key: "businessCasClients",
   },
   { path: "/entreprises", label: "Entreprises", group: "Business" },
+  {
+    path: "/particuliers",
+    label: "Particuliers",
+    group: "Marque",
+    title: "Formations IA, no-code, vente et management pour particuliers | Byound",
+    meta_description:
+      "Modules de 2-3 h en ligne et formations intensives d’une semaine : IA, no-code, vente et management. Badges vérifiables.",
+  },
+  {
+    path: "/online/formations",
+    label: "Catalogue particuliers",
+    group: "Marque",
+    title: "Catalogue de formations pour particuliers | Byound",
+    meta_description:
+      "Formations courtes en ligne et intensives : IA, no-code, vente et management. Catalogue Byound pour particuliers.",
+  },
   { path: "/tarifs", label: "Tarifs", group: "Business", key: "tarifs" },
 ];
 

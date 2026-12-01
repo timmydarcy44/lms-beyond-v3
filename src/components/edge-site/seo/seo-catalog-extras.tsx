@@ -11,9 +11,19 @@ function publicPathFromHeaders(pathname: string) {
 }
 
 export async function SeoCatalogExtras() {
-  const pathname = (await headers()).get("x-url-pathname") || "/";
-  const path = publicPathFromHeaders(pathname);
+  const headerStore = await headers();
+  const pathname = headerStore.get("x-url-pathname") || headerStore.get("x-invoke-path") || "";
+  if (!pathname) return null;
+  const path = publicPathFromHeaders(pathname.split("?")[0] ?? pathname);
   if (!isByoundSeoPath(path)) return null;
-  if (path.startsWith("/alternative-bts")) return null;
+  if (
+    path === "/ecole" ||
+    path === "/business" ||
+    path === "/entreprises" ||
+    path === "/particuliers" ||
+    path.startsWith("/alternative-bts")
+  ) {
+    return null;
+  }
   return <SeoOnPageBlock path={path} includeJsonLd />;
 }

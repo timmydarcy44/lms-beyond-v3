@@ -52,6 +52,7 @@ export function EdgePremiumFooter() {
         { label: "Contact", href: R.contact },
         { label: "Découvrir Byound", href: R.decouvrir },
         { label: "Alternatives au BTS", href: R.alternativeBts },
+        { label: "Indicateurs Byound School", href: R.ecoleIndicateurs },
       ],
     },
   ] as const;

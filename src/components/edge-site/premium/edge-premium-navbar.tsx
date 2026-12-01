@@ -128,8 +128,8 @@ export function EdgePremiumNavbar({
           : cn(
               overlay && !isSolid
                 ? "border-b border-transparent bg-transparent"
-                : "border-b border-white/[0.06] bg-[#060D28]",
-              !overlay && "border-b border-white/[0.06] bg-[#060D28]",
+                : "border-b border-transparent bg-[#070C1C]",
+              !overlay && "border-b border-transparent bg-[#070C1C]",
             ),
       )}
       onMouseLeave={scheduleMegaClose}
@@ -147,7 +147,9 @@ export function EdgePremiumNavbar({
               (key === "entreprises" &&
                 (pathname.includes("/business") || pathname.includes("/entreprises"))) ||
               (key === "particuliers" && pathname.includes("/particuliers")) ||
-              (key === "plateforme" && pathname.includes("/business/diagnostics"));
+              (key === "plateforme" &&
+                (pathname.includes("/business/gestion-competences") ||
+                  pathname.includes("/business/diagnostics")));
             const triggerClass = cn(
               "inline-flex items-center gap-1 rounded-full text-[15px] transition-colors",
               open || current
@@ -236,17 +238,6 @@ export function EdgePremiumNavbar({
             )}
           >
             Offres d&apos;emploi
-          </Link>
-          <Link
-            href={routes.tarifs}
-            className={cn(
-              "px-2.5 py-2 text-[15px] font-medium transition-colors xl:px-3",
-              light
-                ? "text-neutral-700 hover:text-neutral-950"
-                : "text-white/75 hover:text-white",
-            )}
-          >
-            Tarifs
           </Link>
           <Link
             href={routes.aPropos}

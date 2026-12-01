@@ -2,21 +2,26 @@
 
 import { useState, type FormEvent } from "react";
 
-import type { CfaSpecialization } from "@/lib/cfa-applications";
+import { CFA_SPECIALIZATIONS, type CfaSpecialization } from "@/lib/cfa-applications";
 
 export function AlternativeBtsBrochureForm({
   specialization,
   sourceDetail,
   accent,
+  pickSpecialization = false,
+  triggerClassName,
 }: {
   specialization: CfaSpecialization;
   sourceDetail: string;
   accent: string;
+  pickSpecialization?: boolean;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [lead, setLead] = useState({ lastName: "", firstName: "", email: "", phone: "" });
+  const [chosen, setChosen] = useState<CfaSpecialization>(specialization);
   const [contactConsent, setContactConsent] = useState(false);
 
   async function requestPdf(event: FormEvent) {
@@ -29,7 +34,7 @@ export function AlternativeBtsBrochureForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...lead,
-          specialization,
+          specialization: chosen,
           contactConsent,
           sourceDetail,
         }),
@@ -50,7 +55,10 @@ export function AlternativeBtsBrochureForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 bg-transparent px-6 text-sm font-semibold text-white transition hover:bg-white/10"
+        className={
+          triggerClassName ??
+          "inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 bg-transparent px-6 text-sm font-semibold text-white transition hover:bg-white/10"
+        }
       >
         Télécharger la plaquette
       </button>
@@ -63,6 +71,20 @@ export function AlternativeBtsBrochureForm({
       className="w-full max-w-md space-y-3 rounded-2xl border border-[#1C2443] bg-[#0E1430] p-4"
     >
       <p className="text-sm font-semibold text-white">Recevoir la plaquette</p>
+      {pickSpecialization ? (
+        <select
+          required
+          value={chosen}
+          onChange={(e) => setChosen(e.target.value as CfaSpecialization)}
+          className="w-full rounded-xl border border-[#1C2443] bg-[#070C1C] px-3 py-2 text-sm text-white outline-none"
+        >
+          {CFA_SPECIALIZATIONS.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label} · {item.group}
+            </option>
+          ))}
+        </select>
+      ) : null}
       <div className="grid gap-2 sm:grid-cols-2">
         <input
           required

@@ -2,13 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Award, Clock, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEdgePremiumConfig } from "@/components/edge-site/premium/edge-premium-config-context";
 import { EdgePremiumButton } from "@/components/edge-site/premium/edge-premium-button";
 import { edgeMarketingHref } from "@/lib/edge-site/edge-marketing-path";
 import { FORMATION_SCENE_PHOTOS } from "@/lib/edge-site/training-formation-card";
+import {
+  filterParticulierCatalog,
+  formatPriceLabel,
+  isCpfEligible,
+  sortIntensifBySession,
+} from "@/lib/particuliers/catalog-format";
 import {
   filterTrainingCourses,
   FORMATION_FILTER_CHIPS,
@@ -23,11 +29,15 @@ type Audience = "business" | "life";
 type Props = {
   initialCourses: TrainingCoursePublic[];
   audience?: Audience;
+  initialQuery?: string;
+  initialFormat?: string;
+  initialTheme?: string;
+  initialFinancement?: string;
 };
 
 function nextDatesLabel(course: TrainingCoursePublic) {
   const next = course.sessions?.map((session) => session.date).find(Boolean);
-  return next ? `Prochaines dates : ${next}` : "Prochaines dates : sur demande";
+  return next ? `Prochaines dates : ${next}` : null;
 }
 
 function FormationCard({ course, audience }: { course: TrainingCoursePublic; audience: Audience }) {
@@ -78,12 +88,17 @@ function FormationCard({ course, audience }: { course: TrainingCoursePublic; aud
           </span>
         </div>
 
-        {audience === "life" ? (
+        {audience === "life" && isCpfEligible(course) ? (
+          <p className="mt-3 text-xs font-medium text-edge-accent">Éligible CPF</p>
+        ) : null}
+        {audience === "life" && nextDatesLabel(course) ? (
           <p className="mt-3 text-xs text-[#050505]/45">{nextDatesLabel(course)}</p>
         ) : null}
 
         <div className="mt-auto flex items-end justify-between gap-3 pt-5">
-          <p className="text-sm font-semibold text-[#050505]">{course.price_label}</p>
+          <p className="text-sm font-semibold text-[#050505]">
+            {audience === "life" ? formatPriceLabel(course) ?? "" : course.price_label}
+          </p>
           <Link
             href={href}
             className="inline-flex items-center justify-center rounded-xl bg-edge-accent px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#7B74FF]"
@@ -96,16 +111,46 @@ function FormationCard({ course, audience }: { course: TrainingCoursePublic; aud
   );
 }
 
-export function EdgeBusinessFormerEquipesPage({ initialCourses, audience = "business" }: Props) {
+export function EdgeBusinessFormerEquipesPage({
+  initialCourses,
+  audience = "business",
+  initialQuery = "",
+  initialFormat = "",
+  initialTheme = "",
+  initialFinancement = "",
+}: Props) {
   const life = audience === "life";
   const { links } = useEdgePremiumConfig();
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [chipId, setChipId] = useState("all");
+  const [format, setFormat] = useState(initialFormat);
 
-  const visibleCourses = useMemo(
-    () => filterTrainingCourses(initialCourses, searchQuery, chipId),
-    [initialCourses, searchQuery, chipId],
-  );
+  useEffect(() => {
+    if (!life) return;
+    if (!initialQuery && !initialFormat && !initialTheme && !initialFinancement) return;
+    void fetch("/api/catalog-search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        q: initialQuery,
+        format: initialFormat,
+        theme: initialTheme,
+        financement: initialFinancement,
+      }),
+    }).catch(() => undefined);
+  }, [life, initialQuery, initialFormat, initialTheme, initialFinancement]);
+
+  const visibleCourses = useMemo(() => {
+    if (!life) return filterTrainingCourses(initialCourses, searchQuery, chipId);
+    let list = filterParticulierCatalog(initialCourses, {
+      q: searchQuery,
+      format: format || undefined,
+      theme: initialTheme || undefined,
+      financement: initialFinancement || undefined,
+    });
+    if (format === "intensif") list = sortIntensifBySession(list);
+    return list;
+  }, [life, initialCourses, searchQuery, chipId, format, initialTheme, initialFinancement]);
 
   return (
     <div className="min-h-screen bg-[#F7F7F5] text-[#050505]">
@@ -156,7 +201,30 @@ export function EdgeBusinessFormerEquipesPage({ initialCourses, audience = "busi
             ))}
           </div>
           <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {FORMATION_FILTER_CHIPS.map((chip) => (
+            {life ? (
+              <>
+                {[
+                  { id: "", label: "Tous les formats" },
+                  { id: "court", label: "2-3 h en ligne" },
+                  { id: "intensif", label: "Intensif 5 jours" },
+                ].map((chip) => (
+                  <button
+                    key={chip.id || "all"}
+                    type="button"
+                    onClick={() => setFormat(chip.id)}
+                    className={cn(
+                      "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition",
+                      format === chip.id
+                        ? "bg-edge-accent text-white shadow-sm"
+                        : "border border-[#050505]/10 bg-[#F7F7F5] text-[#050505]/65 hover:border-edge-accent/25",
+                    )}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </>
+            ) : (
+              FORMATION_FILTER_CHIPS.map((chip) => (
               <button
                 key={chip.id}
                 type="button"
@@ -170,7 +238,8 @@ export function EdgeBusinessFormerEquipesPage({ initialCourses, audience = "busi
               >
                 {chip.label}
               </button>
-            ))}
+            ))
+            )}
           </div>
         </div>
       </section>
@@ -185,6 +254,7 @@ export function EdgeBusinessFormerEquipesPage({ initialCourses, audience = "busi
                 onClick={() => {
                   setSearchQuery("");
                   setChipId("all");
+                  setFormat("");
                 }}
                 className="mt-4 text-sm font-medium text-edge-accent hover:underline"
               >

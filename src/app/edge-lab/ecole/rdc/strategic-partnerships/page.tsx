@@ -206,7 +206,7 @@ export default async function RdcStrategicPartnershipsPage() {
             <p className="mt-4 text-[clamp(1.15rem,2vw,1.65rem)] font-medium tracking-[-0.03em] text-white/90">
               Responsable de développement commercial
             </p>
-            <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8c86ff]">
+            <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8A93A8]">
               Niveau Bac+3 · Titre certifié RNCP
             </p>
             <p className="mt-8 text-[clamp(1.25rem,2.4vw,2rem)] font-medium tracking-[-0.03em]">
@@ -335,7 +335,7 @@ export default async function RdcStrategicPartnershipsPage() {
         <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <div className="grid gap-8 lg:grid-cols-[.85fr_1.15fr] lg:gap-16">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8c86ff]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8A93A8]">
                 Spécialisation Byound
               </p>
               <div className="mt-5 flex items-center gap-5">
@@ -388,7 +388,7 @@ export default async function RdcStrategicPartnershipsPage() {
                     className="object-contain drop-shadow-[0_18px_35px_rgba(0,0,0,0.35)]"
                   />
                 </div>
-                <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8c86ff]">
+                <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8A93A8]">
                   Open Badge · {badge.code}
                 </p>
                 <h3 className="mt-2 text-base font-semibold">{badge.title}</h3>
@@ -534,7 +534,7 @@ export default async function RdcStrategicPartnershipsPage() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
           <div className="grid gap-12 lg:grid-cols-[1fr_.8fr] lg:items-end">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8c86ff]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8A93A8]">
                 Rentrée septembre 2027
               </p>
               <h2 className="mt-5 text-[clamp(2.6rem,4.8vw,5rem)] font-semibold leading-[0.94] tracking-[-0.055em]">
@@ -566,7 +566,7 @@ export default async function RdcStrategicPartnershipsPage() {
             </div>
 
             <div className="rounded-[28px] border border-white/10 bg-white/[0.06] p-7 backdrop-blur sm:p-9">
-              <BriefcaseBusiness className="h-7 w-7 text-[#8c86ff]" strokeWidth={1.5} />
+              <BriefcaseBusiness className="h-7 w-7 text-[#8A93A8]" strokeWidth={1.5} />
               <h3 className="mt-8 text-2xl font-semibold tracking-[-0.03em]">
                 Candidater à Strategic Partnerships
               </h3>

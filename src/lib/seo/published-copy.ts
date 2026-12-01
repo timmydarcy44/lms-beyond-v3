@@ -96,7 +96,7 @@ function ensureSummary(base: string) {
 
 function defaultH2(path: string): string[] {
   if (path === "/") return ["Deux univers. Une même ambition.", "Apprendre. Pratiquer. Prouver. Évoluer."];
-  if (path === "/ecole") return ["Pour qui ?", "Comment ça marche chez Byound"];
+  if (path === "/ecole") return ["Choisissez votre univers.", "4 étapes, sans concours"];
   if (path.startsWith("/ecole")) return ["Le programme", "Questions fréquentes"];
   const catalog = BYOUND_SEO_PAGES.find((item) => item.path === path);
   if (catalog?.key) {
@@ -165,11 +165,11 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "/ecole",
     "école en alternance Caen Le Havre",
     "École en alternance Caen Le Havre | Byound School",
-    "École en alternance à Caen et au Havre : bachelors RNCP commerce, IA, sport, immobilier et retail. Candidature en ligne, sans BTS.",
+    "École en alternance à Caen et au Havre : titres Bac+2 et Bac+3 en 1 an, 14 spécialités, candidature en ligne, sans BTS.",
     {
-      h1: "L’école en alternance pour construire un métier qui compte.",
-      h2: ["Pour qui ?", "Comment ça marche chez Byound"],
-      keywords: ["école en alternance Caen Le Havre", "CFA Caen", "CFA Le Havre", "bachelor en alternance Caen"],
+      h1: "Apprends un métier. Prouve-le. Dès la première année.",
+      h2: ["Choisissez votre univers.", "4 étapes, sans concours"],
+      keywords: ["école en alternance Caen Le Havre", "CFA Caen", "CFA Le Havre", "titre professionnel alternance Caen"],
       faq: [
         {
           question: "Où suivre l’école en alternance Caen Le Havre ?",
@@ -247,21 +247,21 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "/ecole/rem/ai-management",
     "formation IA management commercial",
     "Formation IA management commercial Havre | REM",
-    "Formation IA management commercial à Caen et au Havre : titre Responsable de développement commercial, adoption de l’IA en équipe commerciale.",
+    "Formation IA management commercial à Caen et au Havre : titre professionnel niveau 6 management, adoption de l’IA en équipe commerciale.",
     { h1: "AI Management", keywords: ["formation IA management commercial", "formation IA management Le Havre"] },
   ),
   page(
     "/ecole/rem/business-performance",
     "formation performance commerciale data",
     "Formation performance commerciale data Havre",
-    "Formation performance commerciale data à Caen et au Havre : titre Responsable de développement commercial, chiffres, process et décision.",
+    "Formation performance commerciale data à Caen et au Havre : titre professionnel niveau 6 management, chiffres, process et décision.",
     { h1: "Business Performance", keywords: ["formation performance commerciale data", "responsable développement commercial Caen"] },
   ),
   page(
     "/ecole/rem/transition-innovation",
     "formation RSE innovation commerciale",
     "Formation RSE innovation commerciale Havre",
-    "Formation RSE et innovation commerciale à Caen et au Havre : titre Responsable de développement commercial, transition et conduite du changement.",
+    "Formation RSE et innovation commerciale à Caen et au Havre : titre professionnel niveau 6 management, transition et conduite du changement.",
     { h1: "Transition & Innovation", keywords: ["formation RSE innovation commerciale", "transition entreprise alternance Caen"] },
   ),
   page(
@@ -413,8 +413,8 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
   page(
     "/business/gestion-competences",
     "gestion des compétences entreprise",
-    "Gestion des compétences entreprise | LMS Byound",
-    "Gestion des compétences en entreprise : cartographie, écarts, parcours et LMS. Organisme de formation Qualiopi pour piloter vos équipes partout en France.",
+    "Plateforme de compétences : dashboard RH, LMS neuroadapté, Open Badges | Byound",
+    "Une plateforme Byound, un espace par rôle : dashboard RH, apprenant, tuteur, formateur. Évaluer, former, prouver et piloter les compétences, au même endroit.",
     { keywords: ["gestion des compétences entreprise", "cartographie compétences"] },
   ),
   page(

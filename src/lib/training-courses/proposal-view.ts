@@ -27,6 +27,15 @@ export function formatPriceHt(value: number | null | undefined): string | null {
   return `${new Intl.NumberFormat("fr-FR").format(Number(value))} €`;
 }
 
+/** Montant pour jsPDF Helvetica (espace ASCII, jamais U+202F → « 5 / 000 € »). */
+export function formatPriceHtPdf(value: number): string {
+  const n = Number(value);
+  const whole = Number.isInteger(n) ? String(Math.round(n)) : n.toFixed(2);
+  const [intPart, dec] = whole.split(".");
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return dec ? `${grouped},${dec} €` : `${grouped} €`;
+}
+
 export function formatValidUntil(iso: string | null | undefined): string | null {
   if (!iso?.trim()) return null;
   const d = new Date(iso);

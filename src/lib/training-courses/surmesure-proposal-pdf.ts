@@ -5,7 +5,7 @@ import { BYOUND_COMPANY, companyPostalAddress } from "@/lib/company";
 import { QUALIOPI_HANDICAP_REFERENT_SHORT } from "@/lib/qualiopi/public-copy";
 import {
   durationDays,
-  formatPriceHt,
+  formatPriceHtPdf,
   formatValidUntil,
   isOpcoFundable,
   proposalReference,
@@ -588,10 +588,10 @@ export function buildSurMesureProposalPdf(opts: {
         k: daysCount
           ? `Formation intra (${daysCount} jour${daysCount > 1 ? "s" : ""})`
           : "Formation intra",
-        v: formatPriceHt(Number(ht))!,
+        v: formatPriceHtPdf(Number(ht)),
       },
-      { k: "TVA 20 %", v: formatPriceHt(tva)! },
-      { k: "Total TTC", v: formatPriceHt(ttc)! },
+      { k: "TVA 20 %", v: formatPriceHtPdf(tva) },
+      { k: "Total TTC", v: formatPriceHtPdf(ttc) },
     ];
     ensure(priceLines.length * 9 + 8);
     for (const row of priceLines) {

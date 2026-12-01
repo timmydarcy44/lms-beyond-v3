@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { proposalReference } from "@/lib/training-courses/proposal-view";
+import { formatPriceHtPdf, proposalReference } from "@/lib/training-courses/proposal-view";
 import { buildSurMesureProposalPdf } from "@/lib/training-courses/surmesure-proposal-pdf";
 import type { SurMesureCourse } from "@/lib/training-courses/surmesure-ui";
 
@@ -57,6 +57,14 @@ function course(overrides: Partial<SurMesureCourse> = {}): SurMesureCourse {
     ...overrides,
   };
 }
+
+describe("formatPriceHtPdf", () => {
+  it("écrit 5 000 € avec une espace ASCII", () => {
+    expect(formatPriceHtPdf(5000)).toBe("5 000 €");
+    expect(formatPriceHtPdf(1000)).toBe("1 000 €");
+    expect(formatPriceHtPdf(6000)).toBe("6 000 €");
+  });
+});
 
 describe("proposalReference", () => {
   it("dérive une référence réelle, sans placeholder", () => {

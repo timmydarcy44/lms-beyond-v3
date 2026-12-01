@@ -12,15 +12,16 @@ import { headers } from "next/headers";
 import { BYOUND_PUBLIC_ORIGIN, bareHostname } from "@/lib/edge-site/byound-host";
 import { getServerClient } from "@/lib/supabase/server";
 
+const ICON_V = "v=5";
 const BYOUND_ICONS: NonNullable<Metadata["icons"]> = {
   icon: [
-    { url: "/favicon.ico", sizes: "48x48" },
-    { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
-    { url: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
-    { url: "/icons/byound/byound-B-icone-carre-bleu-nuit-192.png?v=4", type: "image/png", sizes: "192x192" },
+    { url: `/favicon.ico?${ICON_V}`, type: "image/x-icon" },
+    { url: `/icon.svg?${ICON_V}`, type: "image/svg+xml" },
+    { url: `/favicon-32x32.png?${ICON_V}`, type: "image/png", sizes: "32x32" },
+    { url: `/favicon-16x16.png?${ICON_V}`, type: "image/png", sizes: "16x16" },
+    { url: `/icons/byound/byound-B-icone-carre-bleu-nuit-192.png?${ICON_V}`, type: "image/png", sizes: "192x192" },
   ],
-  shortcut: "/favicon.ico",
-  apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  apple: [{ url: `/apple-touch-icon.png?${ICON_V}`, sizes: "180x180", type: "image/png" }],
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,7 +51,7 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 
   return {
-    manifest: "/manifest.json",
+    manifest: host.includes("jessica") ? "/manifest.json" : "/manifest-edge.json",
     icons: BYOUND_ICONS,
     appleWebApp: {
       capable: true,
@@ -94,6 +95,12 @@ export default async function RootLayout({
 
   return (
     <html lang="en">
+      <head>
+        <link rel="icon" href={`/favicon.ico?${ICON_V}`} />
+        <link rel="icon" href={`/icon.svg?${ICON_V}`} type="image/svg+xml" />
+        <link rel="icon" href={`/favicon-32x32.png?${ICON_V}`} type="image/png" sizes="32x32" />
+        <link rel="apple-touch-icon" href={`/apple-touch-icon.png?${ICON_V}`} />
+      </head>
       <body
         data-org-slug={orgSlug ?? undefined}
         data-org-logo-url={orgLogoUrl ?? undefined}

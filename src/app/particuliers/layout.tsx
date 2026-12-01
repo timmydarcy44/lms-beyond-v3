@@ -6,11 +6,11 @@ export const metadata: Metadata = {
   manifest: "/manifest-edge.json",
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "48x48" },
-      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
-      { url: "/icons/byound/byound-B-icone-carre-bleu-nuit-192.png?v=4", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.ico?v=5", type: "image/x-icon" },
+      { url: "/icon.svg?v=5", type: "image/svg+xml" },
+      { url: "/favicon-32x32.png?v=5", type: "image/png", sizes: "32x32" },
     ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png?v=5", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,

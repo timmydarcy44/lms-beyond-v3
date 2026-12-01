@@ -60,7 +60,7 @@ export function shouldSkipEdgeBsMiddleware(pathname: string): boolean {
   if (pathname === "/consentement-handicap" || pathname.startsWith("/consentement-handicap/")) {
     return true;
   }
-  if (pathname === "/favicon.ico") return true;
+  if (pathname === "/favicon.ico" || pathname === "/icon.svg") return true;
   if (pathname === "/favicon-16x16.png" || pathname === "/favicon-32x32.png") return true;
   if (pathname === "/apple-touch-icon.png" || pathname === "/apple-icon.png" || pathname === "/icon.png") {
     return true;

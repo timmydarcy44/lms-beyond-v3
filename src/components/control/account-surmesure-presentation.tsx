@@ -222,9 +222,11 @@ export function AccountSurMesurePresentation({
             course.domain,
             course.proposal_status === "change_requested"
               ? "Modification demandée par la RH"
-              : course.proposed_at
-                ? "Proposée au client"
-                : null,
+              : course.proposal_status === "accepted"
+                ? "Acceptée par la RH"
+                : course.proposed_at
+                  ? "Proposée au client"
+                  : null,
             sectionsCount ? `${sectionsCount} sections` : null,
             chaptersCount ? `${chaptersCount} chapitres` : null,
             subchaptersCount ? `${subchaptersCount} sous-chapitres` : null,
@@ -303,6 +305,24 @@ export function AccountSurMesurePresentation({
         </div>
       ) : null}
       {notice ? <p className="text-sm text-[#6BE39B]">{notice}</p> : null}
+      {course.proposal_status === "accepted" ? (
+        <div className="rounded-[24px] border border-[#6BE39B]/35 bg-[#163228] p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#6BE39B]">
+            Proposition acceptée
+          </p>
+          <p className="mt-2 text-sm text-[#E8ECF8]">
+            {organizationName} a accepté « {course.title} »
+            {course.proposal_accepted_at
+              ? ` le ${new Date(course.proposal_accepted_at).toLocaleDateString("fr-FR", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}`
+              : ""}
+            . Vous pouvez enchaîner sur le devis / la convention.
+          </p>
+        </div>
+      ) : null}
       {course.proposal_status === "change_requested" ? (
         <div className="rounded-[24px] border border-[#FFB020]/35 bg-[#2A2208] p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-[#FFB020]">

@@ -33,6 +33,14 @@ export type TodayIncomingDemande = {
   updatedAt: string;
 };
 
+export type TodayAcceptedProposal = {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  courseTitle: string;
+  acceptedAt: string;
+};
+
 export type TodayHome = {
   firstName: string;
   email: string;
@@ -43,6 +51,7 @@ export type TodayHome = {
   stages: TodayStage[];
   alerts: TodayAlert[];
   incomingDemandes: TodayIncomingDemande[];
+  acceptedProposals: TodayAcceptedProposal[];
   cfa: {
     candidates: number;
     active: number;
@@ -109,6 +118,7 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
     })),
     alerts: [],
     incomingDemandes: [],
+    acceptedProposals: [],
     cfa: { candidates: 0, active: 0, review: 0, withoutCompany: 0 },
   };
   if (!db) return empty;
@@ -257,12 +267,55 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
     updatedAt: text(row.updated_at),
   }));
 
+  const since = new Date();
+  since.setDate(since.getDate() - 30);
+  const acceptedQuery = await db
+    .from("training_courses")
+    .select("id, organization_id, title, proposal_accepted_at")
+    .eq("source", "surmesure")
+    .eq("proposal_status", "accepted")
+    .gte("proposal_accepted_at", since.toISOString())
+    .order("proposal_accepted_at", { ascending: false })
+    .limit(20);
+  const acceptedRows = (acceptedQuery.error ? [] : acceptedQuery.data ?? []) as Array<
+    Record<string, unknown>
+  >;
+  const acceptedOrgIds = Array.from(
+    new Set(acceptedRows.map((row) => text(row.organization_id)).filter(Boolean)),
+  );
+  const acceptedOrgNames = new Map<string, string>(incomingOrgNames);
+  const missingOrgIds = acceptedOrgIds.filter((id) => !acceptedOrgNames.has(id));
+  if (missingOrgIds.length) {
+    const { data: acceptedOrgs } = await db
+      .from("organizations")
+      .select("id, name")
+      .in("id", missingOrgIds);
+    for (const org of acceptedOrgs ?? []) {
+      acceptedOrgNames.set(text(org.id), text(org.name) || "Entreprise");
+    }
+  }
+  const acceptedProposals: TodayAcceptedProposal[] = acceptedRows
+    .filter((row) => !demoOrgIds.has(text(row.organization_id)))
+    .map((row) => ({
+      id: text(row.id),
+      organizationId: text(row.organization_id),
+      organizationName: acceptedOrgNames.get(text(row.organization_id)) || "Entreprise",
+      courseTitle: text(row.title) || "Formation sur-mesure",
+      acceptedAt: text(row.proposal_accepted_at),
+    }));
+
   const alerts: TodayAlert[] = [
     {
       id: "incoming",
       label: "demandes entrantes",
       href: "/super/crm/demandes",
       count: incomingDemandes.length,
+    },
+    {
+      id: "accepted",
+      label: "propositions acceptées",
+      href: "/super#accepted-proposals",
+      count: acceptedProposals.length,
     },
     { id: "duplicates", label: "doublons à comparer", href: "/super/entreprises/doublons", count: duplicates },
     { id: "experts", label: "experts à valider", href: "/super/experts?status=pending_review", count: expertsPending },
@@ -283,6 +336,7 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
     stages,
     alerts,
     incomingDemandes,
+    acceptedProposals,
     cfa,
   };
   } catch {

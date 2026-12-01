@@ -3,13 +3,20 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Inbox, Linkedin, Mail, Phone, Users } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Inbox, Linkedin, Mail, Phone, Users } from "lucide-react";
 import { KpiCard, SegmentedFilter } from "@/components/control/chrome";
 import { SectionCard } from "@/components/control/ui";
+import { surmesureDetailHref } from "@/lib/training-courses/surmesure-ui";
 import type { TodayAction, TodayChannel, TodayHome } from "@/lib/control/today";
 
 function formatDay(date: string) {
   return new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+}
+
+function formatAcceptedAt(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 }
 
 function euros(cents: number) {
@@ -93,7 +100,7 @@ export function TodayHome({ data }: { data: TodayHome }) {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <KpiCard
           label="CA du mois"
           value={data.revenueCents == null ? "—" : euros(data.revenueCents)}
@@ -106,6 +113,13 @@ export function TodayHome({ data }: { data: TodayHome }) {
           hint="Site + dashboard · à chiffrer / devis"
           tone="#F2CF6B"
           icon={<Inbox className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Propositions acceptées"
+          value={String(data.acceptedProposals.length)}
+          hint="Sur-mesure · 30 derniers jours"
+          tone="#6BE39B"
+          icon={<CheckCircle2 className="h-4 w-4" />}
         />
         <KpiCard label="Prospects" value={String(prospects)} icon={<Users className="h-4 w-4" />} />
         <KpiCard label="Actions en retard" value={String(late.length)} valueColor="#FF5C7A" tone="#FF5C7A" hint="À reprogrammer ou traiter" icon={<AlertTriangle className="h-4 w-4" />} />
@@ -145,6 +159,35 @@ export function TodayHome({ data }: { data: TodayHome }) {
                       Ouvrir
                     </Link>
                   </div>
+                </li>
+              ))}
+            </ul>
+          </SectionCard>
+
+          <SectionCard
+            color="#6BE39B"
+            title="Propositions acceptées"
+            subtitle="La RH a validé une formation sur-mesure"
+          >
+            <ul id="accepted-proposals" className="divide-y divide-[#1A2340]">
+              {data.acceptedProposals.length === 0 ? (
+                <li className="py-6 text-sm text-[#9AA3BD]">Aucune acceptation récente.</li>
+              ) : null}
+              {data.acceptedProposals.slice(0, 8).map((item) => (
+                <li key={item.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{item.courseTitle}</span>
+                    <span className="block truncate text-[12px] text-[#9AA3BD]">
+                      {item.organizationName}
+                      {item.acceptedAt ? ` · Acceptée le ${formatAcceptedAt(item.acceptedAt)}` : ""}
+                    </span>
+                  </span>
+                  <Link
+                    href={surmesureDetailHref(item.organizationId, item.id)}
+                    className="shrink-0 rounded-full border border-[#26304F] px-3 py-1 text-sm"
+                  >
+                    Ouvrir
+                  </Link>
                 </li>
               ))}
             </ul>

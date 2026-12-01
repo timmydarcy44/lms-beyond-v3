@@ -135,6 +135,13 @@ export function AccountSurMesureTab({
                   <p className="mt-3 text-xs font-semibold text-[#FFB020]">
                     Modification demandée par la RH — ouvrez pour ajuster la structure
                   </p>
+                ) : course.proposal_status === "accepted" ? (
+                  <p className="mt-3 text-xs font-semibold text-[#6BE39B]">
+                    Acceptée par la RH
+                    {course.proposal_accepted_at
+                      ? ` · ${new Date(course.proposal_accepted_at).toLocaleDateString("fr-FR")}`
+                      : ""}
+                  </p>
                 ) : course.proposed_at ? (
                   <p className="mt-3 text-xs font-semibold text-[#6BE39B]">Proposée au client</p>
                 ) : null}

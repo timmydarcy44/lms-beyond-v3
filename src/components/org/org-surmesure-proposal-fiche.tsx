@@ -126,7 +126,7 @@ export function OrgSurMesureProposalFiche({
   const canAccept = !accepted && !expired && status !== "refused";
   const structure = course.program_structure ?? [];
   const sessionPlan = useMemo(
-    () => (structure.length ? buildSessionPlan(structure, course.duration) : []),
+    () => buildSessionPlan(structure, course.duration),
     [structure, course.duration],
   );
   const days = useMemo(() => {
@@ -136,9 +136,7 @@ export function OrgSurMesureProposalFiche({
       list.push(slot);
       map.set(slot.day, list);
     }
-    return [...map.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .filter(([, slots]) => slots.some((slot) => slot.sections.length > 0));
+    return [...map.entries()].sort((a, b) => a[0] - b[0]);
   }, [sessionPlan]);
   const prerequisites = splitPrerequisites(course.prerequisites).filter(Boolean);
   const price = formatPriceHt(course.intra_price);

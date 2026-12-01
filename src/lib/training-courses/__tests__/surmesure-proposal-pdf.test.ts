@@ -76,6 +76,8 @@ describe("buildSurMesureProposalPdf", () => {
     expect(header).toBe("%PDF-");
     const raw = buf.toString("latin1");
     expect(raw).not.toMatch(/\[X\]|PF-2026-XXX|TODO/i);
+    expect(raw).toContain("/Subtype /Image");
+    expect(raw).not.toContain("Byound.");
     expect(buf.length).toBeGreaterThan(8_000);
   });
 

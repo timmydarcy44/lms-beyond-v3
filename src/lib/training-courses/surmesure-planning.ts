@@ -1,4 +1,7 @@
-import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
+import type {
+  TrainingProgramChapter,
+  TrainingProgramSection,
+} from "@/lib/training-courses/cms-types";
 
 export type HalfDayPart = "matin" | "apres_midi";
 
@@ -90,63 +93,130 @@ export function slotLabel(day: number, part: HalfDayPart): string {
   return part === "matin" ? `Matinée ${day}` : `Après-midi ${day}`;
 }
 
+type ChapterRef = {
+  sectionIndex: number;
+  section: TrainingProgramSection;
+  chapter: TrainingProgramChapter;
+};
+
+function flattenChapters(sections: TrainingProgramSection[]): ChapterRef[] {
+  const out: ChapterRef[] = [];
+  sections.forEach((section, sectionIndex) => {
+    const chapters = section.chapters.length
+      ? section.chapters
+      : [
+          {
+            id: `${section.id || sectionIndex}-theme`,
+            title: section.title,
+            subchapters: [],
+          },
+        ];
+    for (const chapter of chapters) {
+      out.push({ sectionIndex, section, chapter });
+    }
+  });
+  return out;
+}
+
+function chunkEven<T>(items: T[], bucketCount: number): T[][] {
+  const count = Math.max(1, bucketCount);
+  const buckets: T[][] = Array.from({ length: count }, () => []);
+  if (!items.length) return buckets;
+  const base = Math.floor(items.length / count);
+  let remainder = items.length % count;
+  let cursor = 0;
+  for (let i = 0; i < count; i += 1) {
+    const size = base + (remainder > 0 ? 1 : 0);
+    if (remainder > 0) remainder -= 1;
+    buckets[i] = items.slice(cursor, cursor + size);
+    cursor += size;
+  }
+  if (cursor < items.length) {
+    buckets[count - 1]!.push(...items.slice(cursor));
+  }
+  return buckets;
+}
+
+function regroup(refs: ChapterRef[]): { sectionIndexes: number[]; sections: TrainingProgramSection[] } {
+  const order: number[] = [];
+  const byIndex = new Map<number, ChapterRef[]>();
+  for (const ref of refs) {
+    if (!byIndex.has(ref.sectionIndex)) {
+      order.push(ref.sectionIndex);
+      byIndex.set(ref.sectionIndex, []);
+    }
+    byIndex.get(ref.sectionIndex)!.push(ref);
+  }
+  return {
+    sectionIndexes: order,
+    sections: order.map((idx) => {
+      const list = byIndex.get(idx)!;
+      const base = list[0]!.section;
+      return { ...base, chapters: list.map((item) => item.chapter) };
+    }),
+  };
+}
+
+function emptySlot(day: number, part: HalfDayPart): SessionSlot {
+  return {
+    day,
+    part,
+    label: slotLabel(day, part),
+    sectionIndexes: [],
+    sections: [],
+  };
+}
+
 /**
- * Répartit les sections sur Matinée 1 / Après-midi 1 / Matinée 2…
- * Ex. 6 sections sur 2 jours (4 demi-journées) :
- * Matinée 1 → S1+S2, Après-midi 1 → S3, Matinée 2 → S4+S5, Après-midi 2 → S6
+ * Répartit le programme sur TOUTE la durée annoncée (Matin / Après-midi × N jours).
+ * Les chapitres sont d’abord découpés par jour, puis en deux demi-journées —
+ * un programme « court » (peu de sections) n’est plus compacté sur 2 jours.
  */
 export function buildSessionPlan(
   sections: TrainingProgramSection[],
   durationRaw: string | null | undefined,
 ): SessionSlot[] {
   const duration = parseFormationDuration(durationRaw);
-  const halfDays = Math.max(1, duration.halfDays);
-  const n = sections.length;
-  if (n === 0) {
+  const days = Math.max(1, duration.days);
+  const halfDays = Math.max(2, days * 2);
+  const chapters = flattenChapters(sections);
+
+  if (!chapters.length) {
     return Array.from({ length: halfDays }, (_, i) => {
       const day = Math.floor(i / 2) + 1;
       const part: HalfDayPart = i % 2 === 0 ? "matin" : "apres_midi";
-      return {
-        day,
-        part,
-        label: slotLabel(day, part),
-        sectionIndexes: [],
-        sections: [],
-      };
+      return emptySlot(day, part);
     });
   }
 
-  const base = Math.floor(n / halfDays);
-  let remainder = n % halfDays;
+  const byDay = chunkEven(chapters, days);
   const slots: SessionSlot[] = [];
-  let cursor = 0;
-
-  for (let i = 0; i < halfDays; i += 1) {
-    const day = Math.floor(i / 2) + 1;
-    const part: HalfDayPart = i % 2 === 0 ? "matin" : "apres_midi";
-    // Les premières demi-journées reçoivent +1 section si reste.
-    const count = base + (remainder > 0 ? 1 : 0);
-    if (remainder > 0) remainder -= 1;
-    const sectionIndexes = Array.from({ length: count }, (_, k) => cursor + k).filter(
-      (idx) => idx < n,
-    );
-    cursor += count;
+  byDay.forEach((dayChapters, dayIndex) => {
+    const day = dayIndex + 1;
+    const [matinRefs, apresRefs] = chunkEven(dayChapters, 2);
+    const matin = regroup(matinRefs);
+    const apres = regroup(apresRefs);
     slots.push({
       day,
-      part,
-      label: slotLabel(day, part),
-      sectionIndexes,
-      sections: sectionIndexes.map((idx) => sections[idx]!).filter(Boolean),
+      part: "matin",
+      label: slotLabel(day, "matin"),
+      sectionIndexes: matin.sectionIndexes,
+      sections: matin.sections,
     });
-  }
+    slots.push({
+      day,
+      part: "apres_midi",
+      label: slotLabel(day, "apres_midi"),
+      sectionIndexes: apres.sectionIndexes,
+      sections: apres.sections,
+    });
+  });
 
-  // Si des sections restent (arrondi), les coller sur le dernier créneau.
-  if (cursor < n && slots.length) {
-    const last = slots[slots.length - 1]!;
-    for (let idx = cursor; idx < n; idx += 1) {
-      last.sectionIndexes.push(idx);
-      last.sections.push(sections[idx]!);
-    }
+  while (slots.length < halfDays) {
+    const i = slots.length;
+    const day = Math.floor(i / 2) + 1;
+    const part: HalfDayPart = i % 2 === 0 ? "matin" : "apres_midi";
+    slots.push(emptySlot(day, part));
   }
 
   return slots;

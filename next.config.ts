@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
   turbopack: {},
   // unpdf : laisser bundler (worker inliné). pdf-parse / pdfjs restent externes.
   serverExternalPackages: ["pdf-parse", "pdfjs-dist", "canvas", "@napi-rs/canvas"],
+  outputFileTracingIncludes: {
+    "/api/dashboard/entreprise/formations/propositions/*/pdf": [
+      "./public/brand/logo-byound-blanc.png",
+      "./public/brand/logo-byound-noir.png",
+    ],
+  },
   images: {
     remotePatterns: [
       {

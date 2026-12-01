@@ -33,7 +33,6 @@ export function DayColumn({
             .flatMap((section) => section.chapters.map((chapter) => chapter.title))
             .filter(Boolean)
             .slice(0, 3);
-          if (!title && !bullets.length) return null;
           return (
             <div key={slot.label} className="rounded-[22px] bg-white p-4">
               <div className="flex items-center justify-between gap-2">
@@ -44,7 +43,9 @@ export function DayColumn({
               </div>
               {title ? (
                 <p className="mt-3 text-[16px] font-extrabold text-[#0E1230]">{title}</p>
-              ) : null}
+              ) : (
+                <p className="mt-3 text-[15px] text-[#5B6380]">À préciser avec vous.</p>
+              )}
               {bullets.length ? (
                 <ul className="mt-2 space-y-1">
                   {bullets.map((item) => (

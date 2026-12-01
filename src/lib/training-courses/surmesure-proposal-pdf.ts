@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { jsPDF } from "jspdf";
 import { BYOUND_COMPANY, companyPostalAddress } from "@/lib/company";
 import { QUALIOPI_HANDICAP_REFERENT_SHORT } from "@/lib/qualiopi/public-copy";
@@ -14,17 +16,60 @@ import type { SurMesureCourse } from "@/lib/training-courses/surmesure-ui";
 import { splitPrerequisites } from "@/lib/training-courses/surmesure-ui";
 
 const PAGE = { w: 210, h: 297 };
+/** Bleu nuit carte de visite / site (#070C1C) — pas le violet navy. */
 const C = {
   cream: [244, 244, 241] as const,
-  navy: [14, 18, 48] as const,
-  navyMid: [22, 28, 68] as const,
+  navy: [7, 12, 28] as const,
+  navyMid: [18, 26, 50] as const,
   violet: [110, 91, 255] as const,
-  ink: [14, 18, 48] as const,
+  ink: [7, 12, 28] as const,
   muted: [91, 99, 128] as const,
   white: [255, 255, 255] as const,
   tile: [236, 236, 242] as const,
   line: [220, 220, 228] as const,
 };
+const LOGO_RATIO = 1024 / 341;
+
+function byoundLogoDataUrl(variant: "blanc" | "noir"): string | null {
+  const file = `logo-byound-${variant}.png`;
+  const roots = [
+    join(process.cwd(), "public", "brand"),
+    join(process.cwd(), "src", "lib", "brand"),
+  ];
+  for (const root of roots) {
+    try {
+      const buf = readFileSync(join(root, file));
+      if (buf.length) return `data:image/png;base64,${buf.toString("base64")}`;
+    } catch {
+      /* essai suivant */
+    }
+  }
+  return null;
+}
+
+function drawByoundLogo(
+  doc: jsPDF,
+  variant: "blanc" | "noir",
+  x: number,
+  y: number,
+  heightMm: number,
+): number {
+  const widthMm = heightMm * LOGO_RATIO;
+  const data = byoundLogoDataUrl(variant);
+  if (data) {
+    try {
+      doc.addImage(data, "PNG", x, y, widthMm, heightMm);
+      return widthMm;
+    } catch {
+      /* repli texte */
+    }
+  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(heightMm * 2.2);
+  rgb(doc, variant === "blanc" ? C.white : C.ink);
+  doc.text("Byound", x, y + heightMm * 0.78);
+  return 22;
+}
 
 const MARGIN = 14;
 const HEADER_H = 18;
@@ -126,17 +171,12 @@ export function buildSurMesureProposalPdf(opts: {
   /* —— Couverture —— */
   rgb(doc, C.navy);
   doc.rect(0, 0, PAGE.w, PAGE.h, "F");
-  rgb(doc, C.violet);
-  doc.rect(0, 0, 4, PAGE.h, "F");
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  rgb(doc, C.white);
-  doc.text("Byound.", MARGIN, 22);
+  drawByoundLogo(doc, "blanc", MARGIN, 14, 9);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   rgb(doc, [168, 174, 198]);
-  doc.text(`Proposée le ${coverDateLabel(proposedAt)}`, PAGE.w - MARGIN, 22, { align: "right" });
+  doc.text(`Proposée le ${coverDateLabel(proposedAt)}`, PAGE.w - MARGIN, 20, { align: "right" });
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
@@ -219,10 +259,7 @@ export function buildSurMesureProposalPdf(opts: {
     rgb(doc, C.line);
     doc.setLineWidth(0.2);
     doc.line(0, HEADER_H, PAGE.w, HEADER_H);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    rgb(doc, C.ink);
-    doc.text("Byound.", MARGIN, 11);
+    drawByoundLogo(doc, "noir", MARGIN, 5, 7);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7);
     rgb(doc, C.violet);
@@ -405,9 +442,10 @@ export function buildSurMesureProposalPdf(opts: {
     y += 6;
 
     days.forEach((daySlots, dayNum) => {
-      const filled = daySlots.filter((s) => s.sections.length);
-      if (!filled.length) return;
-      const themes = filled
+      const ordered = [...daySlots].sort((a, b) =>
+        a.part === b.part ? 0 : a.part === "matin" ? -1 : 1,
+      );
+      const themes = ordered
         .flatMap((s) => s.sections.map((sec) => sec.title.trim()))
         .filter(Boolean);
       const subtitle = [...new Set(themes)].join(" · ");
@@ -426,11 +464,13 @@ export function buildSurMesureProposalPdf(opts: {
       }
       y += 16;
 
-      for (const slot of filled) {
+      for (const slot of ordered) {
         const seq = sequencesForSlot(slot);
         const halfTitle =
           slot.part === "matin" ? "Matin — 9h00 – 12h30" : "Après-midi — 13h30 – 17h00";
-        const theme = slot.sections[0]?.title?.trim() || (slot.part === "matin" ? "Matin" : "Après-midi");
+        const theme =
+          slot.sections[0]?.title?.trim() ||
+          (slot.part === "matin" ? "Matin — à préciser" : "Après-midi — à préciser");
         ensure(18);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10);

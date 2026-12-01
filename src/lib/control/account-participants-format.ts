@@ -17,6 +17,7 @@ export type AccountMemberPerson = {
   firstName: string | null;
   lastName: string | null;
   email: string;
+  phone: string | null;
   role: string;
   jobTitle: string | null;
   isTutor: boolean;

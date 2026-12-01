@@ -16,6 +16,7 @@ import {
 import { roleLabel, roleTone } from "@/lib/roles";
 import { startClientView } from "@/lib/control/start-client-view";
 import { ConnectionPresenceDot } from "@/components/ui/connection-presence-dot";
+import { AccountContactEditPanel } from "./account-contact-edit-panel";
 import { EmptyState, SidePanel, Field, fieldClass } from "./chrome";
 
 const VIEW_STORAGE_KEY = "byound.account.members.view";
@@ -235,6 +236,7 @@ export function AccountMembersTab({
   const [attachTarget, setAttachTarget] = useState<UnlinkedParticipant | null>(null);
   const [bulkInvite, setBulkInvite] = useState(false);
   const [profilePerson, setProfilePerson] = useState<AccountMemberPerson | null>(null);
+  const [editContact, setEditContact] = useState<AccountMemberPerson | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -466,6 +468,7 @@ export function AccountMembersTab({
               setMenu={setMenu}
               onAction={(body) => void runMemberAction(body)}
               onOpenProfile={() => setProfilePerson(person)}
+              onEditContact={() => setEditContact(person)}
             />
           ))}
           <InviteCard onInvite={() => onInvite()} onImport={onImport} />
@@ -517,9 +520,9 @@ export function AccountMembersTab({
                 <button
                   type="button"
                   className="text-xs font-semibold text-[#A99BFF]"
-                  onClick={() => setProfilePerson(person)}
+                  onClick={() => setEditContact(person)}
                 >
-                  Voir ›
+                  Modifier
                 </button>
               </div>
             );
@@ -579,7 +582,22 @@ export function AccountMembersTab({
 
       {profilePerson ? (
         <SidePanel title={profilePerson.name} onClose={() => setProfilePerson(null)}>
-          <p className="mb-3 text-sm text-[#9AA3BD]">{profilePerson.email}</p>
+          <p className="mb-1 text-sm text-[#9AA3BD]">{profilePerson.email}</p>
+          {profilePerson.phone ? (
+            <p className="mb-3 text-sm text-[#9AA3BD]">{profilePerson.phone}</p>
+          ) : (
+            <p className="mb-3 text-sm text-[#F2CF6B]">Téléphone à renseigner</p>
+          )}
+          <button
+            type="button"
+            className="mb-4 text-sm font-semibold text-[#A99BFF]"
+            onClick={() => {
+              setEditContact(profilePerson);
+              setProfilePerson(null);
+            }}
+          >
+            Modifier les coordonnées
+          </button>
           <p className="mb-2 text-sm text-[#C9D2E8]">{rolePill(profilePerson).label}</p>
           <p className="mb-4 text-sm text-[#C9D2E8]">
             Tests :{" "}
@@ -657,6 +675,27 @@ export function AccountMembersTab({
         </SidePanel>
       ) : null}
 
+      {editContact ? (
+        <AccountContactEditPanel
+          organizationId={organizationId}
+          person={{
+            userId: editContact.userId,
+            employeeId: editContact.employeeId,
+            firstName: editContact.firstName || splitPersonName(editContact.name).firstName,
+            lastName: editContact.lastName || splitPersonName(editContact.name).lastName,
+            email: editContact.email,
+            phone: editContact.phone || "",
+            jobTitle: editContact.jobTitle || "",
+          }}
+          onClose={() => setEditContact(null)}
+          onSaved={async (message) => {
+            onNotice(message);
+            setEditContact(null);
+            await load();
+          }}
+        />
+      ) : null}
+
     </div>
   );
 }
@@ -667,12 +706,14 @@ function MemberCard({
   setMenu,
   onAction,
   onOpenProfile,
+  onEditContact,
 }: {
   person: AccountMemberPerson;
   menu: string | null;
   setMenu: (id: string | null) => void;
   onAction: (body: Record<string, string | boolean | null>) => void;
   onOpenProfile: () => void;
+  onEditContact: () => void;
 }) {
   const pill = rolePill(person);
   const shown = person.formations.slice(0, 3);
@@ -712,6 +753,16 @@ function MemberCard({
               </button>
               {menu === person.userId ? (
                 <span className="absolute right-0 top-9 z-10 w-52 rounded-2xl border border-[#26304F] bg-[#0B1122] p-2 text-xs shadow-xl">
+                  <button
+                    type="button"
+                    className="block w-full rounded-xl px-2 py-1.5 text-left hover:bg-[#151C33]"
+                    onClick={() => {
+                      setMenu(null);
+                      onEditContact();
+                    }}
+                  >
+                    Modifier les coordonnées
+                  </button>
                   {person.userId.startsWith("employee:") ? null : (
                     <>
                       {(["admin", "learner"] as const).map((role) => (

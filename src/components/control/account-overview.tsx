@@ -6,6 +6,7 @@ import { CrmEmailsClient } from "@/app/super/crm/emails/crm-emails-client";
 import { formatSiretDisplay } from "@/lib/control/address-format";
 import type { loadAccountDetail } from "@/lib/control/load";
 import { BanAddressAutocomplete } from "@/components/address/ban-address-autocomplete";
+import { AccountContactEditPanel } from "./account-contact-edit-panel";
 import { Field, SidePanel, fieldClass } from "./chrome";
 
 type Detail = Awaited<ReturnType<typeof loadAccountDetail>>;
@@ -26,6 +27,7 @@ const ACTIVITY_LABELS: Record<string, string> = {
   unassign_course: "Formation retirée",
   note_updated: "Note interne mise à jour",
   account_manager_assigned: "Chargé de compte assigné",
+  contact_updated: "Coordonnées du contact mises à jour",
 };
 
 function shortDate(value: string | null | undefined) {
@@ -76,6 +78,7 @@ export function AccountOverview({
 }) {
   const account = detail.account;
   const [addressOpen, setAddressOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const [mailOpen, setMailOpen] = useState(false);
   if (!account) return null;
 
@@ -102,6 +105,7 @@ export function AccountOverview({
         <ContactCard
           admin={admin}
           onEmail={() => setMailOpen(true)}
+          onEdit={() => setContactOpen(true)}
         />
         <CoordinatesCard account={account} onEdit={() => setAddressOpen(true)} />
         <ActivityCard
@@ -116,6 +120,21 @@ export function AccountOverview({
         <AddressEditPanel
           account={account}
           onClose={() => setAddressOpen(false)}
+        />
+      ) : null}
+      {contactOpen && admin ? (
+        <AccountContactEditPanel
+          organizationId={account.id}
+          person={{
+            userId: admin.userId,
+            employeeId: admin.employeeId,
+            firstName: admin.firstName || admin.name.split(/\s+/)[0] || "",
+            lastName: admin.lastName || admin.name.split(/\s+/).slice(1).join(" "),
+            email: admin.email,
+            phone: admin.phone || "",
+            jobTitle: admin.jobTitle || "",
+          }}
+          onClose={() => setContactOpen(false)}
         />
       ) : null}
       {mailOpen && admin?.email ? (
@@ -390,14 +409,23 @@ function ServicesCard({
 function ContactCard({
   admin,
   onEmail,
+  onEdit,
 }: {
   admin: Detail["people"][number] | undefined;
   onEmail: () => void;
+  onEdit: () => void;
 }) {
-  const phone = null as string | null;
+  const phone = admin?.phone?.trim() || null;
   return (
     <section className="rounded-[24px] border border-[#1A2340] bg-[#111831] p-5">
-      <h2 className="text-lg font-extrabold text-[#F2F4FA]">Contact principal</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-extrabold text-[#F2F4FA]">Contact principal</h2>
+        {admin ? (
+          <button type="button" onClick={onEdit} className="text-sm font-semibold text-[#A99BFF]">
+            Modifier
+          </button>
+        ) : null}
+      </div>
       {admin ? (
         <>
           <div className="mt-4 flex items-center gap-3">
@@ -406,7 +434,11 @@ function ContactCard({
             </span>
             <div>
               <p className="font-semibold text-[#F2F4FA]">{admin.name}</p>
-              <p className="text-xs text-[#9AA3BD]">Administrateur du compte</p>
+              <p className="text-xs text-[#9AA3BD]">
+                {admin.jobTitle || "Administrateur du compte"}
+              </p>
+              {admin.email ? <p className="mt-1 text-xs text-[#9AA3BD]">{admin.email}</p> : null}
+              {phone ? <p className="text-xs text-[#9AA3BD]">{phone}</p> : null}
             </div>
           </div>
           <div className={`mt-4 grid gap-2 ${phone ? "grid-cols-2" : "grid-cols-1"}`}>

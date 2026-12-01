@@ -289,7 +289,7 @@ export async function loadAccountDetail(orgId: string) {
 
   const [memberships, employees, activity, outboundEmails, notes, documents, orgCourses, lmsPool, staffAdmins, lmsGrants, dossiersQuery] = await Promise.all([
     db.from("org_memberships").select("user_id, role, created_at").eq("org_id", orgId),
-    db.from("employees").select("id, first_name, last_name, email, job_title, status, created_at").eq("company_id", orgId),
+    db.from("employees").select("id, first_name, last_name, email, phone, job_title, status, created_at").eq("company_id", orgId),
     db.from("org_activity").select("id, actor_type, action, payload, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(40),
     db
       .from("org_outbound_emails")
@@ -322,7 +322,7 @@ export async function loadAccountDetail(orgId: string) {
 
   const userIds = ((memberships.data ?? []) as Array<{ user_id: string }>).map((item) => item.user_id);
   const profiles = userIds.length
-    ? await db.from("profiles").select("id, full_name, email, role, role_type").in("id", userIds)
+    ? await db.from("profiles").select("id, full_name, first_name, last_name, email, phone, role, role_type").in("id", userIds)
     : { data: [] };
   const profileMap = new Map(((profiles.data ?? []) as Array<{ id: string }>).map((profile) => [profile.id, profile]));
   const { listUserRoles, hasTutorRole } = await import("@/lib/auth/user-roles");
@@ -356,7 +356,15 @@ export async function loadAccountDetail(orgId: string) {
   );
 
   const members = ((memberships.data ?? []) as Array<{ user_id: string; role: string; created_at: string }>).map((member) => {
-    const profile = profileMap.get(member.user_id) as { full_name?: string; email?: string; role?: string; role_type?: string } | undefined;
+    const profile = profileMap.get(member.user_id) as {
+      full_name?: string;
+      first_name?: string | null;
+      last_name?: string | null;
+      email?: string;
+      phone?: string | null;
+      role?: string;
+      role_type?: string;
+    } | undefined;
     const mine = enrollmentRows.filter((row) => row.user_id === member.user_id);
     const delivered = assertionRows.filter((row) => row.recipient_profile_id === member.user_id && !row.revoked_at);
     const isTutor = hasTutorRole(
@@ -366,13 +374,19 @@ export async function loadAccountDetail(orgId: string) {
     );
     // Affichage : membership tutor legacy → traité comme collaborateur + tuteur
     const displayRole = member.role === "tutor" ? "learner" : member.role;
+    const firstName = String(profile?.first_name ?? "").trim();
+    const lastName = String(profile?.last_name ?? "").trim();
     return {
       userId: member.user_id,
       employeeId: null as string | null,
       role: displayRole,
       isTutor,
-      name: profile?.full_name || "Sans nom",
+      name: profile?.full_name || [firstName, lastName].filter(Boolean).join(" ") || "Sans nom",
+      firstName: firstName || null,
+      lastName: lastName || null,
       email: profile?.email || "",
+      phone: profile?.phone ? String(profile.phone) : null,
+      jobTitle: null as string | null,
       profileRole: profile?.role_type || profile?.role || member.role,
       createdAt: member.created_at,
       invited: false,
@@ -383,8 +397,33 @@ export async function loadAccountDetail(orgId: string) {
     };
   });
 
+  const employeeRows = (employees.error ? [] : employees.data ?? []) as Array<{
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    email: string | null;
+    phone?: string | null;
+    job_title: string | null;
+    status: string | null;
+    created_at: string | null;
+  }>;
+  const employeeByEmail = new Map(
+    employeeRows
+      .filter((row) => row.email)
+      .map((row) => [String(row.email).trim().toLowerCase(), row] as const),
+  );
+  for (const member of members) {
+    const emp = employeeByEmail.get(member.email.toLowerCase());
+    if (!emp) continue;
+    member.employeeId = String(emp.id);
+    member.phone = member.phone || (emp.phone ? String(emp.phone) : null);
+    member.jobTitle = member.jobTitle || (emp.job_title ? String(emp.job_title) : null);
+    if (!member.firstName) member.firstName = emp.first_name ? String(emp.first_name) : null;
+    if (!member.lastName) member.lastName = emp.last_name ? String(emp.last_name) : null;
+  }
+
   const knownEmails = new Set(members.map((member) => member.email.toLowerCase()).filter(Boolean));
-  const invited = ((employees.error ? [] : employees.data) ?? [])
+  const invited = employeeRows
     .filter((employee) => !knownEmails.has(String(employee.email ?? "").toLowerCase()))
     .map((employee) => ({
       userId: `employee:${employee.id}`,
@@ -392,7 +431,13 @@ export async function loadAccountDetail(orgId: string) {
       role: employee.status === "inactive" ? "inactive" : "invited",
       isTutor: false,
       name: [employee.first_name, employee.last_name].filter(Boolean).join(" ") || "Invitation",
+      firstName: employee.first_name ? String(employee.first_name) : null,
+      lastName: employee.last_name ? String(employee.last_name) : null,
       email: String(employee.email ?? ""),
+      phone: (employee as { phone?: string | null }).phone
+        ? String((employee as { phone?: string | null }).phone)
+        : null,
+      jobTitle: employee.job_title ? String(employee.job_title) : null,
       profileRole: "invited",
       createdAt: String(employee.created_at ?? ""),
       invited: employee.status !== "inactive",

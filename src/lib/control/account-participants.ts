@@ -32,6 +32,13 @@ function shortDateLabel(iso: string | null, stage: DossierStage | null) {
   return label;
 }
 
+function contactPhone(
+  profile?: { phone?: string | null } | null,
+  emp?: { phone?: string | null } | null,
+) {
+  return String(profile?.phone ?? emp?.phone ?? "").trim() || null;
+}
+
 function displayNameFromProfile(profile: {
   full_name?: string | null;
   first_name?: string | null;
@@ -65,7 +72,7 @@ export async function getAccountParticipants(
     db.from("org_memberships").select("user_id, role, created_at").eq("org_id", accountId),
     db
       .from("employees")
-      .select("id, first_name, last_name, email, job_title, status, created_at, profile_id")
+      .select("id, first_name, last_name, email, phone, job_title, status, created_at, profile_id")
       .eq("company_id", accountId),
     db
       .from("formation_dossiers")
@@ -84,6 +91,7 @@ export async function getAccountParticipants(
     first_name: string | null;
     last_name: string | null;
     email: string | null;
+    phone: string | null;
     job_title: string | null;
     status: string | null;
     created_at: string | null;
@@ -104,7 +112,7 @@ export async function getAccountParticipants(
     memberUserIds.length
       ? db
           .from("profiles")
-          .select("id, full_name, first_name, last_name, email, reference_email, role, role_type")
+          .select("id, full_name, first_name, last_name, email, reference_email, phone, role, role_type")
           .in("id", memberUserIds)
       : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
     listUserRoles(db, memberUserIds),
@@ -131,6 +139,7 @@ export async function getAccountParticipants(
       last_name?: string | null;
       email?: string | null;
       reference_email?: string | null;
+      phone?: string | null;
       role?: string | null;
       role_type?: string | null;
     }>).map((p) => [p.id, p]),
@@ -149,7 +158,7 @@ export async function getAccountParticipants(
   if (missingProfileIds.length) {
     const extra = await db
       .from("profiles")
-      .select("id, full_name, first_name, last_name, email, reference_email, role, role_type")
+      .select("id, full_name, first_name, last_name, email, reference_email, phone, role, role_type")
       .in("id", missingProfileIds);
     for (const p of (extra.data ?? []) as Array<{
       id: string;
@@ -158,6 +167,7 @@ export async function getAccountParticipants(
       last_name?: string | null;
       email?: string | null;
       reference_email?: string | null;
+      phone?: string | null;
       role?: string | null;
       role_type?: string | null;
     }>) {
@@ -334,6 +344,7 @@ export async function getAccountParticipants(
       firstName,
       lastName,
       email,
+      phone: contactPhone(profile, emp),
       role: displayRole,
       jobTitle: emp?.job_title || null,
       isTutor,
@@ -391,7 +402,7 @@ export async function getAccountParticipants(
     if (!profile) {
       const extra = await db
         .from("profiles")
-        .select("id, full_name, first_name, last_name, email, reference_email, role, role_type")
+        .select("id, full_name, first_name, last_name, email, reference_email, phone, role, role_type")
         .eq("id", profileId)
         .maybeSingle();
       if (extra.data) {
@@ -402,6 +413,7 @@ export async function getAccountParticipants(
           last_name?: string | null;
           email?: string | null;
           reference_email?: string | null;
+          phone?: string | null;
           role?: string | null;
           role_type?: string | null;
         };
@@ -434,6 +446,7 @@ export async function getAccountParticipants(
         splitPersonName(name).lastName ||
         null,
       email,
+      phone: contactPhone(profile, emp),
       role: "learner",
       jobTitle: emp.job_title,
       isTutor: false,
@@ -466,6 +479,7 @@ export async function getAccountParticipants(
       firstName: formatPersonName(emp.first_name) || null,
       lastName: formatPersonName(emp.last_name) || null,
       email: String(emp.email ?? ""),
+      phone: contactPhone(null, emp),
       role: "invited",
       jobTitle: emp.job_title,
       isTutor: false,

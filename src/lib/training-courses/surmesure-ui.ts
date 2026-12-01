@@ -17,13 +17,32 @@ export type SurMesureCourse = {
   formats: string[] | null;
   intra_price: number | null;
   inter_price: number | null;
+  max_intra_participants?: number | null;
+  badge_name?: string | null;
   program_structure: TrainingProgramSection[] | null;
   updated_at: string | null;
   created_at: string | null;
   proposed_at?: string | null;
-  proposal_status?: "draft" | "proposed" | "change_requested" | null;
+  proposal_status?:
+    | "draft"
+    | "proposed"
+    | "change_requested"
+    | "accepted"
+    | "refused"
+    | "expired"
+    | null;
   proposal_change_request?: string | null;
   proposal_change_requested_at?: string | null;
+  proposal_valid_until?: string | null;
+  proposal_accepted_at?: string | null;
+  proposal_eval_before?: string | null;
+  proposal_eval_during?: string | null;
+  proposal_eval_after?: string | null;
+  trainer_name?: string | null;
+  trainer_headline?: string | null;
+  trainer_photo_url?: string | null;
+  financing_modalities?: string | null;
+  handicap_referent?: string | null;
 };
 
 export type SurMesureDraft = {

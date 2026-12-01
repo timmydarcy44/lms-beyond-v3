@@ -1,7 +1,8 @@
 "use server";
 
-import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { getServiceRoleClient } from "@/lib/supabase/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
+import { deleteClientOrganization } from "@/lib/control/delete-organization";
 import { revalidatePath } from "next/cache";
 
 export async function restrictOrganizationAction(
@@ -60,11 +61,10 @@ export async function deleteOrganizationAction(organizationId: string): Promise<
       return { success: false, error: "Service role client non disponible" };
     }
 
-    const { error } = await serviceClient.from("organizations").delete().eq("id", organizationId);
-
-    if (error) {
-      console.error("[super-admin] Error deleting organization:", error);
-      return { success: false, error: error.message || "Erreur lors de la suppression" };
+    const result = await deleteClientOrganization(serviceClient, organizationId);
+    if (!result.ok) {
+      console.error("[super-admin] Error deleting organization:", result.error);
+      return { success: false, error: result.error };
     }
 
     revalidatePath("/super/organisations");

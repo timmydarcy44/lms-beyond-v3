@@ -6,13 +6,16 @@ export function proposalMigrationHint(): string {
 }
 
 export function isProposalMigrationError(message: string | null | undefined): boolean {
-  return /proposed_at|proposal_status|proposal_change_request|training_course_proposal_notes/i.test(
+  return /proposed_at|proposal_status|proposal_change_request|proposal_valid_until|proposal_eval_|training_course_proposal_notes/i.test(
     message ?? "",
   );
 }
 
 export function proposalStatusLabel(status: string | null | undefined): string {
   if (status === "change_requested") return "Modification demandée";
+  if (status === "accepted") return "Acceptée";
+  if (status === "refused") return "Refusée";
+  if (status === "expired") return "Expirée";
   if (status === "proposed") return "Proposée";
   if (status === "draft") return "Brouillon";
   return "Non proposée";

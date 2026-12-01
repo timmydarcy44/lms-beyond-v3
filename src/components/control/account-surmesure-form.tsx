@@ -82,6 +82,7 @@ export function AccountSurMesureForm({
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [foreignClients, setForeignClients] = useState<string[]>([]);
 
   async function autofill() {
     if (prompt.trim().length < 8) {
@@ -151,7 +152,7 @@ export function AccountSurMesureForm({
     }
   }
 
-  async function save(opts?: { generateStructure?: boolean }) {
+  async function save(opts?: { generateStructure?: boolean; confirmForeignClients?: boolean }) {
     if (!draft.title.trim()) {
       setError("Le titre est requis.");
       return;
@@ -159,7 +160,11 @@ export function AccountSurMesureForm({
     setSaving(true);
     setError(null);
     try {
-      const payload = { ...draftToPayload(draft), brief: prompt.trim() };
+      const payload = {
+        ...draftToPayload(draft),
+        brief: prompt.trim(),
+        confirmForeignClients: Boolean(opts?.confirmForeignClients),
+      };
       let id = courseId;
       if (!id) {
         const res = await fetch(`/api/super/comptes-clients/${organizationId}/surmesure`, {
@@ -167,7 +172,17 @@ export function AccountSurMesureForm({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        const json = (await res.json()) as { course?: { id: string }; error?: string };
+        const json = (await res.json()) as {
+          course?: { id: string };
+          error?: string;
+          code?: string;
+          foreignClients?: string[];
+        };
+        if (res.status === 409 && json.code === "foreign_client_mention") {
+          setForeignClients(json.foreignClients ?? []);
+          setError(json.error || "Cette proposition mentionne un autre client.");
+          return;
+        }
         if (!res.ok || !json.course) throw new Error(json.error || "Création impossible");
         id = json.course.id;
       } else {
@@ -176,9 +191,20 @@ export function AccountSurMesureForm({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        const json = (await res.json()) as { course?: { id: string }; error?: string };
+        const json = (await res.json()) as {
+          course?: { id: string };
+          error?: string;
+          code?: string;
+          foreignClients?: string[];
+        };
+        if (res.status === 409 && json.code === "foreign_client_mention") {
+          setForeignClients(json.foreignClients ?? []);
+          setError(json.error || "Cette proposition mentionne un autre client.");
+          return;
+        }
         if (!res.ok || !json.course) throw new Error(json.error || "Enregistrement impossible");
       }
+      setForeignClients([]);
 
       if (opts?.generateStructure && id) {
         setGenerating(true);
@@ -222,6 +248,21 @@ export function AccountSurMesureForm({
   return (
     <div className="space-y-8">
       {error ? <p className="text-sm text-[#FF8A9B]">{error}</p> : null}
+      {foreignClients.length ? (
+        <div className="rounded-2xl border border-[#FFB020]/40 bg-[#2A2208] p-4">
+          <p className="text-sm font-semibold text-[#FFB020]">
+            Cette proposition mentionne {foreignClients.join(", ")}. Vérifiez avant l’envoi.
+          </p>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void save({ confirmForeignClients: true })}
+            className="mt-3 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0A0F1E] disabled:opacity-50"
+          >
+            Enregistrer malgré tout
+          </button>
+        </div>
+      ) : null}
       {notice ? <p className="text-sm text-[#6BE39B]">{notice}</p> : null}
 
       {company ? (

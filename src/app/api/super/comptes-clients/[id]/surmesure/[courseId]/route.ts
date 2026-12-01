@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
+import { foreignClientsInProposal } from "@/lib/training-courses/proposal-guard";
 import { SURMESURE_SELECT, SURMESURE_SELECT_CORE, splitLines } from "@/lib/training-courses/surmesure";
 
 export const dynamic = "force-dynamic";
@@ -106,6 +107,33 @@ export async function PATCH(request: NextRequest, context: Ctx) {
   }
   if (body.program_structure !== undefined) {
     patch.program_structure = normalizeAiProgramStructure(body.program_structure);
+  }
+
+  const copyTouched = [
+    "title",
+    "short_description",
+    "long_description",
+    "specific_needs",
+    "prerequisites",
+    "objectives",
+    "audience",
+    "skills",
+  ].some((key) => body[key] !== undefined);
+  if (copyTouched && !body.confirmForeignClients) {
+    const foreignClients = await foreignClientsInProposal(service, orgId, {
+      ...(existing.data as Record<string, unknown>),
+      ...patch,
+    });
+    if (foreignClients.length) {
+      return NextResponse.json(
+        {
+          code: "foreign_client_mention",
+          foreignClients,
+          error: `Cette proposition mentionne ${foreignClients.join(", ")}. Vérifiez avant l’envoi.`,
+        },
+        { status: 409 },
+      );
+    }
   }
 
   const { data, error } = await service

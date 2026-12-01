@@ -23,20 +23,20 @@ export default async function EntrepriseFormationsPropositionsPage() {
     : await listProposedSurMesureForOrg(orgId);
 
   return (
-    <div className="flex min-h-screen bg-[#0b0a12] text-white">
+    <div className="flex min-h-screen bg-[#F4F4F1] text-[#0E1230]">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:pl-[280px]">
         <OrgFormationsShell
           basePath="/dashboard/entreprise/formations"
           title="Proposition de formation"
           lead="Fiches sur-mesure conçues par Byound pour votre organisation. Demandez une modification, téléchargez ou imprimez la proposition."
-          variant="dark"
+          variant="light"
           hideTabs
         >
-          {error ? <p className="mb-4 text-sm text-[#FF8A9B]">{error}</p> : null}
+          {error ? <p className="mb-4 text-sm text-[#B42318]">{error}</p> : null}
           {courses.length === 0 ? (
             <OrgFormationsEmpty
-              variant="dark"
+              variant="light"
               title="Aucune proposition pour le moment"
               description="Lorsque Byound vous proposera une formation sur-mesure, elle apparaîtra ici."
             />
@@ -46,19 +46,19 @@ export default async function EntrepriseFormationsPropositionsPage() {
                 <Link
                   key={course.id}
                   href={`/dashboard/entreprise/formations/propositions/${course.id}`}
-                  className="rounded-[24px] border border-white/10 bg-white/[0.03] p-5 transition hover:border-white/25 hover:bg-white/[0.06]"
+                  className="rounded-[32px] bg-white p-5 transition hover:bg-[#F4F3FA]"
                 >
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-white/40">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6E5BFF]">
                     {proposalStatusLabel(course.proposal_status)}
                     {course.proposed_at ? ` · ${formatProposalDate(course.proposed_at)}` : ""}
                   </p>
-                  <h2 className="mt-2 text-lg font-extrabold text-white">{course.title}</h2>
+                  <h2 className="mt-2 text-lg font-extrabold text-[#0E1230]">{course.title}</h2>
                   {course.short_description ? (
-                    <p className="mt-2 line-clamp-2 text-sm text-white/55">
+                    <p className="mt-2 line-clamp-2 text-sm text-[#5B6380]">
                       {course.short_description}
                     </p>
                   ) : null}
-                  <p className="mt-4 text-xs font-semibold text-white/70">Ouvrir la fiche →</p>
+                  <p className="mt-4 text-xs font-semibold text-[#6E5BFF]">Ouvrir la fiche →</p>
                 </Link>
               ))}
             </div>

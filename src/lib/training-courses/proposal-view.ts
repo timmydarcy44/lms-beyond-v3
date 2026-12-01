@@ -1,0 +1,69 @@
+import { parseFormationDuration } from "@/lib/training-courses/surmesure-planning";
+import type { SurMesureCourse } from "@/lib/training-courses/surmesure-ui";
+
+export type ProposalUiStatus = "pending" | "accepted" | "refused" | "expired";
+
+export function resolveProposalUiStatus(course: SurMesureCourse, now = new Date()): ProposalUiStatus {
+  if (course.proposal_status === "accepted") return "accepted";
+  if (course.proposal_status === "refused") return "refused";
+  if (course.proposal_status === "expired") return "expired";
+  const until = course.proposal_valid_until?.trim();
+  if (until) {
+    const d = new Date(until);
+    if (!Number.isNaN(d.getTime()) && d.getTime() < now.getTime()) return "expired";
+  }
+  return "pending";
+}
+
+export function proposalChipLabel(status: ProposalUiStatus): string {
+  if (status === "accepted") return "Acceptée";
+  if (status === "refused") return "Refusée";
+  if (status === "expired") return "Expirée";
+  return "En attente de votre réponse";
+}
+
+export function formatPriceHt(value: number | null | undefined): string | null {
+  if (value == null || !Number.isFinite(Number(value))) return null;
+  return `${new Intl.NumberFormat("fr-FR").format(Number(value))} €`;
+}
+
+export function formatValidUntil(iso: string | null | undefined): string | null {
+  if (!iso?.trim()) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+export function isOpcoFundable(course: SurMesureCourse): boolean {
+  const text = `${course.financing_modalities ?? ""}`.trim();
+  return /opco/i.test(text);
+}
+
+export function durationLabel(raw: string | null | undefined): string | null {
+  const text = raw?.trim();
+  return text || null;
+}
+
+export function durationDays(raw: string | null | undefined): number | null {
+  if (!raw?.trim()) return null;
+  return parseFormationDuration(raw).days;
+}
+
+export function halfDayHoursLabel(raw: string | null | undefined): string | null {
+  if (!raw?.trim()) return null;
+  const parsed = parseFormationDuration(raw);
+  const hours = parsed.hours / Math.max(1, parsed.halfDays);
+  if (!Number.isFinite(hours) || hours <= 0) return null;
+  const whole = Math.floor(hours);
+  const minutes = Math.round((hours - whole) * 60);
+  if (minutes === 0) return `${whole} h`;
+  return `${whole} h ${String(minutes).padStart(2, "0")}`;
+}
+
+export function totalHoursLabel(raw: string | null | undefined): string | null {
+  if (!raw?.trim()) return null;
+  const hours = parseFormationDuration(raw).hours;
+  if (!Number.isFinite(hours) || hours <= 0) return null;
+  const rounded = Number.isInteger(hours) ? String(hours) : String(hours).replace(".", ",");
+  return `${rounded} heures au total`;
+}

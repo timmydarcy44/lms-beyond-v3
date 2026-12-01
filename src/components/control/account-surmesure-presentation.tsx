@@ -218,6 +218,7 @@ export function AccountSurMesurePresentation({
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [deckOpen, setDeckOpen] = useState(false);
   const [proposing, setProposing] = useState(false);
+  const [foreignClients, setForeignClients] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -294,25 +295,31 @@ export function AccountSurMesurePresentation({
     }
   }
 
-  async function proposeToClient() {
-    if (
-      !confirm(
-        course.proposed_at
-          ? "Mettre à jour la proposition visible sur le dashboard entreprise de la RH ?"
-          : "Proposer cette fiche aux clients ? Elle apparaîtra dans Formations → Proposition de formation du dashboard entreprise.",
-      )
-    ) {
-      return;
-    }
+  async function proposeToClient(confirmForeignClients = false) {
     setProposing(true);
     setError(null);
     try {
       const res = await fetch(
         `/api/super/comptes-clients/${organizationId}/surmesure/${course.id}/propose`,
-        { method: "POST" },
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ confirmForeignClients }),
+        },
       );
-      const json = (await res.json()) as { course?: SurMesureCourse; error?: string };
+      const json = (await res.json()) as {
+        course?: SurMesureCourse;
+        error?: string;
+        code?: string;
+        foreignClients?: string[];
+      };
+      if (res.status === 409 && json.code === "foreign_client_mention") {
+        setForeignClients(json.foreignClients ?? []);
+        setError(json.error || "Cette proposition mentionne un autre client.");
+        return;
+      }
       if (!res.ok || !json.course) throw new Error(json.error || "Proposition impossible");
+      setForeignClients([]);
       setCourse(json.course);
       setNotice(
         "Proposition envoyée : la RH la retrouvera dans Formations → Proposition de formation.",
@@ -404,6 +411,21 @@ export function AccountSurMesurePresentation({
       </header>
 
       {error ? <p className="text-sm text-[#FF8A9B]">{error}</p> : null}
+      {foreignClients.length ? (
+        <div className="rounded-[24px] border border-[#FFB020]/40 bg-[#2A2208] p-4">
+          <p className="text-sm font-semibold text-[#FFB020]">
+            Cette proposition mentionne {foreignClients.join(", ")}. Vérifiez avant l’envoi.
+          </p>
+          <button
+            type="button"
+            disabled={proposing}
+            onClick={() => void proposeToClient(true)}
+            className="mt-3 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0A0F1E] disabled:opacity-50"
+          >
+            Confirmer l’envoi malgré tout
+          </button>
+        </div>
+      ) : null}
       {notice ? <p className="text-sm text-[#6BE39B]">{notice}</p> : null}
       {course.proposal_status === "change_requested" && course.proposal_change_request ? (
         <div className="rounded-[24px] border border-[#FFB020]/35 bg-[#2A2208] p-4">

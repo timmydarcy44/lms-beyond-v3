@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
+import { foreignClientsInProposal } from "@/lib/training-courses/proposal-guard";
 import {
   SURMESURE_SELECT,
   SURMESURE_SELECT_CORE,
@@ -118,6 +119,24 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     is_active: true,
     updated_at: new Date().toISOString(),
   };
+
+  if (!body.confirmForeignClients) {
+    const foreignClients = await foreignClientsInProposal(
+      service,
+      orgId,
+      payload as Record<string, unknown>,
+    );
+    if (foreignClients.length) {
+      return NextResponse.json(
+        {
+          code: "foreign_client_mention",
+          foreignClients,
+          error: `Cette proposition mentionne ${foreignClients.join(", ")}. Vérifiez avant l’envoi.`,
+        },
+        { status: 409 },
+      );
+    }
+  }
 
   let inserted = await service
     .from("training_courses")

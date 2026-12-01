@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { buildActivityRow } from "@/lib/control/policy";
 import { resolveEntrepriseAssistantAccess } from "@/lib/entreprise/assistant-access";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { notifyByoundProposalEvent } from "@/lib/training-courses/proposal-notify";
 import { SURMESURE_SELECT } from "@/lib/training-courses/surmesure";
 import { isProposalMigrationError } from "@/lib/training-courses/surmesure-proposals";
 
@@ -77,6 +78,20 @@ export async function POST(request: NextRequest, context: Ctx) {
       payload: { course_id: courseId, title: existing.title, message },
     }),
   );
+
+  const { data: org } = await service
+    .from("organizations")
+    .select("name, is_test")
+    .eq("id", access.organizationId)
+    .maybeSingle();
+
+  await notifyByoundProposalEvent({
+    isTestOrg: org?.is_test === true,
+    organizationName: org?.name || "Organisation",
+    courseTitle: String(existing.title ?? ""),
+    kind: "change_requested",
+    message,
+  });
 
   return NextResponse.json({ course });
 }

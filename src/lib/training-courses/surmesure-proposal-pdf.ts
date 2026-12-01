@@ -626,18 +626,19 @@ export function buildSurMesureProposalPdf(opts: {
   }
 
   kicker("ET ENSUITE");
-  h1("Les 3 prochaines étapes");
+  h1("Proposition, devis, convention");
   const steps = [
-    { n: "1", t: "Vous validez", d: "Bon pour accord ci-dessous, ou modifications par retour." },
-    { n: "2", t: "On cadre", d: "Dates, lieu, liste des participants — on s'occupe du reste." },
-    { n: "3", t: "On forme", d: "Convocations, support, animation, attestation et badge." },
+    { n: "1", t: "Proposition", d: "Validation ou demande de modification du programme." },
+    { n: "2", t: "Acceptation", d: "Vous confirmez la formation. Ce n’est pas un devis." },
+    { n: "3", t: "Devis", d: "Obligatoire : seul le devis Byound fait foi." },
+    { n: "4", t: "Convention", d: "Envoyée après accord sur le devis." },
   ];
-  ensure(28);
-  const sw = (CONTENT_W - 8) / 3;
+  ensure(40);
+  const sw = (CONTENT_W - 12) / 4;
   steps.forEach((s, i) => {
     const x = MARGIN + i * (sw + 4);
     rgb(doc, C.white);
-    doc.roundedRect(x, y, sw, 28, 2.5, 2.5, "F");
+    doc.roundedRect(x, y, sw, 32, 2.5, 2.5, "F");
     rgb(doc, C.violet);
     doc.circle(x + 6, y + 7, 3.2, "F");
     doc.setFont("helvetica", "bold");
@@ -653,10 +654,21 @@ export function buildSurMesureProposalPdf(opts: {
     rgb(doc, C.muted);
     doc.text(wrap(s.d, sw - 8, 7.5), x + 4, y + 16);
   });
-  y += 34;
+  y += 38;
 
   ensure(42);
-  kicker("BON POUR ACCORD");
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  rgb(doc, C.muted);
+  ensure(8);
+  doc.text(
+    "Cette plaquette présente le programme. Elle n’a pas valeur de devis.",
+    MARGIN,
+    y,
+  );
+  y += 8;
+
+  kicker("ACCORD SUR LE PROGRAMME");
   rgb(doc, C.white);
   doc.roundedRect(MARGIN, y, CONTENT_W, 38, 2.5, 2.5, "F");
   rgb(doc, C.line);

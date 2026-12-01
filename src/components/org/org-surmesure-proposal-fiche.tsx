@@ -230,7 +230,7 @@ export function OrgSurMesureProposalFiche({
       if (!res.ok || !json.course) throw new Error(json.error || "Acceptation impossible");
       setCourse(json.course);
       setAcceptOpen(false);
-      setNotice("Proposition acceptée. Byound prépare la convention.");
+      setNotice("Programme accepté. Byound vous envoie un devis : il fera seul foi pour le tarif.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Acceptation impossible");
     } finally {
@@ -465,7 +465,7 @@ export function OrgSurMesureProposalFiche({
       </div>
 
       <StepBanner
-        current={accepted ? 2 : 1}
+        current={accepted ? 3 : 2}
         acceptSlot={
           canAccept ? (
             <button
@@ -548,8 +548,9 @@ export function OrgSurMesureProposalFiche({
       {acceptOpen ? (
         <Modal title="Accepter cette proposition ?" onClose={() => setAcceptOpen(false)}>
           <p className="text-[15px] text-[#5B6380]">
-            Vous confirmez l’offre « {course.title} ». Byound vous enverra ensuite la convention à
-            signer.
+            Vous confirmez le programme « {course.title} ». Cette acceptation n’a pas valeur de
+            devis. Byound vous enverra ensuite un devis : seul ce document fait foi, puis la
+            convention.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button

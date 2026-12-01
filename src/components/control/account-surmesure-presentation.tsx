@@ -319,7 +319,7 @@ export function AccountSurMesurePresentation({
                   year: "numeric",
                 })}`
               : ""}
-            . Vous pouvez enchaîner sur le devis / la convention.
+            . Enchaînez sur un devis : la proposition n’a pas valeur de devis, puis la convention.
           </p>
         </div>
       ) : null}

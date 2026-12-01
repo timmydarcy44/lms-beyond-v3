@@ -34,6 +34,13 @@ export function formatValidUntil(iso: string | null | undefined): string | null 
   return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
 
+/** Référence commerciale dérivée de l’id (jamais un placeholder PF-XXXX). */
+export function proposalReference(courseId: string, at = new Date()): string {
+  const year = at.getFullYear();
+  const slug = courseId.replace(/-/g, "").slice(0, 8).toUpperCase();
+  return `PF-${year}-${slug || "SURMESURE"}`;
+}
+
 export function isOpcoFundable(course: SurMesureCourse): boolean {
   const text = `${course.financing_modalities ?? ""}`.trim();
   return /opco/i.test(text);

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
+import { syncAgendaFeeds } from "@/lib/control/agenda/sync-feeds";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (body.importMode === "busy_only" || body.importMode === "full") patch.import_mode = body.importMode;
   const updated = await db.from("agenda_external_feeds").update(patch).eq("id", id).eq("user_id", auth.user.id);
   if (updated.error) return NextResponse.json({ error: updated.error.message }, { status: 500 });
+  if (patch.import_mode) await syncAgendaFeeds({ userId: auth.user.id, feedId: id });
   return NextResponse.json({ ok: true });
 }
 

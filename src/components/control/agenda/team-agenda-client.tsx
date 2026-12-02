@@ -198,6 +198,20 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
             setEventModal(openEvent.event);
             setOpenEvent(null);
           }}
+          onCopyToAgenda={() => {
+            const event = openEvent.event;
+            setEventModal({
+              title: event.isPrivateMasked || event.title === "Occupé" ? "" : event.title,
+              type: "interne",
+              startsAt: event.startsAt,
+              endsAt: event.endsAt,
+              allDay: event.allDay,
+              locationType: event.locationType,
+              locationLabel: event.locationLabel,
+              visioUrl: event.visioUrl,
+            });
+            setOpenEvent(null);
+          }}
           onToggleAction={(id, status) => {
             void fetch(`/api/super/agenda/actions/${id}`, {
               method: "PATCH",
@@ -250,6 +264,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
       {eventModal ? (
         <EventModal
           members={board.members}
+          viewerId={board.viewerId}
           initial={eventModal === true ? undefined : eventModal}
           onClose={() => setEventModal(null)}
           onSave={saveEvent}

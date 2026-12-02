@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { AGENDA_COLORS } from "./types";
+import { defaultAgendaColor, eventTint, memberFromProfile } from "./members";
+
+describe("couleurs agenda", () => {
+  it("fixe Jérôme, Jessica et Timmy", () => {
+    expect(defaultAgendaColor("jerome.picot@byound.fr")).toBe(AGENDA_COLORS.jerome);
+    expect(defaultAgendaColor("jessica.contentin@byound.fr")).toBe(AGENDA_COLORS.jessica);
+    expect(defaultAgendaColor("timmydarcy44@gmail.com")).toBe(AGENDA_COLORS.timmy);
+  });
+
+  it("ignore une couleur profil contradictoire pour l’équipe", () => {
+    const jerome = memberFromProfile({
+      id: "j",
+      email: "jerome.picot@byound.fr",
+      first_name: "Jérôme",
+      agenda_color: "#ffffff",
+    });
+    expect(jerome.color).toBe(AGENDA_COLORS.jerome);
+  });
+
+  it("prend le bleu équipe dès que deux personnes sont dessus", () => {
+    const members = [
+      memberFromProfile({ id: "j", email: "jerome.picot@byound.fr", first_name: "Jérôme" }),
+      memberFromProfile({ id: "t", email: "timmydarcy44@gmail.com", first_name: "Timmy" }),
+    ];
+    expect(eventTint({ participantIds: ["t"], createdBy: "t" }, members)).toBe(AGENDA_COLORS.timmy);
+    expect(eventTint({ participantIds: ["j", "t"], createdBy: "j" }, members)).toBe(AGENDA_COLORS.team);
+  });
+});

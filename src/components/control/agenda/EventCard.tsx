@@ -2,7 +2,7 @@
 
 import type { CSSProperties, PointerEvent } from "react";
 import { eventDisplayTitle } from "@/lib/control/agenda/privacy";
-import { eventTint } from "@/lib/control/agenda/members";
+import { eventFill, eventTint } from "@/lib/control/agenda/members";
 import { parisMinutes } from "@/lib/control/agenda/dates";
 import type { AgendaEvent, AgendaMember } from "@/lib/control/agenda/types";
 import { MemberAvatars } from "@/components/control/agenda/avatars";
@@ -30,11 +30,11 @@ export function EventCard({
   style?: CSSProperties;
   compact?: boolean;
   selected?: boolean;
-  onOpen: () => void;
+  onOpen: (rect: DOMRect) => void;
   onPointerDown?: (event: PointerEvent<HTMLButtonElement>) => void;
   onResizeDown?: (event: PointerEvent<HTMLSpanElement>) => void;
 }) {
-  const color = eventTint(event.participantIds, members);
+  const color = eventTint(event, members);
   const start = parisMinutes(event.startsAt);
   const hours = Math.floor(start / 60);
   const mins = start % 60;
@@ -46,24 +46,34 @@ export function EventCard({
     <button
       type="button"
       data-event={event.id}
-      onClick={onOpen}
-      onPointerDown={external ? undefined : onPointerDown}
+      onClick={(click) => {
+        click.stopPropagation();
+        if (click.currentTarget.dataset.skipClick === "1") {
+          delete click.currentTarget.dataset.skipClick;
+          return;
+        }
+        onOpen(click.currentTarget.getBoundingClientRect());
+      }}
+      onPointerDown={(pointer) => {
+        delete pointer.currentTarget.dataset.skipClick;
+        onPointerDown?.(pointer);
+      }}
       onKeyDown={(keyboard) => {
         if (keyboard.key === "Enter" || keyboard.key === " ") {
           keyboard.preventDefault();
-          onOpen();
+          onOpen(keyboard.currentTarget.getBoundingClientRect());
         }
       }}
       className="absolute overflow-hidden rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-[#6E5BFF]"
       style={{
         ...style,
         background: privateSlot
-          ? `repeating-linear-gradient(135deg, ${color}2b, ${color}2b 6px, ${color}14 6px, ${color}14 12px)`
-          : `${color}2b`,
-        borderLeft: `3px solid ${color}`,
+          ? `repeating-linear-gradient(135deg, ${eventFill(color, true)}, ${eventFill(color, true)} 6px, ${eventFill(color)} 6px, ${eventFill(color)} 12px)`
+          : eventFill(color, true),
+        borderLeft: `4px solid ${color}`,
         boxShadow: selected ? `0 0 0 1px ${color}` : undefined,
         color: "#EEF0F8",
-        opacity: external ? 0.72 : 1,
+        opacity: external ? 0.88 : 1,
       }}
     >
       <div className="flex h-full flex-col px-1.5 py-1">
@@ -71,8 +81,8 @@ export function EventCard({
           {external ? "↗" : typeIcon(event.type)} {time}
         </p>
         <p className="text-[12px] font-semibold leading-tight text-[#EEF0F8]">{eventDisplayTitle(event)}</p>
-        {!compact && height > 52 && event.locationLabel ? (
-          <p className="truncate text-[11px] text-[#8F98B8]">{event.locationLabel}</p>
+        {!compact && height > 52 && (event.locationLabel || event.visioUrl) ? (
+          <p className="truncate text-[11px] text-[#8F98B8]">{event.locationLabel || "Visio"}</p>
         ) : null}
         <div className="mt-auto">{height > 40 ? <MemberAvatars ids={event.participantIds} members={members} size={16} /> : null}</div>
       </div>

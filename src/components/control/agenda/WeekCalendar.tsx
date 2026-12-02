@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { eventDisplayTitle } from "@/lib/control/agenda/privacy";
-import { formatDayHeading, monthGridKeys, parisDateKey, parisMinutes, parisWallToUtcIso } from "@/lib/control/agenda/dates";
+import { formatDayHeading, formatWhenRange, monthGridKeys, parisDateKey, parisMinutes, parisWallToUtcIso } from "@/lib/control/agenda/dates";
 import { layoutOverlaps } from "@/lib/control/agenda/layout";
 import type { AgendaEvent, AgendaMember } from "@/lib/control/agenda/types";
 import { EventCard } from "@/components/control/agenda/EventCard";
-import { eventTint } from "@/lib/control/agenda/members";
+import { eventFill, eventTint } from "@/lib/control/agenda/members";
 
 const START = 8 * 60;
 const END = 19 * 60;
@@ -70,9 +70,25 @@ export function WeekCalendar({
                 </span>
                 <div className="mt-1 space-y-0.5">
                   {dayEvents.slice(0, 3).map((event) => (
-                    <p key={event.id} className="truncate text-[11px]" style={{ color: eventTint(event.participantIds, members) }}>
+                    <span
+                      key={event.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={(click) => {
+                        click.stopPropagation();
+                        onOpen(event, click.currentTarget.getBoundingClientRect());
+                      }}
+                      onKeyDown={(keyboard) => {
+                        if (keyboard.key !== "Enter" && keyboard.key !== " ") return;
+                        keyboard.preventDefault();
+                        keyboard.stopPropagation();
+                        onOpen(event, keyboard.currentTarget.getBoundingClientRect());
+                      }}
+                      className="block truncate text-left text-[11px]"
+                      style={{ color: eventTint(event, members) }}
+                    >
                       {eventDisplayTitle(event)}
-                    </p>
+                    </span>
                   ))}
                 </div>
               </button>
@@ -105,10 +121,14 @@ export function WeekCalendar({
                       key={event.id}
                       type="button"
                       onClick={(click) => onOpen(event, click.currentTarget.getBoundingClientRect())}
-                      className="flex w-full items-center justify-between rounded-xl border border-[#1E2747] bg-[#0D1328] px-3 py-2 text-left"
+                      className="flex w-full flex-col gap-0.5 rounded-xl border border-[#1E2747] bg-[#0D1328] px-3 py-2 text-left"
+                      style={{ borderLeft: `4px solid ${eventTint(event, members)}` }}
                     >
                       <span className="text-sm font-semibold text-[#EEF0F8]">{eventDisplayTitle(event)}</span>
-                      <span className="text-xs text-[#8F98B8]">{formatDayHeading(group.key).weekday}</span>
+                      <span className="text-xs text-[#8F98B8]">{formatWhenRange(event.startsAt, event.endsAt, event.allDay)}</span>
+                      {event.locationLabel || event.visioUrl ? (
+                        <span className="truncate text-xs text-[#8F98B8]">{event.locationLabel || event.visioUrl}</span>
+                      ) : null}
                     </button>
                   ))}
                 </div>
@@ -180,7 +200,11 @@ export function WeekCalendar({
                   data-event={event.id}
                   onClick={(click) => onOpen(event, click.currentTarget.getBoundingClientRect())}
                   className="w-full truncate rounded-md px-1.5 py-1 text-left text-[11px] font-semibold text-[#EEF0F8]"
-                  style={{ background: "#5EA2FF2b", opacity: event.isExternal ? 0.8 : 1 }}
+                  style={{
+                    background: eventFill(eventTint(event, members), true),
+                    borderLeft: `4px solid ${eventTint(event, members)}`,
+                    opacity: event.isExternal ? 0.88 : 1,
+                  }}
                 >
                   {event.isExternal ? "↗ " : ""}
                   {eventDisplayTitle(event)}
@@ -307,27 +331,27 @@ function DayColumn({
             members={members}
             selected={selectedId === item.id}
             style={{ top, height: heightPx, width, left }}
-            onOpen={() => {
-              const node = document.querySelector(`[data-event="${item.id}"]`);
-              onOpen(item, (node as HTMLElement | null)?.getBoundingClientRect() ?? new DOMRect(120, 120, 160, 80));
-            }}
+            onOpen={(rect) => onOpen(item, rect)}
             onPointerDown={(pointer) => {
               if (item.isExternal) return;
               if ((pointer.target as HTMLElement).className.includes("cursor-ns-resize")) return;
               const originY = pointer.clientY;
               const originStart = item.startMin;
               const duration = item.endMin - item.startMin;
+              const button = pointer.currentTarget;
               const move = (ev: PointerEvent) => {
-                if (Math.abs(ev.clientY - originY) < 4) return;
+                if (Math.abs(ev.clientY - originY) < 6) return;
+                button.dataset.skipClick = "1";
                 const delta = Math.round((ev.clientY - originY) / (30 * PX)) * 30;
                 const next = Math.min(END - duration, Math.max(START, originStart + delta));
-                (pointer.currentTarget as HTMLElement).dataset.preview = String(next);
+                button.dataset.preview = String(next);
               };
               const up = (ev: PointerEvent) => {
                 window.removeEventListener("pointermove", move);
                 window.removeEventListener("pointerup", up);
                 const delta = Math.round((ev.clientY - originY) / (30 * PX)) * 30;
-                if (Math.abs(delta) < 30 && Math.abs(ev.clientY - originY) < 6) return;
+                if (Math.abs(ev.clientY - originY) < 6) return;
+                button.dataset.skipClick = "1";
                 const next = Math.min(END - duration, Math.max(START, originStart + delta));
                 onMove(
                   item.id,

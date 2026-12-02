@@ -57,7 +57,7 @@ export async function syncAgendaFeeds(options?: { userId?: string; feedId?: stri
               ends_at: item.endsAt,
               all_day: item.allDay,
               title: item.title || null,
-              location: item.location || null,
+              location: [item.location, item.visioUrl].filter(Boolean).join(" · ") || null,
             }),
       }));
       const existing = await db

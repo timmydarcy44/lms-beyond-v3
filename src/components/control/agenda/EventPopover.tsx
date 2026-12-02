@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { EVENT_TYPE_CHIP } from "@/lib/control/agenda/labels";
+import { EVENT_TYPE_CHIP, LOCATION_LABELS } from "@/lib/control/agenda/labels";
 import { eventDisplayTitle } from "@/lib/control/agenda/privacy";
 import { formatWhenRange } from "@/lib/control/agenda/dates";
 import type { AgendaAction, AgendaEvent, AgendaMember } from "@/lib/control/agenda/types";
@@ -15,6 +15,7 @@ export function EventPopover({
   anchor,
   onClose,
   onEdit,
+  onCopyToAgenda,
   onToggleAction,
   onAddAction,
   onSaveReport,
@@ -25,6 +26,7 @@ export function EventPopover({
   anchor: DOMRect;
   onClose: () => void;
   onEdit: () => void;
+  onCopyToAgenda?: () => void;
   onToggleAction: (id: string, status: "a_faire" | "fait") => void;
   onAddAction: () => void;
   onSaveReport: (report: string, linesAsActions: string[]) => void;
@@ -48,6 +50,11 @@ export function EventPopover({
   const linked = actions.filter((action) => action.sourceEventId === event.id);
   const masked = event.isPrivateMasked;
   const external = event.isExternal === true;
+  const canEdit = !masked && !external;
+  const place =
+    event.visioUrl && event.locationLabel
+      ? `${event.locationLabel} · visio`
+      : event.locationLabel || (event.visioUrl ? "Visio" : event.locationType ? LOCATION_LABELS[event.locationType] : "");
 
   return (
     <div className="fixed inset-0 z-50" onClick={onClose}>
@@ -56,44 +63,47 @@ export function EventPopover({
         role="dialog"
         aria-label={eventDisplayTitle(event)}
         onClick={(click) => click.stopPropagation()}
-        className="absolute w-[360px] rounded-2xl border border-[#1E2747] bg-[#111831] p-4 shadow-2xl"
+        className="absolute max-h-[min(88vh,640px)] w-[360px] overflow-auto rounded-2xl border border-[#1E2747] bg-[#111831] p-4 shadow-2xl"
         style={{ top, left }}
       >
         <div className="flex items-start justify-between gap-2">
           <span className="rounded-full bg-[#6E5BFF]/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#C4BAFF]">
             {external ? "Importé" : EVENT_TYPE_CHIP[event.type]}
           </span>
-          <div className="flex gap-1">
-            {!masked && !external ? (
-              <button type="button" onClick={onEdit} className="rounded-lg px-2 py-1 text-sm text-[#8F98B8]" aria-label="Modifier">
-                ✎
-              </button>
-            ) : null}
-            <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-sm text-[#8F98B8]" aria-label="Fermer">
-              ×
-            </button>
-          </div>
+          <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-sm text-[#8F98B8]" aria-label="Fermer">
+            ×
+          </button>
         </div>
         <h2 className="mt-2 text-lg font-extrabold text-[#EEF0F8]">{eventDisplayTitle(event)}</h2>
         {external ? (
-          <p className="mt-1 text-[12px] text-[#8F98B8]">Importé depuis {event.externalFeedLabel || "un agenda"} · lecture seule</p>
+          <p className="mt-1 text-[12px] text-[#8F98B8]">
+            Importé depuis {event.externalFeedLabel || "un agenda"}
+            {masked ? " · plage occupée (titre et lieu masqués)" : " · lecture seule sur Google"}
+          </p>
         ) : null}
         <dl className="mt-3 space-y-1.5 text-sm">
+          <Row label="Titre" value={eventDisplayTitle(event)} />
           <Row label="Quand" value={formatWhenRange(event.startsAt, event.endsAt, event.allDay)} />
           {!masked ? (
             <Row
               label="Où"
               value={
                 event.visioUrl ? (
-                  <a href={event.visioUrl} className="text-[#8B7BFF] underline" target="_blank" rel="noreferrer">
-                    {event.locationLabel || event.visioUrl}
-                  </a>
+                  <span>
+                    {place || "Visio"}
+                    {" · "}
+                    <a href={event.visioUrl} className="text-[#8B7BFF] underline" target="_blank" rel="noreferrer">
+                      Ouvrir le lien
+                    </a>
+                  </span>
                 ) : (
-                  event.locationLabel || "—"
+                  place || "—"
                 )
               }
             />
-          ) : null}
+          ) : (
+            <Row label="Où" value="—" />
+          )}
           <Row
             label="Qui"
             value={
@@ -126,9 +136,28 @@ export function EventPopover({
                 }
               />
               <Row label="Objectif" value={event.objective || "—"} />
+              {event.notes ? <Row label="Notes" value={event.notes} /> : null}
             </>
           ) : null}
         </dl>
+        {canEdit ? (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="mt-4 w-full rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#070C1C]"
+          >
+            Modifier le rendez-vous
+          </button>
+        ) : null}
+        {external && onCopyToAgenda ? (
+          <button
+            type="button"
+            onClick={onCopyToAgenda}
+            className="mt-4 w-full rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#070C1C]"
+          >
+            Copier dans l’agenda Byound
+          </button>
+        ) : null}
         {!masked && !external ? (
           <div className="mt-3 rounded-xl border border-[#1E2747] bg-[#0D1328] p-3">
             <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#8F98B8]">Actions liées</p>
@@ -170,11 +199,11 @@ export function EventPopover({
           </div>
         ) : null}
         {!masked && !external ? (
-          <div className="mt-4 flex gap-2">
+          <div className="mt-3 flex gap-2">
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#070C1C]"
+              className="rounded-full border border-[#3A4670] px-3 py-2 text-sm font-semibold text-[#EEF0F8]"
             >
               Rédiger le compte rendu
             </button>
@@ -185,9 +214,7 @@ export function EventPopover({
               >
                 Fiche
               </Link>
-            ) : (
-              <span className="rounded-full border border-[#1E2747] px-3 py-2 text-sm text-[#8F98B8]">Fiche</span>
-            )}
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -199,7 +226,7 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="grid grid-cols-[72px_1fr] gap-2">
       <dt className="text-[#8F98B8]">{label}</dt>
-      <dd className="text-[#EEF0F8]">{value}</dd>
+      <dd className="whitespace-pre-wrap text-[#EEF0F8]">{value}</dd>
     </div>
   );
 }

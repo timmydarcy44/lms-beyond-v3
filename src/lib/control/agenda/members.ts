@@ -1,6 +1,6 @@
 import { isJeromePicotEmail } from "@/lib/auth/jerome-picot";
 import { CONTENTIN_EMAIL } from "@/lib/utils/contentin-theme";
-import { AGENDA_COLORS, type AgendaMember } from "@/lib/control/agenda/types";
+import { AGENDA_COLORS, type AgendaEvent, type AgendaMember } from "@/lib/control/agenda/types";
 
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
@@ -33,20 +33,25 @@ export function memberFromProfile(row: {
   const firstName = text(row.first_name) || fullName.split(/\s+/)[0] || "Membre";
   const parts = fullName.split(/[\s@.]+/).filter(Boolean);
   const initials = ((parts[0]?.[0] ?? "B") + (parts[1]?.[0] ?? "")).toUpperCase();
+  const pinned = defaultAgendaColor(email);
+  const known = pinned === AGENDA_COLORS.jerome || pinned === AGENDA_COLORS.jessica || pinned === AGENDA_COLORS.timmy;
   return {
     id: row.id,
     firstName,
     fullName,
     email,
     initials,
-    color: text(row.agenda_color) || defaultAgendaColor(email),
+    color: known ? pinned : text(row.agenda_color) || pinned,
   };
 }
 
-export function eventTint(participantIds: string[], members: AgendaMember[]) {
-  const colors = participantIds
-    .map((id) => members.find((member) => member.id === id)?.color)
-    .filter(Boolean) as string[];
+export function eventTint(event: Pick<AgendaEvent, "participantIds" | "createdBy">, members: AgendaMember[]) {
+  const ids = event.participantIds.length ? event.participantIds : [event.createdBy];
+  const colors = [...new Set(ids.map((id) => members.find((member) => member.id === id)?.color).filter(Boolean))] as string[];
   if (colors.length > 1) return AGENDA_COLORS.team;
   return colors[0] ?? AGENDA_COLORS.team;
+}
+
+export function eventFill(color: string, strong = false) {
+  return `${color}${strong ? "55" : "33"}`;
 }

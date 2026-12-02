@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   const checked = assertPublicHttpsIcsUrl(String(body.url ?? ""));
   if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
   const label = String(body.label ?? "").trim() || "Agenda externe";
-  let mode = String(body.importMode ?? body.import_mode ?? "busy_only");
+  let mode = String(body.importMode ?? body.import_mode ?? (isJessicaStaff(auth.user.email) ? "busy_only" : "full"));
   if (mode !== "full") mode = "busy_only";
   if (isJessicaStaff(auth.user.email) && mode !== "full") mode = "busy_only";
   const db = getServiceRoleClient();

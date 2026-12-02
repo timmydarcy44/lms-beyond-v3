@@ -111,13 +111,13 @@ export function AgendaHeader({
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[12px] text-[#8F98B8]">
           {members.map((member) => (
-            <span key={member.id} className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full" style={{ background: member.color }} />
+            <span key={member.id} className="flex items-center gap-1.5 font-semibold" style={{ color: member.color }}>
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: member.color }} />
               {member.firstName}
             </span>
           ))}
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full" style={{ background: AGENDA_COLORS.team }} />
+          <span className="flex items-center gap-1.5 font-semibold" style={{ color: AGENDA_COLORS.team }}>
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: AGENDA_COLORS.team }} />
             Équipe
           </span>
           <div className="flex rounded-full border border-[#1E2747] bg-[#0D1328] p-1">

@@ -19,11 +19,13 @@ function splitIso(iso: string) {
 
 export function EventModal({
   members,
+  viewerId,
   initial,
   onClose,
   onSave,
 }: {
   members: AgendaMember[];
+  viewerId: string;
   initial?: Partial<AgendaEvent> & { startsAt?: string; endsAt?: string };
   onClose: () => void;
   onSave: (payload: Record<string, unknown>) => Promise<void>;
@@ -35,7 +37,13 @@ export function EventModal({
   const [date, setDate] = useState(start.date);
   const [startTime, setStartTime] = useState(start.time);
   const [endTime, setEndTime] = useState(end.time);
-  const [participantIds, setParticipantIds] = useState<string[]>(initial?.participantIds ?? members.slice(0, 1).map((m) => m.id));
+  const [participantIds, setParticipantIds] = useState<string[]>(
+    initial?.participantIds?.length
+      ? initial.participantIds
+      : members.some((member) => member.id === viewerId)
+        ? [viewerId]
+        : members.slice(0, 1).map((member) => member.id),
+  );
   const [locationType, setLocationType] = useState(initial?.locationType ?? "visio");
   const [locationLabel, setLocationLabel] = useState(initial?.locationLabel ?? "");
   const [visioUrl, setVisioUrl] = useState(initial?.visioUrl ?? "");
@@ -46,6 +54,8 @@ export function EventModal({
   const [contactName, setContactName] = useState(initial?.contactName ?? "");
   const [contactRole, setContactRole] = useState(initial?.contactRole ?? "");
   const [objective, setObjective] = useState(initial?.objective ?? "");
+  const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [allDay, setAllDay] = useState(initial?.allDay === true);
   const [busy, setBusy] = useState(false);
   const care = type === "care_prive";
 
@@ -70,8 +80,9 @@ export function EventModal({
     await onSave({
       title,
       type,
-      startsAt: parisWallToUtcIso(date, sh, sm),
-      endsAt: parisWallToUtcIso(date, eh, em),
+      allDay,
+      startsAt: parisWallToUtcIso(date, allDay ? 0 : sh, allDay ? 0 : sm),
+      endsAt: parisWallToUtcIso(date, allDay ? 23 : eh, allDay ? 59 : em),
       participantIds,
       locationType: care ? null : locationType,
       locationLabel: care ? "" : locationLabel,
@@ -80,6 +91,7 @@ export function EventModal({
       contactName: care ? "" : contactName,
       contactRole: care ? "" : contactRole,
       objective: care ? "" : objective,
+      notes: care ? "" : notes,
     });
     setBusy(false);
   }
@@ -121,15 +133,23 @@ export function EventModal({
               Date
               <input type="date" className={`${field} mt-1`} value={date} onChange={(change) => setDate(change.target.value)} />
             </label>
-            <label className="text-sm text-[#8F98B8]">
-              Début
-              <input type="time" className={`${field} mt-1`} value={startTime} onChange={(change) => setStartTime(change.target.value)} />
-            </label>
-            <label className="text-sm text-[#8F98B8]">
-              Fin
-              <input type="time" className={`${field} mt-1`} value={endTime} onChange={(change) => setEndTime(change.target.value)} />
-            </label>
+            {allDay ? null : (
+              <>
+                <label className="text-sm text-[#8F98B8]">
+                  Début
+                  <input type="time" className={`${field} mt-1`} value={startTime} onChange={(change) => setStartTime(change.target.value)} />
+                </label>
+                <label className="text-sm text-[#8F98B8]">
+                  Fin
+                  <input type="time" className={`${field} mt-1`} value={endTime} onChange={(change) => setEndTime(change.target.value)} />
+                </label>
+              </>
+            )}
           </div>
+          <label className="flex items-center gap-2 text-sm text-[#EEF0F8]">
+            <input type="checkbox" checked={allDay} onChange={(change) => setAllDay(change.target.checked)} />
+            Journée entière
+          </label>
           {!care ? (
             <>
               <fieldset>
@@ -202,6 +222,7 @@ export function EventModal({
               <input className={field} placeholder="Contact" value={contactName} onChange={(change) => setContactName(change.target.value)} />
               <input className={field} placeholder="Fonction" value={contactRole} onChange={(change) => setContactRole(change.target.value)} />
               <textarea className={field} placeholder="Objectif" value={objective} onChange={(change) => setObjective(change.target.value)} rows={3} />
+              <textarea className={field} placeholder="Notes" value={notes} onChange={(change) => setNotes(change.target.value)} rows={3} />
             </>
           ) : null}
         </div>

@@ -22,7 +22,7 @@ export function ConnectedCalendarsPanel({ onClose, onSynced }: { onClose: () => 
   const [adding, setAdding] = useState(false);
   const [label, setLabel] = useState("");
   const [url, setUrl] = useState("");
-  const [mode, setMode] = useState<"busy_only" | "full">("busy_only");
+  const [mode, setMode] = useState<"busy_only" | "full">("full");
   const [help, setHelp] = useState(false);
   const [exportUrl, setExportUrl] = useState("");
   const [webcal, setWebcal] = useState("");
@@ -35,10 +35,9 @@ export function ConnectedCalendarsPanel({ onClose, onSynced }: { onClose: () => 
     if (!response.ok) return;
     const json = (await response.json()) as { feeds?: Feed[]; defaultBusyOnly?: boolean };
     setFeeds(json.feeds ?? []);
-    if (json.defaultBusyOnly) {
-      setDefaultBusyOnly(true);
-      setMode("busy_only");
-    }
+    setDefaultBusyOnly(Boolean(json.defaultBusyOnly));
+    if (json.defaultBusyOnly) setMode("busy_only");
+    else setMode("full");
   }
 
   useEffect(() => {
@@ -117,6 +116,12 @@ export function ConnectedCalendarsPanel({ onClose, onSynced }: { onClose: () => 
           </button>
         </div>
 
+        <p className="mt-3 text-[12px] leading-relaxed text-[#8F98B8]">
+          Ce n’est pas une synchro live Google/Apple. L’import lit votre lien iCal toutes les 15 minutes (Google, Outlook ou
+          iCloud → Byound). L’abonnement inverse affiche les rendez-vous Byound dans Google ou sur iPhone, sans écrire dans
+          l’autre sens.
+        </p>
+
         <section className="mt-5">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-extrabold text-[#EEF0F8]">Importer mes agendas</h3>
@@ -138,6 +143,21 @@ export function ConnectedCalendarsPanel({ onClose, onSynced }: { onClose: () => 
                     <p className="text-[12px] text-[#8F98B8]">
                       {feed.urlMasked} · {feed.host} · {feed.importMode === "full" ? "Détails (moi seul)" : "Plages occupées"}
                     </p>
+                    <button
+                      type="button"
+                      className="mt-1 text-[12px] font-semibold text-[#8B7BFF]"
+                      onClick={() => {
+                        void fetch(`/api/super/agenda/feeds/${feed.id}`, {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ importMode: feed.importMode === "full" ? "busy_only" : "full" }),
+                        })
+                          .then(loadFeeds)
+                          .then(onSynced);
+                      }}
+                    >
+                      {feed.importMode === "full" ? "Passer en plages occupées" : "Afficher titre et lieu"}
+                    </button>
                     <p className="text-[12px] text-[#8F98B8]">
                       {feed.lastSyncedAt
                         ? `Synchro ${new Date(feed.lastSyncedAt).toLocaleString("fr-FR")}`
@@ -185,7 +205,16 @@ export function ConnectedCalendarsPanel({ onClose, onSynced }: { onClose: () => 
           {adding ? (
             <div className="mt-3 space-y-2 rounded-xl border border-[#1E2747] p-3">
               <input className={field} placeholder="Libellé (Google perso, Outlook…)" value={label} onChange={(change) => setLabel(change.target.value)} />
-              <input className={field} placeholder="URL secrète iCal (https)" value={url} onChange={(change) => setUrl(change.target.value)} autoComplete="off" />
+              <input
+                className={field}
+                placeholder="https://calendar.google.com/calendar/ical/…/private-…/basic.ics"
+                value={url}
+                onChange={(change) => setUrl(change.target.value)}
+                autoComplete="off"
+              />
+              <p className="text-[12px] text-[#8F98B8]">
+                Pas le lien « Partager l’agenda ». Il faut l’adresse secrète iCal (elle finit par <span className="text-[#EEF0F8]">basic.ics</span>).
+              </p>
               <label className="flex items-start gap-2 text-sm text-[#EEF0F8]">
                 <input type="radio" checked={mode === "busy_only"} onChange={() => setMode("busy_only")} />
                 Plages occupées uniquement (recommandé)
@@ -216,8 +245,14 @@ export function ConnectedCalendarsPanel({ onClose, onSynced }: { onClose: () => 
             {help ? "Masquer l’aide" : "Où trouver le lien iCal ?"}
           </button>
           {help ? (
-            <ul className="mt-2 space-y-1 text-[12px] text-[#8F98B8]">
-              <li>Google Agenda : Paramètres → votre agenda → « Adresse secrète au format iCal ».</li>
+            <ul className="mt-2 space-y-2 text-[12px] text-[#8F98B8]">
+              <li>
+                <strong className="text-[#EEF0F8]">Google Agenda</strong> : icône ⚙ Paramètres → Paramètres → dans la colonne de gauche, cliquez le nom de l’agenda → descendez jusqu’à{" "}
+                <strong className="text-[#EEF0F8]">Intégrer l’agenda</strong> → copiez{" "}
+                <strong className="text-[#EEF0F8]">Adresse secrète au format iCal</strong>. Le lien ressemble à{" "}
+                <code className="text-[#C4BAFF]">…/ical/…/private-…/basic.ics</code>. Le bouton « Partager » ou un lien
+                calendar.google.com/calendar/u/0 ne fonctionne pas.
+              </li>
               <li>Outlook : Paramètres → Calendrier → Calendriers partagés → Publier un calendrier → lien ICS.</li>
               <li>iCloud : partager l’agenda en public, puis copier le lien webcal.</li>
             </ul>

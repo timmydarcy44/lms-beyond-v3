@@ -53,10 +53,35 @@ export function icsHostFromUrl(url: string): string {
   }
 }
 
+const GOOGLE_ICS_HELP =
+  "Ce lien est une page Google, pas un fichier iCal. Dans Google Agenda : Paramètres (engrenage) → Paramètres → cliquez votre agenda à gauche → Intégrer l’agenda → copiez « Adresse secrète au format iCal » (le lien se termine par /basic.ics).";
+
 export function normalizeIcsUrl(raw: string): string {
   const trimmed = raw.trim();
   if (trimmed.toLowerCase().startsWith("webcal://")) return `https://${trimmed.slice("webcal://".length)}`;
   return trimmed;
+}
+
+function decodeGoogleCid(cid: string): string {
+  try {
+    const decoded = Buffer.from(cid, "base64").toString("utf8").trim();
+    if (decoded.includes("@") || decoded.includes("group.calendar.google.com")) return decoded;
+  } catch {
+    /* cid parfois déjà en clair */
+  }
+  return cid.trim();
+}
+
+/** Transforme un lien de partage / embed Google en URL iCal publique si possible. */
+export function googleShareToIcsUrl(parsed: URL): string | null {
+  const host = parsed.hostname.toLowerCase();
+  if (!host.endsWith("google.com") || !host.includes("calendar")) return null;
+  if (parsed.pathname.includes("/ical/") && parsed.pathname.endsWith(".ics")) return parsed.toString();
+  const src = parsed.searchParams.get("src");
+  const cid = parsed.searchParams.get("cid");
+  const calendarId = src?.trim() || (cid ? decodeGoogleCid(cid) : "");
+  if (!calendarId) return null;
+  return `https://calendar.google.com/calendar/ical/${encodeURIComponent(calendarId)}/public/basic.ics`;
 }
 
 export function assertPublicHttpsIcsUrl(raw: string): { ok: true; url: string; host: string } | { ok: false; error: string } {
@@ -81,5 +106,11 @@ export function assertPublicHttpsIcsUrl(raw: string): { ok: true; url: string; h
   ) {
     return { ok: false, error: "Hôte non autorisé" };
   }
-  return { ok: true, url: parsed.toString(), host };
+  const googleIcs = googleShareToIcsUrl(parsed);
+  if (googleIcs) {
+    parsed = new URL(googleIcs);
+  } else if (host.includes("calendar.google.com") && !parsed.pathname.includes("/ical/")) {
+    return { ok: false, error: GOOGLE_ICS_HELP };
+  }
+  return { ok: true, url: parsed.toString(), host: parsed.hostname };
 }

@@ -7,7 +7,19 @@ export type ParsedIcsOccurrence = {
   allDay: boolean;
   title: string;
   location: string;
+  visioUrl: string;
 };
+
+function asIcsText(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (value && typeof value === "object" && "val" in value) return String((value as { val?: unknown }).val ?? "").trim();
+  return "";
+}
+
+function firstHttpUrl(text: string) {
+  const match = text.match(/https?:\/\/[^\s<>"']+/i);
+  return match?.[0]?.replace(/[.,;)]+$/, "") ?? "";
+}
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -21,15 +33,15 @@ function asDate(value: unknown): Date | null {
 }
 
 function looksLikeCalendar(text: string) {
-  return /BEGIN:VCALENDAR/i.test(text);
+  return /BEGIN:VCALENDAR/i.test(text.replace(/^\uFEFF/, ""));
 }
 
 export function parseIcsWindow(
-  icsText: string,
+  icsBody: string,
   window: { from: Date; to: Date },
   mode: "busy_only" | "full",
 ): ParsedIcsOccurrence[] {
-  const parsed = icalSync.parseICS(icsText);
+  const parsed = icalSync.parseICS(icsBody);
   const out: ParsedIcsOccurrence[] = [];
 
   const pushOccurrence = (
@@ -39,6 +51,7 @@ export function parseIcsWindow(
     allDay: boolean,
     title: string,
     location: string,
+    visioUrl: string,
   ) => {
     let ends = end;
     if (ends.getTime() <= start.getTime()) {
@@ -52,6 +65,7 @@ export function parseIcsWindow(
       allDay,
       title: mode === "full" ? title : "",
       location: mode === "full" ? location : "",
+      visioUrl: mode === "full" ? visioUrl : "",
     });
   };
 
@@ -63,6 +77,8 @@ export function parseIcsWindow(
       uid?: string;
       summary?: unknown;
       location?: unknown;
+      description?: unknown;
+      url?: unknown;
       rrule?: unknown;
       datetype?: string;
     };
@@ -71,8 +87,9 @@ export function parseIcsWindow(
     if (!start) continue;
     const end = asDate(row.end) ?? new Date(start.getTime() + 30 * 60 * 1000);
     const uid = String(row.uid ?? row.summary ?? "uid").trim().slice(0, 500) || "uid";
-    const title = String(row.summary ?? "").trim();
-    const location = String(row.location ?? "").trim();
+    const title = asIcsText(row.summary);
+    const location = asIcsText(row.location);
+    const visioUrl = firstHttpUrl(`${asIcsText(row.url)}\n${asIcsText(row.description)}\n${location}`);
     const allDay = row.datetype === "date" || Boolean((row.start as { dateOnly?: boolean } | undefined)?.dateOnly);
 
     if (row.rrule) {
@@ -93,6 +110,7 @@ export function parseIcsWindow(
             instance.isFullDay || allDay,
             title,
             location,
+            visioUrl,
           );
         }
         continue;
@@ -100,7 +118,7 @@ export function parseIcsWindow(
         /* repli sur l’occurrence de base */
       }
     }
-    pushOccurrence(uid, start, end, allDay, title, location);
+    pushOccurrence(uid, start, end, allDay, title, location, visioUrl);
   }
   return out;
 }
@@ -125,7 +143,10 @@ export async function downloadIcs(url: string): Promise<{ text: string } | { err
     if (buffer.length > MAX_BYTES) return { error: "Fichier trop volumineux" };
     const text = buffer.toString("utf8");
     if (type.includes("text/html") || !looksLikeCalendar(text)) {
-      return { error: "Le lien n’est pas un fichier iCal" };
+      return {
+        error:
+          "Ce n’est pas un fichier iCal. Pour Google : Paramètres → votre agenda → Intégrer l’agenda → Adresse secrète au format iCal (…/basic.ics).",
+      };
     }
     return { text };
   } catch (error) {

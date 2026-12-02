@@ -18,16 +18,20 @@ export function presentExternalEvent(
 ): AgendaEvent {
   const owner = row.user_id === viewerId;
   const showDetails = owner && row.import_mode === "full";
+  const locationRaw = showDetails ? (row.location ?? "").trim() : "";
+  const visioMatch = locationRaw.match(/https?:\/\/[^\s]+/i);
+  const visioUrl = visioMatch?.[0]?.replace(/[.,;)]+$/, "") ?? "";
+  const locationLabel = visioUrl ? locationRaw.replace(visioUrl, "").replace(/\s*[·|]\s*$/, "").trim() : locationRaw;
   return {
     id: row.eventId,
-    title: showDetails ? (row.title?.trim() || "Occupé") : "Occupé",
+    title: showDetails ? (row.title?.trim() || "Sans titre") : "Occupé",
     type: "interne",
     startsAt: row.starts_at,
     endsAt: row.ends_at,
     allDay: row.all_day === true,
-    locationType: null,
-    locationLabel: showDetails ? (row.location ?? "").trim() : "",
-    visioUrl: "",
+    locationType: visioUrl ? "visio" : locationLabel ? "sur_place" : null,
+    locationLabel,
+    visioUrl,
     organizationId: null,
     organizationName: "",
     contactName: "",

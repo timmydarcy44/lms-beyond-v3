@@ -15,6 +15,21 @@ describe("assertPublicHttpsIcsUrl", () => {
     expect(ok.ok).toBe(true);
     if (ok.ok) expect(ok.host).toBe("calendar.google.com");
   });
+
+  it("refuse une page de partage Google sans iCal", () => {
+    const result = assertPublicHttpsIcsUrl("https://calendar.google.com/calendar/u/0?tab=mc");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/Adresse secrète/i);
+  });
+
+  it("convertit un embed Google public en URL iCal", () => {
+    const result = assertPublicHttpsIcsUrl(
+      "https://calendar.google.com/calendar/embed?src=demo%40gmail.com&ctz=Europe/Paris",
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.url).toContain("/ical/");
+    if (result.ok) expect(result.url).toContain("/public/basic.ics");
+  });
 });
 
 describe("presentExternalEvent", () => {
@@ -32,6 +47,7 @@ describe("presentExternalEvent", () => {
 
   it("montre le titre seulement au propriétaire en mode full", () => {
     expect(presentExternalEvent(row, "jessica").title).toBe("Dentiste");
+    expect(presentExternalEvent(row, "jessica").locationLabel).toBe("Caen");
     expect(presentExternalEvent(row, "timmy").title).toBe("Occupé");
     expect(presentExternalEvent(row, "timmy").locationLabel).toBe("");
   });
@@ -64,6 +80,27 @@ END:VCALENDAR`;
     expect(items[0]?.title).toBe("");
     expect(items[0]?.location).toBe("");
     expect(busyOnlyRecord(items[0]!).title).toBeNull();
+  });
+
+  it("extrait un lien visio dans la description", () => {
+    const ics = `BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:meet-1
+DTSTART:20261203T090000Z
+DTEND:20261203T100000Z
+SUMMARY:Point
+LOCATION:Caen
+DESCRIPTION:Rejoindre : https://meet.google.com/abc-defg-hij
+END:VEVENT
+END:VCALENDAR`;
+    const items = parseIcsWindow(
+      ics,
+      { from: new Date("2026-12-01T00:00:00.000Z"), to: new Date("2026-12-10T00:00:00.000Z") },
+      "full",
+    );
+    expect(items[0]?.location).toBe("Caen");
+    expect(items[0]?.visioUrl).toContain("meet.google.com");
   });
 
   it("lit un créneau Europe/Paris (format Google)", () => {

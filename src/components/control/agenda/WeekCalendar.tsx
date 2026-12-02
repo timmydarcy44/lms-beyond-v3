@@ -168,6 +168,27 @@ export function WeekCalendar({
             </div>
           );
         })}
+        <div className="px-1 py-2 text-[10px] uppercase text-[#8F98B8]">Journée</div>
+        {dayKeys.map((key) => {
+          const dayAllDay = events.filter((event) => event.allDay && parisDateKey(event.startsAt) === key);
+          return (
+            <div key={`allday-${key}`} className="min-h-[44px] space-y-1 border-l border-[#1E2747] p-1">
+              {dayAllDay.map((event) => (
+                <button
+                  key={event.id}
+                  type="button"
+                  data-event={event.id}
+                  onClick={(click) => onOpen(event, click.currentTarget.getBoundingClientRect())}
+                  className="w-full truncate rounded-md px-1.5 py-1 text-left text-[11px] font-semibold text-[#EEF0F8]"
+                  style={{ background: "#5EA2FF2b", opacity: event.isExternal ? 0.8 : 1 }}
+                >
+                  {event.isExternal ? "↗ " : ""}
+                  {eventDisplayTitle(event)}
+                </button>
+              ))}
+            </div>
+          );
+        })}
         <div className="relative" style={{ height }}>
           {hours.map((hour) => (
             <div key={hour} className="absolute right-1 text-[11px] text-[#8F98B8]" style={{ top: (hour * 60 - START) * PX - 8 }}>
@@ -182,7 +203,7 @@ export function WeekCalendar({
             today={key === todayKey}
             now={now}
             height={height}
-            events={events.filter((event) => parisDateKey(event.startsAt) === key)}
+            events={events.filter((event) => !event.allDay && parisDateKey(event.startsAt) === key)}
             members={members}
             selectedId={selectedId}
             onOpen={onOpen}
@@ -232,11 +253,13 @@ function DayColumn({
   const laid = useMemo(
     () =>
       layoutOverlaps(
-        events.map((event) => ({
-          ...event,
-          startMin: Math.max(START, parisMinutes(event.startsAt)),
-          endMin: Math.min(END, Math.max(parisMinutes(event.endsAt), parisMinutes(event.startsAt) + 30)),
-        })),
+        events
+          .map((event) => {
+            const startMin = Math.max(START, parisMinutes(event.startsAt));
+            const endMin = Math.min(END, Math.max(parisMinutes(event.endsAt), parisMinutes(event.startsAt) + 30));
+            return { ...event, startMin, endMin };
+          })
+          .filter((event) => event.endMin > event.startMin),
       ),
     [events],
   );

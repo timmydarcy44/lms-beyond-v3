@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
 import { assertPublicHttpsIcsUrl, encryptIcsUrl } from "@/lib/control/agenda/ics-crypto";
+import { syncAgendaFeeds } from "@/lib/control/agenda/sync-feeds";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { CONTENTIN_EMAIL } from "@/lib/utils/contentin-theme";
 
@@ -68,5 +69,6 @@ export async function POST(request: Request) {
     .select("id")
     .single();
   if (inserted.error) return NextResponse.json({ error: inserted.error.message }, { status: 500 });
-  return NextResponse.json({ id: inserted.data.id }, { status: 201 });
+  const sync = await syncAgendaFeeds({ userId: auth.user.id, feedId: inserted.data.id });
+  return NextResponse.json({ id: inserted.data.id, sync }, { status: 201 });
 }

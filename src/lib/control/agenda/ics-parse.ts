@@ -1,4 +1,4 @@
-import { sync as icalSync } from "node-ical";
+import { expandRecurringEvent, sync as icalSync } from "node-ical";
 
 export type ParsedIcsOccurrence = {
   uid: string;
@@ -11,18 +11,17 @@ export type ParsedIcsOccurrence = {
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-function isAllDay(event: { datetype?: string; start?: Date }): boolean {
-  return event.datetype === "date" || Boolean((event.start as { dateOnly?: boolean } | undefined)?.dateOnly);
+function asDate(value: unknown): Date | null {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
+  if (typeof value === "string" || typeof value === "number") {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) return date;
+  }
+  return null;
 }
 
-function exdateTimes(event: { exdate?: Record<string, Date> }): Set<number> {
-  const set = new Set<number>();
-  if (!event.exdate) return set;
-  for (const value of Object.values(event.exdate)) {
-    const time = new Date(value).getTime();
-    if (!Number.isNaN(time)) set.add(time);
-  }
-  return set;
+function looksLikeCalendar(text: string) {
+  return /BEGIN:VCALENDAR/i.test(text);
 }
 
 export function parseIcsWindow(
@@ -32,48 +31,76 @@ export function parseIcsWindow(
 ): ParsedIcsOccurrence[] {
   const parsed = icalSync.parseICS(icsText);
   const out: ParsedIcsOccurrence[] = [];
+
+  const pushOccurrence = (
+    uid: string,
+    start: Date,
+    end: Date,
+    allDay: boolean,
+    title: string,
+    location: string,
+  ) => {
+    let ends = end;
+    if (ends.getTime() <= start.getTime()) {
+      ends = new Date(start.getTime() + (allDay ? 24 * 60 * 60 * 1000 : 30 * 60 * 1000));
+    }
+    if (ends <= window.from || start >= window.to) return;
+    out.push({
+      uid,
+      startsAt: start.toISOString(),
+      endsAt: ends.toISOString(),
+      allDay,
+      title: mode === "full" ? title : "",
+      location: mode === "full" ? location : "",
+    });
+  };
+
   for (const value of Object.values(parsed)) {
-    if (!value || (value as { type?: string }).type !== "VEVENT") continue;
-    const event = value as {
-      start?: Date;
-      end?: Date;
+    const row = value as {
+      type?: string;
+      start?: unknown;
+      end?: unknown;
       uid?: string;
-      summary?: string;
-      location?: string;
-      rrule?: { between: (from: Date, to: Date, inc: boolean) => Date[] };
-      exdate?: Record<string, Date>;
+      summary?: unknown;
+      location?: unknown;
+      rrule?: unknown;
       datetype?: string;
     };
-    if (!event.start) continue;
-    const uid = String(event.uid ?? event.summary ?? "").trim() || "uid";
-    const startMs = event.start.getTime();
-    const endMs = event.end ? event.end.getTime() : startMs + 30 * 60 * 1000;
-    const duration = Math.max(60_000, endMs - startMs);
-    const allDay = isAllDay(event);
-    const title = mode === "full" ? String(event.summary ?? "").trim() : "";
-    const location = mode === "full" ? String(event.location ?? "").trim() : "";
-    const push = (start: Date) => {
-      const ends = new Date(start.getTime() + duration);
-      if (ends <= window.from || start >= window.to) return;
-      out.push({
-        uid,
-        startsAt: start.toISOString(),
-        endsAt: ends.toISOString(),
-        allDay,
-        title,
-        location,
-      });
-    };
-    if (event.rrule) {
-      const dates = event.rrule.between(window.from, window.to, true);
-      const excluded = exdateTimes(event);
-      for (const date of dates) {
-        if (excluded.has(date.getTime())) continue;
-        push(date);
+    if (!row || row.type !== "VEVENT") continue;
+    const start = asDate(row.start);
+    if (!start) continue;
+    const end = asDate(row.end) ?? new Date(start.getTime() + 30 * 60 * 1000);
+    const uid = String(row.uid ?? row.summary ?? "uid").trim().slice(0, 500) || "uid";
+    const title = String(row.summary ?? "").trim();
+    const location = String(row.location ?? "").trim();
+    const allDay = row.datetype === "date" || Boolean((row.start as { dateOnly?: boolean } | undefined)?.dateOnly);
+
+    if (row.rrule) {
+      try {
+        const instances = expandRecurringEvent(row as never, {
+          from: window.from,
+          to: window.to,
+          excludeExdates: true,
+        });
+        for (const instance of instances) {
+          const instanceStart = asDate(instance.start);
+          const instanceEnd = asDate(instance.end);
+          if (!instanceStart) continue;
+          pushOccurrence(
+            uid,
+            instanceStart,
+            instanceEnd ?? new Date(instanceStart.getTime() + (end.getTime() - start.getTime())),
+            instance.isFullDay || allDay,
+            title,
+            location,
+          );
+        }
+        continue;
+      } catch {
+        /* repli sur l’occurrence de base */
       }
-    } else {
-      push(event.start);
     }
+    pushOccurrence(uid, start, end, allDay, title, location);
   }
   return out;
 }
@@ -85,14 +112,22 @@ export async function downloadIcs(url: string): Promise<{ text: string } | { err
     const response = await fetch(url, {
       signal: controller.signal,
       redirect: "follow",
-      headers: { Accept: "text/calendar, text/plain, */*" },
+      headers: {
+        Accept: "text/calendar, text/plain, */*",
+        "User-Agent": "Mozilla/5.0 (compatible; ByoundAgenda/1.0)",
+      },
     });
     if (!response.ok) return { error: `HTTP ${response.status}` };
+    const type = response.headers.get("content-type") ?? "";
     const length = Number(response.headers.get("content-length") ?? 0);
     if (length > MAX_BYTES) return { error: "Fichier trop volumineux" };
     const buffer = Buffer.from(await response.arrayBuffer());
     if (buffer.length > MAX_BYTES) return { error: "Fichier trop volumineux" };
-    return { text: buffer.toString("utf8") };
+    const text = buffer.toString("utf8");
+    if (type.includes("text/html") || !looksLikeCalendar(text)) {
+      return { error: "Le lien n’est pas un fichier iCal" };
+    }
+    return { text };
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") return { error: "Délai dépassé" };
     return { error: "Téléchargement impossible" };

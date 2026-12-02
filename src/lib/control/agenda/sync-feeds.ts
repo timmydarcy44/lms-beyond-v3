@@ -72,11 +72,24 @@ export async function syncAgendaFeeds(options?: { userId?: string; feedId?: stri
         .map((row) => row.id);
       if (toDelete.length) await db.from("agenda_external_events").delete().in("id", toDelete);
       if (records.length) {
-        await db.from("agenda_external_events").upsert(records, { onConflict: "feed_id,external_uid,starts_at" });
+        const written = await db.from("agenda_external_events").upsert(records, {
+          onConflict: "feed_id,external_uid,starts_at",
+        });
+        if (written.error) {
+          errors += 1;
+          await db
+            .from("agenda_external_feeds")
+            .update({ last_error: "Enregistrement impossible" })
+            .eq("id", feed.id);
+          continue;
+        }
       }
       await db
         .from("agenda_external_feeds")
-        .update({ last_synced_at: new Date().toISOString(), last_error: null })
+        .update({
+          last_synced_at: new Date().toISOString(),
+          last_error: records.length ? null : "Aucun événement dans les 6 prochains mois",
+        })
         .eq("id", feed.id);
       synced += 1;
     } catch {

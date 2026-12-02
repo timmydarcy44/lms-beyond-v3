@@ -65,4 +65,23 @@ END:VCALENDAR`;
     expect(items[0]?.location).toBe("");
     expect(busyOnlyRecord(items[0]!).title).toBeNull();
   });
+
+  it("lit un créneau Europe/Paris (format Google)", () => {
+    const ics = `BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:tz-1
+DTSTART;TZID=Europe/Paris:20261203T140000
+DTEND;TZID=Europe/Paris:20261203T150000
+SUMMARY:Appel
+END:VEVENT
+END:VCALENDAR`;
+    const items = parseIcsWindow(
+      ics,
+      { from: new Date("2026-12-01T00:00:00.000Z"), to: new Date("2026-12-10T00:00:00.000Z") },
+      "full",
+    );
+    expect(items.length).toBeGreaterThan(0);
+    expect(items[0]?.title).toBe("Appel");
+  });
 });

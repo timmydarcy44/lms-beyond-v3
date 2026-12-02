@@ -89,6 +89,7 @@ export function ConnectedCalendarsPanel({ onClose, onSynced }: { onClose: () => 
     setLabel("");
     setUrl("");
     await loadFeeds();
+    onSynced();
   }
 
   async function syncNow() {
@@ -142,7 +143,14 @@ export function ConnectedCalendarsPanel({ onClose, onSynced }: { onClose: () => 
                         ? `Synchro ${new Date(feed.lastSyncedAt).toLocaleString("fr-FR")}`
                         : "Pas encore synchronisé"}
                     </p>
-                    {feed.lastError ? <p className="text-[12px] text-[#FF6B7D]">{feed.lastError}</p> : null}
+                    {feed.lastError ? (
+                      <p className="text-[12px] text-[#FF6B7D]">
+                        {feed.lastError}
+                        {feed.lastError === "Aucun événement dans les 6 prochains mois"
+                          ? " — la synchro a réussi, mais rien à afficher sur la période."
+                          : ""}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-2">
                     <button

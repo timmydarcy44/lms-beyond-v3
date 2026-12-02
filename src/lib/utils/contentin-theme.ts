@@ -30,7 +30,8 @@ export function isJessicaCabinetPath(pathname: string | null | undefined): boole
   if (p === "/super/jessica-dashboard" || p.startsWith("/super/jessica-")) return true;
   if (p.startsWith("/super/catalogue-jessica")) return true;
   if (p.startsWith("/super/gestion-client")) return true;
-  if (p === "/super/agenda" || p.startsWith("/super/agenda/")) return true;
+  if (p === "/super/jessica-agenda" || p.startsWith("/super/jessica-agenda/")) return true;
+  if (p.startsWith("/super/agenda/rendez-vous")) return true;
   if (p.startsWith("/super/blog")) return true;
   return false;
 }

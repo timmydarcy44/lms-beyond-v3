@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Manrope } from "next/font/google";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, MessageSquare, Plus, Search } from "lucide-react";
+import { Calendar, ChevronDown, MessageSquare, Plus, Search } from "lucide-react";
 import { AiAssistant } from "@/components/crm/ai-assistant";
 import { AiAssistantProvider, useAiAssistant } from "@/components/crm/ai-assistant-provider";
 import { StaffActionReminderBanner } from "@/components/control/staff-action-reminder-banner";
@@ -80,6 +80,7 @@ function ControlFrame({
   const [createOpen, setCreateOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [liveIncoming, setLiveIncoming] = useState<number | null>(null);
+  const [agendaLate, setAgendaLate] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -101,6 +102,15 @@ function ControlFrame({
     window.addEventListener("focus", onFocus);
     window.addEventListener("formation-incoming-changed", onChanged);
     const timer = window.setInterval(refreshIncoming, 20_000);
+    const refreshAgenda = () => {
+      void fetch("/api/super/agenda?lateCount=1")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((json: { count?: number } | null) => {
+          if (typeof json?.count === "number") setAgendaLate(json.count);
+        })
+        .catch(() => undefined);
+    };
+    refreshAgenda();
     return () => {
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("formation-incoming-changed", onChanged);
@@ -189,6 +199,21 @@ function ControlFrame({
           style={{ background: homeActive ? "#6E5BFF" : "transparent", color: homeActive ? "#fff" : "#C9D2E8" }}
         >
           Accueil
+        </Link>
+        <Link
+          href="/super/agenda"
+          onClick={() => setMobileNav(false)}
+          className="flex items-center justify-between rounded-xl px-3 py-2 text-[14px] font-semibold"
+          style={{
+            background: pathname === "/super/agenda" ? "#6E5BFF" : "transparent",
+            color: pathname === "/super/agenda" ? "#fff" : "#C9D2E8",
+          }}
+        >
+          <span className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 opacity-80" />
+            Agenda
+          </span>
+          {agendaLate > 0 ? <Count n={agendaLate} tone="late" /> : null}
         </Link>
         <Link
           href="/super/entreprises"

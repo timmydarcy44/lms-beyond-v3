@@ -40,7 +40,7 @@ const NAV = [
     icon: ClipboardList,
     match: "/super/jessica-tests",
   },
-  { href: "/super/agenda", label: "Agenda", icon: Calendar, match: "/super/agenda" },
+  { href: "/super/jessica-agenda", label: "Agenda", icon: Calendar, match: "/super/jessica-agenda" },
   { href: "/super/catalogue-jessica", label: "Catalogue", icon: Package, match: "/super/catalogue-jessica" },
   { href: "/super/blog/new", label: "Blog", icon: FileText, match: "/super/blog" },
 ] as const;

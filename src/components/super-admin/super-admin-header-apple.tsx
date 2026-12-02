@@ -405,10 +405,10 @@ export function SuperAdminHeaderApple() {
             {/* Agenda - uniquement pour contentin.cabinet@gmail.com */}
             {isContentin && (
               <Link
-                href="/super/agenda"
+                href="/super/jessica-agenda"
                 className={cn(
                   "px-4 py-2 text-[13px] font-normal transition-colors flex items-center gap-1.5",
-                  pathname === "/super/agenda" || pathname?.startsWith("/super/agenda/")
+                  pathname === "/super/jessica-agenda" || pathname?.startsWith("/super/jessica-agenda/")
                     ? "text-[#D4AF37]"
                     : "text-[#A0522D] hover:text-[#D4AF37]",
                 )}

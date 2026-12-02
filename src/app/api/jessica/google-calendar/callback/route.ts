@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
     "https://jessicacontentin.fr";
 
   if (!code || !state) {
-    return NextResponse.redirect(`${base}/super/agenda?google=error`);
+    return NextResponse.redirect(`${base}/super/jessica-agenda?google=error`);
   }
 
   try {
@@ -38,9 +38,9 @@ export async function GET(request: NextRequest) {
 
     if (error) throw error;
 
-    return NextResponse.redirect(`${base}/super/agenda?google=connected`);
+    return NextResponse.redirect(`${base}/super/jessica-agenda?google=connected`);
   } catch (error) {
     console.error("[google-calendar/callback]", error);
-    return NextResponse.redirect(`${base}/super/agenda?google=error`);
+    return NextResponse.redirect(`${base}/super/jessica-agenda?google=error`);
   }
 }

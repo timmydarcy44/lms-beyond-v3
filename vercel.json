@@ -87,6 +87,14 @@
     {
       "path": "/api/cron/staff-action-reminders",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/agenda-digest",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/agenda/sync-feeds",
+      "schedule": "*/15 * * * *"
     }
   ]
 }

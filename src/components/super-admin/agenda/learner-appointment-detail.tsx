@@ -133,7 +133,7 @@ export function LearnerAppointmentDetail({
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => router.push("/super/agenda/rendez-vous")}
+          onClick={() => router.push("/super/jessica-agenda/rendez-vous")}
         >
           <ArrowLeft className="h-5 w-5" />
         </Button>

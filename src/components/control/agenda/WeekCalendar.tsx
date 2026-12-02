@@ -1,0 +1,340 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { eventDisplayTitle } from "@/lib/control/agenda/privacy";
+import { formatDayHeading, monthGridKeys, parisDateKey, parisMinutes, parisWallToUtcIso } from "@/lib/control/agenda/dates";
+import { layoutOverlaps } from "@/lib/control/agenda/layout";
+import type { AgendaEvent, AgendaMember } from "@/lib/control/agenda/types";
+import { EventCard } from "@/components/control/agenda/EventCard";
+import { eventTint } from "@/lib/control/agenda/members";
+
+const START = 8 * 60;
+const END = 19 * 60;
+const PX = 1.15;
+
+function nowParts() {
+  const iso = new Date().toISOString();
+  return { key: parisDateKey(iso), minutes: parisMinutes(iso) };
+}
+
+export function WeekCalendar({
+  view,
+  dayKeys,
+  todayKey,
+  events,
+  members,
+  selectedId,
+  weekend,
+  onWeekend,
+  onOpen,
+  onSlot,
+  onMove,
+}: {
+  view: "day" | "week" | "month" | "list";
+  dayKeys: string[];
+  todayKey: string;
+  events: AgendaEvent[];
+  members: AgendaMember[];
+  selectedId?: string;
+  weekend: boolean;
+  onWeekend: () => void;
+  onOpen: (event: AgendaEvent, rect: DOMRect) => void;
+  onSlot: (startsAt: string, endsAt: string) => void;
+  onMove: (id: string, startsAt: string, endsAt: string) => void;
+}) {
+  const [now, setNow] = useState(nowParts);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(nowParts()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  if (view === "month") {
+    const keys = monthGridKeys(dayKeys[0] ?? todayKey);
+    return (
+      <div className="rounded-2xl border border-[#1E2747] bg-[#111831] p-3">
+        <div className="grid grid-cols-7 gap-1">
+          {keys.map((key) => {
+            const dayEvents = events.filter((event) => parisDateKey(event.startsAt) === key);
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => onSlot(parisWallToUtcIso(key, 9, 0), parisWallToUtcIso(key, 10, 0))}
+                className="min-h-[88px] rounded-xl border border-[#1E2747] bg-[#0D1328] p-1.5 text-left"
+              >
+                <span
+                  className="inline-grid h-6 w-6 place-items-center rounded-full text-xs font-bold"
+                  style={{ background: key === todayKey ? "#6E5BFF" : "transparent", color: "#EEF0F8" }}
+                >
+                  {Number(key.slice(8))}
+                </span>
+                <div className="mt-1 space-y-0.5">
+                  {dayEvents.slice(0, 3).map((event) => (
+                    <p key={event.id} className="truncate text-[11px]" style={{ color: eventTint(event.participantIds, members) }}>
+                      {eventDisplayTitle(event)}
+                    </p>
+                  ))}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (view === "list") {
+    const groups = dayKeys.map((key) => ({
+      key,
+      events: events.filter((event) => parisDateKey(event.startsAt) === key).sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+    }));
+    return (
+      <div className="space-y-4 rounded-2xl border border-[#1E2747] bg-[#111831] p-4">
+        {groups.every((group) => !group.events.length) ? (
+          <EmptyWeek onNew={() => onSlot(parisWallToUtcIso(todayKey, 9, 0), parisWallToUtcIso(todayKey, 10, 0))} />
+        ) : (
+          groups.map((group) =>
+            group.events.length ? (
+              <section key={group.key}>
+                <h3 className="mb-2 text-sm font-bold text-[#8F98B8]">
+                  {new Date(`${group.key}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
+                </h3>
+                <div className="space-y-2">
+                  {group.events.map((event) => (
+                    <button
+                      key={event.id}
+                      type="button"
+                      onClick={(click) => onOpen(event, click.currentTarget.getBoundingClientRect())}
+                      className="flex w-full items-center justify-between rounded-xl border border-[#1E2747] bg-[#0D1328] px-3 py-2 text-left"
+                    >
+                      <span className="text-sm font-semibold text-[#EEF0F8]">{eventDisplayTitle(event)}</span>
+                      <span className="text-xs text-[#8F98B8]">{formatDayHeading(group.key).weekday}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : null,
+          )
+        )}
+      </div>
+    );
+  }
+
+  const hours = Array.from({ length: (END - START) / 60 + 1 }, (_, index) => 8 + index);
+  const height = (END - START) * PX;
+
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-[#1E2747] bg-[#111831]">
+      <div className="flex items-center justify-between px-3 py-2 text-[12px] text-[#8F98B8]">
+        <span>8h – 19h · pas de 30 min</span>
+        <button type="button" onClick={onWeekend} className="rounded-full border border-[#1E2747] px-2 py-1">
+          {weekend ? "Masquer le week-end" : "Afficher le week-end"}
+        </button>
+      </div>
+      {events.length === 0 ? (
+        <EmptyWeek onNew={() => onSlot(parisWallToUtcIso(todayKey, 9, 0), parisWallToUtcIso(todayKey, 10, 0))} />
+      ) : null}
+      <div
+        className="grid"
+        style={{ gridTemplateColumns: `52px repeat(${dayKeys.length}, minmax(120px, 1fr))` }}
+        tabIndex={0}
+        onKeyDown={(keyboard) => {
+          if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(keyboard.key)) return;
+          keyboard.preventDefault();
+          const ordered = [...events].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+          if (!ordered.length) return;
+          const index = Math.max(0, ordered.findIndex((event) => event.id === selectedId));
+          const next =
+            keyboard.key === "ArrowRight" || keyboard.key === "ArrowDown"
+              ? ordered[(index + 1) % ordered.length]
+              : ordered[(index - 1 + ordered.length) % ordered.length];
+          const node = document.querySelector(`[data-event="${next.id}"]`);
+          (node as HTMLButtonElement | null)?.focus();
+        }}
+      >
+        <div />
+        {dayKeys.map((key) => {
+          const heading = formatDayHeading(key);
+          const today = key === todayKey;
+          return (
+            <div key={key} className="border-l border-[#1E2747] px-2 py-2 text-center" style={{ background: today ? "#6E5BFF14" : undefined }}>
+              <p className="text-[11px] uppercase text-[#8F98B8]">{heading.weekday}</p>
+              <span
+                className="mt-1 inline-grid h-8 w-8 place-items-center rounded-full text-sm font-extrabold"
+                style={{ background: today ? "#6E5BFF" : "transparent", color: "#EEF0F8" }}
+              >
+                {heading.day}
+              </span>
+            </div>
+          );
+        })}
+        <div className="relative" style={{ height }}>
+          {hours.map((hour) => (
+            <div key={hour} className="absolute right-1 text-[11px] text-[#8F98B8]" style={{ top: (hour * 60 - START) * PX - 8 }}>
+              {hour}:00
+            </div>
+          ))}
+        </div>
+        {dayKeys.map((key) => (
+          <DayColumn
+            key={key}
+            dateKey={key}
+            today={key === todayKey}
+            now={now}
+            height={height}
+            events={events.filter((event) => parisDateKey(event.startsAt) === key)}
+            members={members}
+            selectedId={selectedId}
+            onOpen={onOpen}
+            onSlot={onSlot}
+            onMove={onMove}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EmptyWeek({ onNew }: { onNew: () => void }) {
+  return (
+    <div className="grid place-items-center py-16 text-center">
+      <p className="text-sm text-[#8F98B8]">Aucun rendez-vous cette semaine</p>
+      <button type="button" onClick={onNew} className="mt-3 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#070C1C]">
+        + Rendez-vous
+      </button>
+    </div>
+  );
+}
+
+function DayColumn({
+  dateKey,
+  today,
+  now,
+  height,
+  events,
+  members,
+  selectedId,
+  onOpen,
+  onSlot,
+  onMove,
+}: {
+  dateKey: string;
+  today: boolean;
+  now: { key: string; minutes: number };
+  height: number;
+  events: AgendaEvent[];
+  members: AgendaMember[];
+  selectedId?: string;
+  onOpen: (event: AgendaEvent, rect: DOMRect) => void;
+  onSlot: (startsAt: string, endsAt: string) => void;
+  onMove: (id: string, startsAt: string, endsAt: string) => void;
+}) {
+  const laid = useMemo(
+    () =>
+      layoutOverlaps(
+        events.map((event) => ({
+          ...event,
+          startMin: Math.max(START, parisMinutes(event.startsAt)),
+          endMin: Math.min(END, Math.max(parisMinutes(event.endsAt), parisMinutes(event.startsAt) + 30)),
+        })),
+      ),
+    [events],
+  );
+  const nowTop = today && now.key === dateKey && now.minutes >= START && now.minutes <= END ? (now.minutes - START) * PX : null;
+
+  function minutesFromY(clientY: number, rect: DOMRect) {
+    const y = clientY - rect.top;
+    const raw = START + y / PX;
+    return Math.round(raw / 30) * 30;
+  }
+
+  return (
+    <div
+      className="relative border-l border-[#1E2747]"
+      style={{ height, background: today ? "#6E5BFF0d" : undefined }}
+      onClick={(click) => {
+        if ((click.target as HTMLElement).closest("button")) return;
+        const rect = click.currentTarget.getBoundingClientRect();
+        const start = Math.min(END - 30, Math.max(START, minutesFromY(click.clientY, rect)));
+        onSlot(parisWallToUtcIso(dateKey, Math.floor(start / 60), start % 60), parisWallToUtcIso(dateKey, Math.floor((start + 30) / 60), (start + 30) % 60));
+      }}
+    >
+      {Array.from({ length: (END - START) / 30 }, (_, index) => (
+        <div
+          key={index}
+          className="absolute inset-x-0 border-t"
+          style={{ top: index * 30 * PX, borderColor: index % 2 === 0 ? "#1E2747" : "#1E274755" }}
+        />
+      ))}
+      {nowTop != null ? (
+        <div className="pointer-events-none absolute inset-x-0 z-20" style={{ top: nowTop }}>
+          <span className="absolute -left-1 -top-1.5 h-3 w-3 rounded-full bg-[#FF6B7D]" />
+          <div className="h-px bg-[#FF6B7D]" />
+        </div>
+      ) : null}
+      {laid.map((item) => {
+        const top = (item.startMin - START) * PX;
+        const heightPx = Math.max(28, (item.endMin - item.startMin) * PX);
+        const width = `calc(${100 / item.colCount}% - 4px)`;
+        const left = `calc(${(item.col * 100) / item.colCount}% + 2px)`;
+        return (
+          <EventCard
+            key={item.id}
+            event={item}
+            members={members}
+            selected={selectedId === item.id}
+            style={{ top, height: heightPx, width, left }}
+            onOpen={() => {
+              const node = document.querySelector(`[data-event="${item.id}"]`);
+              onOpen(item, (node as HTMLElement | null)?.getBoundingClientRect() ?? new DOMRect(120, 120, 160, 80));
+            }}
+            onPointerDown={(pointer) => {
+              if (item.isExternal) return;
+              if ((pointer.target as HTMLElement).className.includes("cursor-ns-resize")) return;
+              const originY = pointer.clientY;
+              const originStart = item.startMin;
+              const duration = item.endMin - item.startMin;
+              const move = (ev: PointerEvent) => {
+                if (Math.abs(ev.clientY - originY) < 4) return;
+                const delta = Math.round((ev.clientY - originY) / (30 * PX)) * 30;
+                const next = Math.min(END - duration, Math.max(START, originStart + delta));
+                (pointer.currentTarget as HTMLElement).dataset.preview = String(next);
+              };
+              const up = (ev: PointerEvent) => {
+                window.removeEventListener("pointermove", move);
+                window.removeEventListener("pointerup", up);
+                const delta = Math.round((ev.clientY - originY) / (30 * PX)) * 30;
+                if (Math.abs(delta) < 30 && Math.abs(ev.clientY - originY) < 6) return;
+                const next = Math.min(END - duration, Math.max(START, originStart + delta));
+                onMove(
+                  item.id,
+                  parisWallToUtcIso(dateKey, Math.floor(next / 60), next % 60),
+                  parisWallToUtcIso(dateKey, Math.floor((next + duration) / 60), (next + duration) % 60),
+                );
+              };
+              window.addEventListener("pointermove", move);
+              window.addEventListener("pointerup", up);
+            }}
+            onResizeDown={(pointer) => {
+              if (item.isExternal) return;
+              pointer.stopPropagation();
+              const originY = pointer.clientY;
+              const originEnd = item.endMin;
+              const up = (ev: PointerEvent) => {
+                window.removeEventListener("pointerup", up);
+                const delta = Math.round((ev.clientY - originY) / (30 * PX)) * 30;
+                const nextEnd = Math.min(END, Math.max(item.startMin + 30, originEnd + delta));
+                onMove(
+                  item.id,
+                  item.startsAt,
+                  parisWallToUtcIso(dateKey, Math.floor(nextEnd / 60), nextEnd % 60),
+                );
+              };
+              window.addEventListener("pointerup", up);
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}

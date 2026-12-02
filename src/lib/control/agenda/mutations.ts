@@ -1,0 +1,153 @@
+import { getServiceRoleClient } from "@/lib/supabase/server";
+import { AGENDA_EVENT_TYPES, AGENDA_LOCATION_TYPES } from "@/lib/control/agenda/types";
+import { isCarePrivate, sanitizeCarePrivateWrite } from "@/lib/control/agenda/privacy";
+
+function text(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function uuidList(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.map((item) => String(item).trim()).filter(Boolean))];
+}
+
+export async function upsertAgendaEvent(input: Record<string, unknown>, actorId: string, eventId?: string) {
+  const db = getServiceRoleClient();
+  if (!db) return { error: "Service indisponible", status: 503 as const };
+  const type = text(input.type);
+  if (!AGENDA_EVENT_TYPES.includes(type as (typeof AGENDA_EVENT_TYPES)[number])) {
+    return { error: "Type de rendez-vous invalide", status: 400 as const };
+  }
+  const startsAt = text(input.startsAt || input.starts_at);
+  const endsAt = text(input.endsAt || input.ends_at);
+  if (!startsAt || !endsAt || new Date(endsAt).getTime() <= new Date(startsAt).getTime()) {
+    return { error: "Horaires invalides", status: 400 as const };
+  }
+  let participants = uuidList(input.participantIds ?? input.participant_ids);
+  if (isCarePrivate(type)) participants = [actorId];
+  if (!participants.length) participants = [actorId];
+
+  const locationType = text(input.locationType || input.location_type) || null;
+  if (locationType && !AGENDA_LOCATION_TYPES.includes(locationType as (typeof AGENDA_LOCATION_TYPES)[number])) {
+    return { error: "Lieu invalide", status: 400 as const };
+  }
+
+  const raw = {
+    title: text(input.title) || "Sans titre",
+    type,
+    starts_at: startsAt,
+    ends_at: endsAt,
+    all_day: input.allDay === true || input.all_day === true,
+    location_type: locationType,
+    location_label: text(input.locationLabel || input.location_label) || null,
+    visio_url: text(input.visioUrl || input.visio_url) || null,
+    organization_id: text(input.organizationId || input.organization_id) || null,
+    contact_name: text(input.contactName || input.contact_name) || null,
+    contact_role: text(input.contactRole || input.contact_role) || null,
+    objective: text(input.objective) || null,
+    notes: text(input.notes) || null,
+    report: text(input.report) || null,
+    created_by: actorId,
+  };
+  const payload = sanitizeCarePrivateWrite(raw, type);
+
+  if (eventId) {
+    const existing = await db.from("agenda_events").select("id, created_by, type").eq("id", eventId).maybeSingle();
+    if (existing.error || !existing.data) return { error: "Rendez-vous introuvable", status: 404 as const };
+    if (existing.data.type === "care_prive" && existing.data.created_by !== actorId) {
+      return { error: "Créneau privé", status: 403 as const };
+    }
+    const { created_by: _created, ...patch } = payload;
+    const updated = await db.from("agenda_events").update(patch).eq("id", eventId);
+    if (updated.error) return { error: updated.error.message, status: 500 as const };
+    await db.from("agenda_event_participants").delete().eq("event_id", eventId);
+    if (participants.length) {
+      await db.from("agenda_event_participants").insert(participants.map((user_id) => ({ event_id: eventId, user_id })));
+    }
+    return { id: eventId, status: 200 as const };
+  }
+
+  const inserted = await db.from("agenda_events").insert(payload).select("id").single();
+  if (inserted.error || !inserted.data) return { error: inserted.error?.message ?? "Création impossible", status: 500 as const };
+  await db.from("agenda_event_participants").insert(participants.map((user_id) => ({ event_id: inserted.data.id, user_id })));
+  return { id: inserted.data.id, status: 201 as const };
+}
+
+export async function moveAgendaEvent(eventId: string, startsAt: string, endsAt: string, actorId: string) {
+  const db = getServiceRoleClient();
+  if (!db) return { error: "Service indisponible", status: 503 as const };
+  const existing = await db.from("agenda_events").select("id, created_by, type").eq("id", eventId).maybeSingle();
+  if (!existing.data) return { error: "Rendez-vous introuvable", status: 404 as const };
+  if (existing.data.type === "care_prive" && existing.data.created_by !== actorId) {
+    return { error: "Créneau privé", status: 403 as const };
+  }
+  if (!startsAt || !endsAt || new Date(endsAt).getTime() <= new Date(startsAt).getTime()) {
+    return { error: "Horaires invalides", status: 400 as const };
+  }
+  const updated = await db.from("agenda_events").update({ starts_at: startsAt, ends_at: endsAt }).eq("id", eventId);
+  if (updated.error) return { error: updated.error.message, status: 500 as const };
+  return { id: eventId, status: 200 as const };
+}
+
+export async function deleteAgendaEvent(eventId: string, actorId: string) {
+  const db = getServiceRoleClient();
+  if (!db) return { error: "Service indisponible", status: 503 as const };
+  const existing = await db.from("agenda_events").select("id, created_by, type").eq("id", eventId).maybeSingle();
+  if (!existing.data) return { error: "Rendez-vous introuvable", status: 404 as const };
+  if (existing.data.type === "care_prive" && existing.data.created_by !== actorId) {
+    return { error: "Créneau privé", status: 403 as const };
+  }
+  const removed = await db.from("agenda_events").delete().eq("id", eventId);
+  if (removed.error) return { error: removed.error.message, status: 500 as const };
+  return { status: 200 as const };
+}
+
+export async function upsertAgendaAction(input: Record<string, unknown>, actorId: string, actionId?: string) {
+  const db = getServiceRoleClient();
+  if (!db) return { error: "Service indisponible", status: 503 as const };
+  const title = text(input.title);
+  if (!title) return { error: "Titre requis", status: 400 as const };
+  const assignees = uuidList(input.assigneeIds ?? input.assignee_ids);
+  const status = text(input.status) === "fait" ? "fait" : "a_faire";
+  const payload = {
+    title,
+    with_label: text(input.withLabel || input.with_label) || null,
+    organization_id: text(input.organizationId || input.organization_id) || null,
+    channel_label: text(input.channelLabel || input.channel_label) || null,
+    due_date: text(input.dueDate || input.due_date) || null,
+    status,
+    source_event_id: text(input.sourceEventId || input.source_event_id) || null,
+    created_by: actorId,
+    done_at: status === "fait" ? new Date().toISOString() : null,
+  };
+  if (actionId) {
+    const { created_by: _c, ...patch } = payload;
+    if (input.status === undefined) delete (patch as { done_at?: string | null }).done_at;
+    const updated = await db.from("agenda_actions").update(patch).eq("id", actionId);
+    if (updated.error) return { error: updated.error.message, status: 500 as const };
+    if (input.assigneeIds || input.assignee_ids) {
+      await db.from("agenda_action_assignees").delete().eq("action_id", actionId);
+      if (assignees.length) {
+        await db.from("agenda_action_assignees").insert(assignees.map((user_id) => ({ action_id: actionId, user_id })));
+      }
+    }
+    return { id: actionId, status: 200 as const };
+  }
+  const inserted = await db.from("agenda_actions").insert(payload).select("id").single();
+  if (inserted.error || !inserted.data) return { error: inserted.error?.message ?? "Création impossible", status: 500 as const };
+  if (assignees.length) {
+    await db.from("agenda_action_assignees").insert(assignees.map((user_id) => ({ action_id: inserted.data.id, user_id })));
+  }
+  return { id: inserted.data.id, status: 201 as const };
+}
+
+export async function setAgendaActionStatus(actionId: string, status: "a_faire" | "fait") {
+  const db = getServiceRoleClient();
+  if (!db) return { error: "Service indisponible", status: 503 as const };
+  const updated = await db
+    .from("agenda_actions")
+    .update({ status, done_at: status === "fait" ? new Date().toISOString() : null })
+    .eq("id", actionId);
+  if (updated.error) return { error: updated.error.message, status: 500 as const };
+  return { status: 200 as const };
+}

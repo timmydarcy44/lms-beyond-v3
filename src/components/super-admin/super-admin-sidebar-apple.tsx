@@ -77,7 +77,7 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 // Agenda uniquement pour contentin.cabinet@gmail.com
-const AGENDA_ITEM: NavItem = { label: "Agenda", icon: Calendar, href: "/super/agenda" };
+const AGENDA_ITEM: NavItem = { label: "Agenda", icon: Calendar, href: "/super/jessica-agenda" };
 
 type SuperAdminSidebarAppleProps = {
   open?: boolean;

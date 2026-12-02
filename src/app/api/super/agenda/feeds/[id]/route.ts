@@ -1,0 +1,32 @@
+import { NextResponse } from "next/server";
+import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
+import { getServiceRoleClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireAgendaAdmin();
+  if (auth.error || !auth.user) return auth.error;
+  const { id } = await context.params;
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const db = getServiceRoleClient();
+  if (!db) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
+  const patch: Record<string, unknown> = {};
+  if (typeof body.enabled === "boolean") patch.enabled = body.enabled;
+  if (typeof body.label === "string" && body.label.trim()) patch.label = body.label.trim();
+  if (body.importMode === "busy_only" || body.importMode === "full") patch.import_mode = body.importMode;
+  const updated = await db.from("agenda_external_feeds").update(patch).eq("id", id).eq("user_id", auth.user.id);
+  if (updated.error) return NextResponse.json({ error: updated.error.message }, { status: 500 });
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireAgendaAdmin();
+  if (auth.error || !auth.user) return auth.error;
+  const { id } = await context.params;
+  const db = getServiceRoleClient();
+  if (!db) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
+  const removed = await db.from("agenda_external_feeds").delete().eq("id", id).eq("user_id", auth.user.id);
+  if (removed.error) return NextResponse.json({ error: removed.error.message }, { status: 500 });
+  return NextResponse.json({ ok: true });
+}

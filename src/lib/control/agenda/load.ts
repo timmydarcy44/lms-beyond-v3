@@ -42,7 +42,7 @@ export async function loadAgendaBoard(
     db
       .from("agenda_events")
       .select(
-        "id, title, type, starts_at, ends_at, all_day, location_type, location_label, visio_url, organization_id, contact_name, contact_role, objective, notes, report, created_by",
+        "id, title, type, starts_at, ends_at, all_day, location_type, location_label, visio_url, organization_id, contact_name, contact_email, contact_role, objective, notes, report, created_by, alert",
       )
       .lt("starts_at", range.to)
       .gt("ends_at", range.from)
@@ -50,7 +50,7 @@ export async function loadAgendaBoard(
     db.from("agenda_event_participants").select("event_id, user_id"),
     db
       .from("agenda_actions")
-      .select("id, title, with_label, organization_id, channel_label, due_date, status, source_event_id, created_by, done_at")
+      .select("id, title, with_label, organization_id, channel_label, due_date, status, source_event_id, created_by, done_at, alert")
       .order("due_date", { ascending: true, nullsFirst: false }),
     db.from("agenda_action_assignees").select("action_id, user_id"),
     db
@@ -64,7 +64,26 @@ export async function loadAgendaBoard(
     }),
   ]);
 
-  const eventRows = eventsRes.error ? [] : eventsRes.data ?? [];
+  let eventRows = eventsRes.error ? [] : eventsRes.data ?? [];
+  let actionRows = actionsRes.error ? [] : actionsRes.data ?? [];
+  if (eventsRes.error && /alert|contact_email/i.test(eventsRes.error.message)) {
+    const retry = await db
+      .from("agenda_events")
+      .select(
+        "id, title, type, starts_at, ends_at, all_day, location_type, location_label, visio_url, organization_id, contact_name, contact_role, objective, notes, report, created_by",
+      )
+      .lt("starts_at", range.to)
+      .gt("ends_at", range.from)
+      .order("starts_at");
+    eventRows = retry.error ? [] : retry.data ?? [];
+  }
+  if (actionsRes.error && /alert/i.test(actionsRes.error.message)) {
+    const retry = await db
+      .from("agenda_actions")
+      .select("id, title, with_label, organization_id, channel_label, due_date, status, source_event_id, created_by, done_at")
+      .order("due_date", { ascending: true, nullsFirst: false });
+    actionRows = retry.error ? [] : retry.data ?? [];
+  }
   const participants = new Map<string, string[]>();
   for (const row of partsRes.data ?? []) {
     const list = participants.get(String(row.event_id)) ?? [];
@@ -75,7 +94,7 @@ export async function loadAgendaBoard(
     ...new Set(
       [
         ...eventRows.map((row) => text(row.organization_id)),
-        ...(actionsRes.data ?? []).map((row) => text(row.organization_id)),
+        ...actionRows.map((row) => text(row.organization_id)),
       ].filter(Boolean),
     ),
   ];
@@ -103,7 +122,7 @@ export async function loadAgendaBoard(
     assignees.set(String(row.action_id), list);
   }
 
-  const nativeActions: AgendaAction[] = (actionsRes.error ? [] : actionsRes.data ?? []).map((row) => ({
+  const nativeActions: AgendaAction[] = actionRows.map((row) => ({
     id: row.id,
     title: text(row.title),
     withLabel: text(row.with_label),
@@ -117,6 +136,7 @@ export async function loadAgendaBoard(
     assigneeIds: assignees.get(row.id) ?? [],
     createdBy: String(row.created_by),
     doneAt: row.done_at ? String(row.done_at) : null,
+    alert: row.alert !== false,
     origin: "agenda" as const,
   }));
   const toolActions = staffActions.flatMap((item) => {

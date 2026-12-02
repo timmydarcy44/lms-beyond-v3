@@ -71,20 +71,25 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
   });
 
   async function reload() {
-    const from = `${addCalendarDaysKey(startOfWeekMonday(dateKey), -7)}T00:00:00.000Z`;
-    const to = `${addCalendarDaysKey(startOfWeekMonday(dateKey), 40)}T00:00:00.000Z`;
+    const from = `${addCalendarDaysKey(startOfWeekMonday(dateKey), -14)}T00:00:00.000Z`;
+    const to = `${addCalendarDaysKey(startOfWeekMonday(dateKey), 120)}T00:00:00.000Z`;
     const response = await fetch(`/api/super/agenda?from=${from}&to=${to}`);
     if (response.ok) setBoard((await response.json()) as AgendaBoard);
   }
 
+  useEffect(() => {
+    void reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dateKey, view]);
+
   async function saveEvent(payload: Record<string, unknown>) {
     setFormError("");
     const editing = typeof eventModal === "object" && eventModal?.id;
-    const { inviteSend, inviteEmail, inviteMessage, ...eventPayload } = payload;
+    const { inviteSend, inviteEmail, inviteMessage, notifyScheduled, ...eventPayload } = payload;
     const response = await fetch(editing ? `/api/super/agenda/${editing}` : "/api/super/agenda", {
       method: editing ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(eventPayload),
+      body: JSON.stringify({ ...eventPayload, notifyScheduled: notifyScheduled === true, inviteSend: inviteSend === true, inviteEmail }),
     });
     const json = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
     if (!response.ok) {
@@ -192,6 +197,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
           <WeekCalendar
             view={view === "day" || view === "week" || view === "month" || view === "list" ? view : "week"}
             dayKeys={dayKeys}
+            dateKey={dateKey}
             todayKey={todayKey}
             events={visibleEvents}
             actions={visibleActions}
@@ -229,7 +235,6 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
           event={openEvent.event}
           members={board.members}
           actions={board.actions}
-          anchor={openEvent.rect}
           onClose={() => setOpenEvent(null)}
           onEdit={() => {
             setEventModal(openEvent.event);
@@ -260,40 +265,18 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
             setActionModal({ sourceEventId: openEvent.event.id, organizationId: openEvent.event.organizationId });
             setOpenEvent(null);
           }}
-          onSaveReport={async (report, lines) => {
+          onSaveNotes={async (notes, report) => {
             const event = openEvent.event;
-            await fetch(`/api/super/agenda/${event.id}`, {
+            const response = await fetch(`/api/super/agenda/${event.id}`, {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                title: event.title,
-                type: event.type,
-                startsAt: event.startsAt,
-                endsAt: event.endsAt,
-                participantIds: event.participantIds,
-                locationType: event.locationType,
-                locationLabel: event.locationLabel,
-                visioUrl: event.visioUrl,
-                organizationId: event.organizationId,
-                contactName: event.contactName,
-                contactRole: event.contactRole,
-                objective: event.objective,
-                notes: event.notes,
-                report,
-              }),
+              body: JSON.stringify({ notes, report }),
             });
-            for (const line of lines) {
-              await fetch("/api/super/agenda/actions", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  title: line,
-                  sourceEventId: openEvent.event.id,
-                  organizationId: openEvent.event.organizationId,
-                  assigneeIds: openEvent.event.participantIds,
-                }),
-              });
+            if (!response.ok) {
+              const fail = (await response.json().catch(() => ({}))) as { error?: string };
+              throw new Error(fail.error || "Enregistrement impossible");
             }
+            setOpenEvent((current) => (current ? { ...current, event: { ...current.event, notes, report } } : null));
             await reload();
           }}
         />
@@ -311,7 +294,6 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
         <ActionModal
           members={board.members}
           viewerId={board.viewerId}
-          events={board.events}
           initial={actionModal}
           onClose={() => setActionModal(null)}
           onSave={saveAction}

@@ -17,8 +17,8 @@ export default async function SuperTeamAgendaPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const today = agendaTodayKey();
-  const from = `${addCalendarDaysKey(startOfWeekMonday(today), -7)}T00:00:00.000Z`;
-  const to = `${addCalendarDaysKey(startOfWeekMonday(today), 40)}T00:00:00.000Z`;
+  const from = `${addCalendarDaysKey(startOfWeekMonday(today), -14)}T00:00:00.000Z`;
+  const to = `${addCalendarDaysKey(startOfWeekMonday(today), 120)}T00:00:00.000Z`;
   const board = await loadAgendaBoard(user.id, { from, to });
   return <TeamAgendaClient initial={board} />;
 }

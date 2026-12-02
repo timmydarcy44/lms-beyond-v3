@@ -22,6 +22,128 @@ function score(hit: AgendaContactHit, needle: string) {
   return 3;
 }
 
+export type AgendaOrgHit = {
+  key: string;
+  organizationId: string | null;
+  organizationName: string;
+  source: "compte" | "pipeline";
+};
+
+export async function searchAgendaOrganizations(query: string): Promise<AgendaOrgHit[]> {
+  const q = query.replace(/[%_,]/g, " ").trim();
+  if (q.length < 2) return [];
+  const db = getServiceRoleClient();
+  if (!db) return [];
+  const like = `%${q}%`;
+  const hits: AgendaOrgHit[] = [];
+  const orgs = await db.from("organizations").select("id, name").ilike("name", like).limit(10);
+  for (const row of orgs.data ?? []) {
+    hits.push({
+      key: `org-${row.id}`,
+      organizationId: String(row.id),
+      organizationName: text(row.name) || "Organisation",
+      source: "compte",
+    });
+  }
+  const deals = await db
+    .from("crm_pipeline_deals")
+    .select("id, company_name, organization_id, pipeline_type, stage_slug")
+    .ilike("company_name", like)
+    .limit(20);
+  if (!deals.error) {
+    for (const row of deals.data ?? []) {
+      if (text(row.pipeline_type) === "btoc") continue;
+      if (text(row.stage_slug) === "echec") continue;
+      const name = text(row.company_name);
+      if (!name) continue;
+      hits.push({
+        key: row.organization_id ? `org-${row.organization_id}` : `deal-${row.id}`,
+        organizationId: row.organization_id ? String(row.organization_id) : null,
+        organizationName: name,
+        source: "pipeline",
+      });
+    }
+  }
+  const unique = new Map<string, AgendaOrgHit>();
+  for (const hit of hits) {
+    const id = `${hit.organizationId ?? ""}|${hit.organizationName.toLowerCase()}`;
+    if (!unique.has(id)) unique.set(id, hit);
+  }
+  const needle = q.toLowerCase();
+  return [...unique.values()]
+    .sort((a, b) => {
+      const left = a.organizationName.toLowerCase().startsWith(needle) ? 0 : 1;
+      const right = b.organizationName.toLowerCase().startsWith(needle) ? 0 : 1;
+      return left - right || a.organizationName.localeCompare(b.organizationName, "fr");
+    })
+    .slice(0, 10);
+}
+
+export async function listAgendaOrgContacts(opts: { organizationId?: string | null; organizationName?: string }): Promise<AgendaContactHit[]> {
+  const orgId = text(opts.organizationId);
+  const company = text(opts.organizationName);
+  if (!orgId && company.length < 2) return [];
+  const db = getServiceRoleClient();
+  if (!db) return [];
+  const hits: AgendaContactHit[] = [];
+
+  let dealQuery = db
+    .from("crm_pipeline_deals")
+    .select("id, company_name, contact_first_name, contact_last_name, email, contact_role, organization_id, pipeline_type, stage_slug")
+    .limit(30);
+  if (orgId) dealQuery = dealQuery.eq("organization_id", orgId);
+  else dealQuery = dealQuery.ilike("company_name", company);
+  const deals = await dealQuery;
+  if (!deals.error) {
+    for (const row of deals.data ?? []) {
+      if (text(row.pipeline_type) === "btoc") continue;
+      const contactName = `${text(row.contact_first_name)} ${text(row.contact_last_name)}`.trim();
+      const email = text(row.email).toLowerCase();
+      if (!contactName && !email) continue;
+      hits.push({
+        key: `deal-${row.id}`,
+        source: "pipeline",
+        organizationId: row.organization_id ? String(row.organization_id) : orgId || null,
+        organizationName: text(row.company_name) || company,
+        contactName,
+        contactRole: text(row.contact_role),
+        email,
+      });
+    }
+  }
+
+  if (orgId) {
+    const dossiers = await db
+      .from("formation_dossiers")
+      .select("id, organization_id, contact_name, contact_email")
+      .eq("organization_id", orgId)
+      .limit(20);
+    if (!dossiers.error) {
+      for (const row of dossiers.data ?? []) {
+        const contactName = text(row.contact_name);
+        const email = text(row.contact_email).toLowerCase();
+        if (!contactName && !email) continue;
+        hits.push({
+          key: `dossier-${row.id}`,
+          source: "compte",
+          organizationId: orgId,
+          organizationName: company,
+          contactName,
+          contactRole: "",
+          email,
+        });
+      }
+    }
+  }
+
+  const unique = new Map<string, AgendaContactHit>();
+  for (const hit of hits) {
+    const id = `${hit.email}|${hit.contactName}`.toLowerCase();
+    if (!unique.has(id)) unique.set(id, hit);
+  }
+  return [...unique.values()].sort((a, b) => a.contactName.localeCompare(b.contactName, "fr"));
+}
+
 export async function searchAgendaContacts(query: string): Promise<AgendaContactHit[]> {
   const q = query.replace(/[%_,]/g, " ").trim();
   if (q.length < 2) return [];

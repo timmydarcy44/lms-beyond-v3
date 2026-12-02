@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { EVENT_TYPE_LABELS, LOCATION_LABELS } from "@/lib/control/agenda/labels";
 import { parisMinutes, parisWallToUtcIso, agendaTodayKey } from "@/lib/control/agenda/dates";
 import { parisDateKey } from "@/lib/care/working-days";
 import { AGENDA_EVENT_TYPES, type AgendaEvent, type AgendaEventType, type AgendaMember } from "@/lib/control/agenda/types";
+import { AgendaOrgPicker } from "@/components/control/agenda/AgendaOrgPicker";
 
 const field = "w-full rounded-xl border border-[#1E2747] bg-[#0D1328] px-3 py-2 text-sm text-[#EEF0F8] outline-none focus-visible:ring-2 focus-visible:ring-[#6E5BFF]";
 
@@ -47,44 +48,18 @@ export function EventModal({
   const [locationType, setLocationType] = useState(initial?.locationType ?? "visio");
   const [locationLabel, setLocationLabel] = useState(initial?.locationLabel ?? "");
   const [visioUrl, setVisioUrl] = useState(initial?.visioUrl ?? "");
-  const [organizationId, setOrganizationId] = useState(initial?.organizationId ?? "");
-  const [organizationName, setOrganizationName] = useState(initial?.organizationName ?? "");
-  const [orgQuery, setOrgQuery] = useState("");
-  const [orgHits, setOrgHits] = useState<
-    Array<{
-      key: string;
-      source: string;
-      organizationId: string | null;
-      organizationName: string;
-      contactName: string;
-      contactRole: string;
-      email: string;
-    }>
-  >([]);
-  const [contactName, setContactName] = useState(initial?.contactName ?? "");
-  const [contactEmail, setContactEmail] = useState("");
-  const [contactRole, setContactRole] = useState(initial?.contactRole ?? "");
-  const [objective, setObjective] = useState(initial?.objective ?? "");
-  const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [party, setParty] = useState({
+    organizationId: initial?.organizationId ?? "",
+    organizationName: initial?.organizationName ?? "",
+    contactName: initial?.contactName ?? "",
+    contactEmail: initial?.contactEmail ?? "",
+  });
   const [allDay, setAllDay] = useState(initial?.allDay === true);
   const [inviteSend, setInviteSend] = useState(false);
   const [inviteMessage, setInviteMessage] = useState("");
+  const [alert, setAlert] = useState(initial?.alert !== false);
   const [busy, setBusy] = useState(false);
   const care = type === "care_prive";
-
-  useEffect(() => {
-    const q = orgQuery.trim();
-    if (q.length < 2) {
-      setOrgHits([]);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void fetch(`/api/super/agenda/contacts?q=${encodeURIComponent(q)}`)
-        .then((response) => (response.ok ? response.json() : { items: [] }))
-        .then((json: { items?: typeof orgHits }) => setOrgHits(json.items ?? []));
-    }, 180);
-    return () => window.clearTimeout(timer);
-  }, [orgQuery]);
 
   async function save() {
     const [sh, sm] = startTime.split(":").map(Number);
@@ -100,14 +75,17 @@ export function EventModal({
       locationType: care ? null : locationType,
       locationLabel: care ? "" : locationLabel,
       visioUrl: care ? "" : visioUrl,
-      organizationId: care ? null : organizationId || null,
-      contactName: care ? "" : contactName,
-      contactRole: care ? "" : contactRole,
-      objective: care ? "" : objective,
-      notes: care ? "" : notes,
+      organizationId: care ? null : party.organizationId || null,
+      contactName: care ? "" : party.contactName,
+      contactEmail: care ? "" : party.contactEmail,
+      contactRole: "",
+      objective: "",
+      notes: "",
       inviteSend: !care && inviteSend,
-      inviteEmail: contactEmail,
+      inviteEmail: party.contactEmail,
       inviteMessage,
+      alert,
+      notifyScheduled: !care,
     });
     setBusy(false);
   }
@@ -203,82 +181,24 @@ export function EventModal({
               {locationType === "visio" ? (
                 <input className={field} placeholder="Lien visio" value={visioUrl} onChange={(change) => setVisioUrl(change.target.value)} />
               ) : null}
-              <label className="block text-sm text-[#8F98B8]">
-                Avec qui
-                <input
-                  className={`${field} mt-1`}
-                  placeholder="Rechercher une entreprise, un contact, un e-mail"
-                  value={orgQuery || [contactName, organizationName].filter(Boolean).join(" · ")}
-                  onChange={(change) => {
-                    setOrgQuery(change.target.value);
-                  }}
-                />
-              </label>
-              {orgHits.length ? (
-                <ul className="max-h-48 overflow-auto rounded-xl border border-[#1E2747] bg-[#0D1328]">
-                  {orgHits.map((hit) => (
-                    <li key={hit.key}>
-                      <button
-                        type="button"
-                        className="w-full px-3 py-2 text-left text-sm text-[#EEF0F8]"
-                        onClick={() => {
-                          setOrganizationId(hit.organizationId ?? "");
-                          setOrganizationName(hit.organizationName);
-                          setContactName(hit.contactName);
-                          setContactRole(hit.contactRole);
-                          setContactEmail(hit.email);
-                          if (!title.trim() && hit.contactName) setTitle(`RDV · ${hit.contactName}`);
-                          setOrgQuery("");
-                          setOrgHits([]);
-                        }}
-                      >
-                        <span className="font-semibold">{hit.contactName || hit.organizationName}</span>
-                        <span className="mt-0.5 block text-[12px] text-[#8F98B8]">
-                          {[hit.source === "pipeline" ? "Pipeline" : "Compte client", hit.organizationName, hit.email]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <input className={field} placeholder="Nom du contact" value={contactName} onChange={(change) => setContactName(change.target.value)} />
-              <input className={field} placeholder="Fonction" value={contactRole} onChange={(change) => setContactRole(change.target.value)} />
-              <input
-                className={field}
-                type="email"
-                placeholder="E-mail du contact"
-                value={contactEmail}
-                onChange={(change) => setContactEmail(change.target.value)}
+              <AgendaOrgPicker
+                value={party}
+                onChange={setParty}
+                invite={{
+                  enabled: inviteSend,
+                  message: inviteMessage,
+                  onEnabled: setInviteSend,
+                  onMessage: setInviteMessage,
+                }}
               />
-              <label className="flex items-start gap-2 text-sm text-[#EEF0F8]">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={inviteSend}
-                  onChange={(change) => setInviteSend(change.target.checked)}
-                  disabled={!contactEmail.trim()}
-                />
-                <span>
-                  Envoyer un mail pour prévenir
-                  <span className="mt-0.5 block text-[12px] text-[#8F98B8]">
-                    Invitation iCal, bouton Accepter, notification quand la personne confirme.
-                  </span>
-                </span>
-              </label>
-              {inviteSend ? (
-                <textarea
-                  className={field}
-                  placeholder="Petit mot (optionnel)"
-                  value={inviteMessage}
-                  onChange={(change) => setInviteMessage(change.target.value)}
-                  rows={3}
-                />
-              ) : null}
-              <textarea className={field} placeholder="Objectif" value={objective} onChange={(change) => setObjective(change.target.value)} rows={3} />
-              <textarea className={field} placeholder="Notes" value={notes} onChange={(change) => setNotes(change.target.value)} rows={3} />
             </>
+          ) : null}
+          <label className="flex items-start gap-2 text-sm text-[#EEF0F8]">
+            <input type="checkbox" className="mt-1" checked={alert} onChange={(change) => setAlert(change.target.checked)} />
+            Recevoir un message d’alerte
+          </label>
+          {alert ? (
+            <p className="text-[12px] text-[#8F98B8]">Un mail et une notification la veille et le jour du rendez-vous, pour les participants cochés.</p>
           ) : null}
         </div>
         <div className="mt-5 flex justify-end gap-2">

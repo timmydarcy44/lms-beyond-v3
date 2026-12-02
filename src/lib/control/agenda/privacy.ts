@@ -12,11 +12,13 @@ type RawEvent = {
   visio_url?: string | null;
   organization_id?: string | null;
   contact_name?: string | null;
+  contact_email?: string | null;
   contact_role?: string | null;
   objective?: string | null;
   notes?: string | null;
   report?: string | null;
   created_by: string;
+  alert?: boolean | null;
   participantIds?: string[];
   organizationName?: string;
 };
@@ -45,12 +47,14 @@ export function presentAgendaEvent(row: RawEvent, viewerId: string): AgendaEvent
     organizationId: masked ? null : row.organization_id ?? null,
     organizationName: masked ? "" : text(row.organizationName),
     contactName: masked ? "" : text(row.contact_name),
+    contactEmail: masked ? "" : text(row.contact_email),
     contactRole: masked ? "" : text(row.contact_role),
     objective: masked ? "" : text(row.objective),
     notes: masked ? "" : text(row.notes),
     report: masked ? "" : text(row.report),
     createdBy: row.created_by,
     participantIds: row.participantIds ?? [],
+    alert: row.alert !== false,
     isPrivateMasked: masked,
   };
 }
@@ -65,6 +69,7 @@ export function sanitizeCarePrivateWrite<T extends Record<string, unknown>>(inpu
     visio_url: null,
     organization_id: null,
     contact_name: null,
+    contact_email: null,
     contact_role: null,
     objective: null,
     notes: null,

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { deleteAgendaEvent, moveAgendaEvent, upsertAgendaEvent } from "@/lib/control/agenda/mutations";
+import { deleteAgendaEvent, moveAgendaEvent, patchAgendaEventNotes, upsertAgendaEvent } from "@/lib/control/agenda/mutations";
+import { notifyAgendaEventScheduled } from "@/lib/control/agenda/notify-scheduled";
 import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +16,25 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if ("error" in moved && moved.error) return NextResponse.json({ error: moved.error }, { status: moved.status });
     return NextResponse.json({ id: moved.id });
   }
+  const noteKeys = Object.keys(body);
+  if (noteKeys.length && noteKeys.every((key) => key === "notes" || key === "report")) {
+    const patched = await patchAgendaEventNotes(id, auth.user.id, {
+      notes: typeof body.notes === "string" ? body.notes : undefined,
+      report: typeof body.report === "string" ? body.report : undefined,
+    });
+    if ("error" in patched && patched.error) return NextResponse.json({ error: patched.error }, { status: patched.status });
+    return NextResponse.json({ id: patched.id });
+  }
   const result = await upsertAgendaEvent(body, auth.user.id, id);
   if ("error" in result && result.error) return NextResponse.json({ error: result.error }, { status: result.status });
+  if (body.notifyScheduled === true && result.id) {
+    const inviteEmail = String(body.inviteEmail ?? "").trim().toLowerCase();
+    await notifyAgendaEventScheduled({
+      eventId: result.id,
+      extraContactEmail: String(body.contactEmail ?? body.contact_email ?? ""),
+      skipEmails: body.inviteSend === true && inviteEmail ? [inviteEmail] : [],
+    });
+  }
   return NextResponse.json({ id: result.id });
 }
 

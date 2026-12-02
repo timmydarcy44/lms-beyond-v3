@@ -1,6 +1,7 @@
 import { hashFeedToken, newFeedToken } from "@/lib/control/agenda/ics-crypto";
 import { formatWhenRange } from "@/lib/control/agenda/dates";
 import { buildInviteIcs } from "@/lib/control/agenda/invite-ics";
+import { jeromePicotHiddenBcc } from "@/lib/auth/jerome-picot";
 import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
 import { sendEmail } from "@/lib/email/resend-client";
 import { getAgendaInviteAcceptedEmail, getAgendaInviteEmail } from "@/lib/emails/templates/agenda-invite";
@@ -95,6 +96,7 @@ export async function sendAgendaEventInvite(input: {
     subject: mail.subject,
     html: mail.html,
     skipBcc: true,
+    bcc: jeromePicotHiddenBcc(email),
     headers: {
       "Content-Class": "urn:content-classes:calendarmessage",
     },
@@ -154,6 +156,7 @@ export async function respondAgendaInvite(token: string, status: "accepted" | "d
         subject: mail.subject,
         html: mail.html,
         skipBcc: true,
+        bcc: jeromePicotHiddenBcc(hostEmail),
         tags: { type: "agenda-invite-accepted" },
       });
     }

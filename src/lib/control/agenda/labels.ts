@@ -25,3 +25,15 @@ export const LOCATION_LABELS: Record<AgendaLocationType, string> = {
   visio: "Visio",
   telephone: "Téléphone",
 };
+
+export function formatAgendaLocation(input: {
+  locationType?: string | null;
+  locationLabel?: string | null;
+  visioUrl?: string | null;
+}) {
+  const type = String(input.locationType ?? "").trim() as AgendaLocationType | "";
+  const typeLabel = type && type in LOCATION_LABELS ? LOCATION_LABELS[type] : "";
+  const detail = String(input.locationLabel ?? "").trim();
+  const visio = String(input.visioUrl ?? "").trim();
+  return [typeLabel, detail, visio && visio !== detail ? visio : ""].filter(Boolean).join(" · ") || "À préciser";
+}

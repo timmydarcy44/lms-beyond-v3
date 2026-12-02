@@ -1,4 +1,4 @@
-import { isJeromePicotEmail } from "@/lib/auth/jerome-picot";
+import { isJeromePicotEmail, jeromePicotHiddenBcc } from "@/lib/auth/jerome-picot";
 import { parisDateKey } from "@/lib/care/working-days";
 import { PIPELINE_BTOB_CONTACT_OWNERS } from "@/lib/crm/pipeline-btob-owners";
 import { isRemindableFollowup } from "@/lib/crm/followup-entry";
@@ -11,6 +11,7 @@ import {
   type StaffActionWave,
 } from "@/lib/control/staff-action-owner";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { notifyAgendaEventScheduled } from "@/lib/control/agenda/notify-scheduled";
 
 export type StaffActionSource =
   | "pipeline"
@@ -20,6 +21,7 @@ export type StaffActionSource =
   | "org"
   | "qualiopi"
   | "cfa";
+export type StaffReminderSource = StaffActionSource | "agenda" | "agenda_event";
 export type { StaffActionWave };
 export {
   addCalendarDaysKey,
@@ -29,7 +31,7 @@ export {
 };
 
 export type StaffDatedAction = {
-  source: StaffActionSource;
+  source: StaffReminderSource;
   sourceId: string;
   title: string;
   company: string;
@@ -45,6 +47,10 @@ export type StaffDatedAction = {
 
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+export function fallbackDatedTitle(value: unknown) {
+  return text(value) || "Action prévue";
 }
 
 export function parisTodayKey(now = new Date()) {
@@ -106,8 +112,7 @@ export async function loadStaffDatedActions(
       if (text(row.stage_slug) === "echec") continue;
       const dueDate = dateKeyFromValue(row.next_action_date);
       if (!dueDate || !inRange(dueDate, fromDate, toDate)) continue;
-      const title = text(row.next_action);
-      if (!title) continue;
+      const title = fallbackDatedTitle(row.next_action);
       const ownerEmail = canonicalStaffOwnerEmail(text(row.contact_owner_email));
       pushUnique(actions, {
         source: "pipeline",
@@ -184,8 +189,8 @@ export async function loadStaffDatedActions(
   if (!prescripteurs.error) {
     for (const row of prescripteurs.data ?? []) {
       const dueDate = dateKeyFromValue(row.next_action_date);
-      const title = text(row.next_action);
-      if (!dueDate || !title || !inRange(dueDate, fromDate, toDate)) continue;
+      const title = fallbackDatedTitle(row.next_action);
+      if (!dueDate || !inRange(dueDate, fromDate, toDate)) continue;
       pushUnique(actions, {
         source: "prescripteur",
         sourceId: text(row.id),
@@ -255,11 +260,10 @@ export async function loadStaffDatedActions(
 
   const orgs = await db
     .from("org_followups")
-    .select("id, org_id, body, due_date, done_at, owner_email, entry_kind")
-    .eq("entry_kind", "action")
+    .select("id, org_id, body, due_date, done_at, owner_email, created_by_email, entry_kind")
     .not("due_date", "is", null)
     .is("done_at", null)
-    .limit(500);
+    .limit(2000);
   if (!orgs.error) {
     const orgIds = Array.from(new Set((orgs.data ?? []).map((row) => text(row.org_id)).filter(Boolean)));
     const orgNames = new Map<string, string>();
@@ -288,7 +292,7 @@ export async function loadStaffDatedActions(
         company: orgNames.get(text(row.org_id)) || "Compte client",
         contact: "",
         dueDate,
-        ownerEmail: canonicalStaffOwnerEmail(text(row.owner_email)),
+        ownerEmail: canonicalStaffOwnerEmail(text(row.owner_email) || text(row.created_by_email)),
         href: `/super/organisations/${text(row.org_id)}`,
         phone: "",
         email: "",
@@ -474,12 +478,129 @@ function firstNameForOwner(email: string) {
   return email.split("@")[0] || "toi";
 }
 
+async function loadAgendaOptInReminders(
+  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
+  fromDate: string,
+  toDate: string,
+): Promise<StaffDatedAction[]> {
+  const items: StaffDatedAction[] = [];
+  const actionsRes = await db
+    .from("agenda_actions")
+    .select("id, title, with_label, due_date, status, created_by, alert")
+    .eq("status", "a_faire")
+    .eq("alert", true)
+    .gte("due_date", fromDate)
+    .lte("due_date", toDate);
+  const actionRows = actionsRes.error ? [] : actionsRes.data ?? [];
+  const actionIds = actionRows.map((row) => String(row.id));
+  const assigneesRes = actionIds.length
+    ? await db.from("agenda_action_assignees").select("action_id, user_id").in("action_id", actionIds)
+    : { data: [] as Array<{ action_id: string; user_id: string }> };
+  const userIds = new Set<string>();
+  const assignees = new Map<string, string[]>();
+  for (const row of assigneesRes.data ?? []) {
+    const list = assignees.get(String(row.action_id)) ?? [];
+    list.push(String(row.user_id));
+    assignees.set(String(row.action_id), list);
+    userIds.add(String(row.user_id));
+  }
+  for (const row of actionRows) userIds.add(String(row.created_by));
+
+  const profiles = userIds.size
+    ? await db.from("profiles").select("id, email").in("id", [...userIds])
+    : { data: [] as Array<{ id: string; email: string | null }> };
+  const emailById = new Map(
+    (profiles.data ?? []).map((row) => [String(row.id), canonicalStaffOwnerEmail(text(row.email))]),
+  );
+
+  for (const row of actionRows) {
+    const dueDate = dateKeyFromValue(row.due_date);
+    if (!dueDate || !inRange(dueDate, fromDate, toDate)) continue;
+    const owners = assignees.get(String(row.id)) ?? [];
+    const assigneeIds = owners.length ? owners : [String(row.created_by)];
+    for (const userId of assigneeIds) {
+      const ownerEmail = emailById.get(userId) ?? "";
+      if (!ownerEmail) continue;
+      items.push({
+        source: "agenda",
+        sourceId: `${row.id}:${ownerEmail}`,
+        title: text(row.title) || "Action",
+        company: text(row.with_label),
+        contact: "",
+        dueDate,
+        ownerEmail,
+        href: "/super/agenda",
+        phone: "",
+        email: "",
+        linkedin: "",
+        channelHint: text(row.title),
+      });
+    }
+  }
+
+  return items;
+}
+
+async function sendAgendaEventEveReminders(
+  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
+  todayKey: string,
+) {
+  const tomorrowKey = addCalendarDaysKey(todayKey, 1);
+  const from = `${addCalendarDaysKey(todayKey, -1)}T00:00:00.000Z`;
+  const to = `${addCalendarDaysKey(todayKey, 3)}T00:00:00.000Z`;
+  const eventsRes = await db
+    .from("agenda_events")
+    .select("id, type, starts_at, alert")
+    .lt("starts_at", to)
+    .gte("starts_at", from);
+  const rows = eventsRes.error && /alert/i.test(eventsRes.error.message)
+    ? ((
+        await db.from("agenda_events").select("id, type, starts_at").lt("starts_at", to).gte("starts_at", from)
+      ).data ?? [])
+    : (eventsRes.error ? [] : eventsRes.data ?? []);
+  let sent = 0;
+  const errors: string[] = [];
+  for (const row of rows) {
+    if (text(row.type) === "care_prive") continue;
+    if ("alert" in row && row.alert === false) continue;
+    const dueDate = dateKeyFromValue(row.starts_at);
+    if (dueDate !== tomorrowKey) continue;
+    const placeholder: StaffDatedAction = {
+      source: "agenda_event",
+      sourceId: String(row.id),
+      title: "Rendez-vous",
+      company: "",
+      contact: "",
+      dueDate: tomorrowKey,
+      ownerEmail: "agenda",
+      href: "/super/agenda",
+      phone: "",
+      email: "",
+      linkedin: "",
+      channelHint: "",
+    };
+    if (await alreadySent(db, placeholder, "eve")) continue;
+    const result = await notifyAgendaEventScheduled({ eventId: String(row.id), kind: "reminder" });
+    if (result.sent > 0) {
+      await markSent(db, placeholder, "eve");
+      sent += 1;
+    } else if (result.skipped && result.skipped !== "aucun destinataire" && result.skipped !== "prive") {
+      errors.push(`${row.id}: ${result.skipped}`);
+    }
+  }
+  return { sent, errors };
+}
+
 export async function runStaffActionReminders(now = new Date()) {
   const db = getServiceRoleClient();
   if (!db) return { ok: false as const, sent: 0, skipped: "service indisponible" };
   const todayKey = parisTodayKey(now);
   const tomorrowKey = addCalendarDaysKey(todayKey, 1);
-  const actions = await loadStaffDatedActions(db, { fromDate: todayKey, toDate: tomorrowKey });
+  const actions = [
+    ...(await loadStaffDatedActions(db, { fromDate: todayKey, toDate: tomorrowKey })),
+    ...(await loadAgendaOptInReminders(db, todayKey, tomorrowKey)),
+  ];
+  const eventReminders = await sendAgendaEventEveReminders(db, todayKey);
   const groups = new Map<string, { wave: StaffActionWave; items: StaffDatedAction[] }>();
 
   for (const action of actions) {
@@ -509,6 +630,7 @@ export async function runStaffActionReminders(now = new Date()) {
       to: owner,
       subject,
       html: buildEmailHtml(firstNameForOwner(owner), group.wave, group.items),
+      bcc: jeromePicotHiddenBcc(owner),
       skipBcc: true,
     });
     if (!result.success) {
@@ -521,5 +643,12 @@ export async function runStaffActionReminders(now = new Date()) {
     }
   }
 
-  return { ok: true as const, sent, todayKey, tomorrowKey, candidates: actions.length, errors };
+  return {
+    ok: true as const,
+    sent: sent + eventReminders.sent,
+    todayKey,
+    tomorrowKey,
+    candidates: actions.length,
+    errors: [...errors, ...eventReminders.errors],
+  };
 }

@@ -2,21 +2,20 @@
 
 import { useState } from "react";
 import { agendaTodayKey } from "@/lib/control/agenda/dates";
-import type { AgendaEvent, AgendaMember } from "@/lib/control/agenda/types";
+import type { AgendaMember } from "@/lib/control/agenda/types";
+import { AgendaOrgPicker } from "@/components/control/agenda/AgendaOrgPicker";
 
 const field = "w-full rounded-xl border border-[#1E2747] bg-[#0D1328] px-3 py-2 text-sm text-[#EEF0F8] outline-none focus-visible:ring-2 focus-visible:ring-[#6E5BFF]";
 
 export function ActionModal({
   members,
   viewerId,
-  events,
   initial,
   onClose,
   onSave,
 }: {
   members: AgendaMember[];
   viewerId: string;
-  events: AgendaEvent[];
   initial?: { title?: string; assigneeIds?: string[]; sourceEventId?: string | null; organizationId?: string | null };
   onClose: () => void;
   onSave: (payload: Record<string, unknown>) => Promise<void>;
@@ -29,10 +28,14 @@ export function ActionModal({
         ? [viewerId]
         : members.slice(0, 1).map((member) => member.id),
   );
-  const [withLabel, setWithLabel] = useState("");
-  const [channelLabel, setChannelLabel] = useState("");
   const [dueDate, setDueDate] = useState(agendaTodayKey());
-  const [sourceEventId, setSourceEventId] = useState(initial?.sourceEventId ?? "");
+  const [party, setParty] = useState({
+    organizationId: initial?.organizationId ?? "",
+    organizationName: "",
+    contactName: "",
+    contactEmail: "",
+  });
+  const [alert, setAlert] = useState(true);
   const [busy, setBusy] = useState(false);
 
   return (
@@ -40,16 +43,23 @@ export function ActionModal({
       <div
         role="dialog"
         aria-labelledby="action-modal-title"
-        className="w-full max-w-md rounded-2xl border border-[#1E2747] bg-[#111831] p-5"
+        className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-2xl border border-[#1E2747] bg-[#111831] p-5"
         onClick={(click) => click.stopPropagation()}
       >
         <h2 id="action-modal-title" className="text-lg font-extrabold text-[#EEF0F8]">
           Nouvelle action
         </h2>
         <div className="mt-4 space-y-3">
-          <input className={field} placeholder="Quoi" value={title} onChange={(change) => setTitle(change.target.value)} />
+          <label className="block text-sm text-[#8F98B8]">
+            Titre
+            <input className={`${field} mt-1`} value={title} onChange={(change) => setTitle(change.target.value)} />
+          </label>
+          <label className="block text-sm text-[#8F98B8]">
+            Date
+            <input type="date" className={`${field} mt-1`} value={dueDate} onChange={(change) => setDueDate(change.target.value)} />
+          </label>
           <fieldset>
-            <legend className="text-sm text-[#8F98B8]">Qui</legend>
+            <legend className="text-sm text-[#8F98B8]">Participants</legend>
             <div className="mt-1 flex flex-wrap gap-2">
               {members.map((member) => {
                 const on = assigneeIds.includes(member.id);
@@ -67,25 +77,14 @@ export function ActionModal({
               })}
             </div>
           </fieldset>
-          <input className={field} placeholder="Avec qui" value={withLabel} onChange={(change) => setWithLabel(change.target.value)} />
-          <input className={field} placeholder="Où / canal" value={channelLabel} onChange={(change) => setChannelLabel(change.target.value)} />
-          <label className="block text-sm text-[#8F98B8]">
-            Échéance
-            <input type="date" className={`${field} mt-1`} value={dueDate} onChange={(change) => setDueDate(change.target.value)} />
+          <AgendaOrgPicker value={party} onChange={setParty} />
+          <label className="flex items-start gap-2 text-sm text-[#EEF0F8]">
+            <input type="checkbox" className="mt-1" checked={alert} onChange={(change) => setAlert(change.target.checked)} />
+            Recevoir un message d’alerte
           </label>
-          <label className="block text-sm text-[#8F98B8]">
-            RDV lié
-            <select className={`${field} mt-1`} value={sourceEventId} onChange={(change) => setSourceEventId(change.target.value)}>
-              <option value="">Aucun</option>
-              {events
-                .filter((event) => !event.isPrivateMasked && !event.isExternal)
-                .map((event) => (
-                  <option key={event.id} value={event.id}>
-                    {event.title}
-                  </option>
-                ))}
-            </select>
-          </label>
+          {alert ? (
+            <p className="text-[12px] text-[#8F98B8]">Un mail et une notification la veille et le jour même, pour les participants cochés.</p>
+          ) : null}
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-full px-3 py-2 text-sm text-[#8F98B8]">
@@ -99,11 +98,12 @@ export function ActionModal({
               void onSave({
                 title,
                 assigneeIds,
-                withLabel,
-                channelLabel,
+                withLabel: [party.organizationName, party.contactName].filter(Boolean).join(" · "),
+                channelLabel: "",
                 dueDate,
-                sourceEventId: sourceEventId || null,
-                organizationId: initial?.organizationId ?? null,
+                sourceEventId: initial?.sourceEventId ?? null,
+                organizationId: party.organizationId || initial?.organizationId || null,
+                alert,
               }).finally(() => setBusy(false));
             }}
             className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#070C1C]"

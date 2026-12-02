@@ -24,6 +24,7 @@ export function ActionsPanel({
 }) {
   const [tab, setTab] = useState<"all" | "mine" | "done">("all");
   const [expanded, setExpanded] = useState(false);
+  const PREVIEW = 8;
   const weekEnd = endOfWeekKey(todayKey);
   const filtered = actions.filter((action) => {
     if (tab === "done") return action.status === "fait";
@@ -51,9 +52,7 @@ export function ActionsPanel({
     ].filter((group) => group.items.length);
   }, [filtered, tab, todayKey, weekEnd]);
 
-  const flat = groups.flatMap((group) => group.items);
-  const hidden = Math.max(0, flat.length - 6);
-  let shown = 0;
+  const hidden = groups.reduce((sum, group) => sum + Math.max(0, group.items.length - PREVIEW), 0);
 
   return (
     <aside className="w-full shrink-0 rounded-2xl border border-[#1E2747] bg-[#111831] p-4 lg:sticky lg:top-[84px] lg:w-[350px]">
@@ -85,10 +84,7 @@ export function ActionsPanel({
       <div className="mt-4 space-y-4">
         {groups.length === 0 ? <p className="text-sm text-[#8F98B8]">Aucune action pour l’instant.</p> : null}
         {groups.map((group) => {
-          const visible = group.items.filter(() => {
-            shown += 1;
-            return expanded || shown <= 6;
-          });
+          const visible = expanded ? group.items : group.items.slice(0, PREVIEW);
           if (!visible.length) return null;
           return (
             <section key={group.id}>

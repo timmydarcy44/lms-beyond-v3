@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { EVENT_TYPE_CHIP, LOCATION_LABELS } from "@/lib/control/agenda/labels";
 import { eventDisplayTitle } from "@/lib/control/agenda/privacy";
@@ -8,35 +8,40 @@ import { formatWhenRange } from "@/lib/control/agenda/dates";
 import type { AgendaAction, AgendaEvent, AgendaMember } from "@/lib/control/agenda/types";
 import { MemberAvatars } from "@/components/control/agenda/avatars";
 
+const field =
+  "w-full rounded-xl border border-[#1E2747] bg-[#0D1328] px-3 py-2 text-sm text-[#EEF0F8] outline-none focus-visible:ring-2 focus-visible:ring-[#6E5BFF]";
+
 export function EventPopover({
   event,
   members,
   actions,
-  anchor,
   onClose,
   onEdit,
   onCopyToAgenda,
   onToggleAction,
   onAddAction,
-  onSaveReport,
+  onSaveNotes,
 }: {
   event: AgendaEvent;
   members: AgendaMember[];
   actions: AgendaAction[];
-  anchor: DOMRect;
   onClose: () => void;
   onEdit: () => void;
   onCopyToAgenda?: () => void;
   onToggleAction: (id: string, status: "a_faire" | "fait") => void;
   onAddAction: () => void;
-  onSaveReport: (report: string, linesAsActions: string[]) => void;
+  onSaveNotes: (notes: string, report: string) => Promise<void>;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [reportOpen, setReportOpen] = useState(false);
+  const [notes, setNotes] = useState(event.notes);
   const [report, setReport] = useState(event.report);
-  const placeLeft = anchor.left + anchor.width / 2 > (typeof window === "undefined" ? 800 : window.innerWidth / 2);
-  const top = Math.min(Math.max(12, anchor.top - 20), (typeof window === "undefined" ? 600 : window.innerHeight) - 40);
-  const left = placeLeft ? Math.max(12, anchor.left - 380) : Math.min(anchor.right + 12, (typeof window === "undefined" ? 1200 : window.innerWidth) - 372);
+  const [busy, setBusy] = useState<"save" | "generate" | null>(null);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    setNotes(event.notes);
+    setReport(event.report);
+    setMessage("");
+  }, [event.id]);
 
   useEffect(() => {
     const onKey = (keyboard: KeyboardEvent) => {
@@ -55,16 +60,49 @@ export function EventPopover({
     event.visioUrl && event.locationLabel
       ? `${event.locationLabel} · visio`
       : event.locationLabel || (event.visioUrl ? "Visio" : event.locationType ? LOCATION_LABELS[event.locationType] : "");
+  const besoinHref = event.organizationId ? `/super/organisations/${event.organizationId}?tab=besoins` : "";
+
+  async function save() {
+    setBusy("save");
+    setMessage("");
+    try {
+      await onSaveNotes(notes, report);
+      setMessage("Enregistré.");
+    } catch {
+      setMessage("Enregistrement impossible.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function generate() {
+    setBusy("generate");
+    setMessage("");
+    try {
+      const response = await fetch(`/api/super/agenda/${event.id}/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notes, report }),
+      });
+      const json = (await response.json().catch(() => ({}))) as { report?: string; error?: string };
+      if (!response.ok || !json.report) {
+        setMessage(json.error || "Génération impossible.");
+        return;
+      }
+      setReport(json.report);
+      setMessage("CR généré — enregistrez pour le conserver.");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   return (
-    <div className="fixed inset-0 z-50" onClick={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose}>
       <div
-        ref={ref}
         role="dialog"
         aria-label={eventDisplayTitle(event)}
         onClick={(click) => click.stopPropagation()}
-        className="absolute max-h-[min(88vh,640px)] w-[360px] overflow-auto rounded-2xl border border-[#1E2747] bg-[#111831] p-4 shadow-2xl"
-        style={{ top, left }}
+        className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-2xl border border-[#1E2747] bg-[#111831] p-5 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-2">
           <span className="rounded-full bg-[#6E5BFF]/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#C4BAFF]">
@@ -82,7 +120,6 @@ export function EventPopover({
           </p>
         ) : null}
         <dl className="mt-3 space-y-1.5 text-sm">
-          <Row label="Titre" value={eventDisplayTitle(event)} />
           <Row label="Quand" value={formatWhenRange(event.startsAt, event.endsAt, event.allDay)} />
           {!masked ? (
             <Row
@@ -114,52 +151,117 @@ export function EventPopover({
             }
           />
           {!masked && !external ? (
-            <>
-              <Row
-                label="Avec"
-                value={
-                  <span>
-                    {[event.contactName, event.contactRole].filter(Boolean).join(" · ") || "—"}
-                    {event.organizationName ? (
-                      <>
-                        {" · "}
-                        {event.organizationId ? (
-                          <Link href={`/super/organisations/${event.organizationId}`} className="text-[#8B7BFF] underline">
-                            {event.organizationName}
-                          </Link>
-                        ) : (
-                          event.organizationName
-                        )}
-                      </>
-                    ) : null}
-                  </span>
-                }
-              />
-              <Row label="Objectif" value={event.objective || "—"} />
-              {event.notes ? <Row label="Notes" value={event.notes} /> : null}
-            </>
+            <Row
+              label="Avec"
+              value={
+                <span>
+                  {[event.contactName, event.contactRole].filter(Boolean).join(" · ") || "—"}
+                  {event.organizationName ? (
+                    <>
+                      {" · "}
+                      {event.organizationId ? (
+                        <Link href={`/super/organisations/${event.organizationId}`} className="text-[#8B7BFF] underline">
+                          {event.organizationName}
+                        </Link>
+                      ) : (
+                        event.organizationName
+                      )}
+                    </>
+                  ) : null}
+                </span>
+              }
+            />
           ) : null}
         </dl>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {canEdit ? (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="rounded-full border border-[#3A4670] px-3 py-2 text-sm font-semibold text-[#EEF0F8]"
+            >
+              Modifier
+            </button>
+          ) : null}
+          {canEdit ? (
+            besoinHref ? (
+              <Link
+                href={besoinHref}
+                className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#070C1C]"
+              >
+                Analyse du besoin
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={onEdit}
+                className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#070C1C]"
+              >
+                Analyse du besoin
+              </button>
+            )
+          ) : null}
+          {external && onCopyToAgenda ? (
+            <button
+              type="button"
+              onClick={onCopyToAgenda}
+              className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#070C1C]"
+            >
+              Copier dans l’agenda Byound
+            </button>
+          ) : null}
+        </div>
+        {canEdit && !besoinHref ? (
+          <p className="mt-2 text-[12px] text-[#8F98B8]">Liez une organisation (Modifier) pour ouvrir une analyse du besoin.</p>
+        ) : null}
+
         {canEdit ? (
-          <button
-            type="button"
-            onClick={onEdit}
-            className="mt-4 w-full rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#070C1C]"
-          >
-            Modifier le rendez-vous
-          </button>
+          <div className="mt-4 space-y-3">
+            <label className="block text-sm text-[#8F98B8]">
+              Notes
+              <textarea
+                value={notes}
+                onChange={(change) => setNotes(change.target.value)}
+                rows={4}
+                placeholder="Points en vrac pendant l’échange…"
+                className={`${field} mt-1 min-h-[96px]`}
+              />
+            </label>
+            <label className="block text-sm text-[#8F98B8]">
+              Compte rendu
+              <textarea
+                value={report}
+                onChange={(change) => setReport(change.target.value)}
+                rows={7}
+                placeholder="Brouillon libre, même désordonné. « Générer un CR » le met au propre."
+                className={`${field} mt-1 min-h-[140px]`}
+              />
+            </label>
+            {message ? <p className="text-[12px] text-[#C4BAFF]">{message}</p> : null}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => void generate()}
+                className="rounded-full border border-[#3A4670] px-3 py-2 text-sm font-semibold text-[#EEF0F8] disabled:opacity-50"
+              >
+                {busy === "generate" ? "Génération…" : "Générer un CR"}
+              </button>
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => void save()}
+                className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#070C1C] disabled:opacity-50"
+              >
+                {busy === "save" ? "Enregistrement…" : "Enregistrer"}
+              </button>
+            </div>
+          </div>
         ) : null}
-        {external && onCopyToAgenda ? (
-          <button
-            type="button"
-            onClick={onCopyToAgenda}
-            className="mt-4 w-full rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#070C1C]"
-          >
-            Copier dans l’agenda Byound
-          </button>
-        ) : null}
+
         {!masked && !external ? (
-          <div className="mt-3 rounded-xl border border-[#1E2747] bg-[#0D1328] p-3">
+          <div className="mt-4 rounded-xl border border-[#1E2747] bg-[#0D1328] p-3">
             <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#8F98B8]">Actions liées</p>
             <ul className="mt-2 space-y-1.5">
               {linked.map((action) => (
@@ -179,42 +281,6 @@ export function EventPopover({
             <button type="button" onClick={onAddAction} className="mt-2 text-sm font-semibold text-[#8B7BFF]">
               + Ajouter une action
             </button>
-          </div>
-        ) : null}
-        {reportOpen && !masked && !external ? (
-          <div className="mt-3 space-y-2">
-            <textarea
-              value={report}
-              onChange={(change) => setReport(change.target.value)}
-              rows={5}
-              className="w-full rounded-xl border border-[#1E2747] bg-[#0D1328] p-2 text-sm text-[#EEF0F8]"
-            />
-            <button
-              type="button"
-              onClick={() => onSaveReport(report, report.split("\n").map((line) => line.trim()).filter(Boolean))}
-              className="rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-[#070C1C]"
-            >
-              Enregistrer et créer des actions
-            </button>
-          </div>
-        ) : null}
-        {!masked && !external ? (
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              onClick={() => setReportOpen(true)}
-              className="rounded-full border border-[#3A4670] px-3 py-2 text-sm font-semibold text-[#EEF0F8]"
-            >
-              Rédiger le compte rendu
-            </button>
-            {event.organizationId ? (
-              <Link
-                href={`/super/organisations/${event.organizationId}`}
-                className="rounded-full border border-[#3A4670] px-3 py-2 text-sm font-semibold text-[#EEF0F8]"
-              >
-                Fiche
-              </Link>
-            ) : null}
           </div>
         ) : null}
       </div>

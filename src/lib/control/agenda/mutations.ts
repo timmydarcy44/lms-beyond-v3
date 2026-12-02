@@ -44,10 +44,12 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
     visio_url: text(input.visioUrl || input.visio_url) || null,
     organization_id: text(input.organizationId || input.organization_id) || null,
     contact_name: text(input.contactName || input.contact_name) || null,
+    contact_email: text(input.contactEmail || input.contact_email).toLowerCase() || null,
     contact_role: text(input.contactRole || input.contact_role) || null,
     objective: text(input.objective) || null,
     notes: text(input.notes) || null,
     report: text(input.report) || null,
+    alert: input.alert !== false && input.alert !== "false",
     created_by: actorId,
   };
   const payload = sanitizeCarePrivateWrite(raw, type);
@@ -72,6 +74,27 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
   if (inserted.error || !inserted.data) return { error: inserted.error?.message ?? "Création impossible", status: 500 as const };
   await db.from("agenda_event_participants").insert(participants.map((user_id) => ({ event_id: inserted.data.id, user_id })));
   return { id: inserted.data.id, status: 201 as const };
+}
+
+export async function patchAgendaEventNotes(
+  eventId: string,
+  actorId: string,
+  input: { notes?: string; report?: string },
+) {
+  const db = getServiceRoleClient();
+  if (!db) return { error: "Service indisponible", status: 503 as const };
+  const existing = await db.from("agenda_events").select("id, created_by, type").eq("id", eventId).maybeSingle();
+  if (existing.error || !existing.data) return { error: "Rendez-vous introuvable", status: 404 as const };
+  if (existing.data.type === "care_prive" && existing.data.created_by !== actorId) {
+    return { error: "Créneau privé", status: 403 as const };
+  }
+  const patch: Record<string, string | null> = {};
+  if (input.notes !== undefined) patch.notes = text(input.notes) || null;
+  if (input.report !== undefined) patch.report = text(input.report) || null;
+  if (!Object.keys(patch).length) return { id: eventId, status: 200 as const };
+  const updated = await db.from("agenda_events").update(patch).eq("id", eventId);
+  if (updated.error) return { error: updated.error.message, status: 500 as const };
+  return { id: eventId, status: 200 as const };
 }
 
 export async function moveAgendaEvent(eventId: string, startsAt: string, endsAt: string, actorId: string) {
@@ -119,6 +142,7 @@ export async function upsertAgendaAction(input: Record<string, unknown>, actorId
     due_date: text(input.dueDate || input.due_date) || null,
     status,
     source_event_id: text(input.sourceEventId || input.source_event_id) || null,
+    alert: input.alert !== false && input.alert !== "false",
     created_by: actorId,
     done_at: status === "fait" ? new Date().toISOString() : null,
   };

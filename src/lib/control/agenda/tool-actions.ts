@@ -42,16 +42,18 @@ function orgIdFromHref(href: string) {
 }
 
 export function presentToolAction(item: StaffDatedAction, members: AgendaMember[]): AgendaAction | null {
+  if (!(item.source in SOURCE_LABEL)) return null;
+  const source = item.source as StaffActionSource;
   const member = memberForOwner(members, item.ownerEmail);
   if (!member) return null;
   const withLabel = [item.company, item.contact].filter(Boolean).join(" · ");
   return {
-    id: encodeToolActionId(item.source, item.sourceId),
+    id: encodeToolActionId(source, item.sourceId),
     title: item.title,
     withLabel,
-    organizationId: item.source === "org" ? orgIdFromHref(item.href) : null,
+    organizationId: source === "org" ? orgIdFromHref(item.href) : null,
     organizationName: item.company,
-    channelLabel: SOURCE_LABEL[item.source],
+    channelLabel: SOURCE_LABEL[source],
     dueDate: item.dueDate,
     status: "a_faire",
     sourceEventId: null,
@@ -59,6 +61,7 @@ export function presentToolAction(item: StaffDatedAction, members: AgendaMember[
     assigneeIds: [member.id],
     createdBy: member.id,
     doneAt: null,
+    alert: true,
     href: item.href,
     origin: "tool",
   };

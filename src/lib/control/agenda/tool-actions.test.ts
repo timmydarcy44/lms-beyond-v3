@@ -74,6 +74,7 @@ describe("actions outil → agenda", () => {
         assigneeIds: ["timmy-id"],
         createdBy: "timmy-id",
         doneAt: null,
+        alert: true,
       },
     ];
     const tool = presentToolAction(sample(), [timmy, jerome]);

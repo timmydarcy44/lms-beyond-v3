@@ -45,12 +45,14 @@ export type AgendaEvent = {
   organizationId: string | null;
   organizationName: string;
   contactName: string;
+  contactEmail: string;
   contactRole: string;
   objective: string;
   notes: string;
   report: string;
   createdBy: string;
   participantIds: string[];
+  alert: boolean;
   isPrivateMasked: boolean;
   isExternal?: boolean;
   externalFeedLabel?: string;
@@ -71,6 +73,7 @@ export type AgendaAction = {
   assigneeIds: string[];
   createdBy: string;
   doneAt: string | null;
+  alert: boolean;
   href?: string;
   origin?: "agenda" | "tool";
 };

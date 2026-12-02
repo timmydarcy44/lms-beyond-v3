@@ -3,6 +3,7 @@ import { addCalendarDaysKey } from "@/lib/control/staff-action-owner";
 import { agendaTodayKey } from "@/lib/control/agenda/dates";
 import { countLateAgendaActions, loadAgendaBoard } from "@/lib/control/agenda/load";
 import { upsertAgendaEvent } from "@/lib/control/agenda/mutations";
+import { notifyAgendaEventScheduled } from "@/lib/control/agenda/notify-scheduled";
 import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
 
 export const dynamic = "force-dynamic";
@@ -28,5 +29,13 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const result = await upsertAgendaEvent(body, auth.user.id);
   if ("error" in result && result.error) return NextResponse.json({ error: result.error }, { status: result.status });
+  if (result.id) {
+    const inviteEmail = String(body.inviteEmail ?? "").trim().toLowerCase();
+    await notifyAgendaEventScheduled({
+      eventId: result.id,
+      extraContactEmail: String(body.contactEmail ?? body.contact_email ?? ""),
+      skipEmails: body.inviteSend === true && inviteEmail ? [inviteEmail] : [],
+    });
+  }
   return NextResponse.json({ id: result.id }, { status: result.status });
 }

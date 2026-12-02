@@ -20,6 +20,7 @@ function nowParts() {
 export function WeekCalendar({
   view,
   dayKeys,
+  dateKey,
   todayKey,
   events,
   actions = [],
@@ -34,6 +35,7 @@ export function WeekCalendar({
 }: {
   view: "day" | "week" | "month" | "list";
   dayKeys: string[];
+  dateKey?: string;
   todayKey: string;
   events: AgendaEvent[];
   actions?: AgendaAction[];
@@ -53,7 +55,7 @@ export function WeekCalendar({
   }, []);
 
   if (view === "month") {
-    const keys = monthGridKeys(dayKeys[0] ?? todayKey);
+    const keys = monthGridKeys(dateKey || dayKeys.find((key) => key.slice(0, 7) === todayKey.slice(0, 7)) || todayKey);
     return (
       <div className="rounded-2xl border border-[#1E2747] bg-[#111831] p-3">
         <div className="grid grid-cols-7 gap-1">

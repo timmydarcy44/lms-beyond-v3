@@ -22,9 +22,10 @@ export type ControlNavItem = {
 };
 
 export type ControlNavSection = {
-  id: "business" | "cfa" | "particulier" | "care" | "formation" | "qualite";
+  id: "business" | "cfa" | "particulier" | "care" | "formation" | "experts" | "marketing" | "coffre" | "pilotage" | "handicap";
   label: string;
   dot: string;
+  labelColor?: string;
   items: ControlNavItem[];
 };
 
@@ -228,14 +229,6 @@ export const CONTROL_NAV_SECTIONS: ControlNavSection[] = [
         match: under("/super/admissions/questions"),
       },
       {
-        id: "experts",
-        label: "Formateurs et experts",
-        href: "/super/experts",
-        countKey: "expertsPending",
-        countTone: "queue",
-        match: under("/super/experts"),
-      },
-      {
         id: "badges",
         label: "Open Badges",
         href: "/super/open-badges/badgeclasses",
@@ -250,9 +243,76 @@ export const CONTROL_NAV_SECTIONS: ControlNavSection[] = [
     ],
   },
   {
-    id: "qualite",
-    label: "Qualité et pilotage",
+    id: "experts",
+    label: "Formateurs / Experts",
+    dot: "#C4BAFF",
+    items: [
+      {
+        id: "experts-annuaire",
+        label: "Annuaire",
+        href: "/super/experts",
+        countKey: "expertsPending",
+        countTone: "queue",
+        match: (pathname) =>
+          pathname === "/super/experts" ||
+          (pathname.startsWith("/super/experts/") && !pathname.startsWith("/super/experts/appartenances")),
+      },
+      {
+        id: "experts-poles",
+        label: "Appartenances",
+        href: "/super/experts/appartenances",
+        match: under("/super/experts/appartenances"),
+      },
+    ],
+  },
+  {
+    id: "marketing",
+    label: "Marketing",
+    dot: "#8B7BFF",
+    items: [
+      { id: "seo", label: "SEO", href: "/super/seo", match: under("/super/seo") },
+      { id: "stats", label: "Statistiques", href: "/super/statistiques", match: exact("/super/statistiques") },
+    ],
+  },
+  {
+    id: "coffre",
+    label: "Coffre admin",
     dot: "#9AA3BD",
+    items: [
+      { id: "qualiopi", label: "Qualiopi", href: "/super/crm/qualiopi", match: exact("/super/crm/qualiopi") },
+      { id: "bpf", label: "BPF", href: "/super/qualite/bpf", match: under("/super/qualite/bpf") },
+      { id: "veilles", label: "Veille", href: "/super/crm/qualiopi/veilles", match: under("/super/crm/qualiopi/veilles") },
+      {
+        id: "qualiopi-qualite",
+        label: "Qualité",
+        href: "/super/crm/qualiopi/qualite",
+        match: under("/super/crm/qualiopi/qualite"),
+      },
+      {
+        id: "qualiopi-process",
+        label: "Procédure",
+        href: "/super/crm/qualiopi/process",
+        match: under("/super/crm/qualiopi/process"),
+      },
+      {
+        id: "qualiopi-pilote",
+        label: "Pilote",
+        href: "/super/crm/qualiopi/pilote",
+        match: under("/super/crm/qualiopi/pilote"),
+      },
+      { id: "validateurs", label: "Validateur", href: "/super/crm/validators", match: under("/super/crm/validators") },
+      {
+        id: "unlinked-docs",
+        label: "Doc à rattacher",
+        href: "/super/facturation/a-rattacher",
+        match: under("/super/facturation"),
+      },
+    ],
+  },
+  {
+    id: "pilotage",
+    label: "Pilotage",
+    dot: "#6C7593",
     items: [
       {
         id: "gestionnaires",
@@ -272,64 +332,31 @@ export const CONTROL_NAV_SECTIONS: ControlNavSection[] = [
         href: "/super/utilisateurs",
         match: (pathname, role) => pathname === "/super/utilisateurs" && !role,
       },
-      { id: "qualiopi", label: "Qualiopi", href: "/super/crm/qualiopi", match: exact("/super/crm/qualiopi") },
-      {
-        id: "handicap",
-        label: "Espace handicap",
-        href: "/handicap",
-        /** Navigation pleine page : évite le soft-nav App Router /super → /handicap (404). */
-        hardNav: true,
-        match: (pathname) =>
-          pathname === "/handicap" ||
-          pathname.startsWith("/handicap/") ||
-          pathname.startsWith("/super/crm/qualiopi/handicap"),
-      },
-      {
-        id: "bpf",
-        label: "BPF",
-        href: "/super/qualite/bpf",
-        match: under("/super/qualite/bpf"),
-      },
-      {
-        id: "veilles",
-        label: "Veilles",
-        href: "/super/crm/qualiopi/veilles",
-        match: under("/super/crm/qualiopi/veilles"),
-      },
-      {
-        id: "qualiopi-qualite",
-        label: "Qualité",
-        href: "/super/crm/qualiopi/qualite",
-        match: under("/super/crm/qualiopi/qualite"),
-      },
-      {
-        id: "qualiopi-process",
-        label: "Procédures",
-        href: "/super/crm/qualiopi/process",
-        match: under("/super/crm/qualiopi/process"),
-      },
-      {
-        id: "qualiopi-pilote",
-        label: "Pilote",
-        href: "/super/crm/qualiopi/pilote",
-        match: under("/super/crm/qualiopi/pilote"),
-      },
-      { id: "validateurs", label: "Validateurs", href: "/super/crm/validators", match: under("/super/crm/validators") },
       {
         id: "ca",
         label: "Chiffre d'affaires",
         href: "/super/chiffre-affaires",
         match: exact("/super/chiffre-affaires"),
       },
-      {
-        id: "unlinked-docs",
-        label: "Docs à rattacher",
-        href: "/super/facturation/a-rattacher",
-        match: under("/super/facturation"),
-      },
-      { id: "stats", label: "Statistiques", href: "/super/statistiques", match: exact("/super/statistiques") },
       { id: "emails", label: "E-mails", href: "/super/crm/emails", match: under("/super/crm/emails") },
-      { id: "seo", label: "SEO", href: "/super/seo", match: under("/super/seo") },
+    ],
+  },
+  {
+    id: "handicap",
+    label: "Espace handicap",
+    dot: "#C81E5C",
+    labelColor: "#C81E5C",
+    items: [
+      {
+        id: "handicap-espace",
+        label: "Espace handicap",
+        href: "/handicap",
+        hardNav: true,
+        match: (pathname) =>
+          pathname === "/handicap" ||
+          pathname.startsWith("/handicap/") ||
+          pathname.startsWith("/super/crm/qualiopi/handicap"),
+      },
     ],
   },
 ];

@@ -1,6 +1,7 @@
 import './globals.css';
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { GoogleTagManager, GoogleTagManagerNoscript } from "@/components/analytics/google-tag-manager";
 import PageViewTracker from "@/components/analytics/page-view-tracker";
 import { UtmCapture } from "@/components/edge-site/utm-capture";
 import { PomodoroProvider } from "@/components/apprenant/pomodoro-provider";
@@ -110,6 +111,8 @@ export default async function RootLayout({
             : undefined)
         }
       >
+        <GoogleTagManagerNoscript />
+        <GoogleTagManager />
         <SupabaseProvider>
           <AuthHashRedirect />
           <PomodoroProvider>

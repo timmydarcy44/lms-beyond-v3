@@ -30,7 +30,11 @@ const DEFAULT_OPEN: Record<string, boolean> = {
   particulier: true,
   care: true,
   formation: true,
-  qualite: false,
+  experts: true,
+  marketing: true,
+  coffre: true,
+  pilotage: false,
+  handicap: true,
 };
 
 type SearchGroup = {
@@ -232,7 +236,12 @@ function ControlFrame({
             <div key={section.id}>
               <button type="button" onClick={() => toggleSection(section.id)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left" aria-expanded={expanded}>
                 <span className="h-2 w-2 rounded-full" style={{ background: section.dot }} />
-                <span className="flex-1 text-[13px] font-semibold text-[#9AA3BD]">{section.label}</span>
+                <span
+                  className="flex-1 text-[13px] font-semibold"
+                  style={{ color: section.labelColor ?? "#9AA3BD" }}
+                >
+                  {section.label}
+                </span>
                 <ChevronDown className={`h-3.5 w-3.5 text-[#6C7593] transition ${expanded ? "" : "-rotate-90"}`} />
               </button>
               {expanded ? (
@@ -255,8 +264,8 @@ function ControlFrame({
                     const className =
                       "flex items-center justify-between rounded-xl px-3 py-2 text-[14px] font-medium";
                     const style = {
-                      background: active ? "#6E5BFF" : "transparent",
-                      color: active ? "#fff" : "#C9D2E8",
+                      background: active ? (section.id === "handicap" ? "#C81E5C" : "#6E5BFF") : "transparent",
+                      color: active ? "#fff" : section.id === "handicap" ? "#E85A8C" : "#C9D2E8",
                     } as const;
                     if (item.hardNav) {
                       return (

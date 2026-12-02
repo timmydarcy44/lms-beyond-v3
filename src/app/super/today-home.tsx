@@ -7,7 +7,7 @@ import { AlertTriangle, CheckCircle2, Inbox, Linkedin, Mail, Phone, Users } from
 import { KpiCard, SegmentedFilter } from "@/components/control/chrome";
 import { SectionCard } from "@/components/control/ui";
 import { surmesureDetailHref } from "@/lib/training-courses/surmesure-ui";
-import { staffOwnerMatches } from "@/lib/control/staff-action-reminders";
+import { staffOwnerMatches } from "@/lib/control/staff-action-owner";
 import type { TodayAction, TodayChannel, TodayHome } from "@/lib/control/today";
 
 function formatDay(date: string) {

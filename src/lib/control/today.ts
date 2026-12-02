@@ -122,7 +122,7 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
     email,
     todayKey,
     tomorrowKey,
-    revenueCents: null;
+    revenueCents: null,
     prospects: [],
     opens: [],
     actions: [],

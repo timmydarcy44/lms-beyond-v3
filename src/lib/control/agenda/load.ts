@@ -2,6 +2,9 @@ import { getServiceRoleClient } from "@/lib/supabase/server";
 import { memberFromProfile } from "@/lib/control/agenda/members";
 import { presentExternalEvent } from "@/lib/control/agenda/external";
 import { presentAgendaEvent } from "@/lib/control/agenda/privacy";
+import { mergeAgendaActions, presentToolAction } from "@/lib/control/agenda/tool-actions";
+import { addCalendarDaysKey, loadStaffDatedActions } from "@/lib/control/staff-action-reminders";
+import { agendaTodayKey } from "@/lib/control/agenda/dates";
 import type { AgendaAction, AgendaBoard, AgendaMember } from "@/lib/control/agenda/types";
 
 type Db = NonNullable<ReturnType<typeof getServiceRoleClient>>;
@@ -33,8 +36,9 @@ export async function loadAgendaBoard(
   const db = getServiceRoleClient();
   if (!db) return { viewerId, members: [], events: [], actions: [] };
   const members = await loadAgendaMembers(db);
+  const today = agendaTodayKey();
 
-  const [eventsRes, partsRes, actionsRes, assigneesRes, externalRes] = await Promise.all([
+  const [eventsRes, partsRes, actionsRes, assigneesRes, externalRes, staffActions] = await Promise.all([
     db
       .from("agenda_events")
       .select(
@@ -54,6 +58,10 @@ export async function loadAgendaBoard(
       .select("id, feed_id, starts_at, ends_at, all_day, title, location")
       .lt("starts_at", range.to)
       .gt("ends_at", range.from),
+    loadStaffDatedActions(db, {
+      fromDate: addCalendarDaysKey(today, -90),
+      toDate: addCalendarDaysKey(today, 180),
+    }),
   ]);
 
   const eventRows = eventsRes.error ? [] : eventsRes.data ?? [];
@@ -95,7 +103,7 @@ export async function loadAgendaBoard(
     assignees.set(String(row.action_id), list);
   }
 
-  const actions: AgendaAction[] = (actionsRes.error ? [] : actionsRes.data ?? []).map((row) => ({
+  const nativeActions: AgendaAction[] = (actionsRes.error ? [] : actionsRes.data ?? []).map((row) => ({
     id: row.id,
     title: text(row.title),
     withLabel: text(row.with_label),
@@ -109,7 +117,13 @@ export async function loadAgendaBoard(
     assigneeIds: assignees.get(row.id) ?? [],
     createdBy: String(row.created_by),
     doneAt: row.done_at ? String(row.done_at) : null,
+    origin: "agenda" as const,
   }));
+  const toolActions = staffActions.flatMap((item) => {
+    const presented = presentToolAction(item, members);
+    return presented ? [presented] : [];
+  });
+  const actions = mergeAgendaActions(nativeActions, toolActions);
 
   const externalRows = externalRes.error ? [] : externalRes.data ?? [];
   const feedIds = [...new Set(externalRows.map((row) => String(row.feed_id)))];
@@ -145,14 +159,24 @@ export async function countLateAgendaActions(viewerId: string, todayKey: string)
   const db = getServiceRoleClient();
   if (!db) return 0;
   const assigned = await db.from("agenda_action_assignees").select("action_id").eq("user_id", viewerId);
-  if (assigned.error) return 0;
   const ids = [...new Set((assigned.data ?? []).map((row) => String(row.action_id)))];
-  if (!ids.length) return 0;
-  const open = await db
-    .from("agenda_actions")
-    .select("id")
-    .in("id", ids)
-    .eq("status", "a_faire")
-    .lt("due_date", todayKey);
-  return open.error ? 0 : (open.data ?? []).length;
+  let count = 0;
+  if (ids.length) {
+    const open = await db
+      .from("agenda_actions")
+      .select("id")
+      .in("id", ids)
+      .eq("status", "a_faire")
+      .lt("due_date", todayKey);
+    count += open.error ? 0 : (open.data ?? []).length;
+  }
+  const members = await loadAgendaMembers(db);
+  const viewer = members.find((member) => member.id === viewerId);
+  if (!viewer) return count;
+  const staff = await loadStaffDatedActions(db, { fromDate: addCalendarDaysKey(todayKey, -90), toDate: todayKey });
+  const extra = staff.filter((item) => {
+    const presented = presentToolAction(item, members);
+    return Boolean(presented?.assigneeIds.includes(viewerId) && presented.dueDate && presented.dueDate < todayKey);
+  });
+  return count + extra.length;
 }

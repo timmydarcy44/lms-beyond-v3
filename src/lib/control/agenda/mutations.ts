@@ -1,6 +1,7 @@
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { AGENDA_EVENT_TYPES, AGENDA_LOCATION_TYPES } from "@/lib/control/agenda/types";
 import { isCarePrivate, sanitizeCarePrivateWrite } from "@/lib/control/agenda/privacy";
+import { parseToolActionId, setToolActionStatus } from "@/lib/control/agenda/tool-actions";
 
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
@@ -107,7 +108,8 @@ export async function upsertAgendaAction(input: Record<string, unknown>, actorId
   if (!db) return { error: "Service indisponible", status: 503 as const };
   const title = text(input.title);
   if (!title) return { error: "Titre requis", status: 400 as const };
-  const assignees = uuidList(input.assigneeIds ?? input.assignee_ids);
+  let assignees = uuidList(input.assigneeIds ?? input.assignee_ids);
+  if (!assignees.length) assignees = [actorId];
   const status = text(input.status) === "fait" ? "fait" : "a_faire";
   const payload = {
     title,
@@ -142,6 +144,7 @@ export async function upsertAgendaAction(input: Record<string, unknown>, actorId
 }
 
 export async function setAgendaActionStatus(actionId: string, status: "a_faire" | "fait") {
+  if (parseToolActionId(actionId)) return setToolActionStatus(actionId, status);
   const db = getServiceRoleClient();
   if (!db) return { error: "Service indisponible", status: 503 as const };
   const updated = await db

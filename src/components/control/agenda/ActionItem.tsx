@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { dueLabel } from "@/lib/control/agenda/dates";
 import type { AgendaAction, AgendaMember } from "@/lib/control/agenda/types";
 import { MemberAvatars } from "@/components/control/agenda/avatars";
@@ -44,6 +45,11 @@ export function ActionItem({
           </p>
           {action.sourceEventTitle ? (
             <p className="mt-1 text-[12px] text-[#8F98B8]">↳ issue du RDV « {action.sourceEventTitle} »</p>
+          ) : null}
+          {action.href ? (
+            <Link href={action.href} className="mt-1 inline-block text-[12px] font-semibold text-[#8B7BFF]">
+              Ouvrir la fiche
+            </Link>
           ) : null}
         </div>
         <MemberAvatars ids={action.assigneeIds} members={members} size={18} />

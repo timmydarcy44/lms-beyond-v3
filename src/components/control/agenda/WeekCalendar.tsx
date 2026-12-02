@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { eventDisplayTitle } from "@/lib/control/agenda/privacy";
 import { formatDayHeading, formatWhenRange, monthGridKeys, parisDateKey, parisMinutes, parisWallToUtcIso } from "@/lib/control/agenda/dates";
 import { layoutOverlaps } from "@/lib/control/agenda/layout";
-import type { AgendaEvent, AgendaMember } from "@/lib/control/agenda/types";
+import type { AgendaAction, AgendaEvent, AgendaMember } from "@/lib/control/agenda/types";
 import { EventCard } from "@/components/control/agenda/EventCard";
 import { eventFill, eventTint } from "@/lib/control/agenda/members";
 
@@ -22,11 +22,13 @@ export function WeekCalendar({
   dayKeys,
   todayKey,
   events,
+  actions = [],
   members,
   selectedId,
   weekend,
   onWeekend,
   onOpen,
+  onOpenAction,
   onSlot,
   onMove,
 }: {
@@ -34,11 +36,13 @@ export function WeekCalendar({
   dayKeys: string[];
   todayKey: string;
   events: AgendaEvent[];
+  actions?: AgendaAction[];
   members: AgendaMember[];
   selectedId?: string;
   weekend: boolean;
   onWeekend: () => void;
   onOpen: (event: AgendaEvent, rect: DOMRect) => void;
+  onOpenAction?: (action: AgendaAction) => void;
   onSlot: (startsAt: string, endsAt: string) => void;
   onMove: (id: string, startsAt: string, endsAt: string) => void;
 }) {
@@ -55,6 +59,7 @@ export function WeekCalendar({
         <div className="grid grid-cols-7 gap-1">
           {keys.map((key) => {
             const dayEvents = events.filter((event) => parisDateKey(event.startsAt) === key);
+            const dayActions = actions.filter((action) => action.status === "a_faire" && action.dueDate === key);
             return (
               <button
                 key={key}
@@ -69,25 +74,35 @@ export function WeekCalendar({
                   {Number(key.slice(8))}
                 </span>
                 <div className="mt-1 space-y-0.5">
-                  {dayEvents.slice(0, 3).map((event) => (
+                  {[
+                    ...dayEvents.map((event) => ({ id: event.id, label: eventDisplayTitle(event), color: eventTint(event, members), onClick: (rect: DOMRect) => onOpen(event, rect) })),
+                    ...dayActions.map((action) => ({
+                      id: action.id,
+                      label: `☐ ${action.title}`,
+                      color: members.find((member) => member.id === action.assigneeIds[0])?.color ?? "#5EA2FF",
+                      onClick: (_rect?: DOMRect) => onOpenAction?.(action),
+                    })),
+                  ]
+                    .slice(0, 3)
+                    .map((item) => (
                     <span
-                      key={event.id}
+                      key={item.id}
                       role="button"
                       tabIndex={0}
                       onClick={(click) => {
                         click.stopPropagation();
-                        onOpen(event, click.currentTarget.getBoundingClientRect());
+                        item.onClick(click.currentTarget.getBoundingClientRect());
                       }}
                       onKeyDown={(keyboard) => {
                         if (keyboard.key !== "Enter" && keyboard.key !== " ") return;
                         keyboard.preventDefault();
                         keyboard.stopPropagation();
-                        onOpen(event, keyboard.currentTarget.getBoundingClientRect());
+                        item.onClick(keyboard.currentTarget.getBoundingClientRect());
                       }}
                       className="block truncate text-left text-[11px]"
-                      style={{ color: eventTint(event, members) }}
+                      style={{ color: item.color }}
                     >
-                      {eventDisplayTitle(event)}
+                      {item.label}
                     </span>
                   ))}
                 </div>
@@ -103,14 +118,15 @@ export function WeekCalendar({
     const groups = dayKeys.map((key) => ({
       key,
       events: events.filter((event) => parisDateKey(event.startsAt) === key).sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+      actions: actions.filter((action) => action.status === "a_faire" && action.dueDate === key),
     }));
     return (
       <div className="space-y-4 rounded-2xl border border-[#1E2747] bg-[#111831] p-4">
-        {groups.every((group) => !group.events.length) ? (
+        {groups.every((group) => !group.events.length && !group.actions.length) ? (
           <EmptyWeek onNew={() => onSlot(parisWallToUtcIso(todayKey, 9, 0), parisWallToUtcIso(todayKey, 10, 0))} />
         ) : (
           groups.map((group) =>
-            group.events.length ? (
+            group.events.length || group.actions.length ? (
               <section key={group.key}>
                 <h3 className="mb-2 text-sm font-bold text-[#8F98B8]">
                   {new Date(`${group.key}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
@@ -131,6 +147,21 @@ export function WeekCalendar({
                       ) : null}
                     </button>
                   ))}
+                  {group.actions.map((action) => {
+                    const color = members.find((member) => member.id === action.assigneeIds[0])?.color ?? "#5EA2FF";
+                    return (
+                      <button
+                        key={action.id}
+                        type="button"
+                        onClick={() => onOpenAction?.(action)}
+                        className="flex w-full flex-col gap-0.5 rounded-xl border border-[#1E2747] bg-[#0D1328] px-3 py-2 text-left"
+                        style={{ borderLeft: `4px solid ${color}` }}
+                      >
+                        <span className="text-sm font-semibold text-[#EEF0F8]">☐ {action.title}</span>
+                        <span className="text-xs text-[#8F98B8]">{[action.channelLabel, action.withLabel].filter(Boolean).join(" · ")}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
             ) : null,
@@ -151,7 +182,7 @@ export function WeekCalendar({
           {weekend ? "Masquer le week-end" : "Afficher le week-end"}
         </button>
       </div>
-      {events.length === 0 ? (
+      {events.length === 0 && actions.every((action) => action.status !== "a_faire") ? (
         <EmptyWeek onNew={() => onSlot(parisWallToUtcIso(todayKey, 9, 0), parisWallToUtcIso(todayKey, 10, 0))} />
       ) : null}
       <div
@@ -188,9 +219,10 @@ export function WeekCalendar({
             </div>
           );
         })}
-        <div className="px-1 py-2 text-[10px] uppercase text-[#8F98B8]">Journée</div>
+        <div className="px-1 py-2 text-[10px] uppercase text-[#8F98B8]">Journée / actions</div>
         {dayKeys.map((key) => {
           const dayAllDay = events.filter((event) => event.allDay && parisDateKey(event.startsAt) === key);
+          const dayActions = actions.filter((action) => action.status === "a_faire" && action.dueDate === key);
           return (
             <div key={`allday-${key}`} className="min-h-[44px] space-y-1 border-l border-[#1E2747] p-1">
               {dayAllDay.map((event) => (
@@ -210,6 +242,21 @@ export function WeekCalendar({
                   {eventDisplayTitle(event)}
                 </button>
               ))}
+              {dayActions.map((action) => {
+                const color = members.find((member) => member.id === action.assigneeIds[0])?.color ?? "#5EA2FF";
+                return (
+                  <button
+                    key={action.id}
+                    type="button"
+                    onClick={() => onOpenAction?.(action)}
+                    className="w-full truncate rounded-md px-1.5 py-1 text-left text-[11px] font-semibold text-[#EEF0F8]"
+                    style={{ background: eventFill(color), borderLeft: `4px solid ${color}` }}
+                    title={[action.channelLabel, action.withLabel, action.title].filter(Boolean).join(" · ")}
+                  >
+                    ☐ {action.title}
+                  </button>
+                );
+              })}
             </div>
           );
         })}

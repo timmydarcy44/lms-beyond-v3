@@ -8,19 +8,27 @@ const field = "w-full rounded-xl border border-[#1E2747] bg-[#0D1328] px-3 py-2 
 
 export function ActionModal({
   members,
+  viewerId,
   events,
   initial,
   onClose,
   onSave,
 }: {
   members: AgendaMember[];
+  viewerId: string;
   events: AgendaEvent[];
   initial?: { title?: string; assigneeIds?: string[]; sourceEventId?: string | null; organizationId?: string | null };
   onClose: () => void;
   onSave: (payload: Record<string, unknown>) => Promise<void>;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
-  const [assigneeIds, setAssigneeIds] = useState<string[]>(initial?.assigneeIds ?? members.slice(0, 1).map((m) => m.id));
+  const [assigneeIds, setAssigneeIds] = useState<string[]>(
+    initial?.assigneeIds?.length
+      ? initial.assigneeIds
+      : members.some((member) => member.id === viewerId)
+        ? [viewerId]
+        : members.slice(0, 1).map((member) => member.id),
+  );
   const [withLabel, setWithLabel] = useState("");
   const [channelLabel, setChannelLabel] = useState("");
   const [dueDate, setDueDate] = useState(agendaTodayKey());
@@ -70,7 +78,7 @@ export function ActionModal({
             <select className={`${field} mt-1`} value={sourceEventId} onChange={(change) => setSourceEventId(change.target.value)}>
               <option value="">Aucun</option>
               {events
-                .filter((event) => !event.isPrivateMasked)
+                .filter((event) => !event.isPrivateMasked && !event.isExternal)
                 .map((event) => (
                   <option key={event.id} value={event.id}>
                     {event.title}

@@ -31,6 +31,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
   const [pendingIds, setPendingIds] = useState<string[]>([]);
   const [eventModal, setEventModal] = useState<Partial<AgendaEvent> | true | null>(null);
   const [actionModal, setActionModal] = useState<{ sourceEventId?: string | null; organizationId?: string | null } | null>(null);
+  const [formError, setFormError] = useState("");
   const [openEvent, setOpenEvent] = useState<{ event: AgendaEvent; rect: DOMRect } | null>(null);
   const [connectedOpen, setConnectedOpen] = useState(false);
 
@@ -64,6 +65,10 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
   }, [dateKey, view, weekend]);
 
   const visibleEvents = board.events.filter((event) => event.participantIds.some((id) => selectedIds.includes(id)));
+  const visibleActions = board.actions.filter((action) => {
+    const owners = action.assigneeIds.length ? action.assigneeIds : [action.createdBy];
+    return owners.some((id) => selectedIds.includes(id));
+  });
 
   async function reload() {
     const from = `${addCalendarDaysKey(startOfWeekMonday(dateKey), -7)}T00:00:00.000Z`;
@@ -73,33 +78,60 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
   }
 
   async function saveEvent(payload: Record<string, unknown>) {
+    setFormError("");
     const editing = typeof eventModal === "object" && eventModal?.id;
+    const { inviteSend, inviteEmail, inviteMessage, ...eventPayload } = payload;
     const response = await fetch(editing ? `/api/super/agenda/${editing}` : "/api/super/agenda", {
       method: editing ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(eventPayload),
     });
-    if (response.ok) {
-      setEventModal(null);
-      await reload();
+    const json = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
+    if (!response.ok) {
+      setFormError(json.error || "Enregistrement impossible");
+      return;
     }
+    const eventId = json.id || (typeof editing === "string" ? editing : "");
+    if (inviteSend && eventId && inviteEmail) {
+      const invited = await fetch(`/api/super/agenda/${eventId}/invite`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: inviteEmail,
+          name: eventPayload.contactName,
+          role: eventPayload.contactRole,
+          organizationId: eventPayload.organizationId,
+          message: inviteMessage,
+        }),
+      });
+      if (!invited.ok) {
+        const fail = (await invited.json().catch(() => ({}))) as { error?: string };
+        setFormError(fail.error || "Rendez-vous enregistré, invitation non envoyée");
+      }
+    }
+    setEventModal(null);
+    await reload();
   }
 
   async function saveAction(payload: Record<string, unknown>) {
+    setFormError("");
     const response = await fetch("/api/super/agenda/actions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (response.ok) {
-      setActionModal(null);
-      await reload();
+    if (!response.ok) {
+      const json = (await response.json().catch(() => ({}))) as { error?: string };
+      setFormError(json.error || "Action non enregistrée");
+      return;
     }
+    setActionModal(null);
+    await reload();
   }
 
   function toggleAction(action: AgendaAction) {
     if (action.status === "fait") {
-      void fetch(`/api/super/agenda/actions/${action.id}`, {
+      void fetch(`/api/super/agenda/actions/${encodeURIComponent(action.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "a_faire" }),
@@ -108,7 +140,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
     }
     setPendingIds((current) => [...current, action.id]);
     const timer = window.setTimeout(() => {
-      void fetch(`/api/super/agenda/actions/${action.id}`, {
+      void fetch(`/api/super/agenda/actions/${encodeURIComponent(action.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "fait" }),
@@ -154,6 +186,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
         onNext={() => shift(1)}
         onToday={() => patchQuery({ d: todayKey })}
       />
+      {formError ? <p className="rounded-xl border border-[#FF6B7D55] bg-[#FF6B7D14] px-3 py-2 text-sm text-[#FF6B7D]">{formError}</p> : null}
       <div className="flex flex-col gap-4 xl:flex-row">
         <div className="min-w-0 flex-1">
           <WeekCalendar
@@ -161,12 +194,16 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
             dayKeys={dayKeys}
             todayKey={todayKey}
             events={visibleEvents}
+            actions={visibleActions}
             members={board.members}
             selectedId={openEvent?.event.id}
             weekend={weekend}
             onWeekend={() => patchQuery({ we: weekend ? null : "1" })}
             onOpen={(event, rect) => setOpenEvent({ event, rect })}
             onSlot={(startsAt, endsAt) => setEventModal({ startsAt, endsAt })}
+            onOpenAction={(action) => {
+              if (action.href) router.push(action.href);
+            }}
             onMove={(id, startsAt, endsAt) => {
               if (id.startsWith("ext-")) return;
               void fetch(`/api/super/agenda/${id}`, {
@@ -178,7 +215,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
           />
         </div>
         <ActionsPanel
-          actions={board.actions}
+          actions={visibleActions}
           members={board.members}
           viewerId={board.viewerId}
           todayKey={todayKey}
@@ -213,7 +250,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
             setOpenEvent(null);
           }}
           onToggleAction={(id, status) => {
-            void fetch(`/api/super/agenda/actions/${id}`, {
+            void fetch(`/api/super/agenda/actions/${encodeURIComponent(id)}`, {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ status }),
@@ -273,6 +310,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
       {actionModal ? (
         <ActionModal
           members={board.members}
+          viewerId={board.viewerId}
           events={board.events}
           initial={actionModal}
           onClose={() => setActionModal(null)}

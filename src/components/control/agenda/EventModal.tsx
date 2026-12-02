@@ -50,12 +50,25 @@ export function EventModal({
   const [organizationId, setOrganizationId] = useState(initial?.organizationId ?? "");
   const [organizationName, setOrganizationName] = useState(initial?.organizationName ?? "");
   const [orgQuery, setOrgQuery] = useState("");
-  const [orgHits, setOrgHits] = useState<Array<{ id: string; name: string }>>([]);
+  const [orgHits, setOrgHits] = useState<
+    Array<{
+      key: string;
+      source: string;
+      organizationId: string | null;
+      organizationName: string;
+      contactName: string;
+      contactRole: string;
+      email: string;
+    }>
+  >([]);
   const [contactName, setContactName] = useState(initial?.contactName ?? "");
+  const [contactEmail, setContactEmail] = useState("");
   const [contactRole, setContactRole] = useState(initial?.contactRole ?? "");
   const [objective, setObjective] = useState(initial?.objective ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [allDay, setAllDay] = useState(initial?.allDay === true);
+  const [inviteSend, setInviteSend] = useState(false);
+  const [inviteMessage, setInviteMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const care = type === "care_prive";
 
@@ -66,9 +79,9 @@ export function EventModal({
       return;
     }
     const timer = window.setTimeout(() => {
-      void fetch(`/api/super/agenda/orgs?q=${encodeURIComponent(q)}`)
+      void fetch(`/api/super/agenda/contacts?q=${encodeURIComponent(q)}`)
         .then((response) => (response.ok ? response.json() : { items: [] }))
-        .then((json: { items?: Array<{ id: string; name: string }> }) => setOrgHits(json.items ?? []));
+        .then((json: { items?: typeof orgHits }) => setOrgHits(json.items ?? []));
     }, 180);
     return () => window.clearTimeout(timer);
   }, [orgQuery]);
@@ -92,6 +105,9 @@ export function EventModal({
       contactRole: care ? "" : contactRole,
       objective: care ? "" : objective,
       notes: care ? "" : notes,
+      inviteSend: !care && inviteSend,
+      inviteEmail: contactEmail,
+      inviteMessage,
     });
     setBusy(false);
   }
@@ -188,39 +204,78 @@ export function EventModal({
                 <input className={field} placeholder="Lien visio" value={visioUrl} onChange={(change) => setVisioUrl(change.target.value)} />
               ) : null}
               <label className="block text-sm text-[#8F98B8]">
-                Organisation
+                Avec qui
                 <input
                   className={`${field} mt-1`}
-                  value={orgQuery || organizationName}
+                  placeholder="Rechercher une entreprise, un contact, un e-mail"
+                  value={orgQuery || [contactName, organizationName].filter(Boolean).join(" · ")}
                   onChange={(change) => {
                     setOrgQuery(change.target.value);
-                    setOrganizationName(change.target.value);
-                    setOrganizationId("");
                   }}
                 />
               </label>
               {orgHits.length ? (
-                <ul className="rounded-xl border border-[#1E2747] bg-[#0D1328]">
+                <ul className="max-h-48 overflow-auto rounded-xl border border-[#1E2747] bg-[#0D1328]">
                   {orgHits.map((hit) => (
-                    <li key={hit.id}>
+                    <li key={hit.key}>
                       <button
                         type="button"
                         className="w-full px-3 py-2 text-left text-sm text-[#EEF0F8]"
                         onClick={() => {
-                          setOrganizationId(hit.id);
-                          setOrganizationName(hit.name);
+                          setOrganizationId(hit.organizationId ?? "");
+                          setOrganizationName(hit.organizationName);
+                          setContactName(hit.contactName);
+                          setContactRole(hit.contactRole);
+                          setContactEmail(hit.email);
+                          if (!title.trim() && hit.contactName) setTitle(`RDV · ${hit.contactName}`);
                           setOrgQuery("");
                           setOrgHits([]);
                         }}
                       >
-                        {hit.name}
+                        <span className="font-semibold">{hit.contactName || hit.organizationName}</span>
+                        <span className="mt-0.5 block text-[12px] text-[#8F98B8]">
+                          {[hit.source === "pipeline" ? "Pipeline" : "Compte client", hit.organizationName, hit.email]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : null}
-              <input className={field} placeholder="Contact" value={contactName} onChange={(change) => setContactName(change.target.value)} />
+              <input className={field} placeholder="Nom du contact" value={contactName} onChange={(change) => setContactName(change.target.value)} />
               <input className={field} placeholder="Fonction" value={contactRole} onChange={(change) => setContactRole(change.target.value)} />
+              <input
+                className={field}
+                type="email"
+                placeholder="E-mail du contact"
+                value={contactEmail}
+                onChange={(change) => setContactEmail(change.target.value)}
+              />
+              <label className="flex items-start gap-2 text-sm text-[#EEF0F8]">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={inviteSend}
+                  onChange={(change) => setInviteSend(change.target.checked)}
+                  disabled={!contactEmail.trim()}
+                />
+                <span>
+                  Envoyer un mail pour prévenir
+                  <span className="mt-0.5 block text-[12px] text-[#8F98B8]">
+                    Invitation iCal, bouton Accepter, notification quand la personne confirme.
+                  </span>
+                </span>
+              </label>
+              {inviteSend ? (
+                <textarea
+                  className={field}
+                  placeholder="Petit mot (optionnel)"
+                  value={inviteMessage}
+                  onChange={(change) => setInviteMessage(change.target.value)}
+                  rows={3}
+                />
+              ) : null}
               <textarea className={field} placeholder="Objectif" value={objective} onChange={(change) => setObjective(change.target.value)} rows={3} />
               <textarea className={field} placeholder="Notes" value={notes} onChange={(change) => setNotes(change.target.value)} rows={3} />
             </>

@@ -1,3 +1,4 @@
+import { isJeromePicotEmail } from "@/lib/auth/jerome-picot";
 import { parisDateKey } from "@/lib/care/working-days";
 import { PIPELINE_BTOB_CONTACT_OWNERS } from "@/lib/crm/pipeline-btob-owners";
 import { isRemindableFollowup } from "@/lib/crm/followup-entry";
@@ -15,6 +16,7 @@ export type StaffActionSource =
   | "pipeline"
   | "pipeline_journal"
   | "prescripteur"
+  | "prescripteur_journal"
   | "org"
   | "qualiopi"
   | "cfa";
@@ -192,6 +194,56 @@ export async function loadStaffDatedActions(
         contact: `${text(row.first_name)} ${text(row.last_name)}`.trim(),
         dueDate,
         ownerEmail: canonicalStaffOwnerEmail(text(row.contact_owner_email)),
+        href: "/super/crm/pipeline/prescripteurs",
+        phone: "",
+        email: "",
+        linkedin: "",
+        channelHint: title,
+      });
+    }
+  }
+
+  const prescripteurJournal = await db
+    .from("crm_pipeline_prescripteur_actions")
+    .select("id, prescripteur_id, title, notes, entry_kind, due_date, done_at, created_by_email")
+    .eq("entry_kind", "action")
+    .not("due_date", "is", null)
+    .is("done_at", null)
+    .limit(500);
+  if (prescripteurJournal.error && /entry_kind|due_date|done_at/i.test(prescripteurJournal.error.message)) {
+    /* schéma pas encore migré */
+  } else if (!prescripteurJournal.error) {
+    const ids = Array.from(new Set((prescripteurJournal.data ?? []).map((row) => text(row.prescripteur_id)).filter(Boolean)));
+    const map = new Map<string, Record<string, unknown>>();
+    if (ids.length) {
+      const rows = await db
+        .from("crm_pipeline_prescripteurs")
+        .select("id, first_name, last_name, company_name, contact_owner_email")
+        .in("id", ids);
+      for (const row of rows.data ?? []) map.set(text(row.id), row as Record<string, unknown>);
+    }
+    for (const row of prescripteurJournal.data ?? []) {
+      if (
+        !isRemindableFollowup({
+          entryKind: text(row.entry_kind) || "action",
+          dueDate: row.due_date ? String(row.due_date) : null,
+          doneAt: row.done_at ? String(row.done_at) : null,
+        })
+      ) {
+        continue;
+      }
+      const dueDate = dateKeyFromValue(row.due_date);
+      if (!dueDate || !inRange(dueDate, fromDate, toDate)) continue;
+      const person = map.get(text(row.prescripteur_id));
+      const title = text(row.title) || text(row.notes) || "Action";
+      pushUnique(actions, {
+        source: "prescripteur_journal",
+        sourceId: text(row.id),
+        title,
+        company: text(person?.company_name),
+        contact: `${text(person?.first_name)} ${text(person?.last_name)}`.trim(),
+        dueDate,
+        ownerEmail: canonicalStaffOwnerEmail(text(person?.contact_owner_email) || text(row.created_by_email)),
         href: "/super/crm/pipeline/prescripteurs",
         phone: "",
         email: "",

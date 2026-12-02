@@ -71,6 +71,8 @@ export type AgendaAction = {
   assigneeIds: string[];
   createdBy: string;
   doneAt: string | null;
+  href?: string;
+  origin?: "agenda" | "tool";
 };
 
 export type AgendaBoard = {

@@ -1,6 +1,7 @@
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { memberFromProfile } from "@/lib/control/agenda/members";
-import { isBusyPlaceholder, presentExternalEvent, purgeBusyExternalEvents } from "@/lib/control/agenda/external";
+import { isBusyPlaceholder, presentExternalEvent } from "@/lib/control/agenda/external";
+import { purgeBusyExternalEvents } from "@/lib/control/agenda/purge-busy";
 import { presentAgendaEvent } from "@/lib/control/agenda/privacy";
 import { mergeAgendaActions, presentToolAction } from "@/lib/control/agenda/tool-actions";
 import { addCalendarDaysKey, loadStaffDatedActions } from "@/lib/control/staff-action-reminders";

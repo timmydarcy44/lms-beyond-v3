@@ -2,7 +2,8 @@ import { addCalendarDaysKey } from "@/lib/control/staff-action-owner";
 import { agendaTodayKey } from "@/lib/control/agenda/dates";
 import { decryptIcsUrl } from "@/lib/control/agenda/ics-crypto";
 import { downloadIcs, parseIcsWindow } from "@/lib/control/agenda/ics-parse";
-import { isBusyIcsTitle, purgeBusyExternalEvents } from "@/lib/control/agenda/external";
+import { isBusyIcsTitle } from "@/lib/control/agenda/external";
+import { purgeBusyExternalEvents } from "@/lib/control/agenda/purge-busy";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 type FeedRow = {

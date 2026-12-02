@@ -7,10 +7,12 @@ import {
   addMonthsKey,
   agendaTodayKey,
   formatPeriodLabel,
+  parisWallToUtcIso,
   startOfWeekMonday,
   weekDayKeys,
 } from "@/lib/control/agenda/dates";
 import { isBusyPlaceholder } from "@/lib/control/agenda/external";
+import { encodeAgendaNextStep } from "@/lib/control/agenda/next-step";
 import type { AgendaAction, AgendaBoard, AgendaEvent } from "@/lib/control/agenda/types";
 import { AgendaHeader } from "@/components/control/agenda/AgendaHeader";
 import { WeekCalendar } from "@/components/control/agenda/WeekCalendar";
@@ -270,16 +272,75 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
           }}
           onSaveNotes={async (payload) => {
             const event = openEvent.event;
+            const nextStep = encodeAgendaNextStep(payload.nextStep, payload.nextStepDate, payload.nextStepTime);
             const response = await fetch(`/api/super/agenda/${event.id}`, {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
+              body: JSON.stringify({
+                notes: payload.notes,
+                report: payload.report,
+                objective: payload.objective,
+                needs: payload.needs,
+                nextStep,
+                presentIds: payload.presentIds,
+                presentOther: payload.presentOther,
+              }),
             });
             if (!response.ok) {
               const fail = (await response.json().catch(() => ({}))) as { error?: string };
               throw new Error(fail.error || "Enregistrement impossible");
             }
-            setOpenEvent((current) => (current ? { ...current, event: { ...current.event, ...payload } } : null));
+            const title = payload.nextStep.trim();
+            const dueDate = payload.nextStepDate;
+            const already = board.actions.some(
+              (action) =>
+                action.sourceEventId === event.id &&
+                action.title.trim().toLowerCase() === title.toLowerCase() &&
+                action.dueDate === dueDate,
+            );
+            if (title && dueDate && !already) {
+              await fetch("/api/super/agenda/actions", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  title,
+                  dueDate,
+                  sourceEventId: event.id,
+                  organizationId: event.organizationId,
+                  assigneeIds: payload.presentIds.length ? payload.presentIds : event.participantIds,
+                  withLabel: event.contactName || event.organizationName,
+                  alert: true,
+                }),
+              });
+              if (payload.nextStepTime) {
+                const [hours, minutes] = payload.nextStepTime.split(":").map(Number);
+                const startMin = (hours || 0) * 60 + (minutes || 0);
+                const endMin = startMin + 30;
+                const startsAt = parisWallToUtcIso(dueDate, Math.floor(startMin / 60), startMin % 60);
+                const endsAt = parisWallToUtcIso(dueDate, Math.floor(endMin / 60), endMin % 60);
+                await fetch("/api/super/agenda", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    title,
+                    type: "interne",
+                    startsAt,
+                    endsAt,
+                    participantIds: payload.presentIds.length ? payload.presentIds : event.participantIds,
+                    organizationId: event.organizationId,
+                    contactName: event.contactName,
+                    contactEmail: event.contactEmail,
+                    locationType: event.locationType,
+                    locationLabel: event.locationLabel,
+                    alert: true,
+                    notifyScheduled: false,
+                  }),
+                });
+              }
+            }
+            setOpenEvent((current) =>
+              current ? { ...current, event: { ...current.event, ...payload, nextStep } } : null,
+            );
             await reload();
           }}
         />

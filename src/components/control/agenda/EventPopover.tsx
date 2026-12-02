@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { EVENT_TYPE_CHIP, LOCATION_LABELS } from "@/lib/control/agenda/labels";
 import { eventDisplayTitle } from "@/lib/control/agenda/privacy";
 import { formatWhenRange } from "@/lib/control/agenda/dates";
+import { decodeAgendaNextStep, formatAgendaNextStepLabel } from "@/lib/control/agenda/next-step";
 import type { AgendaAction, AgendaEvent, AgendaMember } from "@/lib/control/agenda/types";
 import { MemberAvatars } from "@/components/control/agenda/avatars";
 
@@ -17,6 +18,8 @@ export type AgendaBriefPayload = {
   objective: string;
   needs: string;
   nextStep: string;
+  nextStepDate: string;
+  nextStepTime: string;
   presentIds: string[];
   presentOther: string;
 };
@@ -46,20 +49,28 @@ export function EventPopover({
   const [report, setReport] = useState(event.report);
   const [objective, setObjective] = useState(event.objective);
   const [needs, setNeeds] = useState(event.needs);
-  const [nextStep, setNextStep] = useState(event.nextStep);
+  const parsedNext = decodeAgendaNextStep(event.nextStep);
+  const [nextStep, setNextStep] = useState(parsedNext.title);
+  const [nextStepDate, setNextStepDate] = useState(parsedNext.date);
+  const [nextStepTime, setNextStepTime] = useState(parsedNext.time);
   const [presentIds, setPresentIds] = useState<string[]>(
     event.presentIds.length ? event.presentIds : event.participantIds,
   );
   const [presentOther, setPresentOther] = useState(event.presentOther || event.contactName);
   const [busy, setBusy] = useState<"save" | "generate" | null>(null);
+  const [dictating, setDictating] = useState<"notes" | "report" | null>(null);
   const [message, setMessage] = useState("");
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
 
   useEffect(() => {
     setNotes(event.notes);
     setReport(event.report);
     setObjective(event.objective);
     setNeeds(event.needs);
-    setNextStep(event.nextStep);
+    const next = decodeAgendaNextStep(event.nextStep);
+    setNextStep(next.title);
+    setNextStepDate(next.date);
+    setNextStepTime(next.time);
     setPresentIds(event.presentIds.length ? event.presentIds : event.participantIds);
     setPresentOther(event.presentOther || event.contactName);
     setMessage("");
@@ -70,7 +81,10 @@ export function EventPopover({
       if (keyboard.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      recognitionRef.current?.stop();
+    };
   }, [onClose]);
 
   const people = event.participantIds.map((id) => members.find((member) => member.id === id)).filter(Boolean) as AgendaMember[];
@@ -90,7 +104,46 @@ export function EventPopover({
   }
 
   function brief(): AgendaBriefPayload {
-    return { notes, report, objective, needs, nextStep, presentIds, presentOther };
+    return { notes, report, objective, needs, nextStep, nextStepDate, nextStepTime, presentIds, presentOther };
+  }
+
+  function stopDictation() {
+    recognitionRef.current?.stop();
+    recognitionRef.current = null;
+    setDictating(null);
+  }
+
+  function toggleDictation(target: "notes" | "report") {
+    if (dictating === target) {
+      stopDictation();
+      return;
+    }
+    const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Ctor) {
+      setMessage("La dictée n’est pas disponible dans ce navigateur.");
+      return;
+    }
+    stopDictation();
+    const recognition = new Ctor();
+    recognition.lang = "fr-FR";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.onresult = (speech: SpeechRecognitionEvent) => {
+      let spoken = "";
+      for (let index = speech.resultIndex; index < speech.results.length; index += 1) {
+        if (speech.results[index]?.isFinal) spoken += `${speech.results[index][0]?.transcript ?? ""} `;
+      }
+      const piece = spoken.trim();
+      if (!piece) return;
+      if (target === "notes") setNotes((current) => (current.trim() ? `${current.trim()} ${piece}` : piece));
+      else setReport((current) => (current.trim() ? `${current.trim()} ${piece}` : piece));
+    };
+    recognition.onerror = () => setDictating(null);
+    recognition.onend = () => setDictating(null);
+    recognitionRef.current = recognition;
+    recognition.start();
+    setDictating(target);
+    setMessage(target === "report" ? "Dictée du CR en cours…" : "Dictée des notes en cours…");
   }
 
   async function save() {
@@ -113,7 +166,11 @@ export function EventPopover({
       const response = await fetch(`/api/super/agenda/${event.id}/report`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...brief(), presentLabel: presentLabel() }),
+        body: JSON.stringify({
+          ...brief(),
+          presentLabel: presentLabel(),
+          nextStep: formatAgendaNextStepLabel(nextStep, nextStepDate, nextStepTime),
+        }),
       });
       const json = (await response.json().catch(() => ({}))) as { report?: string; error?: string };
       if (!response.ok || !json.report) {
@@ -246,15 +303,26 @@ export function EventPopover({
 
         {canEdit ? (
           <div className="mt-4 space-y-3">
-            <label className="block text-sm text-[#8F98B8]">
-              Prochaine étape
+            <div className="space-y-2 rounded-xl border border-[#1E2747] bg-[#0D1328] p-3">
+              <p className="text-sm text-[#8F98B8]">Prochaine étape</p>
               <input
                 value={nextStep}
                 onChange={(change) => setNextStep(change.target.value)}
-                placeholder="Appel de suivi, envoi de proposition, relance…"
-                className={`${field} mt-1`}
+                placeholder="Action (relance, envoi de proposition…)"
+                className={field}
               />
-            </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-sm text-[#8F98B8]">
+                  Date
+                  <input type="date" className={`${field} mt-1`} value={nextStepDate} onChange={(change) => setNextStepDate(change.target.value)} />
+                </label>
+                <label className="text-sm text-[#8F98B8]">
+                  Heure
+                  <input type="time" className={`${field} mt-1`} value={nextStepTime} onChange={(change) => setNextStepTime(change.target.value)} />
+                </label>
+              </div>
+              <p className="text-[12px] text-[#8F98B8]">Enregistrer place cette action dans l’agenda à cette date et cette heure.</p>
+            </div>
             <label className="block text-sm text-[#8F98B8]">
               Objectifs
               <textarea
@@ -311,6 +379,13 @@ export function EventPopover({
                 placeholder="Points en vrac pendant l’échange…"
                 className={`${field} mt-1 min-h-[96px]`}
               />
+              <button
+                type="button"
+                onClick={() => toggleDictation("notes")}
+                className="mt-2 rounded-full border border-[#3A4670] px-3 py-1.5 text-sm font-semibold text-[#EEF0F8]"
+              >
+                {dictating === "notes" ? "Arrêter la dictée" : "Dicter"}
+              </button>
             </label>
             <label className="block text-sm text-[#8F98B8]">
               Compte rendu
@@ -318,9 +393,16 @@ export function EventPopover({
                 value={report}
                 onChange={(change) => setReport(change.target.value)}
                 rows={7}
-                placeholder="Brouillon libre, même désordonné. « Générer un CR » le met au propre."
+                placeholder="Brouillon libre, même désordonné. « Générer un CR » reprend tout le contenu, y compris la prochaine action."
                 className={`${field} mt-1 min-h-[140px]`}
               />
+              <button
+                type="button"
+                onClick={() => toggleDictation("report")}
+                className="mt-2 rounded-full border border-[#3A4670] px-3 py-1.5 text-sm font-semibold text-[#EEF0F8]"
+              >
+                {dictating === "report" ? "Arrêter la dictée" : "Dicter le CR"}
+              </button>
             </label>
             {message ? <p className="text-[12px] text-[#C4BAFF]">{message}</p> : null}
             <div className="flex flex-wrap justify-end gap-2">

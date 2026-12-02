@@ -17,7 +17,8 @@ export function buildAgendaReportPrompt(input: {
 }) {
   return `Tu rédiges le compte rendu d’un rendez-vous commercial / pédagogique Byound.
 Registre professionnel, vouvoiement. N’invente aucun chiffre, aucun engagement, aucun nom absent des notes.
-Si une information manque, ne la complète pas. Appuie-toi en priorité sur les champs structurés (présents, objectifs, besoins, prochaine étape).
+Tu dois REPRENDRE L’INTÉGRALITÉ du contenu fourni : présents, objectifs, besoins, notes, brouillon et prochaine action (titre, date, heure).
+Ne résume pas au point de perdre une information. Ne remplace pas un champ rempli par « Non précisé ».
 
 Rendez-vous : ${input.title || "Sans titre"}
 Quand : ${input.whenLabel || "—"}
@@ -27,7 +28,7 @@ Contact : ${input.contactName?.trim() || "—"}
 Présents : ${input.presentLabel?.trim() || "—"}
 Objectifs : ${input.objective?.trim() || "—"}
 Besoins exprimés : ${input.needs?.trim() || "—"}
-Prochaine étape : ${input.nextStep?.trim() || "—"}
+Prochaine action (à placer dans l’agenda) : ${input.nextStep?.trim() || "—"}
 
 Notes brutes :
 ${input.notes.trim() || "—"}
@@ -41,6 +42,8 @@ Contexte et objectifs
 Besoins
 Échanges
 Décisions
-Prochaine étape
-Utilise des phrases courtes. Si une section n’a rien dans les notes, écris « Non précisé ».`;
+Prochaine action
+Trace complète
+Dans « Prochaine action », recopie le titre, la date et l’heure s’ils existent.
+Dans « Trace complète », recopie mot pour mot notes, objectifs, besoins et prochaine action.`;
 }

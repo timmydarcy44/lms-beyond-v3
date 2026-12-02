@@ -49,10 +49,11 @@ function filieres(specialties: string[] | null) {
   return [...found];
 }
 
-function statusOf(status: string | null) {
-  if (status === "approved") return { label: "Validé", tone: "success" as const };
+function statusOf(status: string | null, isActive: boolean | null | undefined) {
   if (status === "rejected") return { label: "Refusé", tone: "danger" as const };
   if (status === "needs_info") return { label: "Infos demandées", tone: "warning" as const };
+  if (status === "approved" && isActive === false) return { label: "Suspendu", tone: "warning" as const };
+  if (status === "approved") return { label: "Validé", tone: "success" as const };
   return { label: "À valider", tone: "warning" as const };
 }
 
@@ -77,14 +78,18 @@ export function ExpertsDirectory({
   const [search, setSearch] = useState("");
   const [showTests, setShowTests] = useState(false);
   const [page, setPage] = useState(1);
-  const activeExperts = experts.filter((expert) => expert.is_active !== false);
-  const tests = activeExperts.filter((expert) => {
+  const listedExperts = experts.filter((expert) => {
+    if (expert.is_active !== false) return true;
+    const status = expert.review_status || "pending_review";
+    return status === "pending_review" || status === "needs_info";
+  });
+  const tests = listedExperts.filter((expert) => {
     if (isCareDemoEmail(expert.email) || isCareDemoExpertId(expert.id)) return false;
     return looksLikeTestAccount({ email: expert.email, name: displayName(expert) });
   });
   const base = showTests
-    ? activeExperts
-    : activeExperts.filter((expert) => !tests.some((item) => item.id === expert.id));
+    ? listedExperts
+    : listedExperts.filter((expert) => !tests.some((item) => item.id === expert.id));
   const counts = useMemo(() => {
     const map: Record<string, number> = { all: base.length };
     for (const expert of base) {
@@ -194,7 +199,7 @@ export function ExpertsDirectory({
             id: "status",
             header: "Statut",
             cell: (expert) => {
-              const status = statusOf(expert.review_status);
+              const status = statusOf(expert.review_status, expert.is_active);
               return <StatusPill label={status.label} tone={status.tone} />;
             },
           },

@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const result = await upsertAgendaEvent(body, auth.user.id);
   if ("error" in result && result.error) return NextResponse.json({ error: result.error }, { status: result.status });
-  if (result.id) {
+  if (result.id && body.notifyScheduled !== false) {
     const inviteEmail = String(body.inviteEmail ?? "").trim().toLowerCase();
     await notifyAgendaEventScheduled({
       eventId: result.id,

@@ -22,6 +22,7 @@ describe("polish-report", () => {
     expect(prompt).toContain("veut une formation IA");
     expect(prompt).toContain("Parcours IA managers");
     expect(prompt).toContain("Envoyer une proposition");
+    expect(prompt).toContain("REPRENDRE L’INTÉGRALITÉ");
     expect(prompt).toContain("N’invente aucun chiffre");
   });
 });

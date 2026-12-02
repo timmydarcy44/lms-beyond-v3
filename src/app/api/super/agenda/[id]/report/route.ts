@@ -71,7 +71,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     notes,
     draft,
   });
-  const report = await generateText(prompt, { maxTokens: 1100 });
+  const report = await generateText(prompt, { maxTokens: 1600 });
   if (!report?.trim()) return NextResponse.json({ error: "Génération impossible pour le moment." }, { status: 502 });
   return NextResponse.json({ report: report.trim() });
 }

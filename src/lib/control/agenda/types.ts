@@ -48,6 +48,10 @@ export type AgendaEvent = {
   contactEmail: string;
   contactRole: string;
   objective: string;
+  needs: string;
+  nextStep: string;
+  presentIds: string[];
+  presentOther: string;
   notes: string;
   report: string;
   createdBy: string;

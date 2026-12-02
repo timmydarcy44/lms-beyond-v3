@@ -1,6 +1,6 @@
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { memberFromProfile } from "@/lib/control/agenda/members";
-import { presentExternalEvent } from "@/lib/control/agenda/external";
+import { isBusyPlaceholder, presentExternalEvent, purgeBusyExternalEvents } from "@/lib/control/agenda/external";
 import { presentAgendaEvent } from "@/lib/control/agenda/privacy";
 import { mergeAgendaActions, presentToolAction } from "@/lib/control/agenda/tool-actions";
 import { addCalendarDaysKey, loadStaffDatedActions } from "@/lib/control/staff-action-reminders";
@@ -37,12 +37,13 @@ export async function loadAgendaBoard(
   if (!db) return { viewerId, members: [], events: [], actions: [] };
   const members = await loadAgendaMembers(db);
   const today = agendaTodayKey();
+  await purgeBusyExternalEvents();
 
   const [eventsRes, partsRes, actionsRes, assigneesRes, externalRes, staffActions] = await Promise.all([
     db
       .from("agenda_events")
       .select(
-        "id, title, type, starts_at, ends_at, all_day, location_type, location_label, visio_url, organization_id, contact_name, contact_email, contact_role, objective, notes, report, created_by, alert",
+        "id, title, type, starts_at, ends_at, all_day, location_type, location_label, visio_url, organization_id, contact_name, contact_email, contact_role, objective, needs, next_step, present_ids, present_other, notes, report, created_by, alert",
       )
       .lt("starts_at", range.to)
       .gt("ends_at", range.from)
@@ -66,7 +67,7 @@ export async function loadAgendaBoard(
 
   let eventRows = eventsRes.error ? [] : eventsRes.data ?? [];
   let actionRows = actionsRes.error ? [] : actionsRes.data ?? [];
-  if (eventsRes.error && /alert|contact_email/i.test(eventsRes.error.message)) {
+  if (eventsRes.error && /alert|contact_email|needs|next_step|present_ids|present_other/i.test(eventsRes.error.message)) {
     const retry = await db
       .from("agenda_events")
       .select(
@@ -103,16 +104,18 @@ export async function loadAgendaBoard(
     : { data: [] as Array<{ id: string; name: string | null }> };
   const orgName = new Map((orgs.data ?? []).map((row) => [row.id, text(row.name)]));
 
-  const events = eventRows.map((row) =>
-    presentAgendaEvent(
-      {
-        ...row,
-        participantIds: participants.get(row.id) ?? [],
-        organizationName: orgName.get(text(row.organization_id)) ?? "",
-      },
-      viewerId,
-    ),
-  );
+  const events = eventRows
+    .map((row) =>
+      presentAgendaEvent(
+        {
+          ...row,
+          participantIds: participants.get(row.id) ?? [],
+          organizationName: orgName.get(text(row.organization_id)) ?? "",
+        },
+        viewerId,
+      ),
+    )
+    .filter((event) => !isBusyPlaceholder(event));
 
   const eventTitle = new Map(events.map((event) => [event.id, event.title]));
   const assignees = new Map<string, string[]>();
@@ -154,22 +157,21 @@ export async function loadAgendaBoard(
   const externalEvents = externalRows.flatMap((row) => {
     const feed = feedById.get(String(row.feed_id));
     if (!feed || feed.enabled === false) return [];
-    return [
-      presentExternalEvent(
-        {
-          eventId: `ext-${row.id}`,
-          user_id: String(feed.user_id),
-          label: String(feed.label),
-          import_mode: feed.import_mode === "full" ? "full" : "busy_only",
-          title: row.title,
-          location: row.location,
-          starts_at: row.starts_at,
-          ends_at: row.ends_at,
-          all_day: row.all_day,
-        },
-        viewerId,
-      ),
-    ];
+    const presented = presentExternalEvent(
+      {
+        eventId: `ext-${row.id}`,
+        user_id: String(feed.user_id),
+        label: String(feed.label),
+        import_mode: feed.import_mode === "full" ? "full" : "busy_only",
+        title: row.title,
+        location: row.location,
+        starts_at: row.starts_at,
+        ends_at: row.ends_at,
+        all_day: row.all_day,
+      },
+      viewerId,
+    );
+    return isBusyPlaceholder(presented) ? [] : [presented];
   });
 
   return { viewerId, members, events: [...events, ...externalEvents], actions };

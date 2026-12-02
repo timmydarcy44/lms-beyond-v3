@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assertPublicHttpsIcsUrl } from "./ics-crypto";
 import { parseIcsWindow } from "./ics-parse";
-import { busyOnlyRecord, presentExternalEvent } from "./external";
+import { busyOnlyRecord, isBusyPlaceholder, presentExternalEvent } from "./external";
 
 describe("assertPublicHttpsIcsUrl", () => {
   it("refuse http et les hôtes locaux", () => {
@@ -56,6 +56,14 @@ describe("presentExternalEvent", () => {
     const busy = presentExternalEvent({ ...row, import_mode: "busy_only" }, "jessica");
     expect(busy.title).toBe("Occupé");
     expect(busy.readOnly).toBe(true);
+  });
+
+  it("marque les Occupé à masquer de l’agenda", () => {
+    expect(isBusyPlaceholder(presentExternalEvent(row, "timmy"))).toBe(true);
+    expect(isBusyPlaceholder(presentExternalEvent({ ...row, import_mode: "busy_only" }, "jessica"))).toBe(true);
+    expect(isBusyPlaceholder(presentExternalEvent(row, "jessica"))).toBe(false);
+    expect(isBusyPlaceholder(presentExternalEvent({ ...row, title: "Occupé" }, "jessica"))).toBe(true);
+    expect(isBusyPlaceholder({ title: "Occupé", isExternal: false, isPrivateMasked: false })).toBe(true);
   });
 });
 

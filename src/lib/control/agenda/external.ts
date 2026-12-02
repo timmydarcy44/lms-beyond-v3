@@ -1,4 +1,5 @@
 import type { AgendaEvent } from "@/lib/control/agenda/types";
+import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export type ExternalFeedRow = {
   id: string;
@@ -11,6 +12,29 @@ export type ExternalFeedRow = {
   ends_at: string;
   all_day?: boolean | null;
 };
+
+const BUSY_TITLE = /^(occup[ée]|occupe|occupied|busy|busy \(tentative\)|indisponible)$/i;
+const BUSY_TITLES = ["Occupé", "Occupée", "occupe", "Occupe", "Busy", "BUSY", "busy", "Indisponible", "indisponible"];
+
+export function isBusyIcsTitle(title: string | null | undefined) {
+  return BUSY_TITLE.test((title ?? "").trim());
+}
+
+export function isBusyPlaceholder(event: Pick<AgendaEvent, "title" | "isExternal" | "isPrivateMasked">) {
+  if (isBusyIcsTitle(event.title)) return true;
+  return event.isExternal === true && event.isPrivateMasked === true;
+}
+
+export async function purgeBusyExternalEvents() {
+  const db = getServiceRoleClient();
+  if (!db) return;
+  const feeds = await db.from("agenda_external_feeds").select("id, import_mode");
+  const busyFeeds = (feeds.data ?? []).filter((row) => row.import_mode !== "full").map((row) => String(row.id));
+  if (busyFeeds.length) await db.from("agenda_external_events").delete().in("feed_id", busyFeeds);
+  await db.from("agenda_external_events").delete().in("title", BUSY_TITLES);
+  await db.from("agenda_external_events").delete().is("title", null);
+  await db.from("agenda_external_events").delete().eq("title", "");
+}
 
 export function presentExternalEvent(
   row: ExternalFeedRow & { eventId: string },
@@ -38,6 +62,10 @@ export function presentExternalEvent(
     contactEmail: "",
     contactRole: "",
     objective: "",
+    needs: "",
+    nextStep: "",
+    presentIds: [],
+    presentOther: "",
     notes: "",
     report: "",
     createdBy: row.user_id,

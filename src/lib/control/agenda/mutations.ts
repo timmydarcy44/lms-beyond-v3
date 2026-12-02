@@ -47,6 +47,10 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
     contact_email: text(input.contactEmail || input.contact_email).toLowerCase() || null,
     contact_role: text(input.contactRole || input.contact_role) || null,
     objective: text(input.objective) || null,
+    needs: text(input.needs) || null,
+    next_step: text(input.nextStep || input.next_step) || null,
+    present_ids: uuidList(input.presentIds ?? input.present_ids),
+    present_other: text(input.presentOther || input.present_other) || null,
     notes: text(input.notes) || null,
     report: text(input.report) || null,
     alert: input.alert !== false && input.alert !== "false",
@@ -79,7 +83,15 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
 export async function patchAgendaEventNotes(
   eventId: string,
   actorId: string,
-  input: { notes?: string; report?: string },
+  input: {
+    notes?: string;
+    report?: string;
+    objective?: string;
+    needs?: string;
+    nextStep?: string;
+    presentIds?: string[];
+    presentOther?: string;
+  },
 ) {
   const db = getServiceRoleClient();
   if (!db) return { error: "Service indisponible", status: 503 as const };
@@ -88,11 +100,23 @@ export async function patchAgendaEventNotes(
   if (existing.data.type === "care_prive" && existing.data.created_by !== actorId) {
     return { error: "Créneau privé", status: 403 as const };
   }
-  const patch: Record<string, string | null> = {};
+  const patch: Record<string, string | string[] | null> = {};
   if (input.notes !== undefined) patch.notes = text(input.notes) || null;
   if (input.report !== undefined) patch.report = text(input.report) || null;
+  if (input.objective !== undefined) patch.objective = text(input.objective) || null;
+  if (input.needs !== undefined) patch.needs = text(input.needs) || null;
+  if (input.nextStep !== undefined) patch.next_step = text(input.nextStep) || null;
+  if (input.presentIds !== undefined) patch.present_ids = uuidList(input.presentIds);
+  if (input.presentOther !== undefined) patch.present_other = text(input.presentOther) || null;
   if (!Object.keys(patch).length) return { id: eventId, status: 200 as const };
-  const updated = await db.from("agenda_events").update(patch).eq("id", eventId);
+  let updated = await db.from("agenda_events").update(patch).eq("id", eventId);
+  if (updated.error && /needs|next_step|present_ids|present_other/i.test(updated.error.message)) {
+    const fallback: Record<string, string | null> = {};
+    if (input.notes !== undefined) fallback.notes = text(input.notes) || null;
+    if (input.report !== undefined) fallback.report = text(input.report) || null;
+    if (input.objective !== undefined) fallback.objective = text(input.objective) || null;
+    updated = await db.from("agenda_events").update(fallback).eq("id", eventId);
+  }
   if (updated.error) return { error: updated.error.message, status: 500 as const };
   return { id: eventId, status: 200 as const };
 }

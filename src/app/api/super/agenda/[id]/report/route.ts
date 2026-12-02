@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateText } from "@/lib/ai/openai-client";
 import { formatWhenRange } from "@/lib/control/agenda/dates";
+import { formatAgendaLocation } from "@/lib/control/agenda/labels";
 import { buildAgendaReportPrompt, hasAgendaReportSource } from "@/lib/control/agenda/polish-report";
 import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
 import { getServiceRoleClient } from "@/lib/supabase/server";
@@ -17,10 +18,21 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   if (id.startsWith("ext-")) return NextResponse.json({ error: "Lecture seule" }, { status: 403 });
 
-  const body = (await request.json().catch(() => ({}))) as { notes?: string; report?: string };
+  const body = (await request.json().catch(() => ({}))) as {
+    notes?: string;
+    report?: string;
+    objective?: string;
+    needs?: string;
+    nextStep?: string;
+    presentLabel?: string;
+  };
   const notes = text(body.notes);
   const draft = text(body.report);
-  if (!hasAgendaReportSource(notes, draft)) {
+  const objective = text(body.objective);
+  const needs = text(body.needs);
+  const nextStep = text(body.nextStep);
+  const presentLabel = text(body.presentLabel);
+  if (!hasAgendaReportSource(notes, draft, objective, needs, nextStep, presentLabel)) {
     return NextResponse.json({ error: "Notez d’abord quelques points, même en vrac." }, { status: 400 });
   }
 
@@ -28,7 +40,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!db) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
   const event = await db
     .from("agenda_events")
-    .select("id, title, type, starts_at, ends_at, all_day, contact_name, created_by, organization_id")
+    .select("id, title, type, starts_at, ends_at, all_day, location_type, location_label, visio_url, contact_name, created_by, organization_id")
     .eq("id", id)
     .maybeSingle();
   if (event.error || !event.data) return NextResponse.json({ error: "Rendez-vous introuvable" }, { status: 404 });
@@ -45,12 +57,21 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const prompt = buildAgendaReportPrompt({
     title: text(event.data.title),
     whenLabel: formatWhenRange(String(event.data.starts_at), String(event.data.ends_at), event.data.all_day === true),
+    locationLabel: formatAgendaLocation({
+      locationType: event.data.location_type,
+      locationLabel: event.data.location_label,
+      visioUrl: event.data.visio_url,
+    }),
     contactName: text(event.data.contact_name),
     organizationName,
+    presentLabel,
+    objective,
+    needs,
+    nextStep,
     notes,
     draft,
   });
-  const report = await generateText(prompt, { maxTokens: 900 });
+  const report = await generateText(prompt, { maxTokens: 1100 });
   if (!report?.trim()) return NextResponse.json({ error: "Génération impossible pour le moment." }, { status: 502 });
   return NextResponse.json({ report: report.trim() });
 }

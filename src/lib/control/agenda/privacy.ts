@@ -15,6 +15,10 @@ type RawEvent = {
   contact_email?: string | null;
   contact_role?: string | null;
   objective?: string | null;
+  needs?: string | null;
+  next_step?: string | null;
+  present_ids?: string[] | null;
+  present_other?: string | null;
   notes?: string | null;
   report?: string | null;
   created_by: string;
@@ -50,6 +54,10 @@ export function presentAgendaEvent(row: RawEvent, viewerId: string): AgendaEvent
     contactEmail: masked ? "" : text(row.contact_email),
     contactRole: masked ? "" : text(row.contact_role),
     objective: masked ? "" : text(row.objective),
+    needs: masked ? "" : text(row.needs),
+    nextStep: masked ? "" : text(row.next_step),
+    presentIds: masked ? [] : [...new Set((row.present_ids ?? []).map((id) => String(id).trim()).filter(Boolean))],
+    presentOther: masked ? "" : text(row.present_other),
     notes: masked ? "" : text(row.notes),
     report: masked ? "" : text(row.report),
     createdBy: row.created_by,
@@ -72,6 +80,10 @@ export function sanitizeCarePrivateWrite<T extends Record<string, unknown>>(inpu
     contact_email: null,
     contact_role: null,
     objective: null,
+    needs: null,
+    next_step: null,
+    present_ids: [],
+    present_other: null,
     notes: null,
     report: null,
   };

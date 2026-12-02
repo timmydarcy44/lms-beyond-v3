@@ -10,6 +10,7 @@ import {
   startOfWeekMonday,
   weekDayKeys,
 } from "@/lib/control/agenda/dates";
+import { isBusyPlaceholder } from "@/lib/control/agenda/external";
 import type { AgendaAction, AgendaBoard, AgendaEvent } from "@/lib/control/agenda/types";
 import { AgendaHeader } from "@/components/control/agenda/AgendaHeader";
 import { WeekCalendar } from "@/components/control/agenda/WeekCalendar";
@@ -64,7 +65,9 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
     return weekDayKeys(dateKey, weekend);
   }, [dateKey, view, weekend]);
 
-  const visibleEvents = board.events.filter((event) => event.participantIds.some((id) => selectedIds.includes(id)));
+  const visibleEvents = board.events.filter(
+    (event) => !isBusyPlaceholder(event) && event.participantIds.some((id) => selectedIds.includes(id)),
+  );
   const visibleActions = board.actions.filter((action) => {
     const owners = action.assigneeIds.length ? action.assigneeIds : [action.createdBy];
     return owners.some((id) => selectedIds.includes(id));
@@ -265,18 +268,18 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
             setActionModal({ sourceEventId: openEvent.event.id, organizationId: openEvent.event.organizationId });
             setOpenEvent(null);
           }}
-          onSaveNotes={async (notes, report) => {
+          onSaveNotes={async (payload) => {
             const event = openEvent.event;
             const response = await fetch(`/api/super/agenda/${event.id}`, {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ notes, report }),
+              body: JSON.stringify(payload),
             });
             if (!response.ok) {
               const fail = (await response.json().catch(() => ({}))) as { error?: string };
               throw new Error(fail.error || "Enregistrement impossible");
             }
-            setOpenEvent((current) => (current ? { ...current, event: { ...current.event, notes, report } } : null));
+            setOpenEvent((current) => (current ? { ...current, event: { ...current.event, ...payload } } : null));
             await reload();
           }}
         />

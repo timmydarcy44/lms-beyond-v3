@@ -17,10 +17,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json({ id: moved.id });
   }
   const noteKeys = Object.keys(body);
-  if (noteKeys.length && noteKeys.every((key) => key === "notes" || key === "report")) {
+  const briefKeys = new Set(["notes", "report", "objective", "needs", "nextStep", "next_step", "presentIds", "present_ids", "presentOther", "present_other"]);
+  if (noteKeys.length && noteKeys.every((key) => briefKeys.has(key))) {
     const patched = await patchAgendaEventNotes(id, auth.user.id, {
       notes: typeof body.notes === "string" ? body.notes : undefined,
       report: typeof body.report === "string" ? body.report : undefined,
+      objective: typeof body.objective === "string" ? body.objective : undefined,
+      needs: typeof body.needs === "string" ? body.needs : undefined,
+      nextStep: typeof body.nextStep === "string" ? body.nextStep : typeof body.next_step === "string" ? body.next_step : undefined,
+      presentIds: Array.isArray(body.presentIds) ? body.presentIds.map(String) : Array.isArray(body.present_ids) ? body.present_ids.map(String) : undefined,
+      presentOther: typeof body.presentOther === "string" ? body.presentOther : typeof body.present_other === "string" ? body.present_other : undefined,
     });
     if ("error" in patched && patched.error) return NextResponse.json({ error: patched.error }, { status: patched.status });
     return NextResponse.json({ id: patched.id });

@@ -11,6 +11,16 @@ import { MemberAvatars } from "@/components/control/agenda/avatars";
 const field =
   "w-full rounded-xl border border-[#1E2747] bg-[#0D1328] px-3 py-2 text-sm text-[#EEF0F8] outline-none focus-visible:ring-2 focus-visible:ring-[#6E5BFF]";
 
+export type AgendaBriefPayload = {
+  notes: string;
+  report: string;
+  objective: string;
+  needs: string;
+  nextStep: string;
+  presentIds: string[];
+  presentOther: string;
+};
+
 export function EventPopover({
   event,
   members,
@@ -30,16 +40,28 @@ export function EventPopover({
   onCopyToAgenda?: () => void;
   onToggleAction: (id: string, status: "a_faire" | "fait") => void;
   onAddAction: () => void;
-  onSaveNotes: (notes: string, report: string) => Promise<void>;
+  onSaveNotes: (payload: AgendaBriefPayload) => Promise<void>;
 }) {
   const [notes, setNotes] = useState(event.notes);
   const [report, setReport] = useState(event.report);
+  const [objective, setObjective] = useState(event.objective);
+  const [needs, setNeeds] = useState(event.needs);
+  const [nextStep, setNextStep] = useState(event.nextStep);
+  const [presentIds, setPresentIds] = useState<string[]>(
+    event.presentIds.length ? event.presentIds : event.participantIds,
+  );
+  const [presentOther, setPresentOther] = useState(event.presentOther || event.contactName);
   const [busy, setBusy] = useState<"save" | "generate" | null>(null);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     setNotes(event.notes);
     setReport(event.report);
+    setObjective(event.objective);
+    setNeeds(event.needs);
+    setNextStep(event.nextStep);
+    setPresentIds(event.presentIds.length ? event.presentIds : event.participantIds);
+    setPresentOther(event.presentOther || event.contactName);
     setMessage("");
   }, [event.id]);
 
@@ -62,11 +84,20 @@ export function EventPopover({
       : event.locationLabel || (event.visioUrl ? "Visio" : event.locationType ? LOCATION_LABELS[event.locationType] : "");
   const besoinHref = event.organizationId ? `/super/organisations/${event.organizationId}?tab=besoins` : "";
 
+  function presentLabel() {
+    const names = members.filter((member) => presentIds.includes(member.id)).map((member) => member.fullName || member.firstName);
+    return [...names, presentOther.trim()].filter(Boolean).join(", ");
+  }
+
+  function brief(): AgendaBriefPayload {
+    return { notes, report, objective, needs, nextStep, presentIds, presentOther };
+  }
+
   async function save() {
     setBusy("save");
     setMessage("");
     try {
-      await onSaveNotes(notes, report);
+      await onSaveNotes(brief());
       setMessage("Enregistré.");
     } catch {
       setMessage("Enregistrement impossible.");
@@ -82,7 +113,7 @@ export function EventPopover({
       const response = await fetch(`/api/super/agenda/${event.id}/report`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes, report }),
+        body: JSON.stringify({ ...brief(), presentLabel: presentLabel() }),
       });
       const json = (await response.json().catch(() => ({}))) as { report?: string; error?: string };
       if (!response.ok || !json.report) {
@@ -142,7 +173,7 @@ export function EventPopover({
             <Row label="Où" value="—" />
           )}
           <Row
-            label="Qui"
+            label="Équipe"
             value={
               <span className="inline-flex items-center gap-2">
                 <MemberAvatars ids={event.participantIds} members={members} />
@@ -186,10 +217,7 @@ export function EventPopover({
           ) : null}
           {canEdit ? (
             besoinHref ? (
-              <Link
-                href={besoinHref}
-                className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#070C1C]"
-              >
+              <Link href={besoinHref} className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#070C1C]">
                 Analyse du besoin
               </Link>
             ) : (
@@ -218,6 +246,62 @@ export function EventPopover({
 
         {canEdit ? (
           <div className="mt-4 space-y-3">
+            <label className="block text-sm text-[#8F98B8]">
+              Prochaine étape
+              <input
+                value={nextStep}
+                onChange={(change) => setNextStep(change.target.value)}
+                placeholder="Appel de suivi, envoi de proposition, relance…"
+                className={`${field} mt-1`}
+              />
+            </label>
+            <label className="block text-sm text-[#8F98B8]">
+              Objectifs
+              <textarea
+                value={objective}
+                onChange={(change) => setObjective(change.target.value)}
+                rows={2}
+                placeholder="Pourquoi ce rendez-vous ? Qu’est-ce qu’on voulait en sortir ?"
+                className={`${field} mt-1`}
+              />
+            </label>
+            <label className="block text-sm text-[#8F98B8]">
+              Besoins
+              <textarea
+                value={needs}
+                onChange={(change) => setNeeds(change.target.value)}
+                rows={2}
+                placeholder="Besoins exprimés, contraintes, public, délais…"
+                className={`${field} mt-1`}
+              />
+            </label>
+            <fieldset>
+              <legend className="text-sm text-[#8F98B8]">Qui était présent</legend>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {members.map((member) => {
+                  const on = presentIds.includes(member.id);
+                  return (
+                    <button
+                      key={member.id}
+                      type="button"
+                      onClick={() =>
+                        setPresentIds((current) => (on ? current.filter((id) => id !== member.id) : [...current, member.id]))
+                      }
+                      className="rounded-full border px-3 py-1 text-sm"
+                      style={{ borderColor: on ? member.color : "#1E2747", color: "#EEF0F8" }}
+                    >
+                      {member.firstName}
+                    </button>
+                  );
+                })}
+              </div>
+              <input
+                value={presentOther}
+                onChange={(change) => setPresentOther(change.target.value)}
+                placeholder="Autres présents (client, prescripteur…)"
+                className={`${field} mt-2`}
+              />
+            </fieldset>
             <label className="block text-sm text-[#8F98B8]">
               Notes
               <textarea
@@ -290,7 +374,7 @@ export function EventPopover({
 
 function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="grid grid-cols-[72px_1fr] gap-2">
+    <div className="grid grid-cols-[88px_1fr] gap-2">
       <dt className="text-[#8F98B8]">{label}</dt>
       <dd className="whitespace-pre-wrap text-[#EEF0F8]">{value}</dd>
     </div>

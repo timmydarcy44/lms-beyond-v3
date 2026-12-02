@@ -2,7 +2,7 @@ import { addCalendarDaysKey } from "@/lib/control/staff-action-owner";
 import { agendaTodayKey } from "@/lib/control/agenda/dates";
 import { decryptIcsUrl } from "@/lib/control/agenda/ics-crypto";
 import { downloadIcs, parseIcsWindow } from "@/lib/control/agenda/ics-parse";
-import { busyOnlyRecord } from "@/lib/control/agenda/external";
+import { isBusyIcsTitle, purgeBusyExternalEvents } from "@/lib/control/agenda/external";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 type FeedRow = {
@@ -24,6 +24,7 @@ export async function syncAgendaFeeds(options?: { userId?: string; feedId?: stri
   if (options?.feedId) query = query.eq("id", options.feedId);
   const feeds = await query;
   if (feeds.error) return { ok: false as const, synced: 0, errors: 1, skipped: "lecture flux" };
+  await purgeBusyExternalEvents();
 
   const today = agendaTodayKey();
   const from = new Date(`${addCalendarDaysKey(today, -30)}T00:00:00.000Z`);
@@ -46,19 +47,24 @@ export async function syncAgendaFeeds(options?: { userId?: string; feedId?: stri
     }
     try {
       const mode = feed.import_mode === "full" ? "full" : "busy_only";
-      const occurrences = parseIcsWindow(downloaded.text, { from, to }, mode);
+      if (mode === "busy_only") {
+        await db.from("agenda_external_events").delete().eq("feed_id", feed.id);
+        await db
+          .from("agenda_external_feeds")
+          .update({ last_synced_at: new Date().toISOString(), last_error: null })
+          .eq("id", feed.id);
+        synced += 1;
+        continue;
+      }
+      const occurrences = parseIcsWindow(downloaded.text, { from, to }, mode).filter((item) => !isBusyIcsTitle(item.title));
       const records = occurrences.map((item) => ({
         feed_id: feed.id,
-        ...(mode === "busy_only"
-          ? busyOnlyRecord(item)
-          : {
-              external_uid: item.uid.slice(0, 500),
-              starts_at: item.startsAt,
-              ends_at: item.endsAt,
-              all_day: item.allDay,
-              title: item.title || null,
-              location: [item.location, item.visioUrl].filter(Boolean).join(" · ") || null,
-            }),
+        external_uid: item.uid.slice(0, 500),
+        starts_at: item.startsAt,
+        ends_at: item.endsAt,
+        all_day: item.allDay,
+        title: item.title || null,
+        location: [item.location, item.visioUrl].filter(Boolean).join(" · ") || null,
       }));
       const existing = await db
         .from("agenda_external_events")

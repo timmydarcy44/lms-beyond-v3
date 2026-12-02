@@ -45,23 +45,23 @@ describe("presentExternalEvent", () => {
     all_day: false,
   };
 
-  it("montre le titre seulement au propriétaire en mode full", () => {
+  it("montre le titre à toute l’équipe en mode full", () => {
     expect(presentExternalEvent(row, "jessica").title).toBe("Dentiste");
     expect(presentExternalEvent(row, "jessica").locationLabel).toBe("Caen");
-    expect(presentExternalEvent(row, "timmy").title).toBe("Occupé");
-    expect(presentExternalEvent(row, "timmy").locationLabel).toBe("");
+    expect(presentExternalEvent(row, "timmy").title).toBe("Dentiste");
+    expect(presentExternalEvent(row, "timmy").locationLabel).toBe("Caen");
   });
 
-  it("reste Occupé en busy_only même pour le propriétaire", () => {
-    const busy = presentExternalEvent({ ...row, import_mode: "busy_only" }, "jessica");
-    expect(busy.title).toBe("Occupé");
+  it("affiche une plage sans détail en busy_only, y compris pour l’équipe", () => {
+    const busy = presentExternalEvent({ ...row, import_mode: "busy_only" }, "timmy");
+    expect(busy.title).toBe("Hors Byound");
     expect(busy.readOnly).toBe(true);
+    expect(isBusyPlaceholder(busy)).toBe(false);
   });
 
-  it("marque les Occupé à masquer de l’agenda", () => {
-    expect(isBusyPlaceholder(presentExternalEvent(row, "timmy"))).toBe(true);
-    expect(isBusyPlaceholder(presentExternalEvent({ ...row, import_mode: "busy_only" }, "jessica"))).toBe(true);
-    expect(isBusyPlaceholder(presentExternalEvent(row, "jessica"))).toBe(false);
+  it("masque seulement les titres Occupé/Busy importés, pas les agendas des collègues", () => {
+    expect(isBusyPlaceholder(presentExternalEvent(row, "timmy"))).toBe(false);
+    expect(isBusyPlaceholder(presentExternalEvent({ ...row, import_mode: "busy_only" }, "jessica"))).toBe(false);
     expect(isBusyPlaceholder(presentExternalEvent({ ...row, title: "Occupé" }, "jessica"))).toBe(true);
     expect(isBusyPlaceholder({ title: "Occupé", isExternal: false, isPrivateMasked: false })).toBe(true);
   });

@@ -14,29 +14,30 @@ export type ExternalFeedRow = {
 
 const BUSY_TITLE = /^(occup[ée]|occupe|occupied|busy|busy \(tentative\)|indisponible)$/i;
 export const BUSY_ICS_TITLES = ["Occupé", "Occupée", "occupe", "Occupe", "Busy", "BUSY", "busy", "Indisponible", "indisponible"];
+/** Libellé des plages sans détail — volontairement hors de BUSY_ICS_TITLES pour rester visibles. */
+export const EXTERNAL_BUSY_LABEL = "Hors Byound";
 
 export function isBusyIcsTitle(title: string | null | undefined) {
   return BUSY_TITLE.test((title ?? "").trim());
 }
 
 export function isBusyPlaceholder(event: Pick<AgendaEvent, "title" | "isExternal" | "isPrivateMasked">) {
-  if (isBusyIcsTitle(event.title)) return true;
-  return event.isExternal === true && event.isPrivateMasked === true;
+  if ((event.title ?? "").trim() === EXTERNAL_BUSY_LABEL) return false;
+  return isBusyIcsTitle(event.title);
 }
 
 export function presentExternalEvent(
   row: ExternalFeedRow & { eventId: string },
-  viewerId: string,
+  _viewerId: string,
 ): AgendaEvent {
-  const owner = row.user_id === viewerId;
-  const showDetails = owner && row.import_mode === "full";
+  const showDetails = row.import_mode === "full";
   const locationRaw = showDetails ? (row.location ?? "").trim() : "";
   const visioMatch = locationRaw.match(/https?:\/\/[^\s]+/i);
   const visioUrl = visioMatch?.[0]?.replace(/[.,;)]+$/, "") ?? "";
   const locationLabel = visioUrl ? locationRaw.replace(visioUrl, "").replace(/\s*[·|]\s*$/, "").trim() : locationRaw;
   return {
     id: row.eventId,
-    title: showDetails ? (row.title?.trim() || "Sans titre") : "Occupé",
+    title: showDetails ? (row.title?.trim() || "Sans titre") : EXTERNAL_BUSY_LABEL,
     type: "interne",
     startsAt: row.starts_at,
     endsAt: row.ends_at,

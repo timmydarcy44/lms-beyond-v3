@@ -141,7 +141,7 @@ export function ConnectedCalendarsPanel({ onClose, onSynced }: { onClose: () => 
                   <div>
                     <p className="font-semibold text-[#EEF0F8]">{feed.label}</p>
                     <p className="text-[12px] text-[#8F98B8]">
-                      {feed.urlMasked} · {feed.host} · {feed.importMode === "full" ? "Détails (moi seul)" : "Plages occupées"}
+                      {feed.urlMasked} · {feed.host} · {feed.importMode === "full" ? "Détails (équipe)" : "Plages sans titre"}
                     </p>
                     <button
                       type="button"
@@ -217,11 +217,11 @@ export function ConnectedCalendarsPanel({ onClose, onSynced }: { onClose: () => 
               </p>
               <label className="flex items-start gap-2 text-sm text-[#EEF0F8]">
                 <input type="radio" checked={mode === "busy_only"} onChange={() => setMode("busy_only")} />
-                Plages occupées uniquement (recommandé)
+                Plages sans titre (l’équipe voit que vous êtes pris)
               </label>
               <label className="flex items-start gap-2 text-sm text-[#EEF0F8]">
                 <input type="radio" checked={mode === "full"} onChange={() => setMode("full")} />
-                Détails complets (visibles par moi seul)
+                Détails complets (titre et lieu visibles par l’équipe)
               </label>
               {defaultBusyOnly ? (
                 <p className="text-[12px] text-[#8F98B8]">Pour Byound Care, le mode occupé est proposé par défaut.</p>

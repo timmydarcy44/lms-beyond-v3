@@ -2,7 +2,7 @@ import { addCalendarDaysKey } from "@/lib/control/staff-action-owner";
 import { agendaTodayKey } from "@/lib/control/agenda/dates";
 import { decryptIcsUrl } from "@/lib/control/agenda/ics-crypto";
 import { downloadIcs, parseIcsWindow } from "@/lib/control/agenda/ics-parse";
-import { isBusyIcsTitle } from "@/lib/control/agenda/external";
+import { EXTERNAL_BUSY_LABEL, isBusyIcsTitle } from "@/lib/control/agenda/external";
 import { purgeBusyExternalEvents } from "@/lib/control/agenda/purge-busy";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -48,15 +48,6 @@ export async function syncAgendaFeeds(options?: { userId?: string; feedId?: stri
     }
     try {
       const mode = feed.import_mode === "full" ? "full" : "busy_only";
-      if (mode === "busy_only") {
-        await db.from("agenda_external_events").delete().eq("feed_id", feed.id);
-        await db
-          .from("agenda_external_feeds")
-          .update({ last_synced_at: new Date().toISOString(), last_error: null })
-          .eq("id", feed.id);
-        synced += 1;
-        continue;
-      }
       const occurrences = parseIcsWindow(downloaded.text, { from, to }, mode).filter((item) => !isBusyIcsTitle(item.title));
       const records = occurrences.map((item) => ({
         feed_id: feed.id,
@@ -64,8 +55,8 @@ export async function syncAgendaFeeds(options?: { userId?: string; feedId?: stri
         starts_at: item.startsAt,
         ends_at: item.endsAt,
         all_day: item.allDay,
-        title: item.title || null,
-        location: [item.location, item.visioUrl].filter(Boolean).join(" · ") || null,
+        title: mode === "full" ? item.title || null : EXTERNAL_BUSY_LABEL,
+        location: mode === "full" ? [item.location, item.visioUrl].filter(Boolean).join(" · ") || null : null,
       }));
       const existing = await db
         .from("agenda_external_events")

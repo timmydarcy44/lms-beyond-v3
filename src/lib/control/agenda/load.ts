@@ -2,6 +2,7 @@ import { getServiceRoleClient } from "@/lib/supabase/server";
 import { memberFromProfile } from "@/lib/control/agenda/members";
 import { isBusyPlaceholder, presentExternalEvent } from "@/lib/control/agenda/external";
 import { purgeBusyExternalEvents } from "@/lib/control/agenda/purge-busy";
+import { syncAgendaFeeds } from "@/lib/control/agenda/sync-feeds";
 import { presentAgendaEvent } from "@/lib/control/agenda/privacy";
 import { mergeAgendaActions, presentToolAction } from "@/lib/control/agenda/tool-actions";
 import { addCalendarDaysKey, loadStaffDatedActions } from "@/lib/control/staff-action-reminders";
@@ -149,7 +150,17 @@ export async function loadAgendaBoard(
   });
   const actions = mergeAgendaActions(nativeActions, toolActions);
 
-  const externalRows = externalRes.error ? [] : externalRes.data ?? [];
+  let externalRows = externalRes.error ? [] : externalRes.data ?? [];
+  const enabledFeeds = await db.from("agenda_external_feeds").select("id").eq("enabled", true);
+  if (!externalRows.length && (enabledFeeds.data ?? []).length) {
+    await syncAgendaFeeds();
+    const retry = await db
+      .from("agenda_external_events")
+      .select("id, feed_id, starts_at, ends_at, all_day, title, location")
+      .lt("starts_at", range.to)
+      .gt("ends_at", range.from);
+    externalRows = retry.error ? [] : retry.data ?? [];
+  }
   const feedIds = [...new Set(externalRows.map((row) => String(row.feed_id)))];
   const feeds = feedIds.length
     ? await db.from("agenda_external_feeds").select("id, user_id, label, import_mode, enabled").in("id", feedIds)

@@ -3,6 +3,13 @@ import { DEFAULT_PIPELINE_STAGES } from "@/lib/crm/pipeline-shared";
 import { classifyOrganization } from "@/lib/control/policy";
 import { findDuplicatePairs, loadCompanyDirectory } from "@/lib/control/companies";
 import { looksLikeTestAccount, looksLikeTestDeal } from "@/lib/control/test-account";
+import {
+  addCalendarDaysKey,
+  canonicalStaffOwnerEmail,
+  loadStaffDatedActions,
+  parisTodayKey,
+  type StaffDatedAction,
+} from "@/lib/control/staff-action-reminders";
 
 export type TodayChannel = "linkedin" | "call" | "email" | "other";
 
@@ -17,6 +24,8 @@ export type TodayAction = {
   phone: string;
   email: string;
   linkedin: string;
+  kind?: "pipeline" | "qualiopi" | "cfa";
+  href?: string;
 };
 
 export type TodayStage = { slug: string; label: string; owners: string[] };
@@ -44,6 +53,8 @@ export type TodayAcceptedProposal = {
 export type TodayHome = {
   firstName: string;
   email: string;
+  todayKey: string;
+  tomorrowKey: string;
   revenueCents: number | null;
   prospects: string[];
   opens: Array<{ ownerEmail: string; opened: boolean }>;
@@ -100,14 +111,18 @@ function channelOf(action: string, approach: string): TodayChannel {
 }
 
 export async function loadTodayHome(user: { email?: string | null; user_metadata?: Record<string, unknown> }): Promise<TodayHome> {
-  const email = text(user.email).toLowerCase();
+  const email = canonicalStaffOwnerEmail(text(user.email));
   const metaName = text(user.user_metadata?.full_name) || text(user.user_metadata?.name);
   const firstName = (metaName || email.split("@")[0] || "toi").split(/[\s.]+/)[0] || "toi";
   const db = getServiceRoleClient();
+  const todayKey = parisTodayKey();
+  const tomorrowKey = addCalendarDaysKey(todayKey, 1);
   const empty: TodayHome = {
     firstName,
     email,
-    revenueCents: null,
+    todayKey,
+    tomorrowKey,
+    revenueCents: null;
     prospects: [],
     opens: [],
     actions: [],
@@ -171,21 +186,42 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
     .map((deal) => text(deal.contact_owner_email).toLowerCase());
   if (otherOwners.length > 0) stages.push({ slug: "autre", label: "Autre", owners: otherOwners });
 
+  const extraStaff = await loadStaffDatedActions(db).catch(() => [] as StaffDatedAction[]);
+  const extraActions: TodayAction[] = extraStaff
+    .filter((item) => item.source !== "pipeline")
+    .map((item) => ({
+      id: `${item.source}:${item.sourceId}`,
+      title: item.title,
+      company: item.company,
+      contact: item.contact,
+      date: item.dueDate,
+      channel: channelOf(item.channelHint, ""),
+      ownerEmail: item.ownerEmail,
+      phone: item.phone,
+      email: item.email,
+      linkedin: item.linkedin,
+      kind: item.source,
+      href: item.href,
+    }));
   const actions: TodayAction[] = deals
     .filter((deal) => text(deal.next_action_date))
     .map((deal) => ({
       id: text(deal.id),
       title: text(deal.next_action) || "Action à faire",
+      kind: "pipeline" as const,
+      href: `/super/crm/pipeline-btob/${text(deal.id)}`,
       company: text(deal.company_name) || "Entreprise",
       contact: `${text(deal.contact_first_name)} ${text(deal.contact_last_name)}`.trim(),
       date: text(deal.next_action_date).slice(0, 10),
       channel: channelOf(text(deal.next_action), text(deal.approach_channel)),
-      ownerEmail: text(deal.contact_owner_email).toLowerCase(),
+      ownerEmail: canonicalStaffOwnerEmail(text(deal.contact_owner_email)),
       phone: text(deal.phone),
       email: text(deal.email),
       linkedin: text(deal.contact_linkedin),
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
+  actions.push(...extraActions);
+  actions.sort((a, b) => a.date.localeCompare(b.date));
 
   const month = new Date().toISOString().slice(0, 7);
   let revenueCents: number | null = null;
@@ -327,6 +363,8 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
   return {
     firstName,
     email,
+    todayKey,
+    tomorrowKey,
     revenueCents,
     prospects: deals.map((deal) => text(deal.contact_owner_email).toLowerCase()),
     opens: deals

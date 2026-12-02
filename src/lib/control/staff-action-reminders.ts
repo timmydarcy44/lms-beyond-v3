@@ -1,0 +1,488 @@
+import { JEROME_PICOT_EMAIL, isJeromePicotEmail } from "@/lib/auth/jerome-picot";
+import { parisDateKey } from "@/lib/care/working-days";
+import { PIPELINE_BTOB_CONTACT_OWNERS } from "@/lib/crm/pipeline-btob-owners";
+import { isRemindableFollowup } from "@/lib/crm/followup-entry";
+import { sendEmail } from "@/lib/email/resend-client";
+import { getServiceRoleClient } from "@/lib/supabase/server";
+
+export type StaffActionSource =
+  | "pipeline"
+  | "pipeline_journal"
+  | "prescripteur"
+  | "org"
+  | "qualiopi"
+  | "cfa";
+export type StaffActionWave = "eve" | "day";
+
+export type StaffDatedAction = {
+  source: StaffActionSource;
+  sourceId: string;
+  title: string;
+  company: string;
+  contact: string;
+  dueDate: string;
+  ownerEmail: string;
+  href: string;
+  phone: string;
+  email: string;
+  linkedin: string;
+  channelHint: string;
+};
+
+function text(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export function addCalendarDaysKey(key: string, days: number) {
+  const [year, month, day] = key.split("-").map(Number);
+  if (!year || !month || !day) return "";
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+export function parisTodayKey(now = new Date()) {
+  return parisDateKey(now.toISOString());
+}
+
+export function classifyStaffActionWave(dueDate: string, todayKey: string): StaffActionWave | null {
+  const due = dueDate.slice(0, 10);
+  if (!due || due.length !== 10) return null;
+  if (due === todayKey) return "day";
+  if (due === addCalendarDaysKey(todayKey, 1)) return "eve";
+  return null;
+}
+
+export function canonicalStaffOwnerEmail(email: string | null | undefined) {
+  const value = text(email).toLowerCase();
+  if (!value) return "";
+  if (isJeromePicotEmail(value)) return JEROME_PICOT_EMAIL.toLowerCase();
+  return value;
+}
+
+export function staffOwnerMatches(sessionEmail: string | null | undefined, ownerEmail: string | null | undefined) {
+  const session = canonicalStaffOwnerEmail(sessionEmail);
+  const owner = canonicalStaffOwnerEmail(ownerEmail);
+  return Boolean(session) && session === owner;
+}
+
+function dateKeyFromValue(value: unknown) {
+  const raw = text(value);
+  if (!raw) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw.slice(0, 10)) && raw.length <= 10) return raw.slice(0, 10);
+  try {
+    return parisDateKey(raw);
+  } catch {
+    return raw.slice(0, 10);
+  }
+}
+
+function inRange(due: string, fromDate?: string, toDate?: string) {
+  if (fromDate && due < fromDate) return false;
+  if (toDate && due > toDate) return false;
+  return true;
+}
+
+function pushUnique(actions: StaffDatedAction[], item: StaffDatedAction) {
+  const key = `${item.ownerEmail}|${item.dueDate}|${item.title.toLowerCase()}|${item.href}`;
+  if (actions.some((row) => `${row.ownerEmail}|${row.dueDate}|${row.title.toLowerCase()}|${row.href}` === key)) {
+    return;
+  }
+  actions.push(item);
+}
+
+function resolveOwnerFromName(name: string, managers: Array<{ email: string; name: string }>) {
+  const needle = name.trim().toLowerCase();
+  if (!needle) return "";
+  const pipeline = PIPELINE_BTOB_CONTACT_OWNERS.find((owner) => owner.label.toLowerCase() === needle);
+  if (pipeline) return canonicalStaffOwnerEmail(pipeline.email);
+  const manager = managers.find((row) => row.name === needle || row.name.includes(needle) || needle.includes(row.name));
+  return canonicalStaffOwnerEmail(manager?.email);
+}
+
+export async function loadStaffDatedActions(
+  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
+  opts?: { fromDate?: string; toDate?: string },
+): Promise<StaffDatedAction[]> {
+  const fromDate = opts?.fromDate;
+  const toDate = opts?.toDate;
+  const actions: StaffDatedAction[] = [];
+
+  const deals = await db
+    .from("crm_pipeline_deals")
+    .select(
+      "id, company_name, contact_first_name, contact_last_name, email, phone, contact_linkedin, stage_slug, contact_owner_email, next_action, next_action_date, pipeline_type",
+    )
+    .not("next_action_date", "is", null)
+    .limit(1000);
+  if (!deals.error) {
+    for (const row of deals.data ?? []) {
+      if (text(row.pipeline_type) === "btoc") continue;
+      if (text(row.stage_slug) === "echec") continue;
+      const dueDate = dateKeyFromValue(row.next_action_date);
+      if (!dueDate || !inRange(dueDate, fromDate, toDate)) continue;
+      const title = text(row.next_action);
+      if (!title) continue;
+      const ownerEmail = canonicalStaffOwnerEmail(text(row.contact_owner_email));
+      pushUnique(actions, {
+        source: "pipeline",
+        sourceId: text(row.id),
+        title,
+        company: text(row.company_name),
+        contact: `${text(row.contact_first_name)} ${text(row.contact_last_name)}`.trim(),
+        dueDate,
+        ownerEmail,
+        href: `/super/crm/pipeline-btob/${text(row.id)}`,
+        phone: text(row.phone),
+        email: text(row.email),
+        linkedin: text(row.contact_linkedin),
+        channelHint: title,
+      });
+    }
+  }
+
+  const journal = await db
+    .from("crm_pipeline_deal_actions")
+    .select("id, deal_id, title, notes, entry_kind, due_date, done_at, created_by_email")
+    .eq("entry_kind", "action")
+    .not("due_date", "is", null)
+    .is("done_at", null)
+    .limit(500);
+  if (journal.error && /entry_kind|due_date/i.test(journal.error.message)) {
+    /* schéma pas encore migré : pas de journal daté */
+  } else if (!journal.error) {
+    const dealIds = Array.from(new Set((journal.data ?? []).map((row) => text(row.deal_id)).filter(Boolean)));
+    const dealMap = new Map<string, Record<string, unknown>>();
+    if (dealIds.length) {
+      const dealsForJournal = await db
+        .from("crm_pipeline_deals")
+        .select("id, company_name, contact_first_name, contact_last_name, contact_owner_email")
+        .in("id", dealIds);
+      for (const deal of dealsForJournal.data ?? []) dealMap.set(text(deal.id), deal as Record<string, unknown>);
+    }
+    for (const row of journal.data ?? []) {
+      if (
+        !isRemindableFollowup({
+          entryKind: text(row.entry_kind) || "action",
+          dueDate: row.due_date ? String(row.due_date) : null,
+          doneAt: row.done_at ? String(row.done_at) : null,
+        })
+      ) {
+        continue;
+      }
+      const dueDate = dateKeyFromValue(row.due_date);
+      if (!dueDate || !inRange(dueDate, fromDate, toDate)) continue;
+      const deal = dealMap.get(text(row.deal_id));
+      const title = text(row.title) || text(row.notes) || "Action";
+      pushUnique(actions, {
+        source: "pipeline_journal",
+        sourceId: text(row.id),
+        title,
+        company: text(deal?.company_name),
+        contact: `${text(deal?.contact_first_name)} ${text(deal?.contact_last_name)}`.trim(),
+        dueDate,
+        ownerEmail: canonicalStaffOwnerEmail(text(deal?.contact_owner_email) || text(row.created_by_email)),
+        href: `/super/crm/pipeline-btob/${text(row.deal_id)}`,
+        phone: "",
+        email: "",
+        linkedin: "",
+        channelHint: title,
+      });
+    }
+  }
+
+  const prescripteurs = await db
+    .from("crm_pipeline_prescripteurs")
+    .select("id, first_name, last_name, company_name, next_action, next_action_date, contact_owner_email")
+    .not("next_action_date", "is", null)
+    .limit(500);
+  if (!prescripteurs.error) {
+    for (const row of prescripteurs.data ?? []) {
+      const dueDate = dateKeyFromValue(row.next_action_date);
+      const title = text(row.next_action);
+      if (!dueDate || !title || !inRange(dueDate, fromDate, toDate)) continue;
+      pushUnique(actions, {
+        source: "prescripteur",
+        sourceId: text(row.id),
+        title,
+        company: text(row.company_name),
+        contact: `${text(row.first_name)} ${text(row.last_name)}`.trim(),
+        dueDate,
+        ownerEmail: canonicalStaffOwnerEmail(text(row.contact_owner_email)),
+        href: "/super/crm/pipeline/prescripteurs",
+        phone: "",
+        email: "",
+        linkedin: "",
+        channelHint: title,
+      });
+    }
+  }
+
+  const orgs = await db
+    .from("org_followups")
+    .select("id, org_id, body, due_date, done_at, owner_email, entry_kind")
+    .eq("entry_kind", "action")
+    .not("due_date", "is", null)
+    .is("done_at", null)
+    .limit(500);
+  if (!orgs.error) {
+    const orgIds = Array.from(new Set((orgs.data ?? []).map((row) => text(row.org_id)).filter(Boolean)));
+    const orgNames = new Map<string, string>();
+    if (orgIds.length) {
+      const orgRows = await db.from("organizations").select("id, name").in("id", orgIds);
+      for (const org of orgRows.data ?? []) orgNames.set(text(org.id), text(org.name));
+    }
+    for (const row of orgs.data ?? []) {
+      if (
+        !isRemindableFollowup({
+          entryKind: text(row.entry_kind),
+          dueDate: row.due_date ? String(row.due_date) : null,
+          doneAt: row.done_at ? String(row.done_at) : null,
+        })
+      ) {
+        continue;
+      }
+      const dueDate = dateKeyFromValue(row.due_date);
+      if (!dueDate || !inRange(dueDate, fromDate, toDate)) continue;
+      const title = text(row.body);
+      if (!title) continue;
+      pushUnique(actions, {
+        source: "org",
+        sourceId: text(row.id),
+        title,
+        company: orgNames.get(text(row.org_id)) || "Compte client",
+        contact: "",
+        dueDate,
+        ownerEmail: canonicalStaffOwnerEmail(text(row.owner_email)),
+        href: `/super/organisations/${text(row.org_id)}`,
+        phone: "",
+        email: "",
+        linkedin: "",
+        channelHint: title,
+      });
+    }
+  }
+
+  const managersQuery = await db.from("account_managers").select("first_name, last_name, email");
+  const managers = (managersQuery.error ? [] : managersQuery.data ?? []).map((row) => ({
+    email: text(row.email),
+    name: `${text(row.first_name)} ${text(row.last_name)}`.trim().toLowerCase(),
+  }));
+
+  const qualiopi = await db
+    .from("crm_qualiopi_actions")
+    .select("id, title, owner_name, due_at, status")
+    .in("status", ["todo", "doing"])
+    .not("due_at", "is", null)
+    .limit(500);
+  if (!qualiopi.error) {
+    for (const row of qualiopi.data ?? []) {
+      const dueDate = dateKeyFromValue(row.due_at);
+      if (!dueDate || !inRange(dueDate, fromDate, toDate)) continue;
+      const title = text(row.title);
+      if (!title) continue;
+      pushUnique(actions, {
+        source: "qualiopi",
+        sourceId: text(row.id),
+        title,
+        company: "Qualiopi",
+        contact: text(row.owner_name),
+        dueDate,
+        ownerEmail: resolveOwnerFromName(text(row.owner_name), managers),
+        href: "/super/crm/qualiopi",
+        phone: "",
+        email: "",
+        linkedin: "",
+        channelHint: title,
+      });
+    }
+  }
+
+  const cfa = await db
+    .from("cfa_company_activities")
+    .select("id, company_id, next_action, next_action_at, done_at, actor_id")
+    .is("done_at", null)
+    .not("next_action_at", "is", null)
+    .limit(500);
+  if (!cfa.error) {
+    const rows = cfa.data ?? [];
+    const companyIds = Array.from(new Set(rows.map((row) => text(row.company_id)).filter(Boolean)));
+    const actorIds = Array.from(new Set(rows.map((row) => text(row.actor_id)).filter(Boolean)));
+    const names = new Map<string, string>();
+    const emails = new Map<string, string>();
+    if (companyIds.length) {
+      const companies = await db.from("cfa_companies").select("id, company_name").in("id", companyIds);
+      if (!companies.error) {
+        for (const company of companies.data ?? []) {
+          names.set(text(company.id), text(company.company_name));
+        }
+      }
+    }
+    if (actorIds.length) {
+      const profiles = await db.from("profiles").select("id, email").in("id", actorIds);
+      if (!profiles.error) {
+        for (const profile of profiles.data ?? []) {
+          emails.set(text(profile.id), canonicalStaffOwnerEmail(text(profile.email)));
+        }
+      }
+    }
+    for (const row of rows) {
+      const dueDate = dateKeyFromValue(row.next_action_at);
+      if (!dueDate || !inRange(dueDate, fromDate, toDate)) continue;
+      const title = text(row.next_action);
+      if (!title) continue;
+      const companyId = text(row.company_id);
+      pushUnique(actions, {
+        source: "cfa",
+        sourceId: text(row.id),
+        title,
+        company: names.get(companyId) || "CFA",
+        contact: "",
+        dueDate,
+        ownerEmail: emails.get(text(row.actor_id)) || "",
+        href: companyId ? `/super/crm/cfa/companies/${companyId}` : "/super/crm/cfa",
+        phone: "",
+        email: "",
+        linkedin: "",
+        channelHint: title,
+      });
+    }
+  }
+
+  return actions.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title, "fr"));
+}
+
+async function alreadySent(
+  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
+  action: StaffDatedAction,
+  wave: StaffActionWave,
+) {
+  const result = await db
+    .from("staff_action_reminders")
+    .select("id")
+    .eq("source", action.source)
+    .eq("source_id", action.sourceId)
+    .eq("wave", wave)
+    .eq("due_date", action.dueDate)
+    .maybeSingle();
+  if (result.error) return false;
+  return Boolean(result.data?.id);
+}
+
+async function markSent(
+  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
+  action: StaffDatedAction,
+  wave: StaffActionWave,
+) {
+  await db.from("staff_action_reminders").insert({
+    source: action.source,
+    source_id: action.sourceId,
+    owner_email: action.ownerEmail,
+    due_date: action.dueDate,
+    wave,
+  });
+  await db.from("staff_notifications").insert({
+    owner_email: action.ownerEmail,
+    title: wave === "day" ? "Rappel du jour" : "Rappel pour demain",
+    body: action.title,
+    href: action.href,
+    due_date: action.dueDate,
+    wave,
+    source: action.source,
+    source_id: action.sourceId,
+  });
+}
+
+function formatDueLabel(dueDate: string) {
+  return new Date(`${dueDate}T12:00:00`).toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+}
+
+function buildEmailHtml(firstName: string, wave: StaffActionWave, items: StaffDatedAction[]) {
+  const heading = wave === "day" ? "Rappel du jour" : "Rappel pour demain";
+  const rows = items
+    .map((item) => {
+      const who = [item.company, item.contact].filter(Boolean).join(" · ");
+      return `<li style="margin:0 0 10px;">
+        <strong>${escapeHtml(item.title)}</strong><br/>
+        <span style="color:#4b5563;font-size:13px;">${escapeHtml(who)} · ${escapeHtml(formatDueLabel(item.dueDate))}</span><br/>
+        <a href="https://www.byound.fr${item.href}" style="font-size:13px;">Ouvrir dans Byound</a>
+      </li>`;
+    })
+    .join("");
+  return `
+    <div style="font-family:system-ui,sans-serif;color:#111827;max-width:640px;">
+      <p>Bonjour ${escapeHtml(firstName)},</p>
+      <p>${heading} : <strong>${items.length}</strong> action${items.length > 1 ? "s" : ""} à traiter.</p>
+      <ul style="padding-left:18px;">${rows}</ul>
+      <p style="margin-top:24px;font-size:13px;color:#6b7280;">
+        <a href="https://www.byound.fr/super">Ouvrir l’accueil Super</a>
+      </p>
+    </div>`;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function firstNameForOwner(email: string) {
+  const owner = PIPELINE_BTOB_CONTACT_OWNERS.find((row) => canonicalStaffOwnerEmail(row.email) === email);
+  if (owner) return owner.label.split(" ")[0] ?? "toi";
+  if (isJeromePicotEmail(email)) return "Jérôme";
+  return email.split("@")[0] || "toi";
+}
+
+export async function runStaffActionReminders(now = new Date()) {
+  const db = getServiceRoleClient();
+  if (!db) return { ok: false as const, sent: 0, skipped: "service indisponible" };
+  const todayKey = parisTodayKey(now);
+  const tomorrowKey = addCalendarDaysKey(todayKey, 1);
+  const actions = await loadStaffDatedActions(db, { fromDate: todayKey, toDate: tomorrowKey });
+  const groups = new Map<string, { wave: StaffActionWave; items: StaffDatedAction[] }>();
+
+  for (const action of actions) {
+    const wave = classifyStaffActionWave(action.dueDate, todayKey);
+    if (!wave) continue;
+    const owner = canonicalStaffOwnerEmail(action.ownerEmail);
+    if (!owner) continue;
+    const pending: StaffDatedAction[] = [];
+    if (await alreadySent(db, action, wave)) continue;
+    pending.push(action);
+    const key = `${owner}:${wave}`;
+    const group = groups.get(key) ?? { wave, items: [] };
+    group.items.push(...pending);
+    groups.set(key, group);
+  }
+
+  let sent = 0;
+  const errors: string[] = [];
+  for (const [key, group] of groups) {
+    const owner = key.split(":")[0] ?? "";
+    if (!group.items.length) continue;
+    const subject =
+      group.wave === "day"
+        ? `[Byound] Rappel du jour — ${group.items.length} action${group.items.length > 1 ? "s" : ""}`
+        : `[Byound] Rappel demain — ${group.items.length} action${group.items.length > 1 ? "s" : ""}`;
+    const result = await sendEmail({
+      to: owner,
+      subject,
+      html: buildEmailHtml(firstNameForOwner(owner), group.wave, group.items),
+      skipBcc: true,
+    });
+    if (!result.success) {
+      errors.push(`${owner}: ${result.error ?? "envoi impossible"}`);
+      continue;
+    }
+    sent += 1;
+    for (const item of group.items) {
+      await markSent(db, item, group.wave);
+    }
+  }
+
+  return { ok: true as const, sent, todayKey, tomorrowKey, candidates: actions.length, errors };
+}

@@ -232,6 +232,7 @@ export async function GET(req: NextRequest) {
       convention_sent_at: pickDocDate(docs, "convention", "sent_at"),
       convention_signed_at: pickDocDate(docs, "convention", "signed_at"),
       attendance_complete: null,
+      invoice_validated_at: d.invoice_validated_at ? String(d.invoice_validated_at) : null,
     };
   });
 

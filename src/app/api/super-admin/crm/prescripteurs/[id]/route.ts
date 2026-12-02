@@ -136,6 +136,9 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   if (body.link_url != null) patch.link_url = String(body.link_url).trim() || null;
   if (body.cta_label != null) patch.cta_label = String(body.cta_label).trim() || null;
   if (body.next_action != null) patch.next_action = String(body.next_action).trim();
+  if (body.next_action_date != null) {
+    patch.next_action_date = String(body.next_action_date).trim().slice(0, 10) || null;
+  }
   if (body.notes != null) patch.notes = String(body.notes).trim() || null;
 
   if (body.contact_owner_email != null) {
@@ -152,8 +155,13 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     .select("*")
     .single();
 
-  if (error && (error.message?.includes("link_url") || error.message?.includes("cta_label"))) {
-    const { link_url: _l, cta_label: _c, ...legacyPatch } = patch;
+  if (
+    error &&
+    (error.message?.includes("link_url") ||
+      error.message?.includes("cta_label") ||
+      /next_action_date/i.test(error.message))
+  ) {
+    const { link_url: _l, cta_label: _c, next_action_date: _d, ...legacyPatch } = patch;
     ({ data, error } = await supabase
       .from("crm_pipeline_prescripteurs")
       .update(legacyPatch)

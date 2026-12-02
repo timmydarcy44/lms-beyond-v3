@@ -21,6 +21,7 @@ export type PipelinePrescripteur = {
   link_url?: string | null;
   cta_label?: string | null;
   next_action: string;
+  next_action_date?: string | null;
   notes: string | null;
   contact_owner_email: string | null;
   created_at: string;
@@ -58,6 +59,7 @@ export type PrescripteurForm = {
   link_url: string;
   cta_label: string;
   next_action: string;
+  next_action_date: string;
   notes: string;
   contact_owner_email: string;
   interlocutors: PrescripteurInterlocutor[];
@@ -82,6 +84,7 @@ export const emptyPrescripteurForm = (ownerEmail: string): PrescripteurForm => (
   link_url: "",
   cta_label: "Ouvrir le lien",
   next_action: "",
+  next_action_date: "",
   notes: "",
   contact_owner_email: ownerEmail,
   interlocutors: [emptyInterlocutor()],

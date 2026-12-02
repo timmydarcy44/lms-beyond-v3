@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Award,
   Clock3,
@@ -38,6 +38,7 @@ import {
 import { buildSessionPlan } from "@/lib/training-courses/surmesure-planning";
 import type { SurMesureCourse } from "@/lib/training-courses/surmesure-ui";
 import { splitPrerequisites } from "@/lib/training-courses/surmesure-ui";
+import { formatEuro } from "@/lib/money/format-euro";
 import { cn } from "@/lib/utils";
 
 function StatusChip({
@@ -106,9 +107,11 @@ function Modal({
 export function OrgSurMesureProposalFiche({
   course: initialCourse,
   organizationName,
+  readOnly = false,
 }: {
   course: SurMesureCourse;
   organizationName: string;
+  readOnly?: boolean;
 }) {
   const [course, setCourse] = useState(initialCourse);
   const [message, setMessage] = useState("");
@@ -119,6 +122,35 @@ export function OrgSurMesureProposalFiche({
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [invoices, setInvoices] = useState<
+    Array<{ id: string; number: string | null; amount_ht_cents: number; training_course_id: string | null }>
+  >([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const res = await fetch("/api/dashboard/entreprise/factures");
+      const json = (await res.json().catch(() => ({}))) as {
+        invoices?: Array<{
+          id: string;
+          number: string | null;
+          amount_ht_cents: number;
+          training_course_id: string | null;
+        }>;
+      };
+      if (cancelled || !res.ok) return;
+      setInvoices(
+        (json.invoices ?? []).filter((inv) => inv.training_course_id === course.id),
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [course.id]);
+
+  const courseInvoices = invoices.filter(
+    (inv) => inv.training_course_id === course.id,
+  );
 
   const status = resolveProposalUiStatus(course);
   const accepted = status === "accepted";
@@ -238,7 +270,7 @@ export function OrgSurMesureProposalFiche({
     }
   }
 
-  const acceptButton = canAccept ? (
+  const acceptButton = readOnly ? null : canAccept ? (
     <button
       type="button"
       onClick={() => setAcceptOpen(true)}
@@ -297,9 +329,11 @@ export function OrgSurMesureProposalFiche({
                 {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                 Télécharger le PDF
               </button>
+              {readOnly ? null : (
               <button type="button" onClick={() => setRequestOpen(true)} className={secondaryBtn}>
                 <MessageSquarePlus className="h-4 w-4" /> Demander une modification
               </button>
+              )}
             </div>
           </div>
 
@@ -323,6 +357,23 @@ export function OrgSurMesureProposalFiche({
               </p>
             ) : null}
             <div className="mt-5">{acceptButton}</div>
+            {courseInvoices.length ? (
+              <div className="mt-4 space-y-2 border-t border-[#ECECF2] pt-4">
+                <p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-[#6E5BFF]">
+                  Factures
+                </p>
+                {courseInvoices.map((inv) => (
+                  <a
+                    key={inv.id}
+                    href={`/api/dashboard/entreprise/factures/${inv.id}/pdf`}
+                    className="flex items-center justify-between rounded-2xl bg-[#F4F4F1] px-3 py-2 text-[13px] font-semibold text-[#0E1230]"
+                  >
+                    <span>{inv.number || "Facture"}</span>
+                    <span>{formatEuro(inv.amount_ht_cents)} HT</span>
+                  </a>
+                ))}
+              </div>
+            ) : null}
             {validUntil ? (
               <p className="mt-3 text-[12px] text-[#5B6380]">Valable jusqu’au {validUntil}</p>
             ) : null}

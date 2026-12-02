@@ -155,7 +155,7 @@ export function PipelinePrescripteurCockpit({
           )}
         >
           <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-200/90">
-            Prochaine action
+            Prochaine action (rappel J-1 et J)
           </p>
           {form.next_action.trim() ? (
             <p className="mt-1 text-base font-bold text-white">{form.next_action}</p>
@@ -165,12 +165,18 @@ export function PipelinePrescripteurCockpit({
               Aucune prochaine action planifiée
             </p>
           )}
-          <div className="relative mt-3">
+          <div className="relative mt-3 flex flex-wrap gap-2">
             <Input
-              className="h-9 border-white/20 bg-white/10 text-sm text-white placeholder:text-slate-400"
+              className="h-9 flex-1 border-white/20 bg-white/10 text-sm text-white placeholder:text-slate-400"
               placeholder="Action à mener…"
               value={form.next_action}
               onChange={(e) => setForm((f) => ({ ...f, next_action: e.target.value }))}
+            />
+            <Input
+              type="date"
+              className="h-9 w-auto border-white/20 bg-white/10 text-sm text-white"
+              value={form.next_action_date}
+              onChange={(e) => setForm((f) => ({ ...f, next_action_date: e.target.value }))}
             />
           </div>
         </div>
@@ -609,6 +615,7 @@ export function PipelinePrescripteurCockpit({
 
       <section className="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm">
         <Label className="text-sm font-semibold text-white">Notes internes</Label>
+        <p className="mt-0.5 text-xs text-slate-400">Pense-bête — aucun rappel. Pour une tâche datée, utilisez Action dans le suivi.</p>
         <Textarea
           className="mt-2 border-white/15 bg-white/10 text-white placeholder:text-slate-500"
           rows={4}

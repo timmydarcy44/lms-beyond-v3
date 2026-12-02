@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { AccountSurMesurePresentation } from "@/components/control/account-surmesure-presentation";
 import { SurMesureShell } from "@/components/control/account-surmesure-shell";
@@ -48,25 +49,28 @@ export default async function SurMesureDetailPage({
 
   return (
     <SurMesureShell orgId={id} orgName={detail.account.name} crumb={data.title}>
-      <AccountSurMesurePresentation
-        organizationId={id}
-        organizationName={detail.account.name}
-        initialCourse={data as SurMesureCourse}
-        people={detail.people.map((p) => ({
-          userId: p.userId,
-          name: p.name,
-          email: p.email,
-          invited: p.invited,
-        }))}
-        contactEmail={admin?.email ?? null}
-        contactName={admin?.name ?? null}
-        orgAddress={{
-          addressLine: detail.account.addressLine,
-          addressZip: detail.account.addressZip,
-          addressCity: detail.account.addressCity,
-          siret: detail.account.siret,
-        }}
-      />
+      <Suspense fallback={<p className="text-sm text-[#8F98B8]">Chargement…</p>}>
+        <AccountSurMesurePresentation
+          organizationId={id}
+          organizationName={detail.account.name}
+          initialCourse={data as SurMesureCourse}
+          people={detail.people.map((p) => ({
+            userId: p.userId,
+            name: p.name,
+            email: p.email,
+            invited: p.invited,
+          }))}
+          contactEmail={admin?.email ?? null}
+          contactName={admin?.name ?? null}
+          orgAddress={{
+            addressLine: detail.account.addressLine,
+            addressZip: detail.account.addressZip,
+            addressCity: detail.account.addressCity,
+            siret: detail.account.siret,
+          }}
+          activity={detail.activity as Array<{ action?: string; created_at?: string; payload?: Record<string, unknown> | null }>}
+        />
+      </Suspense>
     </SurMesureShell>
   );
 }

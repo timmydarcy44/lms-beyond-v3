@@ -601,7 +601,7 @@ export function PipelineDealCockpit({
                   : "border-amber-400/40 bg-amber-950/35",
               )}
             >
-              <p className="text-[10px] uppercase tracking-wide text-violet-200/90">Prochaine action</p>
+              <p className="text-[10px] uppercase tracking-wide text-violet-200/90">Prochaine action (rappel J-1 et J)</p>
               {commercial.next_action?.trim() ? (
                 <>
                   <p className="mt-1 text-sm font-bold text-white">{commercial.next_action}</p>
@@ -916,7 +916,8 @@ export function PipelineDealCockpit({
           <section className="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm">
             <Label className="text-sm font-semibold text-white">Notes internes</Label>
             <p className="mt-0.5 text-xs text-slate-400">
-              Observations commerciales uniquement — pas de données administratives.
+              Pense-bête d’équipe — aucun rappel, aucun e-mail. Pour une tâche datée, utilisez « Action » dans le
+              suivi.
             </p>
             <Textarea
               className="mt-2 border-white/15 bg-white/10 text-white placeholder:text-slate-500"

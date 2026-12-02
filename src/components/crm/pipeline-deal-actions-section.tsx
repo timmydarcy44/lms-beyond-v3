@@ -29,6 +29,8 @@ import { PIPELINE_SHEET_BTN_OUTLINE } from "@/lib/crm/pipeline-shared";
 export type PipelineDealAction = {
   id: string;
   action_type: string;
+  entry_kind?: "note" | "action" | null;
+  due_date?: string | null;
   title?: string | null;
   notes?: string | null;
   transcript?: string | null;
@@ -85,6 +87,8 @@ export function PipelineDealActionsSection({
   const [addOpen, setAddOpen] = useState(false);
   const [draftType, setDraftType] = useState<PipelineActionType>("call_success");
   const [draftNotes, setDraftNotes] = useState("");
+  const [draftDueDate, setDraftDueDate] = useState("");
+  const [composerKind, setComposerKind] = useState<"note" | "schedule" | "log">("log");
   const [submitting, setSubmitting] = useState(false);
 
   const [postCallOverlayOpen, setPostCallOverlayOpen] = useState(false);
@@ -224,6 +228,9 @@ export function PipelineDealActionsSection({
     actionType: PipelineActionType;
     notes?: string;
     withAi?: boolean;
+    entryKind?: "note" | "action";
+    dueDate?: string;
+    schedule?: boolean;
   }) => {
     if (!dealId) {
       toast.error("Enregistrez la fiche avant d'ajouter une action.");
@@ -239,6 +246,9 @@ export function PipelineDealActionsSection({
           notes: opts.notes?.trim() || null,
           with_ai_summary: opts.withAi === true,
           created_by_email: currentUserEmail,
+          entry_kind: opts.entryKind,
+          due_date: opts.dueDate || null,
+          schedule: opts.schedule === true,
         }),
       });
       const json = await parseFetchJson<{ error?: string; actions?: PipelineDealAction[] }>(res);
@@ -255,15 +265,31 @@ export function PipelineDealActionsSection({
   };
 
   const submitDraft = async (withAi: boolean) => {
+    if (composerKind === "schedule" && !draftDueDate) {
+      toast.error("Choisissez la date de l’action.");
+      return;
+    }
     const ok = await createAction({
-      actionType: draftType,
+      actionType: composerKind === "note" ? "note" : draftType,
       notes: draftNotes,
       withAi,
+      entryKind: composerKind === "note" ? "note" : "action",
+      dueDate: composerKind === "schedule" ? draftDueDate : undefined,
+      schedule: composerKind === "schedule",
     });
     if (!ok) return;
     setAddOpen(false);
     setDraftNotes("");
-    toast.success(withAi ? "Action enregistrée avec synthèse IA" : "Action enregistrée");
+    setDraftDueDate("");
+    toast.success(
+      composerKind === "note"
+        ? "Note enregistrée (aucun rappel)"
+        : composerKind === "schedule"
+          ? "Action planifiée — rappel la veille et le jour même"
+          : withAi
+            ? "Action enregistrée avec synthèse IA"
+            : "Action enregistrée",
+    );
   };
 
   const submitPostCallNotes = async (withAi: boolean) => {
@@ -322,9 +348,11 @@ export function PipelineDealActionsSection({
     }
   };
 
-  const openQuickAdd = (type: PipelineActionType) => {
+  const openQuickAdd = (type: PipelineActionType, kind: "note" | "schedule" | "log" = "log") => {
     setDraftType(type);
     setDraftNotes("");
+    setDraftDueDate("");
+    setComposerKind(kind);
     setAddOpen(true);
   };
 
@@ -384,7 +412,7 @@ export function PipelineDealActionsSection({
             size="sm"
             variant="outline"
             className={outlineBtn}
-            onClick={() => openQuickAdd("note")}
+            onClick={() => openQuickAdd("note", "note")}
           >
             <StickyNote className="mr-1.5 h-4 w-4" />
             Note
@@ -394,10 +422,10 @@ export function PipelineDealActionsSection({
             size="sm"
             variant="outline"
             className={outlineBtn}
-            onClick={() => openQuickAdd("meeting")}
+            onClick={() => openQuickAdd("meeting", "schedule")}
           >
             <CalendarClock className="mr-1.5 h-4 w-4" />
-            Planifier
+            Action
           </Button>
           <Button
             type="button"
@@ -442,13 +470,18 @@ export function PipelineDealActionsSection({
           <ul className="space-y-2">
             {actions.map((a) => {
               const meta = actionMeta(a.action_type);
+              const isNote = a.entry_kind === "note" || a.action_type === "note";
               return (
                 <li
                   key={a.id}
                   className={
-                    isDark
-                      ? "rounded-xl border border-white/10 bg-slate-900/60 p-3"
-                      : "rounded-xl border border-gray-200 bg-white p-3 shadow-sm"
+                    isNote
+                      ? isDark
+                        ? "rounded-xl border border-[#F2CF6B]/30 bg-[#3A3118]/80 p-3"
+                        : "rounded-xl border border-[#F2CF6B] bg-[#FFF8E5] p-3"
+                      : isDark
+                        ? "rounded-xl border border-white/10 bg-slate-900/60 p-3"
+                        : "rounded-xl border border-gray-200 bg-white p-3 shadow-sm"
                   }
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -461,10 +494,14 @@ export function PipelineDealActionsSection({
                         }
                       >
                         <span aria-hidden>{meta?.icon ?? "•"}</span>
-                        {pipelineActionLabel(a.action_type)}
+                        {isNote ? "Note" : pipelineActionLabel(a.action_type)}
                       </p>
                       <p className={isDark ? "mt-1 text-xs text-slate-400" : "mt-1 text-xs text-gray-500"}>
-                        {formatActionWhen(a.created_at)}
+                        {isNote
+                          ? "Pense-bête · aucun rappel"
+                          : a.due_date
+                            ? `Action · ${format(new Date(`${a.due_date}T12:00:00`), "d MMM yyyy", { locale: fr })} · rappel J-1 et J`
+                            : formatActionWhen(a.created_at)}
                         {a.created_by_email
                           ? ` · ${pipelineOwnerLabel(a.created_by_email)}`
                           : null}
@@ -497,14 +534,21 @@ export function PipelineDealActionsSection({
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent className="gap-4 sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Nouvelle action</DialogTitle>
+            <DialogTitle>
+              {composerKind === "note" ? "Nouvelle note" : composerKind === "schedule" ? "Nouvelle action" : "Journal"}
+            </DialogTitle>
             <DialogDescription>
-              Choisissez le type — date, heure et auteur seront enregistrés automatiquement.
+              {composerKind === "note"
+                ? "Pense-bête pour plus tard — aucun rappel, aucun e-mail."
+                : composerKind === "schedule"
+                  ? "À mettre en place à la date choisie. Un rappel partira sur la plateforme et par mail la veille et le jour même."
+                  : "Compte-rendu d’une interaction déjà faite."}
             </DialogDescription>
           </DialogHeader>
 
+          {composerKind !== "note" ? (
           <div className="grid grid-cols-2 gap-2">
-            {PIPELINE_ACTION_TYPES.map((t) => (
+            {PIPELINE_ACTION_TYPES.filter((t) => t.value !== "note").map((t) => (
               <button
                 key={t.value}
                 type="button"
@@ -520,6 +564,20 @@ export function PipelineDealActionsSection({
               </button>
             ))}
           </div>
+          ) : null}
+
+          {composerKind === "schedule" ? (
+            <div className="space-y-2">
+              <Label>Date de l’action</Label>
+              <input
+                type="date"
+                value={draftDueDate}
+                onChange={(e) => setDraftDueDate(e.target.value)}
+                className="h-10 w-full rounded-md border border-gray-200 px-3 text-sm"
+                required
+              />
+            </div>
+          ) : null}
 
           {isCallActionType(draftType) && phone?.trim() ? (
             <Button type="button" variant="outline" size="sm" onClick={startCall}>
@@ -529,12 +587,18 @@ export function PipelineDealActionsSection({
           ) : null}
 
           <div className="space-y-2">
-            <Label>Détails (optionnel)</Label>
+            <Label>{composerKind === "note" ? "Note" : "Détails"}</Label>
             <Textarea
               value={draftNotes}
               onChange={(e) => setDraftNotes(e.target.value)}
               rows={3}
-              placeholder="Compte-rendu, objections, prochaine étape…"
+              placeholder={
+                composerKind === "note"
+                  ? "Pense-bête pour plus tard…"
+                  : composerKind === "schedule"
+                    ? "Ce qu’il faudra faire…"
+                    : "Compte-rendu, objections, prochaine étape…"
+              }
             />
           </div>
 

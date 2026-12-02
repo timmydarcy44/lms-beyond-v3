@@ -321,6 +321,12 @@ export const CONTROL_NAV_SECTIONS: ControlNavSection[] = [
         href: "/super/chiffre-affaires",
         match: exact("/super/chiffre-affaires"),
       },
+      {
+        id: "unlinked-docs",
+        label: "Docs à rattacher",
+        href: "/super/facturation/a-rattacher",
+        match: under("/super/facturation"),
+      },
       { id: "stats", label: "Statistiques", href: "/super/statistiques", match: exact("/super/statistiques") },
       { id: "emails", label: "E-mails", href: "/super/crm/emails", match: under("/super/crm/emails") },
       { id: "seo", label: "SEO", href: "/super/seo", match: under("/super/seo") },

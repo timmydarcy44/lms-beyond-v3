@@ -7,6 +7,7 @@ import { AlertTriangle, CheckCircle2, Inbox, Linkedin, Mail, Phone, Users } from
 import { KpiCard, SegmentedFilter } from "@/components/control/chrome";
 import { SectionCard } from "@/components/control/ui";
 import { surmesureDetailHref } from "@/lib/training-courses/surmesure-ui";
+import { staffOwnerMatches } from "@/lib/control/staff-action-reminders";
 import type { TodayAction, TodayChannel, TodayHome } from "@/lib/control/today";
 
 function formatDay(date: string) {
@@ -31,6 +32,7 @@ function channelIcon(channel: TodayChannel) {
 }
 
 function actionLink(action: TodayAction) {
+  if (action.href) return { label: "Ouvrir", href: action.href };
   if (action.channel === "call" && action.phone) return { label: "Appeler", href: `tel:${action.phone}` };
   if (action.channel === "email" && action.email) return { label: "Écrire", href: `mailto:${action.email}` };
   if (action.channel === "linkedin" && action.linkedin) return { label: "Écrire", href: action.linkedin };
@@ -41,22 +43,31 @@ function actionLink(action: TodayAction) {
 export function TodayHome({ data }: { data: TodayHome }) {
   const router = useRouter();
   const [scope, setScope] = useState<"me" | "team">(
-    data.prospects.includes(data.email) || data.actions.some((action) => action.ownerEmail === data.email) ? "me" : "team",
+    data.prospects.some((owner) => staffOwnerMatches(data.email, owner)) ||
+      data.actions.some((action) => staffOwnerMatches(data.email, action.ownerEmail))
+      ? "me"
+      : "team",
   );
-  const [bucket, setBucket] = useState<"late" | "today" | "week">("late");
   const [busy, setBusy] = useState("");
   const today = new Date();
-  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  const weekEnd = new Date(today);
-  weekEnd.setDate(today.getDate() + (7 - (today.getDay() || 7)));
-  const weekKey = weekEnd.toISOString().slice(0, 10);
-  const mine = (owner: string) => scope === "team" || owner === data.email;
+  const todayKey = data.todayKey;
+  const tomorrowKey = data.tomorrowKey;
+  const weekEnd = new Date(`${todayKey}T12:00:00`);
+  weekEnd.setDate(weekEnd.getDate() + (7 - (weekEnd.getDay() || 7)));
+  const weekKey = `${weekEnd.getFullYear()}-${String(weekEnd.getMonth() + 1).padStart(2, "0")}-${String(weekEnd.getDate()).padStart(2, "0")}`;
+  const mine = (owner: string) => scope === "team" || staffOwnerMatches(data.email, owner);
 
   const actions = data.actions.filter((action) => mine(action.ownerEmail));
   const late = actions.filter((action) => action.date < todayKey);
   const dueToday = actions.filter((action) => action.date === todayKey);
+  const dueTomorrow = actions.filter((action) => action.date === tomorrowKey);
   const week = actions.filter((action) => action.date > todayKey && action.date <= weekKey);
-  const shown = (bucket === "late" ? late : bucket === "today" ? dueToday : week).slice(0, 5);
+  const [bucket, setBucket] = useState<"late" | "today" | "tomorrow" | "week">(
+    dueToday.length ? "today" : dueTomorrow.length ? "tomorrow" : late.length ? "late" : "week",
+  );
+  const shown = (
+    bucket === "late" ? late : bucket === "today" ? dueToday : bucket === "tomorrow" ? dueTomorrow : week
+  ).slice(0, 5);
   const prospects = data.prospects.filter(mine).length;
   const opens = data.opens.filter((row) => mine(row.ownerEmail));
   const opened = opens.filter((row) => row.opened).length;
@@ -99,6 +110,23 @@ export function TodayHome({ data }: { data: TodayHome }) {
           ))}
         </div>
       </div>
+
+      {dueToday.length + dueTomorrow.length > 0 ? (
+        <div className="rounded-2xl border border-[#6E5BFF]/40 bg-[#151A33] px-4 py-3 text-sm text-[#C9D2E8]">
+          {dueToday.length > 0 ? (
+            <p>
+              <span className="font-semibold text-white">{dueToday.length} action{dueToday.length > 1 ? "s" : ""} aujourd’hui</span>
+              {dueTomorrow.length > 0 ? ` · ${dueTomorrow.length} demain` : ""}
+              . Un mail de rappel part aussi la veille et le jour même.
+            </p>
+          ) : (
+            <p>
+              <span className="font-semibold text-white">{dueTomorrow.length} action{dueTomorrow.length > 1 ? "s" : ""} demain</span>
+              . Rappel mail prévu demain matin, et encore le jour même.
+            </p>
+          )}
+        </div>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <KpiCard
@@ -205,6 +233,7 @@ export function TodayHome({ data }: { data: TodayHome }) {
               items={[
                 { id: "late", label: "En retard", count: late.length },
                 { id: "today", label: "Aujourd'hui", count: dueToday.length },
+                { id: "tomorrow", label: "Demain", count: dueTomorrow.length },
                 { id: "week", label: "Cette semaine", count: week.length },
               ]}
             />
@@ -234,15 +263,17 @@ export function TodayHome({ data }: { data: TodayHome }) {
                         <a href={link.href} className="rounded-full border border-[#26304F] px-3 py-1 text-sm">
                           {link.label}
                         </a>
-                        <button
-                          type="button"
-                          disabled={busy === action.id}
-                          onClick={() => void markDone(action.id)}
-                          className="grid h-8 w-8 place-items-center rounded-full bg-[#163228] text-[#6BE39B]"
-                          title="Marquer faite"
-                        >
-                          ✓
-                        </button>
+                        {action.kind && action.kind !== "pipeline" ? null : (
+                          <button
+                            type="button"
+                            disabled={busy === action.id}
+                            onClick={() => void markDone(action.id)}
+                            className="grid h-8 w-8 place-items-center rounded-full bg-[#163228] text-[#6BE39B]"
+                            title="Marquer faite"
+                          >
+                            ✓
+                          </button>
+                        )}
                       </div>
                     </div>
                   </li>

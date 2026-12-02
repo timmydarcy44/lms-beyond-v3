@@ -15,6 +15,7 @@ import { AccountOverview, accountHeaderMeta, useAccountKpis } from "./account-ov
 import { AccountQualiopiCoffre } from "./account-qualiopi-coffre";
 import { AccountMembersTab } from "./account-members-tab";
 import { AccountSurMesureTab } from "./account-surmesure-tab";
+import { IssueInvoicePanel } from "./issue-invoice-panel";
 import { AccountBesoinsTab } from "./account-besoins-tab";
 import { AccountAlternanceTab } from "./account-alternance-tab";
 import { OrganizationFeaturesPanel } from "@/components/super-admin/organization-features-panel";
@@ -792,6 +793,8 @@ function BadgesTab({ detail, onCreate }: { detail: Detail; onCreate: () => void 
 
 function RevenueTab({ detail }: { detail: Detail }) {
   const [filter, setFilter] = useState("invoice");
+  const [issueOpen, setIssueOpen] = useState(false);
+  const orgId = detail.account?.id;
   const docs = detail.documents.filter((doc) => doc.doc_type === (filter === "invoice" ? "invoice" : filter === "quote" ? "quote" : "credit_note"));
   const csv = ["type,numero,date,ht,statut", ...detail.documents.map((doc) => [doc.doc_type, doc.number ?? "", doc.issued_at, (Number(doc.amount_ht_cents) / 100).toFixed(2), doc.status].join(","))].join("\n");
   return (
@@ -802,8 +805,20 @@ function RevenueTab({ detail }: { detail: Detail }) {
           { id: "quote", label: "Devis", count: detail.documents.filter((doc) => doc.doc_type === "quote").length },
           { id: "credit", label: "Avoirs", count: detail.documents.filter((doc) => doc.doc_type === "credit_note").length },
         ]} />
+        {orgId ? (
+          <button
+            type="button"
+            onClick={() => setIssueOpen(true)}
+            className="rounded-full bg-[#6E5BFF] px-4 py-2 text-sm font-semibold text-white"
+          >
+            Émettre une facture
+          </button>
+        ) : null}
         <a className="ml-auto rounded-full border border-[#26304F] px-4 py-2 text-sm" href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`} download="chiffre-affaires.csv">Exporter CSV</a>
       </div>
+      {issueOpen && orgId ? (
+        <IssueInvoicePanel orgId={orgId} onClose={() => setIssueOpen(false)} />
+      ) : null}
       <RevenueBlock documents={detail.documents} fallbackCents={detail.account?.revenue12HtCents ?? 0} />
       {docs.length === 0 ? <EmptyState title="Aucune facture pour ce compte." /> : (
         <div className="overflow-hidden rounded-[28px] border border-[#1A2340] bg-[#111831]">
@@ -817,7 +832,17 @@ function RevenueTab({ detail }: { detail: Detail }) {
               <span>{new Date(doc.issued_at).toLocaleDateString("fr-FR")}</span>
               <span className="text-right">{formatEurosHt(Number(doc.amount_ht_cents))}</span>
               <InvoiceStatus status={doc.status} paidByOpco={Number(doc.opco_ht_cents ?? 0) > 0 && Boolean(doc.paid_at)} />
-              <span>{doc.doc_type === "invoice" && !doc.paid_at ? <Remind id={String(doc.id)} /> : null}</span>
+              <span className="flex items-center gap-2">
+                {orgId && doc.doc_type === "invoice" ? (
+                  <a
+                    className="text-xs text-[#8DB8FF]"
+                    href={`/api/super/comptes-clients/${orgId}/invoices/${doc.id}/pdf`}
+                  >
+                    PDF
+                  </a>
+                ) : null}
+                {doc.doc_type === "invoice" && !doc.paid_at ? <Remind id={String(doc.id)} /> : null}
+              </span>
             </div>
           ))}
         </div>

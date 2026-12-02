@@ -6,7 +6,7 @@ export function proposalMigrationHint(): string {
 }
 
 export function isProposalMigrationError(message: string | null | undefined): boolean {
-  return /proposed_at|proposal_status|proposal_change_request|proposal_valid_until|proposal_eval_|training_course_proposal_notes/i.test(
+  return /proposed_at|proposal_status|proposal_change_request|proposal_valid_until|proposal_eval_|proposal_program_hash|training_course_proposal_notes/i.test(
     message ?? "",
   );
 }

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FormationDossierSheet } from "@/components/super-admin/formation-dossier-sheet";
+import { IssueInvoicePanel } from "@/components/control/issue-invoice-panel";
 import type { AccountDossierCard } from "@/lib/formation-dossier/board";
 import {
   DOSSIER_STAGE_COLORS,
@@ -146,6 +147,13 @@ function coverDateLabel(card: AccountDossierCard, stage: DossierStage | null) {
 }
 
 function primaryAction(card: AccountDossierCard, stage: DossierStage | null, alertKind: string | null) {
+  if (
+    card.convention_sent_at &&
+    !card.invoice_validated_at &&
+    (card.amount_ht_cents ?? 0) > 0
+  ) {
+    return { label: "Transformer en facture", kind: "issue_invoice" as const };
+  }
   if (stage === "devis") {
     if (!card.devis_sent_at) return { label: "Envoyer le devis", kind: "send_devis" as const };
     return { label: "Relancer le devis", kind: "send_devis" as const };
@@ -198,6 +206,7 @@ export function AccountDossiersTab({
     label: string;
   } | null>(null);
   const [sending, setSending] = useState(false);
+  const [invoiceDossierId, setInvoiceDossierId] = useState<string | null>(null);
   const [stageFilter, setStageFilter] = useState<StageFilter>("all");
   const [sortKey, setSortKey] = useState<SortKey>("action");
   const [view, setView] = useState<ViewMode>("grid");
@@ -333,6 +342,10 @@ export function AccountDossiersTab({
     }
     if (kind === "attendance") {
       setSelectedId(card.id);
+      return;
+    }
+    if (kind === "issue_invoice") {
+      setInvoiceDossierId(card.id);
       return;
     }
     if (kind === "send_devis" || kind === "send_convention") {
@@ -753,6 +766,17 @@ export function AccountDossiersTab({
             </div>
           </div>
         </div>
+      ) : null}
+
+      {invoiceDossierId ? (
+        <IssueInvoicePanel
+          orgId={organizationId}
+          preselectedDossierId={invoiceDossierId}
+          onClose={() => {
+            setInvoiceDossierId(null);
+            void load();
+          }}
+        />
       ) : null}
 
       <FormationDossierSheet

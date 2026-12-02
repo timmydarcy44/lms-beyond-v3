@@ -3,7 +3,9 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { buildActivityRow } from "@/lib/control/policy";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { foreignClientsInProposal } from "@/lib/training-courses/proposal-guard";
-import { SURMESURE_SELECT } from "@/lib/training-courses/surmesure";
+import { hashProgramStructure } from "@/lib/training-courses/program-hash";
+import { SURMESURE_SELECT, SURMESURE_SELECT_CORE } from "@/lib/training-courses/surmesure";
+import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import { isProposalMigrationError } from "@/lib/training-courses/surmesure-proposals";
 
 export const dynamic = "force-dynamic";
@@ -52,19 +54,37 @@ export async function POST(request: NextRequest, context: Ctx) {
   }
 
   const now = new Date().toISOString();
-  const { data: course, error } = await service
+  const programHash = hashProgramStructure(
+    (existing as { program_structure?: TrainingProgramSection[] }).program_structure,
+  );
+  const payload = {
+    proposed_at: now,
+    proposed_by: auth.user.id,
+    proposal_status: "proposed",
+    proposal_program_hash: programHash,
+    updated_at: now,
+  };
+  let { data: course, error } = await service
     .from("training_courses")
-    .update({
-      proposed_at: now,
-      proposed_by: auth.user.id,
-      proposal_status: "proposed",
-      updated_at: now,
-    })
+    .update(payload)
     .eq("id", courseId)
     .eq("organization_id", orgId)
     .eq("source", "surmesure")
     .select(SURMESURE_SELECT)
     .single();
+
+  if (error && /proposal_program_hash/i.test(error.message)) {
+    const withoutHash = { ...payload };
+    delete withoutHash.proposal_program_hash;
+    ({ data: course, error } = await service
+      .from("training_courses")
+      .update(withoutHash)
+      .eq("id", courseId)
+      .eq("organization_id", orgId)
+      .eq("source", "surmesure")
+      .select(SURMESURE_SELECT_CORE)
+      .single());
+  }
 
   if (error) {
     if (isProposalMigrationError(error.message)) {

@@ -20,7 +20,7 @@ export function SurMesureShell({
       className={manrope.className}
       style={{ background: "#0A0F1E", color: "#F4F7FF", minHeight: "100vh" }}
     >
-      <div className="mx-auto max-w-[960px] px-6 py-8">
+      <div className="mx-auto max-w-[1400px] px-6 py-8">
         <p className="mb-3 text-sm text-[#8A93AE]">
           <Link href={surmesureBackHref(orgId)} className="hover:text-white">
             {orgName}

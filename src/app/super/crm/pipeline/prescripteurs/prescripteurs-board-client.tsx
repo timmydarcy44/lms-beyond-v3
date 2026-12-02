@@ -56,6 +56,7 @@ function prescripteurToForm(p: PipelinePrescripteur): PrescripteurForm {
     link_url: p.link_url ?? "",
     cta_label: p.cta_label ?? "Ouvrir le lien",
     next_action: p.next_action,
+    next_action_date: p.next_action_date ?? "",
     notes: p.notes ?? "",
     contact_owner_email: p.contact_owner_email ?? DEFAULT_PIPELINE_BTOB_OWNER_EMAIL,
     interlocutors,

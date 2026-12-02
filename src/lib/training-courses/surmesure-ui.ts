@@ -43,6 +43,7 @@ export type SurMesureCourse = {
   trainer_photo_url?: string | null;
   financing_modalities?: string | null;
   handicap_referent?: string | null;
+  proposal_program_hash?: string | null;
 };
 
 export type SurMesureDraft = {

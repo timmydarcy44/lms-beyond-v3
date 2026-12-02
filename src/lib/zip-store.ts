@@ -47,8 +47,7 @@ function concat(parts: Uint8Array[]): Uint8Array {
 
 export type ZipStoreFile = { name: string; content: string | Uint8Array };
 
-/** Construit un Blob ZIP (méthode store). */
-export function buildZipStoreBlob(files: ZipStoreFile[]): Blob {
+export function buildZipStoreBytes(files: ZipStoreFile[]): Uint8Array {
   const enc = new TextEncoder();
   const localParts: Uint8Array[] = [];
   const centralParts: Uint8Array[] = [];
@@ -110,5 +109,10 @@ export function buildZipStoreBlob(files: ZipStoreFile[]): Blob {
     u16(0),
   ]);
 
-  return new Blob([concat([...localParts, central, end])], { type: "application/zip" });
+  return concat([...localParts, central, end]);
+}
+
+/** Construit un Blob ZIP (méthode store). */
+export function buildZipStoreBlob(files: ZipStoreFile[]): Blob {
+  return new Blob([buildZipStoreBytes(files)], { type: "application/zip" });
 }

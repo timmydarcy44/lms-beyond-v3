@@ -16,6 +16,7 @@ import {
   Users,
   BookOpen,
   FileText,
+  Receipt,
   UserCircle,
   CreditCard,
   CircleHelp,
@@ -67,6 +68,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: BookOpen,
     children: [
       { label: "Proposition de formation", href: "/dashboard/entreprise/formations/propositions" },
+      { label: "Devis, conventions, factures", href: "/dashboard/entreprise/formations/documents" },
       { label: "Demander une formation", href: "/dashboard/entreprise/formations/demander" },
       { label: "Créer une formation", href: "/dashboard/entreprise/formations/creer" },
       { label: "Gérer mes formations", href: "/dashboard/entreprise/formations/gerer" },
@@ -84,6 +86,12 @@ const FORMATION_ONLY_NAV: NavItem[] = [
     label: "Proposition de formation",
     href: "/dashboard/entreprise/formations/propositions",
     icon: FileText,
+  },
+  {
+    type: "link",
+    label: "Devis, conventions, factures",
+    href: "/dashboard/entreprise/formations/documents",
+    icon: Receipt,
   },
   {
     type: "link",

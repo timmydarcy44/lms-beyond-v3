@@ -27,6 +27,19 @@ const nextConfig: NextConfig = {
       "./public/brand/logo-byound-blanc.png",
       "./public/brand/logo-byound-noir.png",
     ],
+    "/api/super/comptes-clients/*/surmesure/*/pdf": [
+      "./public/brand/logo-byound-blanc.png",
+      "./public/brand/logo-byound-noir.png",
+    ],
+    "/api/super/comptes-clients/*/invoices": [
+      "./public/brand/logo-byound-blanc.png",
+    ],
+    "/api/super/comptes-clients/*/invoices/*/pdf": [
+      "./public/brand/logo-byound-blanc.png",
+    ],
+    "/api/dashboard/entreprise/factures/*/pdf": [
+      "./public/brand/logo-byound-blanc.png",
+    ],
   },
   images: {
     remotePatterns: [

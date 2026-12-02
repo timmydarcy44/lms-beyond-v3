@@ -30,6 +30,8 @@ import { normalizeLinkedInUrl } from "@/lib/crm/pipeline-deal-intelligence";
 export type PrescripteurAction = {
   id: string;
   action_type: string;
+  entry_kind?: "note" | "action" | null;
+  due_date?: string | null;
   title?: string | null;
   notes?: string | null;
   created_at: string;
@@ -62,6 +64,8 @@ export function PipelinePrescripteurActionsSection({
   const [addOpen, setAddOpen] = useState(false);
   const [draftType, setDraftType] = useState<PrescripteurActionType>("phone");
   const [draftNotes, setDraftNotes] = useState("");
+  const [draftDueDate, setDraftDueDate] = useState("");
+  const [composerKind, setComposerKind] = useState<"note" | "schedule" | "log">("log");
   const [submitting, setSubmitting] = useState(false);
 
   const linkedInHref = linkedInUrl?.trim() ? normalizeLinkedInUrl(linkedInUrl.trim()) : null;
@@ -85,7 +89,13 @@ export function PipelinePrescripteurActionsSection({
     void load();
   }, [load]);
 
-  const createAction = async (opts: { actionType: PrescripteurActionType; notes?: string }) => {
+  const createAction = async (opts: {
+    actionType: PrescripteurActionType;
+    notes?: string;
+    entryKind?: "note" | "action";
+    dueDate?: string;
+    schedule?: boolean;
+  }) => {
     if (!prescripteurId) {
       toast.error("Enregistrez la fiche avant d'ajouter une action.");
       return false;
@@ -99,6 +109,9 @@ export function PipelinePrescripteurActionsSection({
           action_type: opts.actionType,
           notes: opts.notes?.trim() || null,
           created_by_email: currentUserEmail,
+          entry_kind: opts.entryKind,
+          due_date: opts.dueDate || null,
+          schedule: opts.schedule === true,
         }),
       });
       const json = await parseFetchJson<{ error?: string }>(res);
@@ -113,9 +126,11 @@ export function PipelinePrescripteurActionsSection({
     }
   };
 
-  const openQuickAdd = (type: PrescripteurActionType) => {
+  const openQuickAdd = (type: PrescripteurActionType, kind: "note" | "schedule" | "log" = "log") => {
     setDraftType(type);
     setDraftNotes("");
+    setDraftDueDate("");
+    setComposerKind(kind);
     setAddOpen(true);
   };
 
@@ -148,11 +163,22 @@ export function PipelinePrescripteurActionsSection({
   };
 
   const submitDraft = async () => {
-    const ok = await createAction({ actionType: draftType, notes: draftNotes });
+    if (composerKind === "schedule" && !draftDueDate) {
+      toast.error("Choisissez la date de l’action.");
+      return;
+    }
+    const ok = await createAction({
+      actionType: composerKind === "note" ? "note" : draftType,
+      notes: draftNotes,
+      entryKind: composerKind === "note" ? "note" : "action",
+      dueDate: composerKind === "schedule" ? draftDueDate : undefined,
+      schedule: composerKind === "schedule",
+    });
     if (!ok) return;
     setAddOpen(false);
     setDraftNotes("");
-    toast.success("Action enregistrée");
+    setDraftDueDate("");
+    toast.success(composerKind === "note" ? "Note enregistrée (aucun rappel)" : "Action enregistrée");
   };
 
   if (!prescripteurId) {
@@ -168,19 +194,29 @@ export function PipelinePrescripteurActionsSection({
       <section className="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-semibold text-white">Actions & historique</p>
-            <p className="mt-0.5 text-xs text-slate-400">Touches relationnelles style Revolut</p>
+            <p className="text-sm font-semibold text-white">Suivi</p>
+            <p className="mt-0.5 text-xs text-slate-400">Note = pense-bête. Action = date + rappel J-1 et J.</p>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="border-white/20 text-white hover:bg-white/10"
-            onClick={() => openQuickAdd("note")}
-          >
-            <Plus className="mr-1 h-4 w-4" />
-            Ajouter
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="border-white/20 text-white hover:bg-white/10"
+              onClick={() => openQuickAdd("note", "note")}
+            >
+              Note
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="bg-indigo-600 text-white hover:bg-indigo-500"
+              onClick={() => openQuickAdd("meeting", "schedule")}
+            >
+              <Plus className="mr-1 h-4 w-4" />
+              Action
+            </Button>
+          </div>
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-3">
@@ -226,12 +262,24 @@ export function PipelinePrescripteurActionsSection({
                   <span className="absolute -left-[1.35rem] top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-sm ring-2 ring-white/15">
                     {prescripteurActionIcon(a.action_type)}
                   </span>
-                  <div className="rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2.5">
+                  <div
+                    className={
+                      a.entry_kind === "note" || a.action_type === "note"
+                        ? "rounded-xl border border-[#F2CF6B]/30 bg-[#3A3118]/70 px-3 py-2.5"
+                        : "rounded-xl border border-white/10 bg-slate-950/40 px-3 py-2.5"
+                    }
+                  >
                     <p className="text-sm font-semibold text-white">
-                      {prescripteurActionLabel(a.action_type)}
+                      {a.entry_kind === "note" || a.action_type === "note"
+                        ? "Note"
+                        : prescripteurActionLabel(a.action_type)}
                     </p>
                     <p className="mt-0.5 text-xs text-slate-400">
-                      {formatActionWhen(a.created_at)}
+                      {a.entry_kind === "note" || a.action_type === "note"
+                        ? "Pense-bête · aucun rappel"
+                        : a.due_date
+                          ? `Action · ${format(new Date(`${a.due_date}T12:00:00`), "d MMM yyyy", { locale: fr })} · rappel J-1 et J`
+                          : formatActionWhen(a.created_at)}
                       {a.created_by_email ? ` · ${pipelineOwnerLabel(a.created_by_email)}` : null}
                     </p>
                     {a.notes ? <p className="mt-2 text-sm text-slate-300">{a.notes}</p> : null}
@@ -246,14 +294,33 @@ export function PipelinePrescripteurActionsSection({
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent className="gap-4 border-slate-800 bg-slate-950 text-white sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-white">Nouvelle action</DialogTitle>
+            <DialogTitle className="text-white">
+              {composerKind === "note" ? "Nouvelle note" : composerKind === "schedule" ? "Nouvelle action" : "Journal"}
+            </DialogTitle>
             <DialogDescription className="text-slate-400">
-              Choisissez le type — date, heure et auteur sont enregistrés automatiquement.
+              {composerKind === "note"
+                ? "Pense-bête pour plus tard — aucun rappel, aucun e-mail."
+                : composerKind === "schedule"
+                  ? "À mettre en place à la date choisie. Rappel plateforme + mail la veille et le jour même."
+                  : "Compte-rendu d’une interaction déjà faite."}
             </DialogDescription>
           </DialogHeader>
 
+          {composerKind === "schedule" ? (
+            <div className="space-y-1.5">
+              <Label className="text-slate-300">Date de l’action</Label>
+              <input
+                type="date"
+                value={draftDueDate}
+                onChange={(e) => setDraftDueDate(e.target.value)}
+                className="h-10 w-full rounded-md border border-white/15 bg-white/5 px-3 text-sm text-white"
+              />
+            </div>
+          ) : null}
+
+          {composerKind !== "note" ? (
           <div className="grid grid-cols-3 gap-2">
-            {PRESCRIPTEUR_ACTION_TYPES.map((t) => (
+            {PRESCRIPTEUR_ACTION_TYPES.filter((t) => t.value !== "note").map((t) => (
               <button
                 key={t.value}
                 type="button"
@@ -272,9 +339,10 @@ export function PipelinePrescripteurActionsSection({
               </button>
             ))}
           </div>
+          ) : null}
 
           <div className="space-y-1.5">
-            <Label className="text-slate-300">Notes (optionnel)</Label>
+            <Label className="text-slate-300">{composerKind === "note" ? "Note" : "Détails"}</Label>
             <Textarea
               className="border-white/15 bg-white/5 text-white placeholder:text-slate-500"
               rows={3}

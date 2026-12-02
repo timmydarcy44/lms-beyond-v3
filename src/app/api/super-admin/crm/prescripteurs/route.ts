@@ -80,6 +80,7 @@ export async function POST(req: NextRequest) {
     link_url: String(body.link_url ?? "").trim() || null,
     cta_label: String(body.cta_label ?? "").trim() || null,
     next_action: String(body.next_action ?? "").trim(),
+    next_action_date: String(body.next_action_date ?? "").trim().slice(0, 10) || null,
     notes: String(body.notes ?? "").trim() || null,
     contact_owner_email,
     updated_at: new Date().toISOString(),
@@ -93,8 +94,12 @@ export async function POST(req: NextRequest) {
 
   if (error) {
     // Fallback if link columns not migrated yet
-    if (error.message?.includes("link_url") || error.message?.includes("cta_label")) {
-      const { link_url: _l, cta_label: _c, ...legacy } = row;
+    if (
+      error.message?.includes("link_url") ||
+      error.message?.includes("cta_label") ||
+      /next_action_date/i.test(error.message)
+    ) {
+      const { link_url: _l, cta_label: _c, next_action_date: _d, ...legacy } = row;
       const retry = await supabase.from("crm_pipeline_prescripteurs").insert(legacy).select("*").single();
       if (retry.error) {
         console.error("[prescripteurs POST]", retry.error);

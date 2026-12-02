@@ -108,6 +108,24 @@ export async function PATCH(request: NextRequest, context: Ctx) {
   if (body.program_structure !== undefined) {
     patch.program_structure = normalizeAiProgramStructure(body.program_structure);
   }
+  if (body.trainer_name !== undefined) {
+    patch.trainer_name = String(body.trainer_name ?? "").trim() || null;
+  }
+  if (body.trainer_headline !== undefined) {
+    patch.trainer_headline = String(body.trainer_headline ?? "").trim() || null;
+  }
+  if (body.handicap_referent !== undefined) {
+    patch.handicap_referent = String(body.handicap_referent ?? "").trim() || null;
+  }
+  if (body.proposal_eval_before !== undefined) {
+    patch.proposal_eval_before = String(body.proposal_eval_before ?? "").trim() || null;
+  }
+  if (body.proposal_eval_during !== undefined) {
+    patch.proposal_eval_during = String(body.proposal_eval_during ?? "").trim() || null;
+  }
+  if (body.proposal_eval_after !== undefined) {
+    patch.proposal_eval_after = String(body.proposal_eval_after ?? "").trim() || null;
+  }
 
   const copyTouched = [
     "title",

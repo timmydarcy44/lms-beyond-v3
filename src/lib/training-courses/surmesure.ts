@@ -4,7 +4,7 @@ import type { TrainingCourseRow } from "@/lib/training-courses/types";
 export const SURMESURE_SELECT_CORE =
   "id,slug,title,short_description,long_description,domain,cover_url,duration,level,formats,objectives,skills,program,program_structure,prerequisites,audience,intra_price,inter_price,max_intra_participants,badge_name,specific_needs,organization_id,source,is_active,created_at,updated_at,trainer_name,trainer_headline,trainer_photo_url,financing_modalities,handicap_referent";
 
-export const SURMESURE_SELECT = `${SURMESURE_SELECT_CORE},proposed_at,proposed_by,proposal_status,proposal_change_request,proposal_change_requested_at,proposal_change_requested_by,proposal_valid_until,proposal_accepted_at,proposal_eval_before,proposal_eval_during,proposal_eval_after`;
+export const SURMESURE_SELECT = `${SURMESURE_SELECT_CORE},proposed_at,proposed_by,proposal_status,proposal_change_request,proposal_change_requested_at,proposal_change_requested_by,proposal_valid_until,proposal_accepted_at,proposal_eval_before,proposal_eval_during,proposal_eval_after,proposal_program_hash`;
 
 export type SurMesureProposalStatus =
   | "draft"

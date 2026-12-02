@@ -7,6 +7,7 @@ import { formatSiretDisplay } from "@/lib/control/address-format";
 import type { loadAccountDetail } from "@/lib/control/load";
 import { BanAddressAutocomplete } from "@/components/address/ban-address-autocomplete";
 import { AccountContactEditPanel } from "./account-contact-edit-panel";
+import { OrgFollowupsCard } from "./org-followups-card";
 import { Field, SidePanel, fieldClass } from "./chrome";
 
 type Detail = Awaited<ReturnType<typeof loadAccountDetail>>;
@@ -113,6 +114,7 @@ export function AccountOverview({
           name={account.name}
           onOpenJournal={onOpenJournal}
         />
+        <OrgFollowupsCard orgId={account.id} />
         <NoteCard orgId={account.id} initial={detail.note?.body ?? ""} />
       </div>
 
@@ -600,8 +602,8 @@ function NoteCard({ orgId, initial }: { orgId: string; initial: string }) {
   return (
     <section className="rounded-[24px] border border-[#2E2A1A] bg-[#15182A] p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-extrabold text-[#F2CF6B]">✎ Note interne</h2>
-        <p className="text-[11px] text-[#6C7593]">Visible par l&apos;équipe Byound uniquement</p>
+        <h2 className="font-extrabold text-[#F2CF6B]">✎ Note interne (pense-bête)</h2>
+        <p className="text-[11px] text-[#6C7593]">Aucun rappel, aucun e-mail — visible par l&apos;équipe Byound uniquement</p>
       </div>
       <textarea
         value={body}

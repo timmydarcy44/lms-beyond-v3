@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
-import { getServiceRoleClient } from "@/lib/supabase/server";
+import { resolveFollowupEntry } from "@/lib/crm/followup-entry";
 import { synthesizeCallFromNotes } from "@/lib/crm/pipeline-ai-synthesis";
+import { getServiceRoleClient } from "@/lib/supabase/server";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -42,6 +43,13 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const title = body?.title ? String(body.title).trim() : null;
   const created_by_email = body?.created_by_email ? String(body.created_by_email).trim() : null;
   const withAi = body?.with_ai_summary === true;
+  const followup = resolveFollowupEntry({
+    entryKind: body?.entry_kind ? String(body.entry_kind) : null,
+    actionType: action_type,
+    dueDate: body?.due_date ? String(body.due_date) : null,
+    schedule: body?.schedule === true,
+  });
+  if (!followup.ok) return NextResponse.json({ error: followup.error }, { status: 400 });
 
   const { data: deal } = await supabase
     .from("crm_pipeline_deals")
@@ -63,28 +71,36 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     });
   }
 
-  const { data, error } = await supabase
-    .from("crm_pipeline_deal_actions")
-    .insert({
-      deal_id: dealId,
-      action_type,
-      title,
-      notes,
-      ai_summary,
-      created_by_email,
-    })
-    .select("*")
-    .single();
+  const insertRow: Record<string, unknown> = {
+    deal_id: dealId,
+    action_type: followup.entryKind === "note" ? "note" : action_type,
+    title,
+    notes,
+    ai_summary,
+    created_by_email,
+    entry_kind: followup.entryKind,
+    due_date: followup.dueDate,
+  };
+
+  let { data, error } = await supabase.from("crm_pipeline_deal_actions").insert(insertRow).select("*").single();
+  if (error && /entry_kind|due_date/i.test(error.message)) {
+    delete insertRow.entry_kind;
+    delete insertRow.due_date;
+    ({ data, error } = await supabase.from("crm_pipeline_deal_actions").insert(insertRow).select("*").single());
+  }
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
-  await supabase
-    .from("crm_pipeline_deals")
-    .update({
-      last_contact_date: new Date().toISOString().slice(0, 10),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", dealId);
+  const dealPatch: Record<string, unknown> = {
+    last_contact_date: new Date().toISOString().slice(0, 10),
+    updated_at: new Date().toISOString(),
+  };
+  if (followup.entryKind === "action" && followup.dueDate) {
+    dealPatch.next_action = title || notes || "Action";
+    dealPatch.next_action_date = followup.dueDate;
+  }
+
+  await supabase.from("crm_pipeline_deals").update(dealPatch).eq("id", dealId);
 
   return NextResponse.json({ action: data });
 }

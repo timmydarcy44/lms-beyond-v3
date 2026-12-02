@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, MessageSquare, Plus, Search } from "lucide-react";
 import { AiAssistant } from "@/components/crm/ai-assistant";
 import { AiAssistantProvider, useAiAssistant } from "@/components/crm/ai-assistant-provider";
+import { StaffActionReminderBanner } from "@/components/control/staff-action-reminder-banner";
 import { AlertsBadge } from "@/components/super-admin/alerts-badge";
 import { useSurface } from "@/components/theme/surface-toggle";
 import { CONTROL_CREATE_LINKS, CONTROL_NAV_SECTIONS, type ControlNavCounts } from "@/lib/control/nav";
@@ -448,6 +449,7 @@ function ControlFrame({
             ) : null}
           </div>
         </header>
+        <StaffActionReminderBanner />
         <main className="min-w-0 max-w-full overflow-x-clip">{children}</main>
       </div>
       <AiAssistant hideLauncher />

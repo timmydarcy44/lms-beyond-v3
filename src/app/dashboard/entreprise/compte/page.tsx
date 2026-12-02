@@ -214,6 +214,20 @@ export default function EntrepriseComptePage() {
           </p>
         ) : (
           <div className="max-w-3xl space-y-6">
+            <Link
+              href="/dashboard/entreprise/formations/documents"
+              className="block rounded-[28px] border border-gray-100 bg-white p-6 shadow-sm hover:border-violet-200"
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gray-400">
+                Documents
+              </p>
+              <p className="mt-2 text-base font-extrabold text-gray-900">
+                Devis, conventions et factures
+              </p>
+              <p className="mt-1 text-sm text-gray-500">
+                Consultez et téléchargez les documents transmis par Byound.
+              </p>
+            </Link>
             <form
               onSubmit={save}
               className="rounded-[28px] border border-gray-100 bg-white p-6 shadow-sm sm:p-8"

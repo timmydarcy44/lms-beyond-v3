@@ -38,6 +38,7 @@ export type AccountDossierCard = FormationDossierBoardCard & {
   convention_sent_at: string | null;
   convention_signed_at: string | null;
   attendance_complete: boolean | null;
+  invoice_validated_at: string | null;
 };
 
 const OVERDUE_MS = 3 * 24 * 60 * 60 * 1000;

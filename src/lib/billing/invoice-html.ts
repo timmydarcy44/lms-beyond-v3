@@ -13,6 +13,7 @@ import {
   formatDuration,
   slotsFromDocContext,
 } from "@/lib/formation-documents/session-dates";
+import { byoundLogoImgHtml } from "@/lib/brand/logo-data-url";
 import { formatEuro } from "@/lib/money/format-euro";
 
 const INK = "#0B0D17";
@@ -215,7 +216,7 @@ export function buildFactureHtmlDocument(ctx: DossierDocContext, input: InvoiceH
   const hero = `
   <div class="avoid" style="border-radius:22px;padding:6mm 8mm;color:#FFF;background:radial-gradient(circle at 100% 0%, #6E5BFF66 0, transparent 55%),linear-gradient(145deg,#0B0D17 0%,#16153F 60%,#2B1E8F 100%)">
     <div class="row" style="justify-content:space-between">
-      <span style="font-size:15pt;font-weight:800;letter-spacing:-.4px">Byound<span style="color:#9D8FFF">.</span></span>
+      ${byoundLogoImgHtml({ variant: "blanc", heightPx: 40 })}
       <span style="font-size:8.5pt;color:#B9BCD6">Facture <b style="color:#FFF">${esc(input.number)}</b> · ${esc(issued)}${input.preview ? " · Aperçu" : ""}</span>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:5mm;gap:10mm">

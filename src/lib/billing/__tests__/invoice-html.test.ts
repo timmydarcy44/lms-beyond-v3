@@ -83,6 +83,8 @@ describe("buildFactureHtmlDocument", () => {
       preview: true,
     });
     expect(html).toContain("Facture");
+    expect(html).toContain('alt="Byound"');
+    expect(html).toContain("data:image/png;base64,");
     expect(html).toContain("À régler");
     expect(html).toContain("Acompte 30 %");
     expect(html).toContain("1 forfait");

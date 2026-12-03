@@ -9,16 +9,23 @@ export function QuotePreviewModal({
   quote,
   onClose,
   onConvertToInvoice,
+  onCreated,
 }: {
   orgId: string;
   quote: QuoteToInvoice;
   onClose: () => void;
   onConvertToInvoice: () => void;
+  onCreated?: (quotes: QuoteToInvoice[]) => void;
 }) {
   const [html, setHtml] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [created, setCreated] = useState(quote.hasDevis);
+
+  useEffect(() => {
+    setCreated(quote.hasDevis);
+  }, [quote.hasDevis]);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,7 +50,30 @@ export function QuotePreviewModal({
     };
   }, [orgId, quote.dossierId]);
 
+  async function createQuote() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/super/comptes-clients/${orgId}/quotes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dossierId: quote.dossierId }),
+      });
+      const json = (await res.json()) as { error?: string; quotes?: QuoteToInvoice[] };
+      if (!res.ok) throw new Error(json.error || "Création du devis impossible");
+      setCreated(true);
+      if (json.quotes) onCreated?.(json.quotes);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Création du devis impossible");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function sendQuote() {
+    if (!created) {
+      await createQuote();
+    }
     setBusy(true);
     setError(null);
     try {
@@ -69,6 +99,7 @@ export function QuotePreviewModal({
   }
 
   const amount = quote.amountTtcCents || quote.amountHtCents;
+  const pdfHref = `/api/super/comptes-clients/${orgId}/quotes/pdf?dossierId=${encodeURIComponent(quote.dossierId)}`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
@@ -96,6 +127,22 @@ export function QuotePreviewModal({
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#1A2340] px-6 py-4">
           {error ? <p className="mr-auto text-sm text-[#FF8A80]">{error}</p> : null}
           {sentTo ? <p className="mr-auto text-sm text-[#6BE39B]">Envoyé à {sentTo}.</p> : null}
+          {!created ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void createQuote()}
+              className="rounded-full bg-[#6E5BFF] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {busy ? "Création…" : "Créer le devis"}
+            </button>
+          ) : null}
+          <a
+            href={pdfHref}
+            className="rounded-full border border-[#26304F] px-4 py-2 text-sm font-semibold text-[#C9D2E8]"
+          >
+            Télécharger PDF
+          </a>
           <button
             type="button"
             disabled={busy}
@@ -106,7 +153,7 @@ export function QuotePreviewModal({
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !created}
             onClick={onConvertToInvoice}
             className="rounded-full bg-[#6E5BFF] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
           >

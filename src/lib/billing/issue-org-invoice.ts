@@ -8,8 +8,10 @@ import {
 } from "@/lib/billing/amounts";
 import {
   installmentLabel,
+  isBuyerKind,
   type BuyerKind,
   type InstallmentKind,
+  type InvoiceInstallment,
   type PaymentMode,
 } from "@/lib/billing/installments";
 import { buildFactureHtmlDocument } from "@/lib/billing/invoice-html";
@@ -490,7 +492,11 @@ export async function sendOrgInvoiceEmail(
   if (!to) {
     return { ok: false, error: "Aucun e-mail contact sur le dossier.", code: "no_email" };
   }
-  const pdf = await downloadFormationPdf(service, invoicePdfRef(row.data));
+  const staffPdf = await loadStaffInvoicePdf(service, {
+    orgId: params.orgId,
+    invoiceId: params.invoiceId,
+  });
+  const pdf = staffPdf?.buffer ?? null;
   if (!pdf) {
     return { ok: false, error: "PDF indisponible.", code: "no_pdf" };
   }
@@ -541,4 +547,146 @@ export function invoicePdfRef(row: { e_invoice_export_stub?: unknown } | null | 
     path: stub.pdf_path ? String(stub.pdf_path) : null,
     fileUrl: stub.file_url ? String(stub.file_url) : null,
   };
+}
+
+function asInstallmentKind(value: unknown): InstallmentKind {
+  return value === "deposit" || value === "balance" || value === "full" ? value : "full";
+}
+
+export async function loadIssuedInvoiceHtml(
+  service: SupabaseClient,
+  params: { orgId: string; invoiceId: string },
+): Promise<
+  | { ok: true; html: string; number: string }
+  | { ok: false; error: string; code: string }
+> {
+  const full = await service
+    .from("org_billing_documents")
+    .select(
+      "id, number, org_id, issued_at, due_at, paid_at, amount_ht_cents, amount_tva_cents, amount_ttc_cents, formation_dossier_id, buyer_kind, installment_kind, e_invoice_export_stub",
+    )
+    .eq("id", params.invoiceId)
+    .eq("org_id", params.orgId)
+    .eq("doc_type", "invoice")
+    .maybeSingle();
+  const row =
+    full.error && /buyer_kind|installment_kind|amount_tva_cents|formation_dossier_id|e_invoice/i.test(full.error.message)
+      ? (
+          await service
+            .from("org_billing_documents")
+            .select("id, number, org_id, issued_at, due_at, paid_at, amount_ht_cents, e_invoice_export_stub")
+            .eq("id", params.invoiceId)
+            .eq("org_id", params.orgId)
+            .eq("doc_type", "invoice")
+            .maybeSingle()
+        ).data
+      : full.data;
+  if (!row) return { ok: false, error: "Facture introuvable.", code: "not_found" };
+
+  const stub = invoiceStub(row);
+  const dossierId = String(
+    ("formation_dossier_id" in row && row.formation_dossier_id) || stub.formation_dossier_id || "",
+  ).trim();
+  if (!dossierId) {
+    return { ok: false, error: "Facture sans dossier de formation.", code: "no_dossier" };
+  }
+  const ctx = await loadDossierDocContext(service, dossierId);
+  if (!ctx) return { ok: false, error: "Impossible de charger la facture.", code: "context_missing" };
+
+  const ht = Math.max(0, Number(row.amount_ht_cents ?? 0));
+  const tva = Math.max(0, Number("amount_tva_cents" in row ? row.amount_tva_cents : stub.tva_cents ?? 0));
+  const ttc = Math.max(ht, Number("amount_ttc_cents" in row ? row.amount_ttc_cents : ht + tva));
+  const quoteHt = Math.max(ht, Number(ctx.dossier.amount_ht_cents ?? ht));
+  const quoteTva = Math.max(tva, Number(ctx.dossier.amount_tva_cents ?? tva));
+  const quoteTtc = Math.max(ttc, Number(ctx.dossier.amount_ttc_cents ?? quoteHt + quoteTva));
+  const kind = asInstallmentKind(
+    ("installment_kind" in row && row.installment_kind) || stub.installment_kind,
+  );
+  const installment: InvoiceInstallment = {
+    kind,
+    shareBps: quoteHt > 0 ? Math.round((ht / quoteHt) * 10_000) : 10_000,
+    htCents: ht,
+    tvaCents: tva,
+    ttcCents: ttc,
+    remainingHtCents: Math.max(0, quoteHt - ht),
+    remainingTvaCents: Math.max(0, quoteTva - tva),
+    remainingTtcCents: Math.max(0, quoteTtc - ttc),
+    quoteHtCents: quoteHt,
+    quoteTvaCents: quoteTva,
+    quoteTtcCents: quoteTtc,
+  };
+  const buyerKindRaw = ("buyer_kind" in row && row.buyer_kind) || stub.buyer_kind;
+  const buyerKind: BuyerKind = isBuyerKind(buyerKindRaw) ? buyerKindRaw : "professionnel";
+  const vatMode = vatModeFromAmounts(ht, tva);
+  const { data: ofRow } = await service.from("of_settings").select("*").limit(1).maybeSingle();
+  const company = mergeOfSettingsIntoCompany(ofRow as Record<string, unknown> | null);
+  const extras = await loadInvoiceSheetExtras(service, ctx, ofRow as Record<string, unknown> | null);
+  const html = buildFactureHtmlDocument(ctx, {
+    number: String(row.number || "Facture"),
+    issuedAt: row.issued_at ? new Date(String(row.issued_at)) : new Date(),
+    dueAt: row.due_at ? new Date(String(row.due_at)) : null,
+    quoteNumber: stub.quote_number ? String(stub.quote_number) : null,
+    buyerKind,
+    installment,
+    vatMode,
+    company,
+    paid: Boolean(row.paid_at),
+    paidAt: row.paid_at ? new Date(String(row.paid_at)) : null,
+    dueDays: 30,
+    ...extras,
+  });
+  return { ok: true, html, number: String(row.number || "Facture") };
+}
+
+export async function loadStaffInvoicePdf(
+  service: SupabaseClient,
+  params: { orgId: string; invoiceId: string },
+): Promise<{ buffer: Buffer; number: string } | null> {
+  const sheet = await loadIssuedInvoiceHtml(service, params);
+  if (sheet.ok) {
+    try {
+      const buffer = await renderHtmlToPdf(sheet.html, { font: "manrope", fullBleed: true });
+      if (buffer.length) {
+        try {
+          const uploaded = await uploadFormationPdf(service, {
+            dossierId: params.invoiceId,
+            kind: `facture-${sheet.number}`,
+            buffer,
+          });
+          if (uploaded.ok) {
+            const row = await service
+              .from("org_billing_documents")
+              .select("e_invoice_export_stub")
+              .eq("id", params.invoiceId)
+              .maybeSingle();
+            const stub = invoiceStub(row.data);
+            stub.pdf_bucket = uploaded.bucket;
+            stub.pdf_path = uploaded.path;
+            stub.file_url = uploaded.fileUrl;
+            await service
+              .from("org_billing_documents")
+              .update({ e_invoice_export_stub: stub })
+              .eq("id", params.invoiceId);
+          }
+        } catch {
+          /* téléchargement possible sans réécriture coffre */
+        }
+        return { buffer, number: sheet.number };
+      }
+    } catch (err) {
+      console.warn("[invoice] html pdf:", err instanceof Error ? err.message : err);
+    }
+  }
+
+  const full = await service
+    .from("org_billing_documents")
+    .select("number, e_invoice_export_stub")
+    .eq("id", params.invoiceId)
+    .eq("org_id", params.orgId)
+    .eq("doc_type", "invoice")
+    .maybeSingle();
+  if (!full.data) return null;
+  const stored = await downloadFormationPdf(service, invoicePdfRef(full.data));
+  if (!stored?.length) return null;
+  return { buffer: stored, number: String(full.data.number || params.invoiceId) };
 }

@@ -376,25 +376,27 @@ export function IssueInvoicePanel({
                     {busy ? "Création…" : "Créer le devis"}
                   </button>
                 ) : null}
-                {selected?.hasDevis && targetOrgId ? (
+                {selected && targetOrgId ? (
                   <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void loadQuotePreview(targetOrgId, selected.dossierId).catch((e) => {
-                        setError(e instanceof Error ? e.message : "Aperçu du devis impossible");
-                      })}
-                      className="rounded-full border border-[#6E5BFF] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      Voir le devis
-                    </button>
+                    {selected.hasDevis ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void loadQuotePreview(targetOrgId, selected.dossierId).catch((e) => {
+                          setError(e instanceof Error ? e.message : "Aperçu du devis impossible");
+                        })}
+                        className="rounded-full border border-[#6E5BFF] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                      >
+                        Voir le devis
+                      </button>
+                    ) : <span />}
                     <a
                       className="rounded-full border border-[#26304F] px-4 py-2 text-center text-sm font-semibold text-[#C9D2E8]"
                       href={`/api/super/comptes-clients/${targetOrgId}/quotes/pdf?dossierId=${encodeURIComponent(selected.dossierId)}`}
                       target="_blank"
                       rel="noreferrer"
                     >
-                      PDF
+                      PDF devis
                     </a>
                   </div>
                 ) : null}

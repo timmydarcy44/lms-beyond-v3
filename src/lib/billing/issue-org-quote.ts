@@ -4,11 +4,12 @@ import { defaultBuyerKindForAccount } from "@/lib/billing/installments";
 import { listQuotesForInvoice } from "@/lib/billing/quotes-to-invoice";
 import { mergeOfSettingsIntoCompany } from "@/lib/company";
 import { loadDossierDocContext } from "@/lib/formation-documents/context";
-import { buildDevisHtmlDocument } from "@/lib/formation-documents/devis-html";
+import {
+  buildDevisHtmlDocument,
+  renderNeoBanqueDevisPdf,
+} from "@/lib/formation-documents/devis-html";
 import { generateFormationDocuments } from "@/lib/formation-documents/generate";
-import { buildFormationDocumentPdf } from "@/lib/formation-documents/pdf";
-import { downloadFormationPdf } from "@/lib/formation-documents/storage";
-import { resolveFormationPdfBuffer } from "@/lib/formation-documents/vault";
+import { uploadFormationPdf } from "@/lib/formation-documents/storage";
 
 export type IssueOrgQuoteResult =
   | {
@@ -230,47 +231,35 @@ export async function loadStaffQuotePdf(
     .maybeSingle();
   if (!dossier) return null;
 
-  const docFull = await service
-    .from("formation_documents")
-    .select("quote_number, file_url, storage_bucket, storage_path")
-    .eq("dossier_id", params.dossierId)
-    .eq("kind", "devis")
-    .maybeSingle();
-  const doc =
-    docFull.error && /storage_(bucket|path)|quote_number/i.test(docFull.error.message)
-      ? (
-          await service
-            .from("formation_documents")
-            .select("file_url")
-            .eq("dossier_id", params.dossierId)
-            .eq("kind", "devis")
-            .maybeSingle()
-        ).data
-      : docFull.data;
-  const stored = doc
-    ? await downloadFormationPdf(service, {
-        bucket: "storage_bucket" in doc && doc.storage_bucket ? String(doc.storage_bucket) : null,
-        path: "storage_path" in doc && doc.storage_path ? String(doc.storage_path) : null,
-        fileUrl: doc.file_url ? String(doc.file_url) : null,
-      })
-    : null;
-  if (stored?.length) {
-    return {
-      buffer: stored,
-      quoteNumber: doc && "quote_number" in doc && doc.quote_number ? String(doc.quote_number) : null,
-    };
-  }
-
   const ctx = await loadDossierDocContext(service, params.dossierId);
   if (!ctx) return null;
-  const { buffer } = await resolveFormationPdfBuffer(service, {
-    kind: "devis",
-    ctx,
-    buildFallback: () => buildFormationDocumentPdf({ ctx, kind: "devis" }),
-  });
-  if (!buffer?.length) return null;
+  const rendered = await renderNeoBanqueDevisPdf(service, ctx);
+  if (!rendered?.buffer.length) return null;
+
+  try {
+    const uploaded = await uploadFormationPdf(service, {
+      dossierId: params.dossierId,
+      kind: "devis",
+      buffer: rendered.buffer,
+    });
+    if (uploaded.ok) {
+      await service
+        .from("formation_documents")
+        .update({
+          file_url: uploaded.fileUrl,
+          storage_bucket: uploaded.bucket,
+          storage_path: uploaded.path,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("dossier_id", params.dossierId)
+        .eq("kind", "devis");
+    }
+  } catch {
+    /* le PDF reste téléchargeable même si le coffre n’est pas mis à jour */
+  }
+
   return {
-    buffer,
-    quoteNumber: doc && "quote_number" in doc && doc.quote_number ? String(doc.quote_number) : null,
+    buffer: rendered.buffer,
+    quoteNumber: rendered.meta.quoteNumber,
   };
 }

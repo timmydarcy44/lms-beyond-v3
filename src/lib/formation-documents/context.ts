@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { BYOUND_COMPANY } from "@/lib/company";
+import { BYOUND_COMPANY, resolveOfNda } from "@/lib/company";
 import {
   BYOUND_POSTAL_ADDRESS,
   formatByoundPostalAddress,
@@ -67,6 +67,7 @@ export type DossierDocContext = {
     status: string;
     /** Lot 7 — parcours de démonstration. */
     is_specimen: boolean;
+    notes: string | null;
   };
   organization: {
     id: string;
@@ -157,7 +158,7 @@ function resolveOfIdentity(ofRow: Record<string, unknown> | null | undefined): O
 
   return {
     legal_name,
-    nda: ofRow?.nda ? String(ofRow.nda) : null,
+    nda: resolveOfNda(ofRow?.nda),
     siret,
     siren,
     vat_intra: vat_intra || DEFAULT_OF.vat_intra,
@@ -560,6 +561,7 @@ export async function loadDossierDocContext(
       session_id: dossier.session_id ? String(dossier.session_id) : null,
       status: String(dossier.status),
       is_specimen: dossier.is_specimen === true,
+      notes: dossier.notes ? String(dossier.notes) : null,
     },
     organization: {
       id: String(orgRow.id),

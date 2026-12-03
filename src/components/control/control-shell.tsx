@@ -33,7 +33,7 @@ const DEFAULT_OPEN: Record<string, boolean> = {
   experts: true,
   marketing: true,
   coffre: true,
-  pilotage: false,
+  pilotage: true,
   handicap: true,
 };
 

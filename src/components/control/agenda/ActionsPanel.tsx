@@ -11,6 +11,8 @@ export function ActionsPanel({
   viewerId,
   todayKey,
   pendingIds,
+  open = true,
+  onToggleOpen,
   onNew,
   onToggle,
 }: {
@@ -19,6 +21,8 @@ export function ActionsPanel({
   viewerId: string;
   todayKey: string;
   pendingIds: string[];
+  open?: boolean;
+  onToggleOpen?: () => void;
   onNew: () => void;
   onToggle: (action: AgendaAction) => void;
 }) {
@@ -54,13 +58,43 @@ export function ActionsPanel({
 
   const hidden = groups.reduce((sum, group) => sum + Math.max(0, group.items.length - PREVIEW), 0);
 
+  const openCount = actions.filter((action) => action.status !== "fait").length;
+
+  if (!open) {
+    return (
+      <aside className="w-full shrink-0 xl:w-auto">
+        <button
+          type="button"
+          onClick={onToggleOpen}
+          className="flex w-full items-center justify-between gap-2 rounded-2xl border border-[#1E2747] bg-[#111831] px-4 py-3 text-left xl:h-[min(70vh,720px)] xl:w-12 xl:flex-col xl:items-center xl:justify-start xl:gap-3 xl:px-2 xl:py-4"
+          aria-expanded={false}
+        >
+          <span className="text-sm font-extrabold text-[#EEF0F8] xl:hidden">Actions à mener</span>
+          <span className="hidden text-[11px] font-extrabold uppercase tracking-wide text-[#EEF0F8] xl:inline [writing-mode:vertical-rl] xl:rotate-180">
+            Actions à mener
+          </span>
+          {openCount > 0 ? (
+            <span className="rounded-full bg-[#6E5BFF] px-2 py-0.5 text-[11px] font-bold text-white">{openCount}</span>
+          ) : null}
+        </button>
+      </aside>
+    );
+  }
+
   return (
     <aside className="w-full shrink-0 rounded-2xl border border-[#1E2747] bg-[#111831] p-4 lg:sticky lg:top-[84px] lg:w-[350px]">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-extrabold text-[#EEF0F8]">Actions à mener</h2>
-        <button type="button" onClick={onNew} className="text-sm font-semibold text-[#8B7BFF]">
-          + Action
-        </button>
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={onNew} className="text-sm font-semibold text-[#8B7BFF]">
+            + Action
+          </button>
+          {onToggleOpen ? (
+            <button type="button" onClick={onToggleOpen} className="text-sm font-semibold text-[#8F98B8]" aria-expanded>
+              Réduire
+            </button>
+          ) : null}
+        </div>
       </div>
       <div className="mt-3 flex gap-1 rounded-full bg-[#0D1328] p-1 text-sm">
         {(

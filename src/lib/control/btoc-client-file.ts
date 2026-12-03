@@ -5,6 +5,11 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isCareAudience } from "@/lib/control/care-audience";
+import {
+  btocCommercialKind,
+  titlesLookSame,
+  type BtocCommercialKind,
+} from "@/lib/control/btoc-commercial";
 import { buildCoffreSnapshot, type CoffreSnapshot } from "@/lib/formation-documents/coffre";
 import { looksLikeTestAccount } from "@/lib/control/test-account";
 
@@ -14,6 +19,8 @@ export type BtocFormationCard = {
   id: string;
   title: string;
   origin: "achat" | "assignee";
+  /** Achat en ligne, offerte (mentionnée) ou vendue (défaut des assignations). */
+  commercialKind: BtocCommercialKind;
   status: "non_commencee" | "en_cours" | "terminee";
   purchasedAt: string | null;
   priceTtc: number | null;
@@ -111,6 +118,7 @@ type CatalogAccessRow = {
   granted_at: string | null;
   access_status: string | null;
   purchase_amount: number | null;
+  grant_reason?: string | null;
   catalog_items: {
     id: string;
     title: string | null;
@@ -119,6 +127,17 @@ type CatalogAccessRow = {
     cover_url?: string | null;
   } | null;
 };
+
+function emptyCard(
+  partial: Omit<BtocFormationCard, "commercialKind"> & { commercialKind?: BtocCommercialKind },
+): BtocFormationCard {
+  return {
+    ...partial,
+    commercialKind:
+      partial.commercialKind ??
+      btocCommercialKind({ origin: partial.origin }),
+  };
+}
 
 /**
  * Charge la fiche B2C. `canViewAdaptation` doit être calculé côté caller (RP / super).
@@ -176,7 +195,7 @@ export async function loadBtocClientFile(
 
   const formations: BtocFormationCard[] = [];
 
-  const { data: accessRaw } = await service
+  let accessQuery = await service
     .from("catalog_access")
     .select(
       `
@@ -185,31 +204,55 @@ export async function loadBtocClientFile(
       granted_at,
       access_status,
       purchase_amount,
+      grant_reason,
       catalog_items ( id, title, price, content_id )
     `,
     )
     .eq("user_id", userId)
     .in("access_status", ["purchased", "manually_granted"])
     .order("granted_at", { ascending: false });
+  if (accessQuery.error && /grant_reason/i.test(accessQuery.error.message)) {
+    accessQuery = await service
+      .from("catalog_access")
+      .select(
+        `
+        id,
+        catalog_item_id,
+        granted_at,
+        access_status,
+        purchase_amount,
+        catalog_items ( id, title, price, content_id )
+      `,
+      )
+      .eq("user_id", userId)
+      .in("access_status", ["purchased", "manually_granted"])
+      .order("granted_at", { ascending: false });
+  }
 
-  for (const row of (accessRaw ?? []) as unknown as CatalogAccessRow[]) {
+  for (const row of (accessQuery.data ?? []) as unknown as CatalogAccessRow[]) {
     const item = row.catalog_items;
     const origin = row.access_status === "manually_granted" ? "assignee" : "achat";
-    formations.push({
-      id: row.id,
-      title: item?.title?.trim() || "Formation",
-      origin,
-      status: "en_cours",
-      purchasedAt: row.granted_at,
-      priceTtc: row.purchase_amount ?? item?.price ?? null,
-      paymentMethod: origin === "achat" ? "Carte bancaire" : null,
-      invoiceUrl: null,
-      accessEndsAt: null,
-      progressPct: 0,
-      courseId: item?.content_id ?? null,
-      dossierId: null,
-      coverUrl: item?.cover_url ?? null,
-    });
+    formations.push(
+      emptyCard({
+        id: row.id,
+        title: item?.title?.trim() || "Formation",
+        origin,
+        commercialKind: btocCommercialKind({
+          origin,
+          grantReason: row.grant_reason ?? null,
+        }),
+        status: "en_cours",
+        purchasedAt: row.granted_at,
+        priceTtc: row.purchase_amount ?? item?.price ?? null,
+        paymentMethod: origin === "achat" ? "Carte bancaire" : null,
+        invoiceUrl: null,
+        accessEndsAt: null,
+        progressPct: 0,
+        courseId: item?.content_id ?? null,
+        dossierId: null,
+        coverUrl: item?.cover_url ?? null,
+      }),
+    );
   }
 
   const { data: enrollments } = await service
@@ -224,21 +267,23 @@ export async function loadBtocClientFile(
     const courseId = String((enr as { course_id?: string }).course_id ?? "");
     if (!courseId || knownCourseIds.has(courseId)) continue;
     const course = (enr as { courses?: { title?: string } | null }).courses;
-    formations.push({
-      id: `enrollment-${(enr as { id: string }).id}`,
-      title: course?.title?.trim() || "Formation",
-      origin: "assignee",
-      status: "en_cours",
-      purchasedAt: (enr as { created_at?: string | null }).created_at ?? null,
-      priceTtc: null,
-      paymentMethod: null,
-      invoiceUrl: null,
-      accessEndsAt: null,
-      progressPct: 0,
-      courseId,
-      dossierId: null,
-      coverUrl: null,
-    });
+    formations.push(
+      emptyCard({
+        id: `enrollment-${(enr as { id: string }).id}`,
+        title: course?.title?.trim() || "Formation",
+        origin: "assignee",
+        status: "en_cours",
+        purchasedAt: (enr as { created_at?: string | null }).created_at ?? null,
+        priceTtc: null,
+        paymentMethod: null,
+        invoiceUrl: null,
+        accessEndsAt: null,
+        progressPct: 0,
+        courseId,
+        dossierId: null,
+        coverUrl: null,
+      }),
+    );
   }
 
   // Progression LMS approximative via lesson_progress si dispo
@@ -274,7 +319,6 @@ export async function loadBtocClientFile(
     .limit(20);
 
   const knownDossierIds = new Set(formations.map((f) => f.dossierId).filter(Boolean));
-  const knownTitles = new Set(formations.map((f) => f.title.trim().toLowerCase()).filter(Boolean));
 
   for (const p of participants ?? []) {
     const dossierId = String((p as { dossier_id?: string }).dossier_id ?? "");
@@ -284,44 +328,91 @@ export async function loadBtocClientFile(
     const title = snap.course_title?.trim() || "Formation";
     coffres.push({ ...snap, formationTitle: title });
 
+    const { data: dossierRow } = await service
+      .from("formation_dossiers")
+      .select("id, course_title, training_course_id, created_at, status, notes, amount_ht_cents, amount_tva_cents, amount_ttc_cents")
+      .eq("id", dossierId)
+      .maybeSingle();
+    const notes = (dossierRow as { notes?: string | null } | null)?.notes ?? null;
+    const amountHtCents =
+      (dossierRow as { amount_ht_cents?: number | null } | null)?.amount_ht_cents ?? null;
+    const amountTtcCents =
+      (dossierRow as { amount_ttc_cents?: number | null } | null)?.amount_ttc_cents ?? null;
+    const trainingCourseId =
+      (dossierRow as { training_course_id?: string | null } | null)?.training_course_id ?? null;
+    let lmsCourseId: string | null = null;
+    let catalogEuros: number | null = null;
+    if (trainingCourseId) {
+      const { data: tc } = await service
+        .from("training_courses")
+        .select("lms_course_id, inter_price")
+        .eq("id", trainingCourseId)
+        .maybeSingle();
+      lmsCourseId = (tc as { lms_course_id?: string | null } | null)?.lms_course_id ?? null;
+      const inter = Number((tc as { inter_price?: number | null } | null)?.inter_price);
+      if (Number.isFinite(inter) && inter > 0) catalogEuros = inter;
+    }
+
     const match =
       formations.find((f) => f.dossierId === dossierId) ||
-      formations.find((f) => !f.dossierId && f.title.trim().toLowerCase() === title.toLowerCase());
+      formations.find((f) => !f.dossierId && titlesLookSame(f.title, title)) ||
+      formations.find((f) => !f.dossierId && lmsCourseId && f.courseId === lmsCourseId);
+
+    const commercialKind = btocCommercialKind({
+      origin: "assignee",
+      dossierNotes: notes,
+    });
+    const priceEuros =
+      amountTtcCents != null && Number(amountTtcCents) > 0
+        ? Number(amountTtcCents) / 100
+        : amountHtCents != null && Number.isFinite(Number(amountHtCents))
+          ? (Number(amountHtCents) * 1.2) / 100
+          : catalogEuros != null
+            ? catalogEuros * 1.2
+            : null;
+
     if (match) {
       match.dossierId = dossierId;
+      match.commercialKind = commercialKind;
+      if (!match.courseId && (lmsCourseId || trainingCourseId)) {
+        match.courseId = lmsCourseId ?? trainingCourseId;
+      }
+      if (match.priceTtc == null && priceEuros != null && commercialKind !== "offerte") {
+        match.priceTtc = priceEuros;
+      }
+      if (commercialKind === "offerte") {
+        match.paymentMethod = "Offerte";
+        match.priceTtc = 0;
+      } else if (match.origin !== "achat") {
+        match.paymentMethod = "Vendue";
+      }
       continue;
     }
 
-    // Assignation BtoC hors catalogue LMS : afficher quand même la formation + coffre
-    if (!knownDossierIds.has(dossierId) && !knownTitles.has(title.toLowerCase())) {
-      const { data: dossierRow } = await service
-        .from("formation_dossiers")
-        .select("id, course_title, training_course_id, created_at, status")
-        .eq("id", dossierId)
-        .maybeSingle();
-      formations.push({
-        id: `dossier-${dossierId}`,
-        title,
-        origin: "assignee",
-        status:
-          String((dossierRow as { status?: string } | null)?.status ?? "") === "cloture"
-            ? "terminee"
-            : "non_commencee",
-        purchasedAt:
-          (dossierRow as { created_at?: string | null } | null)?.created_at ?? null,
-        priceTtc: null,
-        paymentMethod: null,
-        invoiceUrl: null,
-        accessEndsAt: null,
-        progressPct: 0,
-        courseId:
-          (dossierRow as { training_course_id?: string | null } | null)?.training_course_id ??
-          null,
-        dossierId,
-        coverUrl: null,
-      });
+    if (!knownDossierIds.has(dossierId)) {
+      formations.push(
+        emptyCard({
+          id: `dossier-${dossierId}`,
+          title,
+          origin: "assignee",
+          commercialKind,
+          status:
+            String((dossierRow as { status?: string } | null)?.status ?? "") === "cloture"
+              ? "terminee"
+              : "non_commencee",
+          purchasedAt:
+            (dossierRow as { created_at?: string | null } | null)?.created_at ?? null,
+          priceTtc: commercialKind === "offerte" ? 0 : priceEuros,
+          paymentMethod: commercialKind === "offerte" ? "Offerte" : "Vendue",
+          invoiceUrl: null,
+          accessEndsAt: null,
+          progressPct: 0,
+          courseId: lmsCourseId ?? trainingCourseId,
+          dossierId,
+          coverUrl: null,
+        }),
+      );
       knownDossierIds.add(dossierId);
-      knownTitles.add(title.toLowerCase());
     }
   }
 

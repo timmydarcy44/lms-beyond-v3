@@ -1,5 +1,6 @@
 import { isJeromePicotEmail } from "@/lib/auth/jerome-picot";
 import { CONTENTIN_EMAIL } from "@/lib/utils/contentin-theme";
+import { EXTERNAL_BUSY_LABEL } from "@/lib/control/agenda/external";
 import { AGENDA_COLORS, type AgendaEvent, type AgendaMember } from "@/lib/control/agenda/types";
 
 function text(value: unknown) {
@@ -45,7 +46,11 @@ export function memberFromProfile(row: {
   };
 }
 
-export function eventTint(event: Pick<AgendaEvent, "participantIds" | "createdBy">, members: AgendaMember[]) {
+export function eventTint(
+  event: Pick<AgendaEvent, "participantIds" | "createdBy" | "title">,
+  members: AgendaMember[],
+) {
+  if ((event.title ?? "").trim() === EXTERNAL_BUSY_LABEL) return AGENDA_COLORS.jessica;
   const ids = event.participantIds.length ? event.participantIds : [event.createdBy];
   const colors = [...new Set(ids.map((id) => members.find((member) => member.id === id)?.color).filter(Boolean))] as string[];
   if (colors.length > 1) return AGENDA_COLORS.team;

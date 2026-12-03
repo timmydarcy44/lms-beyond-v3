@@ -37,6 +37,19 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
   const [formError, setFormError] = useState("");
   const [openEvent, setOpenEvent] = useState<{ event: AgendaEvent; rect: DOMRect } | null>(null);
   const [connectedOpen, setConnectedOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(true);
+
+  useEffect(() => {
+    if (window.localStorage.getItem("byound-agenda-actions-open") === "0") setActionsOpen(false);
+  }, []);
+
+  function toggleActionsPanel() {
+    setActionsOpen((open) => {
+      const next = !open;
+      window.localStorage.setItem("byound-agenda-actions-open", next ? "1" : "0");
+      return next;
+    });
+  }
 
   const weekend = searchParams.get("we") === "1";
   const dateKey = searchParams.get("d") || todayKey;
@@ -231,6 +244,8 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
           viewerId={board.viewerId}
           todayKey={todayKey}
           pendingIds={pendingIds}
+          open={actionsOpen}
+          onToggleOpen={toggleActionsPanel}
           onNew={() => setActionModal({})}
           onToggle={toggleAction}
         />

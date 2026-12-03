@@ -8,6 +8,7 @@ import {
   EMPLOYMENT_STATUS_LABELS,
   parseEmploymentStatus,
 } from "@/lib/expert/subcontracting";
+import { resolveOfNda } from "@/lib/company";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest) {
 
   const markdown = buildContratPrestationMarkdown({
     ofLegalName: String(ofRow?.legal_name ?? "Byound"),
-    ofNda: ofRow?.nda ? String(ofRow.nda) : null,
+    ofNda: resolveOfNda(ofRow?.nda),
     ofSiret: ofRow?.siret ? String(ofRow.siret) : null,
     ofAddress: address || null,
     expertName,

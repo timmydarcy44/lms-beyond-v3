@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { BtocClientFile, BtocFundingType } from "@/lib/control/btoc-client-file";
+import { btocCommercialLabel } from "@/lib/control/btoc-commercial";
 import { isLot4Kind } from "@/lib/formation-documents/constants";
 import type { CoffreItemStatus } from "@/lib/formation-documents/coffre";
 import { ConnectionPresenceDot } from "@/components/ui/connection-presence-dot";
+import { PersonBillingHub } from "@/components/control/person-billing-hub";
 
 const CARD = "rounded-[26px] border border-[#1A2340] bg-[#111831]";
 const MUTED = "text-[#9AA3BD]";
@@ -83,7 +85,7 @@ export function BtocClientFileView({ initial }: Props) {
   const [assignOpen, setAssignOpen] = useState(false);
   const [catalog, setCatalog] = useState<Array<{ id: string; title: string }>>([]);
   const [assignCourseId, setAssignCourseId] = useState("");
-  const [assignReason, setAssignReason] = useState("offerte");
+  const [assignReason, setAssignReason] = useState("vendue");
   const [assignBusy, setAssignBusy] = useState(false);
   const [selectedCoffre, setSelectedCoffre] = useState(0);
   const [coffreBusyKey, setCoffreBusyKey] = useState<string | null>(null);
@@ -406,6 +408,7 @@ export function BtocClientFileView({ initial }: Props) {
         {[
           { id: "coordonnees", label: "Coordonnées" },
           { id: "formations", label: `Formations (${file.formations.length})` },
+          { id: "documents", label: "Devis et factures" },
           {
             id: "coffre",
             label: coffreTotal ? `Coffre Qualiopi (${coffreReady}/${coffreTotal})` : "Coffre Qualiopi",
@@ -587,15 +590,27 @@ export function BtocClientFileView({ initial }: Props) {
                       >
                         {f.status === "terminee" ? "Terminée" : f.status === "en_cours" ? "En cours" : "Non commencée"}
                       </span>
-                      <span className="rounded-full bg-[#1A2340] px-2.5 py-0.5 text-[11px] font-semibold text-[#C9D2E8]">
-                        {f.origin === "achat" ? "Achat en ligne" : "Assignée"}
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          f.commercialKind === "offerte"
+                            ? "bg-[#3A3118] text-[#F2CF6B]"
+                            : f.commercialKind === "achat"
+                              ? "bg-[#1A2340] text-[#C9D2E8]"
+                              : "bg-[#163228] text-[#6BE39B]"
+                        }`}
+                      >
+                        {btocCommercialLabel(f.commercialKind)}
                       </span>
                     </div>
                     <h3 className="mt-2 text-base font-bold text-white">{f.title}</h3>
                     <p className={`mt-1 text-xs ${MUTED}`}>
                       {f.purchasedAt ? formatDate(f.purchasedAt) : "—"}
-                      {f.priceTtc != null ? ` · ${Number(f.priceTtc).toLocaleString("fr-FR")} € TTC` : ""}
-                      {f.paymentMethod ? ` · ${f.paymentMethod}` : ""}
+                      {f.commercialKind === "offerte"
+                        ? " · Offerte"
+                        : f.priceTtc != null
+                          ? ` · ${Number(f.priceTtc).toLocaleString("fr-FR")} € TTC`
+                          : ""}
+                      {f.paymentMethod && f.commercialKind !== "offerte" ? ` · ${f.paymentMethod}` : ""}
                       {f.accessEndsAt ? ` · Accès jusqu’au ${formatDate(f.accessEndsAt)}` : ""}
                     </p>
                     <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#1A2340]">
@@ -608,6 +623,16 @@ export function BtocClientFileView({ initial }: Props) {
             ))}
           </div>
         )}
+      </section>
+
+      <section id="documents" className={`${CARD} scroll-mt-28 p-5 sm:p-6`}>
+        <h2 className="mb-4 text-lg font-extrabold text-white">Devis, conventions et factures</h2>
+        <PersonBillingHub
+          personId={file.id}
+          party="btoc"
+          email={file.email}
+          defaultBuyerKind="particulier"
+        />
       </section>
 
       <input
@@ -822,9 +847,9 @@ export function BtocClientFileView({ initial }: Props) {
             <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-[#9AA3BD]">
               Motif
               <select className={INPUT} value={assignReason} onChange={(e) => setAssignReason(e.target.value)}>
+                <option value="vendue">Vendue</option>
                 <option value="offerte">Offerte</option>
-                <option value="geste_commercial">Geste commercial</option>
-                <option value="payee_hors_site">Payée hors site</option>
+                <option value="geste_commercial">Geste commercial (offerte)</option>
               </select>
             </label>
             <div className="mt-5 flex justify-end gap-2">

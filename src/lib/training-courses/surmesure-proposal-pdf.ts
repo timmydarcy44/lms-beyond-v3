@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { jsPDF } from "jspdf";
-import { BYOUND_COMPANY, companyPostalAddress } from "@/lib/company";
+import { BYOUND_COMPANY, companyPostalAddress, formatNda } from "@/lib/company";
 import { QUALIOPI_HANDICAP_REFERENT_SHORT } from "@/lib/qualiopi/public-copy";
 import {
   durationDays,
@@ -685,7 +685,7 @@ export function buildSurMesureProposalPdf(opts: {
   const legalBits = [
     BYOUND_COMPANY.legal_name,
     BYOUND_COMPANY.siret ? `SIRET ${BYOUND_COMPANY.siret}` : null,
-    BYOUND_COMPANY.nda ? `NDA ${BYOUND_COMPANY.nda}` : null,
+    `NDA ${formatNda(BYOUND_COMPANY.nda)}`,
     BYOUND_COMPANY.vat_intra ? `TVA ${BYOUND_COMPANY.vat_intra}` : null,
     companyPostalAddress(),
     BYOUND_COMPANY.email,

@@ -5,6 +5,7 @@ import {
   type BpfFunderType,
   type BpfLearnerStatus,
 } from "@/lib/formation-dossier/constants";
+import { resolveOfNda } from "@/lib/company";
 import {
   BPF_CHARGE_LABELS,
   BPF_FUNDER_LABELS,
@@ -87,7 +88,7 @@ export async function computeBpfDraft(
 
   const cadre_a = {
     legal_name: ofRow?.legal_name ? String(ofRow.legal_name) : null,
-    nda: ofRow?.nda ? String(ofRow.nda) : null,
+    nda: resolveOfNda(ofRow?.nda),
     siret: ofRow?.siret ? String(ofRow.siret) : null,
     siren: ofRow?.siren ? String(ofRow.siren) : null,
     address: [ofRow?.address_line, ofRow?.address_zip, ofRow?.address_city]

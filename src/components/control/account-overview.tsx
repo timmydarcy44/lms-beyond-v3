@@ -777,5 +777,5 @@ export function useAccountKpis(detail: Detail) {
 }
 
 function formatEuroHt(cents: number) {
-  return `${(cents / 100).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} € HT`;
+  return `${(cents / 100).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} € TTC`;
 }

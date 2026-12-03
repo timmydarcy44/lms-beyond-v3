@@ -16,6 +16,9 @@ import { AccountQualiopiCoffre } from "./account-qualiopi-coffre";
 import { AccountMembersTab } from "./account-members-tab";
 import { AccountSurMesureTab } from "./account-surmesure-tab";
 import { IssueInvoicePanel } from "./issue-invoice-panel";
+import { QuotePreviewModal } from "./quote-preview-modal";
+import { defaultBuyerKindForAccount } from "@/lib/billing/installments";
+import type { QuoteToInvoice } from "@/lib/billing/quotes-to-invoice";
 import { AccountBesoinsTab } from "./account-besoins-tab";
 import { AccountAlternanceTab } from "./account-alternance-tab";
 import { OrganizationFeaturesPanel } from "@/components/super-admin/organization-features-panel";
@@ -794,15 +797,38 @@ function BadgesTab({ detail, onCreate }: { detail: Detail; onCreate: () => void 
 function RevenueTab({ detail }: { detail: Detail }) {
   const [filter, setFilter] = useState("invoice");
   const [issueOpen, setIssueOpen] = useState(false);
+  const [invoiceDossierId, setInvoiceDossierId] = useState<string | null>(null);
+  const [previewQuote, setPreviewQuote] = useState<QuoteToInvoice | null>(null);
+  const [quotes, setQuotes] = useState<QuoteToInvoice[]>([]);
   const orgId = detail.account?.id;
+  const buyerKind = defaultBuyerKindForAccount({
+    name: detail.account?.name,
+    siret: detail.account?.siret,
+  });
+
+  useEffect(() => {
+    if (!orgId) return;
+    let cancelled = false;
+    void (async () => {
+      const res = await fetch(`/api/super/comptes-clients/${orgId}/quotes`);
+      const json = (await res.json().catch(() => ({}))) as { quotes?: QuoteToInvoice[] };
+      if (!cancelled) setQuotes(json.quotes ?? []);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [orgId, issueOpen]);
+
+  const billingQuotes = detail.documents.filter((doc) => doc.doc_type === "quote");
   const docs = detail.documents.filter((doc) => doc.doc_type === (filter === "invoice" ? "invoice" : filter === "quote" ? "quote" : "credit_note"));
   const csv = ["type,numero,date,ht,statut", ...detail.documents.map((doc) => [doc.doc_type, doc.number ?? "", doc.issued_at, (Number(doc.amount_ht_cents) / 100).toFixed(2), doc.status].join(","))].join("\n");
+  const quoteCount = Math.max(billingQuotes.length, quotes.length);
   return (
     <div className="mt-5 space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedFilter value={filter} onChange={setFilter} items={[
           { id: "invoice", label: "Factures", count: detail.documents.filter((doc) => doc.doc_type === "invoice").length },
-          { id: "quote", label: "Devis", count: detail.documents.filter((doc) => doc.doc_type === "quote").length },
+          { id: "quote", label: "Devis", count: quoteCount },
           { id: "credit", label: "Avoirs", count: detail.documents.filter((doc) => doc.doc_type === "credit_note").length },
         ]} />
         {orgId ? (
@@ -811,19 +837,97 @@ function RevenueTab({ detail }: { detail: Detail }) {
             onClick={() => setIssueOpen(true)}
             className="rounded-full bg-[#6E5BFF] px-4 py-2 text-sm font-semibold text-white"
           >
-            Émettre une facture
+            Devis / facture
           </button>
         ) : null}
         <a className="ml-auto rounded-full border border-[#26304F] px-4 py-2 text-sm" href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`} download="chiffre-affaires.csv">Exporter CSV</a>
       </div>
+      {previewQuote && orgId ? (
+        <QuotePreviewModal
+          orgId={orgId}
+          quote={previewQuote}
+          onClose={() => setPreviewQuote(null)}
+          onConvertToInvoice={() => {
+            setInvoiceDossierId(previewQuote.dossierId);
+            setPreviewQuote(null);
+            setIssueOpen(true);
+          }}
+        />
+      ) : null}
       {issueOpen && orgId ? (
-        <IssueInvoicePanel orgId={orgId} onClose={() => setIssueOpen(false)} />
+        <IssueInvoicePanel
+          orgId={orgId}
+          preselectedDossierId={invoiceDossierId}
+          defaultBuyerKind={buyerKind}
+          onClose={() => {
+            setIssueOpen(false);
+            setInvoiceDossierId(null);
+          }}
+        />
       ) : null}
       <RevenueBlock documents={detail.documents} fallbackCents={detail.account?.revenue12HtCents ?? 0} />
-      {docs.length === 0 ? <EmptyState title="Aucune facture pour ce compte." /> : (
+      {filter === "invoice" && quotes.length > 0 && docs.length === 0 ? (
+        <p className="text-sm text-[#C9D2E8]">
+          {quotes.length} formation{quotes.length > 1 ? "s" : ""} assignée
+          {quotes.length > 1 ? "s" : ""} sans facture. Ouvrez l’onglet Devis pour créer le devis, puis
+          émettre la facture.
+        </p>
+      ) : null}
+      {filter === "quote" ? (
+        quotes.length === 0 ? (
+          <EmptyState title="Aucune formation à deviser sur ce compte." />
+        ) : (
+          <div className="overflow-hidden rounded-[28px] border border-[#1A2340] bg-[#111831]">
+            <div className="grid grid-cols-[.6fr_1.4fr_.7fr_.7fr_.7fr_auto] px-4 py-3 text-[13px] text-[#6C7593]">
+              <span>N°</span><span>Formation</span><span>Montant TTC</span><span>Devis</span><span>Facture</span><span />
+            </div>
+            {quotes.map((quote) => (
+              <div
+                key={quote.dossierId}
+                className="grid cursor-pointer grid-cols-[.6fr_1.4fr_.7fr_.7fr_.7fr_auto] items-center gap-2 border-t border-[#1A2340] px-4 py-3 text-sm hover:bg-[#151c38]"
+                onClick={() => {
+                  if (quote.hasDevis) setPreviewQuote(quote);
+                  else setIssueOpen(true);
+                }}
+              >
+                <span className="font-semibold text-[#8DB8FF]">{quote.quoteNumber || "—"}</span>
+                <span>{quote.courseTitle}</span>
+                <span>{quote.amountTtcCents > 0 ? formatEurosHt(quote.amountTtcCents) : quote.amountHtCents > 0 ? formatEurosHt(quote.amountHtCents) : "—"}</span>
+                <span>{quote.hasDevis ? "Créé" : "À créer"}</span>
+                <span>{quote.invoiceNumber || (quote.billedHtCents > 0 ? "Émise" : "—")}</span>
+                <span className="flex items-center gap-2">
+                  {quote.hasDevis ? (
+                    <button
+                      type="button"
+                      className="text-xs text-[#8DB8FF]"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPreviewQuote(quote);
+                      }}
+                    >
+                      Voir
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (quote.hasDevis) setPreviewQuote(quote);
+                      else setIssueOpen(true);
+                    }}
+                    className="text-xs text-[#8DB8FF]"
+                  >
+                    {quote.hasDevis ? "Ouvrir" : "Créer le devis"}
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )
+      ) : docs.length === 0 ? <EmptyState title={filter === "credit" ? "Aucun avoir pour ce compte." : "Aucune facture pour ce compte."} /> : (
         <div className="overflow-hidden rounded-[28px] border border-[#1A2340] bg-[#111831]">
           <div className="grid grid-cols-[.6fr_1.4fr_.7fr_.7fr_.7fr_auto] px-4 py-3 text-[13px] text-[#6C7593]">
-            <span>N°</span><span>Objet</span><span>Émise le</span><span className="text-right">Montant HT</span><span>Statut</span><span />
+            <span>N°</span><span>Objet</span><span>Émise le</span><span className="text-right">Montant TTC</span><span>Statut</span><span />
           </div>
           {docs.map((doc) => (
             <div key={doc.id} className="grid grid-cols-[.6fr_1.4fr_.7fr_.7fr_.7fr_auto] items-center gap-2 border-t border-[#1A2340] px-4 py-3 text-sm">
@@ -878,7 +982,7 @@ function RevenueBlock({ documents, fallbackCents }: { documents: Detail["documen
     <section className="rounded-[28px] border border-[#1A2340] bg-[#111831] p-5">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-[#8A93AE]">Chiffre d'affaires HT</p>
+          <p className="text-xs text-[#8A93AE]">Chiffre d'affaires TTC</p>
           <p className="text-3xl font-extrabold">{formatEurosHt(amount)}</p>
           {hasInvoices ? <p className="text-sm text-[#6BE39B]">{formatEuroDelta(summary.deltaHtCents)}</p> : null}
         </div>
@@ -900,7 +1004,7 @@ function RevenueBlock({ documents, fallbackCents }: { documents: Detail["documen
             <KpiCard label="Financé par l'OPCO" value={formatEurosHt(summary.opcoHtCents)} />
           </div>
         </>
-      ) : <p className="mt-4 text-sm text-[#8A93AE]">0 € HT. Aucune facture n'est rattachée à ce compte.</p>}
+      ) : <p className="mt-4 text-sm text-[#8A93AE]">0 € TTC. Aucune facture n'est rattachée à ce compte.</p>}
     </section>
   );
 }

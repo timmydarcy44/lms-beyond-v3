@@ -333,10 +333,13 @@ export const CONTROL_NAV_SECTIONS: ControlNavSection[] = [
         match: (pathname, role) => pathname === "/super/utilisateurs" && !role,
       },
       {
-        id: "ca",
-        label: "Chiffre d'affaires",
-        href: "/super/chiffre-affaires",
-        match: exact("/super/chiffre-affaires"),
+        id: "revenus",
+        label: "Revenus",
+        href: "/super/revenus",
+        match: (pathname) =>
+          pathname === "/super/chiffre-affaires" ||
+          pathname.startsWith("/super/business-plan") ||
+          pathname.startsWith("/super/revenus"),
       },
       { id: "emails", label: "E-mails", href: "/super/crm/emails", match: under("/super/crm/emails") },
     ],

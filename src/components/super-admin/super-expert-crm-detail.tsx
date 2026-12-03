@@ -46,6 +46,7 @@ import { SectionCard, SectionHeader, TintPill, fullDate, shortDate } from "@/com
 import type { FormationProposal } from "@/lib/expert/formation-proposals";
 import type { EmployeeTestResults } from "@/lib/entreprise/employee-profile-diagnostics";
 import { hasAnyTestResults } from "@/lib/entreprise/employee-profile-diagnostics";
+import { PersonBillingHub } from "@/components/control/person-billing-hub";
 
 type BadgeOption = { id: string; name: string; imageUrl?: string | null; domain?: string | null };
 type Draft = {
@@ -73,6 +74,7 @@ const TABS = [
   { id: "missions", label: "Missions" },
   { id: "bilans", label: "Bilans" },
   { id: "documents", label: "Documents" },
+  { id: "facturation", label: "Devis et factures" },
   { id: "mail", label: "Mail" },
   { id: "historique", label: "Historique" },
 ] as const;
@@ -1024,6 +1026,20 @@ export function SuperExpertCrmDetail({
                   })}
                 </ul>
               </div>
+            </div>
+          </SectionCard>
+        ) : null}
+
+        {tab === "facturation" ? (
+          <SectionCard color="#6E5BFF">
+            <SectionHeader icon={FileText} color="#6E5BFF" title="Devis, conventions et factures" subtitle="Même coffre que les comptes clients" />
+            <div className="px-6 pb-6 pt-4">
+              <PersonBillingHub
+                personId={expert.id}
+                party="expert"
+                email={expert.email}
+                defaultBuyerKind="professionnel"
+              />
             </div>
           </SectionCard>
         ) : null}

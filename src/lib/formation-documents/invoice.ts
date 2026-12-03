@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { jsPDF } from "jspdf";
+import { formatNda, resolveOfNda } from "@/lib/company";
 import { loadDossierDocContext, eurosFromCents } from "@/lib/formation-documents/context";
 import { uploadFormationPdf, newDocToken } from "@/lib/formation-documents/storage";
 import { sendOrgTrackedEmail } from "@/lib/email/org-outbound";
@@ -69,7 +70,7 @@ function buildInvoicePdf(params: {
   doc.setTextColor(90, 90, 100);
   let y = 28;
   for (const line of [
-    o.nda ? `NDA ${o.nda}` : null,
+    `NDA ${formatNda(resolveOfNda(o.nda))}`,
     o.siret ? `SIRET ${o.siret}` : null,
     o.vat_intra ? `TVA ${o.vat_intra}` : null,
   ].filter(Boolean) as string[]) {

@@ -711,7 +711,7 @@ export function AccountDossiersTab({
                       {card.amount_ht_cents != null ? (
                         <>
                           {formatHtFr(card.amount_ht_cents).replace(/\s*€.*/, "")}
-                          <span className="ml-1 text-xs font-semibold text-[#6C7593]">€ HT</span>
+                          <span className="ml-1 text-xs font-semibold text-[#6C7593]">€ TTC</span>
                         </>
                       ) : (
                         <span className="text-sm font-semibold text-[#6C7593]">—</span>

@@ -277,7 +277,11 @@ export async function POST(request: NextRequest, ctx: Ctx) {
 
   if (action === "assign_formation") {
     const trainingCourseId = String(body.training_course_id ?? "").trim();
-    const reason = String(body.reason ?? "offerte").trim();
+    const { assignNotesReason, parseBtocAssignReason } = await import(
+      "@/lib/control/btoc-commercial"
+    );
+    const assignReason = parseBtocAssignReason(String(body.reason ?? "vendue"));
+    const reason = assignNotesReason(assignReason);
     if (!trainingCourseId) {
       return NextResponse.json({ error: "Formation requise" }, { status: 400 });
     }
@@ -350,13 +354,19 @@ export async function POST(request: NextRequest, ctx: Ctx) {
         .eq("catalog_item_id", catalogItem.id)
         .maybeSingle();
       if (!existingAccess) {
-        await auth.service.from("catalog_access").insert({
+        const accessRow: Record<string, unknown> = {
           user_id: userId,
           catalog_item_id: catalogItem.id,
           access_status: "manually_granted",
           granted_at: new Date().toISOString(),
           organization_id: null,
-        });
+          grant_reason: reason,
+        };
+        const inserted = await auth.service.from("catalog_access").insert(accessRow);
+        if (inserted.error && /grant_reason/i.test(inserted.error.message)) {
+          delete accessRow.grant_reason;
+          await auth.service.from("catalog_access").insert(accessRow);
+        }
       }
     }
 
@@ -404,11 +414,25 @@ export async function POST(request: NextRequest, ctx: Ctx) {
         String(profile.full_name ?? "");
       let dossier;
       try {
+        const { amountsFromHt } = await import("@/lib/billing/amounts");
+        const interEuros = Number((course as { inter_price?: number | null }).inter_price);
+        const offered = reason === "offerte" || reason === "geste_commercial";
+        const soldHtCents =
+          !offered && Number.isFinite(interEuros) && interEuros > 0
+            ? Math.round(interEuros * 100)
+            : offered
+              ? 0
+              : null;
+        const soldAmounts =
+          soldHtCents != null ? amountsFromHt(soldHtCents, offered ? "zero" : "standard_20") : null;
         dossier = await createFormationDossier(auth.service, {
           organizationId: orgId,
           source: "manual",
           trainingCourseId,
           courseTitle: String(course.title ?? ""),
+          amountHtCents: soldAmounts?.htCents ?? null,
+          amountTvaCents: soldAmounts?.tvaCents ?? null,
+          amountTtcCents: soldAmounts?.ttcCents ?? null,
           contactName: contactName || null,
           contactEmail: String(profile.email ?? "") || null,
           contactPhone: (profile as { phone?: string | null }).phone ?? null,

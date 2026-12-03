@@ -5,7 +5,7 @@
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { BYOUND_COMPANY, companyPostalAddress } from "@/lib/company";
+import { BYOUND_COMPANY, companyPostalAddress, formatNda } from "@/lib/company";
 import { renderHtmlToPdf } from "@/lib/formation-documents/html-pdf";
 import {
   QUALIOPI_ACCESS_DELAYS_COPY,
@@ -128,6 +128,7 @@ export function buildLivretAccueilHtml(): string {
       <div class="cell"><div class="lbl">Contact</div><div class="val">${esc(email)}</div></div>
       <div class="cell"><div class="lbl">Référent handicap</div><div class="val">${esc(jessicaContact)}</div></div>
       <div class="cell"><div class="lbl">SIRET</div><div class="val">${esc(siret)}</div></div>
+      <div class="cell"><div class="lbl">NDA</div><div class="val">${esc(formatNda(BYOUND_COMPANY.nda))}</div></div>
     </div>
 
     <h2>Qui nous sommes</h2>
@@ -191,7 +192,7 @@ export function buildLivretAccueilHtml(): string {
     <p>Les données personnelles des bénéficiaires sont collectées aux seules fins de gestion administrative et pédagogique, conformément au RGPD. Droit d'accès, de rectification, d'opposition et d'effacement : ${esc(email)}.</p>
 
     <div class="footer">
-      ${esc(BYOUND_COMPANY.legal_name)} · ${esc(address)} · SIRET ${esc(siret)} · TVA ${esc(BYOUND_COMPANY.vat_intra)} · ${esc(QUALIOPI_LIVRET_VERSION_LABEL)}
+      ${esc(BYOUND_COMPANY.legal_name)} · ${esc(address)} · SIRET ${esc(siret)} · NDA ${esc(formatNda(BYOUND_COMPANY.nda))} · TVA ${esc(BYOUND_COMPANY.vat_intra)} · ${esc(QUALIOPI_LIVRET_VERSION_LABEL)}
     </div>
   </section>
 </body>

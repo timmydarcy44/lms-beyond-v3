@@ -23,7 +23,7 @@ const NAV_ITEMS = [
   { label: "Créer Organisation", icon: Building2, href: "/super/organisations/new" },
   { label: "Utilisateurs", icon: Users, href: "/super/utilisateurs" },
   { label: "Créer Utilisateur", icon: UserPlus, href: "/super/utilisateurs/new" },
-  { label: "Chiffre d'affaires", icon: DollarSign, href: "/super/chiffre-affaires" },
+  { label: "Revenus", icon: DollarSign, href: "/super/revenus" },
   { label: "Statistiques", icon: BarChart3, href: "/super/statistiques" },
   { label: "Paramètres", icon: Settings, href: "/super/parametres" },
 ];

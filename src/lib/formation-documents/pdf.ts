@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { formatNda, resolveOfNda } from "@/lib/company";
 import type { Lot4DocumentKind } from "@/lib/formation-documents/constants";
 import {
   eurosFromCents,
@@ -35,7 +36,7 @@ type BuildOpts = {
 function ofBlock(ctx: DossierDocContext): string[] {
   const o = ctx.of;
   const lines = [o.legal_name];
-  if (o.nda) lines.push(`NDA ${o.nda}`);
+  lines.push(`NDA ${formatNda(resolveOfNda(o.nda))}`);
   if (o.siret) lines.push(`SIRET ${o.siret}`);
   if (o.siren && !o.siret) lines.push(`SIREN ${o.siren}`);
   if (o.vat_intra) lines.push(`TVA ${o.vat_intra}`);
@@ -234,7 +235,7 @@ function buildConvention(doc: jsPDF, ctx: DossierDocContext) {
     `Référence : ${ref} — Date : ${formatDateAdmin()}`,
     "",
     `Entre les soussignés :`,
-    `${ctx.of.legal_name}, organisme de formation${ctx.of.nda ? ` déclaré sous le NDA ${ctx.of.nda}` : ""}${ctx.of.siret ? `, SIRET ${ctx.of.siret}` : ""}${ofAddr ? `, dont le siège est situé ${ofAddr}` : ""}, ci-après dénommé « l'Organisme »,`,
+    `${ctx.of.legal_name}, organisme de formation déclaré sous le NDA ${formatNda(resolveOfNda(ctx.of.nda))}${ctx.of.siret ? `, SIRET ${ctx.of.siret}` : ""}${ofAddr ? `, dont le siège est situé ${ofAddr}` : ""}, ci-après dénommé « l'Organisme »,`,
     `Et`,
     `${ctx.organization.name}${ctx.organization.siret ? ` (SIRET ${ctx.organization.siret})` : ""}${ctx.dossier.contact_name ? `, représentée par ${ctx.dossier.contact_name}` : ""}${ctx.dossier.contact_email ? ` (${ctx.dossier.contact_email})` : ""}${ctx.dossier.contact_phone ? `, tél. ${ctx.dossier.contact_phone}` : ""}, ci-après dénommé « le Client »,`,
     `Il a été convenu ce qui suit.`,

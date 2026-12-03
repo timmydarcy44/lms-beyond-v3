@@ -107,7 +107,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   { label: "IA", href: "/super/ia" },
   { label: "SEO", href: "/super/seo" },
-  { label: "Chiffre d'affaires", href: "/super/chiffre-affaires" },
+  { label: "Revenus", href: "/super/revenus" },
   { label: "Statistiques", href: "/super/statistiques" },
   { label: "Paramètres", href: "/super/parametres" },
 ];
@@ -166,7 +166,7 @@ export function SuperAdminHeaderApple() {
             "No School",
             "Open Badges",
             "Premium",
-            "Chiffre d'affaires",
+            "Revenus",
             "Statistiques",
             "CRM",
             "CFA",

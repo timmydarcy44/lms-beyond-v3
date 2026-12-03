@@ -70,7 +70,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Experts / Formateurs", icon: Users, href: "/super/experts" },
   { label: "No School", icon: Store, href: "/super/catalogue" },
   { label: "Voir mon catalogue", icon: Store, href: "/super/catalogue/preview" },
-  { label: "Chiffre d'affaires", icon: DollarSign, href: "/super/chiffre-affaires" },
+  { label: "Revenus", icon: DollarSign, href: "/super/revenus" },
   { label: "Statistiques", icon: BarChart3, href: "/super/statistiques" },
   { label: "Gamification (Demo)", icon: Gamepad2, href: "/super/gamification" },
   { label: "Paramètres", icon: Settings, href: "/super/parametres" },

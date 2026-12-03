@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { BYOUND_COMPANY, companyPostalAddress } from "@/lib/company";
+import { BYOUND_COMPANY, companyPostalAddress, formatNda } from "@/lib/company";
 import type { RegistreRow } from "@/lib/handicap/registre-data";
 
 function fmtDate(iso: string | null) {
@@ -46,7 +46,7 @@ export async function buildDisabilityRegistrePdf(rows: RegistreRow[]): Promise<B
     );
     page.drawText(
       winAnsi(
-        `${companyPostalAddress()} · SIRET ${siret} · NDA ${BYOUND_COMPANY.nda}`,
+        `${companyPostalAddress()} · SIRET ${siret} · NDA ${formatNda(BYOUND_COMPANY.nda)}`,
       ),
       { x: margin, y, size: 8, font, color: rgb(0.4, 0.42, 0.5) },
     );

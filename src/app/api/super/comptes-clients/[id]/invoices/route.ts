@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
+import { isBuyerKind, type PaymentMode } from "@/lib/billing/installments";
 import { issueInvoiceFromDossierQuote } from "@/lib/billing/issue-org-invoice";
 import { listQuotesForInvoice } from "@/lib/billing/quotes-to-invoice";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
@@ -31,16 +32,28 @@ export async function POST(request: NextRequest, context: Ctx) {
   const staff = await requireStaff();
   if (!staff) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
 
-  const body = (await request.json().catch(() => ({}))) as { dossierId?: string };
+  const body = (await request.json().catch(() => ({}))) as {
+    dossierId?: string;
+    buyerKind?: string;
+    mode?: string;
+    depositHtCents?: number;
+  };
   const dossierId = String(body.dossierId ?? "").trim();
   if (!dossierId) {
     return NextResponse.json({ error: "Choisissez le devis à transformer." }, { status: 400 });
   }
+  if (!isBuyerKind(body.buyerKind)) {
+    return NextResponse.json({ error: "Choisissez particulier ou professionnel." }, { status: 400 });
+  }
 
+  const mode: PaymentMode | undefined = body.mode === "deposit" || body.mode === "full" ? body.mode : undefined;
   const result = await issueInvoiceFromDossierQuote(staff.service, {
     orgId,
     dossierId,
     actorUserId: staff.userId,
+    buyerKind: body.buyerKind,
+    mode,
+    depositHtCents: Number.isFinite(Number(body.depositHtCents)) ? Number(body.depositHtCents) : null,
   });
   if (!result.ok) {
     return NextResponse.json({ error: result.error, code: result.code }, { status: 400 });

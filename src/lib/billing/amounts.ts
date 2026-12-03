@@ -38,6 +38,15 @@ export function tvaCentsForMode(htCents: number, mode: VatMode): number {
   return 0;
 }
 
+export function amountsFromHt(
+  htCents: number,
+  mode: VatMode,
+): { htCents: number; tvaCents: number; ttcCents: number } {
+  const ht = Math.max(0, Math.round(Number(htCents) || 0));
+  const tva = tvaCentsForMode(ht, mode);
+  return { htCents: ht, tvaCents: tva, ttcCents: ht + tva };
+}
+
 export function vatLegalMention(mode: VatMode): string | null {
   if (mode === "formation_261_4_4") {
     return "TVA non applicable, art. 261-4-4° du CGI (formation professionnelle continue).";

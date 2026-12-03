@@ -23,7 +23,7 @@ export function buildContratPrestationMarkdown(p: ContratPrestationParts): strin
   return `# Contrat de prestation de formation — sous-traitance pédagogique
 
 **Organisme de formation (donneur d’ordre)** : ${of}
-${p.ofNda ? `**NDA** : ${p.ofNda}` : ""}
+**NDA** : ${p.ofNda || "[NDA]"}
 ${p.ofSiret ? `**SIRET** : ${p.ofSiret}` : ""}
 ${p.ofAddress ? `**Siège** : ${p.ofAddress}` : ""}
 

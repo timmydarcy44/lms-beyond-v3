@@ -32,8 +32,7 @@ export const BYOUND_COMPANY: CompanyIdentity = {
   siret: "13070905800015",
   siren: "130709058",
   vat_intra: "FR30130709058",
-  /** NDA — à compléter dans of_settings si différent ; défaut provisoire bloquant si vide. */
-  nda: "28280164028",
+  nda: "28140502614",
   email: "contact@byound.fr",
   phone: null,
   address_line: BYOUND_POSTAL_ADDRESS.address_line,
@@ -46,6 +45,23 @@ export const BYOUND_COMPANY: CompanyIdentity = {
 
 export function companyPostalAddress(company: CompanyIdentity = BYOUND_COMPANY): string {
   return formatPostalAddress(company);
+}
+
+const PLACEHOLDER_NDA = "28280164028";
+
+export function formatNda(raw: string | null | undefined): string {
+  const digits = String(raw ?? "").replace(/\D/g, "");
+  if (digits.length === 11) {
+    return digits.replace(/(\d{2})(\d{3})(\d{3})(\d{3})/, "$1 $2 $3 $4");
+  }
+  return String(raw ?? "").trim();
+}
+
+/** NDA officiel Byound, sauf valeur of_settings déjà renseignée et distincte de l’ancien placeholder. */
+export function resolveOfNda(raw: unknown): string {
+  const digits = String(raw ?? "").replace(/\D/g, "");
+  if (digits.length >= 11 && digits !== PLACEHOLDER_NDA) return digits;
+  return BYOUND_COMPANY.nda;
 }
 
 export function companyMissingRequiredFields(
@@ -92,7 +108,7 @@ export function mergeOfSettingsIntoCompany(
     base.siren = String(ofRow.siren).replace(/\D/g, "");
   }
   if (ofRow.vat_intra) base.vat_intra = String(ofRow.vat_intra).trim();
-  if (ofRow.nda) base.nda = String(ofRow.nda).trim();
+  base.nda = resolveOfNda(ofRow.nda);
 
   const cityRaw = ofRow.address_city ? String(ofRow.address_city).trim() : "";
   const cityLooksWrong =

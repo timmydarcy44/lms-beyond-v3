@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { jsPDF } from "jspdf";
 import type { VatMode } from "@/lib/billing/amounts";
 import { vatLegalMention } from "@/lib/billing/amounts";
-import { BYOUND_COMPANY, companyPostalAddress } from "@/lib/company";
+import { BYOUND_COMPANY, companyPostalAddress, formatNda, resolveOfNda } from "@/lib/company";
 import { formatEuro } from "@/lib/money/format-euro";
 
 const PAGE = { w: 210, h: 297 };
@@ -98,7 +98,7 @@ export function buildOrgInvoicePdf(input: InvoicePdfInput): Buffer {
   for (const line of [
     companyPostalAddress(o),
     o.siret ? `SIRET ${o.siret}` : null,
-    o.nda ? `NDA ${o.nda}` : null,
+    `NDA ${formatNda(resolveOfNda(o.nda))}`,
     o.vat_intra ? `TVA ${o.vat_intra}` : null,
     o.email,
   ].filter(Boolean) as string[]) {

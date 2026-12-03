@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseHtEurosToCents, tvaCentsForMode } from "@/lib/billing/amounts";
+import { amountsFromHt, parseHtEurosToCents, tvaCentsForMode } from "@/lib/billing/amounts";
 
 describe("parseHtEurosToCents", () => {
   it("accepte 5 000 et 5000,50", () => {
@@ -19,5 +19,15 @@ describe("tvaCentsForMode", () => {
     expect(tvaCentsForMode(500_000, "standard_20")).toBe(100_000);
     expect(tvaCentsForMode(500_000, "formation_261_4_4")).toBe(0);
     expect(tvaCentsForMode(500_000, "zero")).toBe(0);
+  });
+});
+
+describe("amountsFromHt", () => {
+  it("ajoute 20 % au HT catalogue 1 225 €", () => {
+    expect(amountsFromHt(122_500, "standard_20")).toEqual({
+      htCents: 122_500,
+      tvaCents: 24_500,
+      ttcCents: 147_000,
+    });
   });
 });

@@ -6,10 +6,29 @@ import {
   vatModeFromAmounts,
   type VatMode,
 } from "@/lib/billing/amounts";
+import {
+  installmentLabel,
+  type BuyerKind,
+  type InstallmentKind,
+  type PaymentMode,
+} from "@/lib/billing/installments";
+import { buildFactureHtmlDocument } from "@/lib/billing/invoice-html";
 import { buildOrgInvoicePdf } from "@/lib/billing/invoice-pdf";
+import { quoteIssueGate } from "@/lib/billing/installments";
 import { listQuotesForInvoice } from "@/lib/billing/quotes-to-invoice";
+import { mergeOfSettingsIntoCompany } from "@/lib/company";
 import { buildActivityRow } from "@/lib/control/policy";
-import { uploadFormationPdf } from "@/lib/formation-documents/storage";
+import { loadDossierDocContext } from "@/lib/formation-documents/context";
+import { renderHtmlToPdf } from "@/lib/formation-documents/html-pdf";
+import { sendOrgTrackedEmail } from "@/lib/email/org-outbound";
+import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
+import {
+  buildEdgeEmailShell,
+  edgeEmailParagraph,
+  escapeEdgeEmailHtml,
+} from "@/lib/emails/edge-email-shell";
+import { formatEuro } from "@/lib/money/format-euro";
+import { downloadFormationPdf, uploadFormationPdf } from "@/lib/formation-documents/storage";
 
 export type IssueOrgInvoiceInput = {
   orgId: string;
@@ -25,6 +44,9 @@ export type IssueOrgInvoiceInput = {
   formationDossierId?: string | null;
   quoteNumber?: string | null;
   opcoHtCents?: number;
+  buyerKind?: BuyerKind;
+  installmentKind?: InstallmentKind;
+  htmlPdf?: Buffer | null;
 };
 
 export type IssueOrgInvoiceResult =
@@ -109,6 +131,8 @@ export async function issueOrgInvoice(
     training_course_id: input.trainingCourseId ?? null,
     quote_number: input.quoteNumber ?? null,
     formation_dossier_id: input.formationDossierId ?? null,
+    buyer_kind: input.buyerKind ?? "professionnel",
+    installment_kind: input.installmentKind ?? "full",
   };
 
   const insertRow: Record<string, unknown> = {
@@ -123,6 +147,8 @@ export async function issueOrgInvoice(
     amount_ttc_cents: ttc,
     sale_type: input.saleType,
     opco_ht_cents: Math.max(0, Math.round(input.opcoHtCents ?? 0)),
+    buyer_kind: input.buyerKind ?? "professionnel",
+    installment_kind: input.installmentKind ?? "full",
     immutable: true,
     e_invoice_export_stub: stub,
     formation_dossier_id: input.formationDossierId ?? null,
@@ -134,11 +160,13 @@ export async function issueOrgInvoice(
     .select("id, number")
     .single();
 
-  if (billErr && /amount_tva_cents|immutable|e_invoice_export_stub|formation_dossier_id/i.test(billErr.message)) {
+  if (billErr && /amount_tva_cents|immutable|e_invoice_export_stub|formation_dossier_id|buyer_kind|installment_kind/i.test(billErr.message)) {
     delete insertRow.amount_tva_cents;
     delete insertRow.immutable;
     delete insertRow.e_invoice_export_stub;
     if (/formation_dossier_id/i.test(billErr.message)) delete insertRow.formation_dossier_id;
+    if (/buyer_kind/i.test(billErr.message)) delete insertRow.buyer_kind;
+    if (/installment_kind/i.test(billErr.message)) delete insertRow.installment_kind;
     ({ data: billing, error: billErr } = await service
       .from("org_billing_documents")
       .insert(insertRow)
@@ -166,24 +194,27 @@ export async function issueOrgInvoice(
     sort_order: 0,
   });
 
-  const pdf = buildOrgInvoicePdf({
-    number,
-    issuedAt,
-    dueAt,
-    objectLabel,
-    htCents: ht,
-    tvaCents: tva,
-    ttcCents: ttc,
-    vatMode: input.vatMode,
-    quoteNumber: input.quoteNumber ?? null,
-    client: {
-      name: String(org.name || "Client"),
-      siret: org.siret ? String(org.siret) : null,
-      addressLine: org.address_line ? String(org.address_line) : null,
-      addressZip: org.address_zip ? String(org.address_zip) : null,
-      addressCity: org.address_city ? String(org.address_city) : null,
-    },
-  });
+  const pdf =
+    input.htmlPdf && input.htmlPdf.length > 0
+      ? input.htmlPdf
+      : buildOrgInvoicePdf({
+          number,
+          issuedAt,
+          dueAt,
+          objectLabel,
+          htCents: ht,
+          tvaCents: tva,
+          ttcCents: ttc,
+          vatMode: input.vatMode,
+          quoteNumber: input.quoteNumber ?? null,
+          client: {
+            name: String(org.name || "Client"),
+            siret: org.siret ? String(org.siret) : null,
+            addressLine: org.address_line ? String(org.address_line) : null,
+            addressZip: org.address_zip ? String(org.address_zip) : null,
+            addressCity: org.address_city ? String(org.address_city) : null,
+          },
+        });
 
   const uploaded = await uploadFormationPdf(service, {
     dossierId: String(billing.id),
@@ -232,22 +263,97 @@ export async function issueOrgInvoice(
   };
 }
 
-export async function issueInvoiceFromDossierQuote(
+async function prepareQuoteInvoice(
   service: SupabaseClient,
-  params: { orgId: string; dossierId: string; actorUserId?: string | null },
-): Promise<IssueOrgInvoiceResult> {
+  params: {
+    orgId: string;
+    dossierId: string;
+    buyerKind: BuyerKind;
+    mode?: PaymentMode;
+    depositHtCents?: number | null;
+  },
+) {
   const quotes = await listQuotesForInvoice(service, params.orgId);
   const quote = quotes.find((row) => row.dossierId === params.dossierId);
   if (!quote) {
-    return { ok: false, error: "Devis introuvable pour ce compte.", code: "quote_not_found" };
+    return { ok: false as const, error: "Devis introuvable pour ce compte.", code: "quote_not_found" };
   }
-  if (!quote.canIssue) {
+  const gate = quoteIssueGate({
+    hasDevis: quote.hasDevis,
+    conventionSentAt: quote.conventionSentAt,
+    amountHtCents: quote.amountHtCents,
+    amountTvaCents: quote.amountTvaCents,
+    amountTtcCents: quote.amountTtcCents,
+    billedHtCents: quote.billedHtCents,
+    buyerKind: params.buyerKind,
+    mode: params.mode,
+    depositHtCents: params.depositHtCents,
+  });
+  if (!gate.canIssue || !gate.installment) {
     return {
-      ok: false,
-      error: quote.blockedReason || "Ce devis ne peut pas encore être facturé.",
+      ok: false as const,
+      error: gate.blockedReason || "Ce devis ne peut pas encore être facturé.",
       code: "quote_blocked",
     };
   }
+  const vatMode = vatModeFromAmounts(quote.amountHtCents, quote.amountTvaCents);
+  const issuedAt = new Date();
+  const dueAt = new Date(issuedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const ctx = await loadDossierDocContext(service, params.dossierId);
+  const { data: ofRow } = await service.from("of_settings").select("*").limit(1).maybeSingle();
+  const company = mergeOfSettingsIntoCompany(ofRow as Record<string, unknown> | null);
+  const html = ctx
+    ? buildFactureHtmlDocument(ctx, {
+        number: "APERÇU",
+        issuedAt,
+        dueAt,
+        quoteNumber: quote.quoteNumber,
+        buyerKind: params.buyerKind,
+        installment: gate.installment,
+        vatMode,
+        preview: true,
+        company,
+      })
+    : null;
+  return { ok: true as const, quote, gate, vatMode, issuedAt, dueAt, ctx, company, html };
+}
+
+export async function previewInvoiceFromDossierQuote(
+  service: SupabaseClient,
+  params: {
+    orgId: string;
+    dossierId: string;
+    buyerKind: BuyerKind;
+    mode?: PaymentMode;
+    depositHtCents?: number | null;
+  },
+) {
+  const prepared = await prepareQuoteInvoice(service, params);
+  if (!prepared.ok) return prepared;
+  return {
+    ok: true as const,
+    html: prepared.html,
+    installment: prepared.gate.installment,
+    quote: prepared.quote,
+    buyerKind: params.buyerKind,
+  };
+}
+
+export async function issueInvoiceFromDossierQuote(
+  service: SupabaseClient,
+  params: {
+    orgId: string;
+    dossierId: string;
+    actorUserId?: string | null;
+    buyerKind: BuyerKind;
+    mode?: PaymentMode;
+    depositHtCents?: number | null;
+  },
+): Promise<IssueOrgInvoiceResult> {
+  const prepared = await prepareQuoteInvoice(service, params);
+  if (!prepared.ok) return prepared;
+  const { quote, gate, vatMode, issuedAt, dueAt, ctx, company } = prepared;
+  const installment = gate.installment!;
 
   const { data: dossier } = await service
     .from("formation_dossiers")
@@ -255,52 +361,157 @@ export async function issueInvoiceFromDossierQuote(
     .eq("id", params.dossierId)
     .maybeSingle();
 
-  const vatMode = vatModeFromAmounts(quote.amountHtCents, quote.amountTvaCents);
   const opcoHt =
-    dossier?.funding_type === "opco" || dossier?.bpf_funder_type === "opco"
-      ? quote.amountHtCents
+    params.buyerKind === "professionnel" &&
+    (dossier?.funding_type === "opco" || dossier?.bpf_funder_type === "opco")
+      ? installment.htCents
       : 0;
 
   const issued = await issueOrgInvoice(service, {
     orgId: params.orgId,
     actorUserId: params.actorUserId,
-    objectLabel: quote.courseTitle,
-    htCents: quote.amountHtCents,
-    tvaCents: quote.amountTvaCents,
-    ttcCents: quote.amountTtcCents,
+    objectLabel: `${installmentLabel(installment.kind)} — ${quote.courseTitle}`,
+    htCents: installment.htCents,
+    tvaCents: installment.tvaCents,
+    ttcCents: installment.ttcCents,
     vatMode,
     saleType: "formation",
     trainingCourseId: quote.trainingCourseId,
     formationDossierId: quote.dossierId,
     quoteNumber: quote.quoteNumber,
     opcoHtCents: opcoHt,
+    buyerKind: params.buyerKind,
+    installmentKind: installment.kind,
   });
   if (!issued.ok) return issued;
 
+  if (ctx) {
+    const numberedHtml = buildFactureHtmlDocument(ctx, {
+      number: issued.number,
+      issuedAt,
+      dueAt,
+      quoteNumber: quote.quoteNumber,
+      buyerKind: params.buyerKind,
+      installment,
+      vatMode,
+      company,
+    });
+    try {
+      const numberedPdf = await renderHtmlToPdf(numberedHtml, { font: "manrope", fullBleed: true });
+      const uploaded = await uploadFormationPdf(service, {
+        dossierId: issued.id,
+        kind: `facture-${issued.number}`,
+        buffer: numberedPdf,
+      });
+      if (uploaded.ok) {
+        const row = await service
+          .from("org_billing_documents")
+          .select("e_invoice_export_stub")
+          .eq("id", issued.id)
+          .maybeSingle();
+        const stub = invoiceStub(row.data);
+        stub.pdf_bucket = uploaded.bucket;
+        stub.pdf_path = uploaded.path;
+        stub.file_url = uploaded.fileUrl;
+        stub.buyer_kind = params.buyerKind;
+        stub.installment_kind = installment.kind;
+        await service.from("org_billing_documents").update({ e_invoice_export_stub: stub }).eq("id", issued.id);
+      }
+    } catch (err) {
+      console.warn("[invoice] numbered html pdf:", err instanceof Error ? err.message : err);
+    }
+  }
+
   const now = new Date().toISOString();
-  const dossierPatch = await service
-    .from("formation_dossiers")
-    .update({
-      invoice_validated_at: now,
-      invoice_validated_by: params.actorUserId ?? null,
-      updated_at: now,
-    })
-    .eq("id", params.dossierId);
-  if (dossierPatch.error && /invoice_validated/i.test(dossierPatch.error.message)) {
-    await service
+  const fullyBilled = installment.remainingHtCents <= 0;
+  if (fullyBilled) {
+    const dossierPatch = await service
       .from("formation_dossiers")
-      .update({ updated_at: now })
+      .update({
+        invoice_validated_at: now,
+        invoice_validated_by: params.actorUserId ?? null,
+        updated_at: now,
+      })
       .eq("id", params.dossierId);
+    if (dossierPatch.error && /invoice_validated/i.test(dossierPatch.error.message)) {
+      await service.from("formation_dossiers").update({ updated_at: now }).eq("id", params.dossierId);
+    }
   }
 
   await service.from("formation_events").insert({
     dossier_id: params.dossierId,
     event_type: "invoice_issued",
     actor_user_id: params.actorUserId ?? null,
-    payload: { billing_document_id: issued.id, number: issued.number, from: "quote" },
+    payload: {
+      billing_document_id: issued.id,
+      number: issued.number,
+      from: "quote",
+      buyer_kind: params.buyerKind,
+      installment_kind: installment.kind,
+      amount_ht_cents: issued.amount_ht_cents,
+    },
   });
 
   return issued;
+}
+
+export async function sendOrgInvoiceEmail(
+  service: SupabaseClient,
+  params: { orgId: string; invoiceId: string; actorUserId?: string | null },
+): Promise<{ ok: true; to: string } | { ok: false; error: string; code: string }> {
+  const row = await service
+    .from("org_billing_documents")
+    .select("id, number, org_id, amount_ttc_cents, formation_dossier_id, e_invoice_export_stub")
+    .eq("id", params.invoiceId)
+    .eq("org_id", params.orgId)
+    .eq("doc_type", "invoice")
+    .maybeSingle();
+  if (row.error || !row.data) {
+    return { ok: false, error: "Facture introuvable.", code: "not_found" };
+  }
+  const dossierId = row.data.formation_dossier_id ? String(row.data.formation_dossier_id) : null;
+  if (!dossierId) {
+    return { ok: false, error: "Facture sans dossier — envoi impossible.", code: "no_dossier" };
+  }
+  const { data: dossier } = await service
+    .from("formation_dossiers")
+    .select("contact_email, contact_name, course_title, organization_id")
+    .eq("id", dossierId)
+    .maybeSingle();
+  const to = String(dossier?.contact_email || "").trim();
+  if (!to) {
+    return { ok: false, error: "Aucun e-mail contact sur le dossier.", code: "no_email" };
+  }
+  const pdf = await downloadFormationPdf(service, invoicePdfRef(row.data));
+  if (!pdf) {
+    return { ok: false, error: "PDF indisponible.", code: "no_pdf" };
+  }
+  const number = String(row.data.number || "");
+  const greeting = dossier?.contact_name
+    ? `Bonjour ${escapeEdgeEmailHtml(String(dossier.contact_name))},`
+    : "Bonjour,";
+  const html = buildEdgeEmailShell({
+    title: `Facture ${number}`,
+    preheader: `Facture ${number} — ${formatEuro(Number(row.data.amount_ttc_cents ?? 0))} TTC`,
+    bodyHtml: `${edgeEmailParagraph(greeting)}${edgeEmailParagraph(
+      `Voici la facture relative à la formation « ${escapeEdgeEmailHtml(String(dossier?.course_title || "Formation"))} ».`,
+    )}${edgeEmailParagraph(`Montant TTC : ${formatEuro(Number(row.data.amount_ttc_cents ?? 0))}.`)}`,
+    footerNote: "Facture émise. Pour une correction, un avoir sera établi.",
+  });
+  await sendOrgTrackedEmail({
+    orgId: params.orgId,
+    kind: "facture",
+    db: service,
+    actorUserId: params.actorUserId ?? null,
+    meta: { dossier_id: dossierId, invoice_number: number },
+    to,
+    from: EDGE_COCKPIT_FROM,
+    subject: `Facture ${number} — Byound`,
+    html,
+    attachments: [{ filename: `${number}.pdf`, content: pdf }],
+    tags: { type: "formation-invoice", dossier_id: dossierId },
+  });
+  return { ok: true, to };
 }
 
 export function invoiceStub(row: { e_invoice_export_stub?: unknown } | null | undefined): Record<string, unknown> {

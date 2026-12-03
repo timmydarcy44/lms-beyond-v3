@@ -26,5 +26,8 @@ describe("couleurs agenda", () => {
     ];
     expect(eventTint({ participantIds: ["t"], createdBy: "t" }, members)).toBe(AGENDA_COLORS.timmy);
     expect(eventTint({ participantIds: ["j", "t"], createdBy: "j" }, members)).toBe(AGENDA_COLORS.team);
+    expect(
+      eventTint({ participantIds: ["t"], createdBy: "t", title: "Hors Byound" }, members),
+    ).toBe(AGENDA_COLORS.jessica);
   });
 });

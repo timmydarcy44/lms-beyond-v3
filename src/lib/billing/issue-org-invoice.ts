@@ -13,6 +13,7 @@ import {
   type PaymentMode,
 } from "@/lib/billing/installments";
 import { buildFactureHtmlDocument } from "@/lib/billing/invoice-html";
+import { loadInvoiceSheetExtras } from "@/lib/billing/invoice-sheet-extras";
 import { buildOrgInvoicePdf } from "@/lib/billing/invoice-pdf";
 import { quoteIssueGate } from "@/lib/billing/installments";
 import { listQuotesForInvoice } from "@/lib/billing/quotes-to-invoice";
@@ -302,6 +303,9 @@ async function prepareQuoteInvoice(
   const ctx = await loadDossierDocContext(service, params.dossierId);
   const { data: ofRow } = await service.from("of_settings").select("*").limit(1).maybeSingle();
   const company = mergeOfSettingsIntoCompany(ofRow as Record<string, unknown> | null);
+  const extras = ctx
+    ? await loadInvoiceSheetExtras(service, ctx, ofRow as Record<string, unknown> | null)
+    : null;
   const html = ctx
     ? buildFactureHtmlDocument(ctx, {
         number: "APERÇU",
@@ -313,9 +317,11 @@ async function prepareQuoteInvoice(
         vatMode,
         preview: true,
         company,
+        dueDays: 30,
+        ...(extras ?? {}),
       })
     : null;
-  return { ok: true as const, quote, gate, vatMode, issuedAt, dueAt, ctx, company, html };
+  return { ok: true as const, quote, gate, vatMode, issuedAt, dueAt, ctx, company, extras, html };
 }
 
 export async function previewInvoiceFromDossierQuote(
@@ -352,7 +358,7 @@ export async function issueInvoiceFromDossierQuote(
 ): Promise<IssueOrgInvoiceResult> {
   const prepared = await prepareQuoteInvoice(service, params);
   if (!prepared.ok) return prepared;
-  const { quote, gate, vatMode, issuedAt, dueAt, ctx, company } = prepared;
+  const { quote, gate, vatMode, issuedAt, dueAt, ctx, company, extras } = prepared;
   const installment = gate.installment!;
 
   const { data: dossier } = await service
@@ -395,6 +401,8 @@ export async function issueInvoiceFromDossierQuote(
       installment,
       vatMode,
       company,
+      dueDays: 30,
+      ...(extras ?? {}),
     });
     try {
       const numberedPdf = await renderHtmlToPdf(numberedHtml, { font: "manrope", fullBleed: true });

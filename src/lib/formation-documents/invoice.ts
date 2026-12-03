@@ -1,7 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { jsPDF } from "jspdf";
-import { formatNda, ndaActivityDeclaration, resolveOfNda } from "@/lib/company";
+import { vatModeFromAmounts } from "@/lib/billing/amounts";
+import { buildFactureHtmlDocument } from "@/lib/billing/invoice-html";
+import { loadInvoiceSheetExtras } from "@/lib/billing/invoice-sheet-extras";
+import { mergeOfSettingsIntoCompany } from "@/lib/company";
 import { loadDossierDocContext, eurosFromCents } from "@/lib/formation-documents/context";
+import { renderHtmlToPdf } from "@/lib/formation-documents/html-pdf";
 import { uploadFormationPdf, newDocToken } from "@/lib/formation-documents/storage";
 import { sendOrgTrackedEmail } from "@/lib/email/org-outbound";
 import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
@@ -50,90 +53,6 @@ async function assertAttendanceClosed(
   }
   return { ok: true };
 }
-
-function buildInvoicePdf(params: {
-  ctx: NonNullable<Awaited<ReturnType<typeof loadDossierDocContext>>>;
-  number: string;
-  ht: number;
-  tva: number;
-  ttc: number;
-  bpfLabel: string | null;
-}): Buffer {
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
-  const margin = 18;
-  const o = params.ctx.of;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.text(o.legal_name || "Byound", margin, 22);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(90, 90, 100);
-  let y = 28;
-  for (const line of [
-    `NDA ${formatNda(resolveOfNda(o.nda))}`,
-    o.siret ? `SIRET ${o.siret}` : null,
-    o.vat_intra ? `TVA ${o.vat_intra}` : null,
-  ].filter(Boolean) as string[]) {
-    doc.text(line, margin, y);
-    y += 4.2;
-  }
-  doc.setTextColor(17, 17, 17);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  doc.text("Facture", margin, y + 12);
-  y += 22;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(11);
-  doc.text(`N° ${params.number}`, margin, y);
-  y += 6;
-  doc.text(`Date : ${new Date().toLocaleDateString("fr-FR")}`, margin, y);
-  y += 10;
-  doc.setFont("helvetica", "bold");
-  doc.text("Client", margin, y);
-  y += 6;
-  doc.setFont("helvetica", "normal");
-  doc.text(params.ctx.organization.name, margin, y);
-  y += 10;
-  doc.setFont("helvetica", "bold");
-  doc.text("Prestation", margin, y);
-  y += 6;
-  doc.setFont("helvetica", "normal");
-  doc.text(params.ctx.dossier.course_title || "Formation professionnelle", margin, y);
-  y += 8;
-  if (params.bpfLabel) {
-    doc.text(`Financeur BPF : ${params.bpfLabel}`, margin, y);
-    y += 8;
-  }
-  doc.text(`Montant HT : ${eurosFromCents(params.ht)}`, margin, y);
-  y += 6;
-  doc.text(`TVA : ${eurosFromCents(params.tva)}`, margin, y);
-  y += 6;
-  doc.setFont("helvetica", "bold");
-  doc.text(`Total TTC : ${eurosFromCents(params.ttc)}`, margin, y);
-  y += 14;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(120, 120, 130);
-  doc.text(
-    "Facture émise — non modifiable. Correction uniquement par avoir. Stub export électronique 2027 réservé.",
-    margin,
-    y,
-    { maxWidth: 174 },
-  );
-  y += 10;
-  doc.text(ndaActivityDeclaration(o.nda), margin, y, { maxWidth: 174 });
-  return Buffer.from(doc.output("arraybuffer"));
-}
-
-const BPF_LABELS: Record<string, string> = {
-  entreprises_salaries: "Entreprises pour la formation de leurs salariés",
-  opco: "OPCO",
-  pouvoirs_publics: "Pouvoirs publics",
-  cpf: "CPF",
-  particuliers: "Particuliers",
-  autres_of: "Autres organismes de formation",
-  autres_produits: "Autres produits",
-};
 
 /** Émet une facture formation (validation humaine). */
 export async function issueFormationInvoice(
@@ -249,16 +168,36 @@ export async function issueFormationInvoice(
 
   const ctx = await loadDossierDocContext(service, params.dossierId);
   if (ctx) {
-    const pdf = buildInvoicePdf({
-      ctx,
+    const { data: ofRow } = await service.from("of_settings").select("*").limit(1).maybeSingle();
+    const company = mergeOfSettingsIntoCompany(ofRow as Record<string, unknown> | null);
+    const extras = await loadInvoiceSheetExtras(service, ctx, ofRow as Record<string, unknown> | null);
+    const vatMode = vatModeFromAmounts(ht, tva);
+    const issuedAt = new Date();
+    const dueAt = new Date(issuedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const html = buildFactureHtmlDocument(ctx, {
       number,
-      ht,
-      tva,
-      ttc,
-      bpfLabel: dossier.bpf_funder_type
-        ? BPF_LABELS[String(dossier.bpf_funder_type)] || String(dossier.bpf_funder_type)
-        : null,
+      issuedAt,
+      dueAt,
+      buyerKind: "professionnel",
+      vatMode,
+      company,
+      dueDays: 30,
+      installment: {
+        kind: "full",
+        shareBps: 10_000,
+        htCents: ht,
+        tvaCents: tva,
+        ttcCents: ttc,
+        remainingHtCents: 0,
+        remainingTvaCents: 0,
+        remainingTtcCents: 0,
+        quoteHtCents: ht,
+        quoteTvaCents: tva,
+        quoteTtcCents: ttc,
+      },
+      ...extras,
     });
+    const pdf = await renderHtmlToPdf(html, { font: "manrope", fullBleed: true });
     const uploaded = await uploadFormationPdf(service, {
       dossierId: params.dossierId,
       kind: "facture",

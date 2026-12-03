@@ -51,11 +51,21 @@ const ctx = {
   session: { title: "IA générative", location_label: null },
   slots: [],
   participants: [],
-  of: { legal_name: "SAS Byound Business", nda: null, siret: null, siren: null, vat_intra: null, address_line: null, address_city: null, address_zip: null, address_country: null },
+  of: {
+    legal_name: "SAS Byound Business",
+    nda: null,
+    siret: null,
+    siren: null,
+    vat_intra: null,
+    address_line: null,
+    address_city: null,
+    address_zip: null,
+    address_country: null,
+  },
 } as unknown as DossierDocContext;
 
 describe("buildFactureHtmlDocument", () => {
-  it("reprend le gabarit devis et affiche l’acompte 30 % particulier", () => {
+  it("suit le gabarit Byound (hero, formation, détail HT, NDA) pour un acompte particulier", () => {
     const installment = nextInvoiceInstallment(
       { htCents: 500_000, tvaCents: 0, ttcCents: 500_000 },
       0,
@@ -73,20 +83,51 @@ describe("buildFactureHtmlDocument", () => {
       preview: true,
     });
     expect(html).toContain("Facture");
+    expect(html).toContain("À régler");
     expect(html).toContain("Acompte 30 %");
-    expect(html).toContain("Prix unit. TTC");
-    expect(html).toContain("Prix formation");
-    expect(html).toContain("TTC");
+    expect(html).toContain("1 forfait");
+    expect(html).toContain("IA générative");
+    expect(html).toContain("Distanciel");
     expect(html).toContain("Anaïs Bouquerel");
     expect(html).toContain("1 500,00 €");
-    expect(html).toContain("Qui");
-    expect(html).toContain("Quoi");
-    expect(html).toContain("Comment");
-    expect(html).toContain("Contenu");
-    expect(html).toContain("Prompts");
-    expect(html).toContain("Distanciel");
+    expect(html).toContain("Exonérée");
+    expect(html).not.toContain("[NDA]");
+    expect(html).not.toContain("[X]");
     expect(html).toContain("28 14 05026 14");
     expect(html).toContain("Déclaration d'activité enregistrée sous le n°");
-    expect(html).toContain("Formation vendue");
+    expect(html).not.toContain("QR code");
+    expect(html).not.toContain("Payer par virement");
+  });
+
+  it("affiche la subrogation OPCO sans inventer SIREN ni dossier", () => {
+    const installment = nextInvoiceInstallment(
+      { htCents: 200_000, tvaCents: 40_000, ttcCents: 240_000 },
+      0,
+      "professionnel",
+    );
+    const html = buildFactureHtmlDocument(
+      {
+        ...ctx,
+        dossier: { ...ctx.dossier, funding_type: "opco", contact_name: null },
+        organization: { ...ctx.organization, name: "Printngo", opco_name: "Akto" },
+      } as DossierDocContext,
+      {
+        number: "FAC00003",
+        issuedAt: new Date("2026-12-02T10:00:00.000Z"),
+        dueAt: new Date("2027-01-01T10:00:00.000Z"),
+        buyerKind: "professionnel",
+        installment: installment!,
+        vatMode: "standard_20",
+        billedToOpcoName: "Akto",
+        subrogation: { entreprise: "Printngo", siren: null, dossier: null },
+      },
+    );
+    expect(html).toContain("Facturé à (OPCO)");
+    expect(html).toContain("Akto");
+    expect(html).toContain("Subrogation");
+    expect(html).toContain("Printngo");
+    expect(html).toContain("TVA 20 %");
+    expect(html).not.toContain("[SIREN");
+    expect(html).not.toContain("[N° de dossier]");
   });
 });

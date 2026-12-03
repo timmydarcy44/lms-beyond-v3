@@ -3,25 +3,24 @@ import { installmentLabel, type BuyerKind, type InvoiceInstallment } from "@/lib
 import {
   BYOUND_COMPANY,
   companyPostalAddress,
-  formatNda,
   ndaActivityDeclaration,
   type CompanyIdentity,
 } from "@/lib/company";
 import type { DossierDocContext } from "@/lib/formation-documents/context";
-import { NEO_BANK_DOC_CSS } from "@/lib/formation-documents/neo-bank-doc-css";
 import { formatPostalAddress } from "@/lib/formation-documents/postal-address";
 import {
-  formatDateAdmin,
   formatDatesShort,
   formatDuration,
-  formatHours,
   slotsFromDocContext,
 } from "@/lib/formation-documents/session-dates";
-import {
-  btocCommercialKind,
-  btocInvoiceCommercialMention,
-} from "@/lib/control/btoc-commercial";
 import { formatEuro } from "@/lib/money/format-euro";
+
+const INK = "#0B0D17";
+const MUTED = "#6E7385";
+const LIGHT = "#A3A7B5";
+const VIOLET = "#6E5BFF";
+const SOFT = "#F5F5F7";
+const HAIR = "#E8E8ED";
 
 function esc(text: string): string {
   return String(text || "")
@@ -31,28 +30,95 @@ function esc(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function orPrecise(value: string | null | undefined): string {
-  const v = String(value || "").trim();
-  return v || "À préciser";
-}
-
-function formatSiret(raw: string | null | undefined): string {
+function formatSiret(raw: string | null | undefined): string | null {
   const d = String(raw || "").replace(/\D/g, "");
-  if (d.length !== 14) return d || "—";
+  if (d.length !== 14) return null;
   return d.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, "$1 $2 $3 $4");
 }
 
-function modalityPills(ctx: DossierDocContext): string[] {
-  const pills: string[] = [];
-  if (ctx.dossier.modality_intra_inter === "intra") pills.push("Intra-entreprise");
-  else if (ctx.dossier.modality_intra_inter === "inter") pills.push("Inter-entreprises");
-  const m = (ctx.dossier.modality_presence || "").toLowerCase();
-  if (m.includes("distan")) pills.push("Distanciel");
-  else if (m.includes("mixte") || m.includes("hybride")) pills.push("Hybride");
-  else pills.push("Présentiel");
-  if (pills.length === 0) pills.push("Formation");
-  return pills;
+function formatSiren(raw: string | null | undefined): string | null {
+  const d = String(raw || "").replace(/\D/g, "");
+  if (d.length === 14) return d.slice(0, 9).replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3");
+  if (d.length !== 9) return null;
+  return d.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3");
 }
+
+function formatHoursFr(value: number): string {
+  const rounded = Math.round(value * 2) / 2;
+  if (Number.isInteger(rounded)) return String(rounded);
+  return String(rounded).replace(".", ",");
+}
+
+/** Date type gabarit : « 2 déc. 2026 », « 1er janv. 2027 ». */
+export function formatInvoiceDateFr(d: Date): string {
+  const parts = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).formatToParts(d);
+  const day = Number(parts.find((p) => p.type === "day")?.value || 0);
+  const month = parts.find((p) => p.type === "month")?.value || "";
+  const year = parts.find((p) => p.type === "year")?.value || "";
+  const dayLabel = day === 1 ? "1er" : String(day);
+  return `${dayLabel} ${month} ${year}`.replace(/\s+/g, " ").trim();
+}
+
+function modalityLine(ctx: DossierDocContext): string | null {
+  const bits: string[] = [];
+  const m = (ctx.dossier.modality_presence || "").toLowerCase();
+  if (m.includes("distan")) bits.push("Distanciel");
+  else if (m.includes("mixte") || m.includes("hybride")) bits.push("Hybride");
+  else if (ctx.dossier.modality_presence) bits.push("Présentiel");
+  if (ctx.dossier.modality_intra_inter === "intra") bits.push("intra-entreprise");
+  else if (ctx.dossier.modality_intra_inter === "inter") bits.push("inter-entreprises");
+  return bits.length ? bits.join(" · ") : null;
+}
+
+function fundingLine(ctx: DossierDocContext, isOpco: boolean): string | null {
+  if (isOpco) return ctx.organization.opco_name
+    ? `OPCO · subrogation · ${ctx.organization.opco_name}`
+    : "OPCO · subrogation";
+  if (ctx.dossier.funding_type === "entreprise") return "Entreprise";
+  if (ctx.dossier.funding_type === "cpf") return "CPF";
+  if (ctx.dossier.funding_type === "particulier") return "Particulier";
+  const raw = String(ctx.dossier.funding_type || "").trim();
+  return raw || null;
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "";
+  return parts
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+function kv(label: string, value: string | null | undefined): string {
+  const v = String(value || "").trim();
+  if (!v) return "";
+  return `<div><div class="lab">${esc(label)}</div><div class="val">${esc(v)}</div></div>`;
+}
+
+export type InvoiceAttendee = {
+  name: string;
+  plannedHours: number | null;
+  realizedHours: number | null;
+  note?: string | null;
+};
+
+export type InvoiceBank = {
+  iban: string | null;
+  bic: string | null;
+  holder: string | null;
+};
+
+export type InvoiceSubrogation = {
+  entreprise: string;
+  siren: string | null;
+  dossier: string | null;
+};
 
 export type InvoiceHtmlInput = {
   number: string;
@@ -64,225 +130,242 @@ export type InvoiceHtmlInput = {
   vatMode: VatMode;
   preview?: boolean;
   company?: CompanyIdentity;
+  paid?: boolean;
+  paidAt?: Date | null;
+  bank?: InvoiceBank | null;
+  attendees?: InvoiceAttendee[];
+  conventionLabel?: string | null;
+  subrogation?: InvoiceSubrogation | null;
+  billedToOpcoName?: string | null;
+  dueDays?: number;
 };
+
+const CSS = `
+@page { size: A4; margin: 12mm 13mm 15mm; }
+* { box-sizing: border-box; }
+.page { font-family: Manrope, Inter, -apple-system, "Helvetica Neue", Arial, sans-serif; color: ${INK}; font-size: 9.5pt; font-variant-numeric: tabular-nums; letter-spacing: -0.05px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lab { font-size: 7.5pt; font-weight: 700; color: ${MUTED}; letter-spacing: 0.2px; }
+.val { font-size: 10pt; font-weight: 700; margin-top: 2px; line-height: 1.35; }
+.h { font-size: 13pt; font-weight: 800; letter-spacing: -0.4px; }
+.sec { padding: 3.4mm 0; border-top: 1px solid ${HAIR}; break-inside: avoid; }
+.row { display: flex; align-items: center; gap: 12px; }
+.avoid { break-inside: avoid; }
+`;
 
 export function buildFactureHtmlDocument(ctx: DossierDocContext, input: InvoiceHtmlInput): string {
   const company = input.company ?? BYOUND_COMPANY;
   const title =
     ctx.course?.title || ctx.dossier.course_title || ctx.session?.title || "Formation professionnelle";
   const slots = slotsFromDocContext(ctx.slots);
-  const pills = modalityPills(ctx)
-    .map((p) => `<span class="pill">${esc(p)}</span>`)
-    .join("");
-  const duration = orPrecise(ctx.course?.duration?.trim() || (slots.length ? formatDuration(slots) : ""));
-  const dates = orPrecise(slots.length ? formatDatesShort(slots) : "");
-  const location = orPrecise(ctx.session?.location_label || "");
-  const participants = ctx.participants.length > 0 ? String(ctx.participants.length) : "À préciser";
-  const commercialKind = btocCommercialKind({
-    origin: "assignee",
-    dossierNotes: ctx.dossier.notes ?? null,
-  });
-  const commercialMention = btocInvoiceCommercialMention(commercialKind);
   const inst = input.installment;
-  const vatRatePct = inst.htCents > 0 && inst.tvaCents > 0 ? Math.round((inst.tvaCents / inst.htCents) * 100) : null;
+  const paid = Boolean(input.paid);
+  const dejaRegle = Math.max(0, inst.quoteTtcCents - inst.remainingTtcCents - inst.ttcCents);
+  const net = Math.max(0, inst.ttcCents);
+  const due = input.dueAt ? formatInvoiceDateFr(input.dueAt) : null;
+  const issued = formatInvoiceDateFr(input.issuedAt);
+  const vatRatePct = inst.htCents > 0 && inst.tvaCents > 0 ? Math.round((inst.tvaCents / inst.htCents) * 100) : 0;
   const mention = vatLegalMention(input.vatMode);
-  const buyerLabel = input.buyerKind === "particulier" ? "Particulier" : "Professionnel";
-  const lineLabel = installmentLabel(inst.kind, inst.shareBps);
-  const due = input.dueAt ? formatDateAdmin(input.dueAt) : "—";
-  const hours = slots.length ? formatHours(slots) : "";
-  const whoItems = [
-    ctx.dossier.contact_name ? `Client : ${ctx.dossier.contact_name}` : null,
-    ctx.organization.name ? `Organisation : ${ctx.organization.name}` : null,
-    ctx.course?.audience?.length ? `Public : ${ctx.course.audience.join(", ")}` : null,
-    ctx.participants.length
-      ? `Stagiaires : ${ctx.participants.map((p) => p.name).filter(Boolean).join(", ")}`
-      : null,
-  ].filter(Boolean) as string[];
-  const whatItems = [
-    ctx.course?.short_description || null,
-    duration !== "À préciser" ? `Durée : ${duration}` : null,
-    ctx.course?.level ? `Niveau : ${ctx.course.level}` : null,
-    inst.quoteTtcCents > 0 ? `Prix formation : ${formatEuro(inst.quoteTtcCents)} TTC` : null,
-  ].filter(Boolean) as string[];
-  const whereItems = [
-    location !== "À préciser" ? location : null,
-    ...ctx.slots.map((s) => s.location_label).filter((v, i, arr) => v && arr.indexOf(v) === i),
-  ].filter(Boolean) as string[];
-  const howItems = [
-    ...modalityPills(ctx),
-    dates !== "À préciser" ? `Dates : ${dates}` : null,
-    hours ? `Horaires : ${hours}` : null,
-    ctx.dossier.funding_type ? `Financement : ${ctx.dossier.funding_type}` : null,
-  ].filter(Boolean) as string[];
-  const objectives = (ctx.course?.objectives ?? []).filter(Boolean);
-  const program = ctx.course?.program_structure ?? [];
-
-  function listBlock(title: string, items: string[]) {
-    if (!items.length) return "";
-    return `<div class="box"><h4>${esc(title)}</h4><ul>${items
-      .map((item) => `<li>${esc(item)}</li>`)
-      .join("")}</ul></div>`;
+  const isOpco = Boolean(
+    input.subrogation ||
+      ctx.dossier.funding_type === "opco" ||
+      (ctx.organization.opco_name && String(ctx.dossier.funding_type || "").toLowerCase().includes("opco")),
+  );
+  const opcoName = String(input.billedToOpcoName || ctx.organization.opco_name || "").trim();
+  const billOpco = isOpco && Boolean(opcoName);
+  const destinataireLabel = billOpco ? "Facturé à (OPCO)" : "Facturé à";
+  const clientName = billOpco ? opcoName : ctx.organization.name || ctx.dossier.contact_name || "";
+  const clientLines: string[] = [];
+  if (!billOpco) {
+    const addr = formatPostalAddress(ctx.organization);
+    if (addr) clientLines.push(addr);
+    const siren = formatSiren(ctx.organization.siren || ctx.organization.siret);
+    if (siren) clientLines.push(`SIREN ${siren}`);
+    if (input.buyerKind === "professionnel") {
+      const siret = formatSiret(ctx.organization.siret);
+      if (siret) clientLines.push(`SIRET ${siret}`);
+    }
   }
+  const sub = input.subrogation;
+  const duration =
+    ctx.course?.duration?.trim() || (slots.length ? formatDuration(slots) : "") || null;
+  const dates = slots.length ? formatDatesShort(slots) || null : null;
+  const location = ctx.session?.location_label?.trim() || null;
+  const modality = modalityLine(ctx);
+  const funding = fundingLine(ctx, isOpco);
+  const lineKind = installmentLabel(inst.kind, inst.shareBps);
+  const attendees = (input.attendees?.length ? input.attendees : ctx.participants.map((p) => ({
+    name: p.name,
+    plannedHours: null as number | null,
+    realizedHours: null as number | null,
+    note: null,
+  }))).filter((a) => a.name.trim());
+  const hoursKnown = attendees.some((a) => a.plannedHours != null && a.realizedHours != null);
+  const totReal = hoursKnown
+    ? attendees.reduce((s, a) => s + (a.realizedHours ?? 0), 0)
+    : null;
+  const siret = formatSiret(company.siret);
+  const dueDays = input.dueDays && input.dueDays > 0 ? input.dueDays : 30;
+  const bank = input.bank;
+  const iban = bank?.iban?.replace(/\s+/g, "") ? bank.iban : null;
+  const holder = bank?.holder?.trim() || company.legal_name;
+  const st = paid
+    ? { label: "Payée", bg: "#6BE39B", fg: "#0B2A18" }
+    : { label: "À régler", bg: "#FFD66B", fg: "#3A2800" };
 
-  const programHtml = program.length
-    ? `<div class="program box">
-        <h4>Contenu</h4>
-        ${program
-          .map((section) => {
-            const chapters = (section.chapters ?? [])
-              .map((ch) => ch.title)
-              .filter(Boolean)
-              .join(" · ");
-            return `<div class="program-sec"><strong>${esc(section.title)}</strong>${
-              section.description ? `<div class="muted small">${esc(section.description)}</div>` : ""
-            }${chapters ? `<div class="muted small">${esc(chapters)}</div>` : ""}</div>`;
-          })
-          .join("")}
-      </div>`
-    : objectives.length
-      ? `<div class="program box"><h4>Contenu</h4><ul>${objectives
-          .map((o) => `<li>${esc(o)}</li>`)
-          .join("")}</ul></div>`
-      : "";
-
-  return `
-<style>
-${NEO_BANK_DOC_CSS}
-</style>
-<div class="page">
-  <div class="row">
-    <div class="brand">
-      <div class="logo">B</div>
-      <div class="brand-name">Byound</div>
+  const hero = `
+  <div class="avoid" style="border-radius:22px;padding:6mm 8mm;color:#FFF;background:radial-gradient(circle at 100% 0%, #6E5BFF66 0, transparent 55%),linear-gradient(145deg,#0B0D17 0%,#16153F 60%,#2B1E8F 100%)">
+    <div class="row" style="justify-content:space-between">
+      <span style="font-size:15pt;font-weight:800;letter-spacing:-.4px">Byound<span style="color:#9D8FFF">.</span></span>
+      <span style="font-size:8.5pt;color:#B9BCD6">Facture <b style="color:#FFF">${esc(input.number)}</b> · ${esc(issued)}${input.preview ? " · Aperçu" : ""}</span>
     </div>
-    <div class="right">
-      <p class="h-devis">Facture</p>
-      <div class="meta">N° ${esc(input.number)} · émise le ${esc(formatDateAdmin(input.issuedAt))}</div>
-      <div class="badge">${esc(buyerLabel)}${input.preview ? " · Aperçu" : ""}</div>
-    </div>
-  </div>
-
-  <div class="hero">
-    <div class="hero-label">${esc(lineLabel)} TTC</div>
-    <div class="hero-amount">${esc(formatEuro(inst.ttcCents))}</div>
-    <div class="hero-title">${esc(title)}</div>
-    <div class="mini">
-      <div><div class="lbl">Montant HT</div><div class="val">${esc(formatEuro(inst.htCents))}</div></div>
-      <div><div class="lbl">TVA${vatRatePct != null ? ` ${vatRatePct} %` : ""}</div><div class="val">${esc(formatEuro(inst.tvaCents))}</div></div>
-      ${
-        inst.kind === "deposit"
-          ? `<div><div class="lbl">Reste à facturer</div><div class="val">${esc(formatEuro(inst.remainingTtcCents))}</div></div>`
-          : `<div><div class="lbl">Échéance</div><div class="val">${esc(due)}</div></div>`
-      }
-    </div>
-  </div>
-
-  <div class="cards">
-    <div class="card">
-      <h3>Émis par</h3>
-      <p><strong>${esc(company.legal_name)}</strong></p>
-      <p>${esc(company.legal_form)}</p>
-      <p>${esc(companyPostalAddress(company))}</p>
-      <p>SIRET ${esc(formatSiret(company.siret))}</p>
-      <p>TVA ${esc(company.vat_intra)}</p>
-      <p>NDA ${esc(formatNda(company.nda))}</p>
-    </div>
-    <div class="card">
-      <h3>Pour</h3>
-      <p><strong>${esc(ctx.dossier.contact_name || ctx.organization.name)}</strong></p>
-      ${ctx.dossier.contact_name ? `<p>${esc(ctx.organization.name)}</p>` : ""}
-      <p>${esc(formatPostalAddress(ctx.organization) || "—")}</p>
-      ${
-        input.buyerKind === "professionnel"
-          ? `<p>SIRET ${esc(formatSiret(ctx.organization.siret))}</p>`
-          : `<p>Client particulier</p>`
-      }
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="section-title">${esc(title)}</div>
-    <div class="pills">${pills}<span class="pill">${esc(lineLabel)}</span></div>
-    <div class="facts">
-      <div class="fact"><div class="lbl">Durée</div><div class="val ${duration === "À préciser" ? "empty" : ""}">${esc(duration)}</div></div>
-      <div class="fact"><div class="lbl">Dates</div><div class="val ${dates === "À préciser" ? "empty" : ""}">${esc(dates)}</div></div>
-      <div class="fact"><div class="lbl">Lieu</div><div class="val ${location === "À préciser" ? "empty" : ""}">${esc(location)}</div></div>
-      <div class="fact"><div class="lbl">Devis</div><div class="val">${esc(input.quoteNumber || "—")}</div></div>
-    </div>
-
-    <table>
-      <thead>
-        <tr>
-          <th>Désignation</th>
-          <th class="num">Qté</th>
-          <th class="num">Prix unit. TTC</th>
-          <th class="num">TVA</th>
-          <th class="num">Total TTC</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>
-            <strong>${esc(title)}</strong>
-            <div class="muted small">${esc(lineLabel)}${
-              inst.kind === "deposit"
-                ? ` · total formation ${esc(formatEuro(inst.quoteTtcCents))} TTC`
-                : ""
-            }${commercialMention ? ` · ${esc(commercialMention)}` : ""}</div>
-          </td>
-          <td class="num">${esc(String(Math.max(1, ctx.participants.length || 1)))}</td>
-          <td class="num">${esc(formatEuro(inst.ttcCents))}</td>
-          <td class="num">${esc(vatRatePct != null ? `${vatRatePct} %` : "—")}</td>
-          <td class="num">${esc(formatEuro(inst.ttcCents))}</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="totals">
-      <div class="totals-box">
-        <div class="line"><span class="muted">Total HT</span><span>${esc(formatEuro(inst.htCents))}</span></div>
-        <div class="line"><span class="muted">TVA</span><span>${esc(formatEuro(inst.tvaCents))}</span></div>
-        <div class="ttc"><span>Total TTC</span><span>${esc(formatEuro(inst.ttcCents))}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:5mm;gap:10mm">
+      <div>
+        <span style="display:inline-block;padding:3px 10px;border-radius:999px;background:${st.bg};color:${st.fg};font-size:8pt;font-weight:800">${esc(st.label)}</span>
+        <div style="font-size:34pt;font-weight:800;letter-spacing:-1.6px;line-height:1;margin-top:7px">${esc(formatEuro(net))}</div>
+        <div style="font-size:10pt;color:#C9CCE2;margin-top:6px">${
+          paid && input.paidAt
+            ? `réglée le ${esc(formatInvoiceDateFr(input.paidAt))}`
+            : due
+              ? `à régler avant le ${esc(due)}`
+              : ""
+        }</div>
+      </div>
+      <div style="text-align:right;max-width:70mm">
+        <div style="font-size:7.5pt;font-weight:700;color:#9EA3C4">${esc(destinataireLabel)}</div>
+        ${clientName ? `<div style="font-size:12pt;font-weight:800;margin-top:3px">${esc(clientName)}</div>` : ""}
+        ${clientLines.map((x) => `<div style="font-size:8.3pt;color:#C9CCE2;line-height:1.45">${esc(x)}</div>`).join("")}
+        ${
+          sub
+            ? `<div style="margin-top:6px;display:inline-block;text-align:left;padding:6px 10px;border-radius:10px;background:#FFFFFF1A;font-size:7.8pt;line-height:1.45;color:#E4E6F5">↻ <b>Subrogation</b> pour le compte de <b>${esc(sub.entreprise)}</b>${
+                sub.siren ? `<br>SIREN ${esc(sub.siren)}` : ""
+              }${sub.dossier ? ` · dossier ${esc(sub.dossier)}` : ""}</div>`
+            : ""
+        }
       </div>
     </div>
-  </div>
+  </div>`;
 
-  <div class="qqoc">
-    ${listBlock("Qui", whoItems)}
-    ${listBlock("Quoi", whatItems)}
-    ${listBlock("Où", whereItems)}
-    ${listBlock("Comment", howItems)}
-  </div>
-  ${
-    objectives.length && program.length
-      ? `<div class="box" style="margin-top:10px"><h4>Objectifs</h4><ul>${objectives
-          .map((o) => `<li>${esc(o)}</li>`)
-          .join("")}</ul></div>`
-      : ""
+  const facts = [
+    kv("Convention", input.conventionLabel),
+    kv("Dates", dates),
+    kv("Durée", duration),
+    kv("Modalité", modality),
+    kv("Lieu", location),
+    kv("Financement", funding),
+  ]
+    .filter(Boolean)
+    .join("");
+
+  const form = `
+  <div class="sec" style="border-top:0;padding-top:5mm">
+    <div class="lab" style="color:${VIOLET}">Formation</div>
+    <div style="font-size:17pt;font-weight:800;letter-spacing:-.6px;margin:3px 0 3.5mm;line-height:1.15">${esc(title)}</div>
+    ${facts ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3mm 6mm">${facts}</div>` : ""}
+  </div>`;
+
+  const stags = attendees.length
+    ? `
+  <div class="sec">
+    <div class="row" style="justify-content:space-between;margin-bottom:2mm">
+      <span class="h">Participants</span>
+      ${
+        totReal != null
+          ? `<span style="font-size:8.5pt;color:${MUTED}">${esc(formatHoursFr(totReal))} h réalisées${hoursKnown ? " · conformes aux émargements signés" : ""}</span>`
+          : `<span style="font-size:8.5pt;color:${MUTED}">${attendees.length} participant${attendees.length > 1 ? "s" : ""}</span>`
+      }
+    </div>
+    ${attendees
+      .map((s) => {
+        const planned = s.plannedHours;
+        const realized = s.realizedHours;
+        const showBar = planned != null && planned > 0 && realized != null;
+        const pct = showBar ? Math.min(100, (realized / planned) * 100) : 0;
+        const full = showBar && pct >= 100;
+        const ini = initials(s.name);
+        return `<div class="row avoid" style="padding:4px 0">
+          ${ini ? `<span style="width:26px;height:26px;border-radius:50%;background:${SOFT};font-size:8pt;font-weight:800;color:${MUTED};display:flex;align-items:center;justify-content:center;flex-shrink:0">${esc(ini)}</span>` : ""}
+          <span style="width:48mm;font-size:9.5pt;font-weight:700">${esc(s.name)}${s.note ? `<div style="font-size:7.8pt;font-weight:600;color:${MUTED}">${esc(s.note)}</div>` : ""}</span>
+          ${
+            showBar
+              ? `<span style="flex:1;height:6px;border-radius:6px;background:${HAIR}"><span style="display:block;width:${pct.toFixed(0)}%;height:6px;border-radius:6px;background:${full ? INK : VIOLET}"></span></span>
+          <span style="width:26mm;text-align:right;font-size:9.5pt;font-weight:700">${esc(formatHoursFr(realized))} h <span style="color:${LIGHT};font-weight:600">/ ${esc(formatHoursFr(planned))} h</span></span>`
+              : `<span style="flex:1"></span>`
+          }
+        </div>`;
+      })
+      .join("")}
+  </div>`
+    : "";
+
+  const detailBits: string[] = [];
+  if (lineKind) detailBits.push(lineKind);
+  if (modality) detailBits.push(modality);
+  if (duration) detailBits.push(duration);
+  if (ctx.participants.length) {
+    detailBits.push(
+      `${ctx.participants.length} stagiaire${ctx.participants.length > 1 ? "s" : ""}`,
+    );
   }
-  ${programHtml}
+  const tvaLab = vatRatePct ? `TVA ${vatRatePct} %` : "TVA";
+  const tvaVal = inst.tvaCents > 0 ? formatEuro(inst.tvaCents) : "Exonérée";
+  const tl = (a: string, b: string, color = MUTED) =>
+    `<div class="row" style="justify-content:space-between;padding:4px 0;font-size:9.5pt;color:${color}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
 
-  <div class="two">
-    <div class="box">
-      <h4>Comptabilisation</h4>
-      <p class="muted">${esc(commercialMention ?? "")} Le chiffre d’affaires est comptabilisé à la création de cette facture (${esc(formatEuro(inst.ttcCents))} TTC).${
-        inst.kind === "deposit"
-          ? ` Le solde ${esc(formatEuro(inst.remainingTtcCents))} TTC sera facturé plus tard.`
-          : ""
-      }</p>
+  const detail = `
+  <div class="sec">
+    <div class="h" style="margin-bottom:1mm">Détail</div>
+    <div class="row avoid" style="padding:2.5mm 0;align-items:flex-start;border-bottom:1px solid ${SOFT}">
+      <div style="flex:1">
+        <div style="font-size:10pt;font-weight:700">Formation « ${esc(title)} »</div>
+        ${detailBits.length ? `<div style="font-size:8.3pt;color:${MUTED};margin-top:2px">${esc(detailBits.join(" · "))}</div>` : ""}
+      </div>
+      <div style="width:34mm;text-align:right;font-size:8.8pt;color:${MUTED}">1 forfait × ${esc(formatEuro(inst.htCents))}</div>
+      <div style="width:28mm;text-align:right;font-size:10pt;font-weight:800">${esc(formatEuro(inst.htCents))}</div>
     </div>
-    <div class="box">
-      <h4>Conditions</h4>
-      <p class="muted">Règlement par virement à réception. Échéance ${esc(due)}.${
-        mention ? ` ${esc(mention)}` : ""
-      }</p>
+    <div class="avoid" style="margin:2mm 0 0 auto;width:78mm">
+      ${tl("Total HT", formatEuro(inst.htCents))}
+      ${tl(tvaLab, tvaVal)}
+      ${dejaRegle > 0 ? tl("Déjà réglé", `− ${formatEuro(dejaRegle)}`) : ""}
+      <div class="row" style="justify-content:space-between;margin-top:3mm;padding-top:3mm;border-top:1.5px solid ${INK}">
+        <span style="font-size:10.5pt;font-weight:800;color:${INK}">Total TTC</span>
+        <span style="font-size:17pt;font-weight:800;letter-spacing:-.6px;color:${INK}">${esc(formatEuro(net))}</span>
+      </div>
     </div>
-  </div>
+  </div>`;
 
-  <div class="footer">
-    <div>${esc(company.legal_name)} · SIRET ${esc(formatSiret(company.siret))} · TVA ${esc(company.vat_intra)} · ${esc(companyPostalAddress(company))}</div>
-    <div>${esc(ndaActivityDeclaration(company.nda))}</div>
-    <div>Page 1 / 1</div>
-  </div>
-</div>`;
+  const pay = iban
+    ? `
+  <div class="avoid" style="border-radius:18px;background:${SOFT};padding:4mm 6mm">
+    <div class="h" style="font-size:11.5pt">Payer par virement</div>
+    <div style="font-size:8.5pt;color:${MUTED};margin-top:2px">Indiquez la référence <b style="color:${INK}">${esc(input.number)}</b>${due ? ` · avant le ${esc(due)}` : ""}</div>
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:2mm 6mm;margin-top:2.5mm;font-size:9.3pt">
+      <span class="lab" style="padding-top:2px">IBAN</span><span style="font-weight:700;letter-spacing:.6px">${esc(iban)}</span>
+      ${bank?.bic ? `<span class="lab" style="padding-top:2px">BIC</span><span style="font-weight:700">${esc(bank.bic)}</span>` : ""}
+      <span class="lab" style="padding-top:2px">Titulaire</span><span style="font-weight:700">${esc(holder)}</span>
+    </div>
+  </div>`
+    : "";
+
+  const legalBits: string[] = [company.legal_form].filter(Boolean);
+  const foot = `
+  <div class="avoid" style="margin-top:4mm;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:5mm;font-size:6.9pt;color:${MUTED};line-height:1.5">
+    <div>
+      <div style="font-weight:800;color:${INK};font-size:7.6pt;margin-bottom:1px">${esc(company.legal_name)}</div>
+      ${legalBits.length ? `${esc(legalBits.join(" "))}<br>` : ""}
+      ${esc(companyPostalAddress(company))}<br>
+      ${[siret ? `SIRET ${siret}` : null].filter(Boolean).join(" · ")}
+    </div>
+    <div>
+      <div style="font-weight:800;color:${INK};font-size:7.6pt;margin-bottom:1px">Formation professionnelle</div>
+      ${company.vat_intra ? `TVA intracom. ${esc(company.vat_intra)}<br>` : ""}
+      ${esc(ndaActivityDeclaration(company.nda))}
+    </div>
+    <div>
+      <div style="font-weight:800;color:${INK};font-size:7.6pt;margin-bottom:1px">Conditions</div>
+      Prestation de services. Paiement à ${dueDays} jours, date de facture. Pas d’escompte pour paiement anticipé. Retard : pénalités au taux de trois fois le taux d’intérêt légal et indemnité forfaitaire de 40 € (art. L441-10 C. com.).
+      ${mention ? `<div>${esc(mention)}</div>` : ""}
+    </div>
+  </div>`;
+
+  return `<style>${CSS}</style><div class="page">${hero}${form}${stags}${detail}${pay}${foot}</div>`;
 }

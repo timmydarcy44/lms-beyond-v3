@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Instagram, Linkedin, Youtube } from "lucide-react";
 import { EdgePremiumLogo } from "@/components/edge-site/premium/edge-premium-logo";
 import { useEdgePremiumConfig } from "@/components/edge-site/premium/edge-premium-config-context";
+import { ndaActivityDeclaration } from "@/lib/company";
 
 const SOCIAL = [
   { label: "LinkedIn", href: "#", icon: Linkedin },
@@ -102,7 +103,10 @@ export function EdgePremiumFooter() {
         </div>
 
         <div className="mt-16 flex flex-col gap-4 border-t border-white/[0.06] pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-white/30">© {new Date().getFullYear()} Byound. Tous droits réservés.</p>
+          <div className="max-w-xl space-y-1.5">
+            <p className="text-xs text-white/30">© {new Date().getFullYear()} Byound. Tous droits réservés.</p>
+            <p className="text-[11px] leading-relaxed text-white/25">{ndaActivityDeclaration()}</p>
+          </div>
           <nav className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/30" aria-label="Mentions légales">
             <Link href="#" className="transition-colors hover:text-white/50">
               Mentions légales

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EdgePremiumLogo } from "@/components/edge-site/premium/edge-premium-logo";
+import { ndaActivityDeclaration } from "@/lib/company";
 
 export function HomeFooter({
   columns,
@@ -35,7 +36,10 @@ export function HomeFooter({
         </div>
       </div>
       <div className="mx-auto mt-12 flex max-w-[1240px] flex-col gap-4 border-t border-white/8 pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-[#B5BAC6]">© 2026 Byound. Tous droits réservés.</p>
+        <div className="max-w-xl space-y-1.5">
+          <p className="text-sm text-[#B5BAC6]">© 2026 Byound. Tous droits réservés.</p>
+          <p className="text-xs leading-relaxed text-[#8A90A5]">{ndaActivityDeclaration()}</p>
+        </div>
         <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Mentions">
           {legal.map((link) => (
             <Link key={link.label} href={link.href} className="text-sm text-[#B5BAC6] no-underline hover:text-white">

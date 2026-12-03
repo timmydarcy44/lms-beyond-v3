@@ -3,7 +3,7 @@ import path from "path";
 import { PDFDocument, type PDFFont, type PDFTextField } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { formatNda, resolveOfNda } from "@/lib/company";
+import { ndaActivityDeclaration } from "@/lib/company";
 import type { DossierDocContext } from "@/lib/formation-documents/context";
 import { eurosFromCents } from "@/lib/formation-documents/context";
 import { formatPostalAddressMultiline } from "@/lib/formation-documents/postal-address";
@@ -551,7 +551,7 @@ export async function fillVaultConventionPdf(
       ofFooter: [
         ctx.of.legal_name || "SAS Byound Business",
         [ctx.of.address_line, ctx.of.address_zip, ctx.of.address_city].filter(Boolean).join(", "),
-        `NDA ${formatNda(resolveOfNda(ctx.of.nda))}`,
+        ndaActivityDeclaration(ctx.of.nda),
         "contact@byound.fr",
       ]
         .filter(Boolean)

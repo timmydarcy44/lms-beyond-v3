@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { jsPDF } from "jspdf";
-import { formatNda, resolveOfNda } from "@/lib/company";
+import { formatNda, ndaActivityDeclaration, resolveOfNda } from "@/lib/company";
 import { loadDossierDocContext, eurosFromCents } from "@/lib/formation-documents/context";
 import { uploadFormationPdf, newDocToken } from "@/lib/formation-documents/storage";
 import { sendOrgTrackedEmail } from "@/lib/email/org-outbound";
@@ -120,6 +120,8 @@ function buildInvoicePdf(params: {
     y,
     { maxWidth: 174 },
   );
+  y += 10;
+  doc.text(ndaActivityDeclaration(o.nda), margin, y, { maxWidth: 174 });
   return Buffer.from(doc.output("arraybuffer"));
 }
 

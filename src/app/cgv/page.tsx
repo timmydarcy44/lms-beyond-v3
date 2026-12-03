@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
-import { BYOUND_COMPANY, companyPostalAddress, formatNda } from "@/lib/company";
+import { BYOUND_COMPANY, companyPostalAddress, ndaActivityDeclaration } from "@/lib/company";
 
 export const metadata: Metadata = {
   title: "Conditions générales de vente — Byound",
@@ -85,7 +85,9 @@ export default function CgvPage() {
           {BYOUND_COMPANY.legal_name} · SIRET {BYOUND_COMPANY.siret} · TVA{" "}
           {BYOUND_COMPANY.vat_intra}
           <br />
-          {companyPostalAddress()} · NDA {formatNda(BYOUND_COMPANY.nda)}
+          {companyPostalAddress()}
+          <br />
+          {ndaActivityDeclaration(BYOUND_COMPANY.nda)}
         </footer>
       </div>
     </main>

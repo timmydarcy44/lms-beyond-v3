@@ -85,7 +85,8 @@ describe("buildFactureHtmlDocument", () => {
     expect(html).toContain("Contenu");
     expect(html).toContain("Prompts");
     expect(html).toContain("Distanciel");
-    expect(html).toContain("28 140 502 614");
+    expect(html).toContain("28 14 05026 14");
+    expect(html).toContain("Déclaration d'activité enregistrée sous le n°");
     expect(html).toContain("Formation vendue");
   });
 });

@@ -49,12 +49,23 @@ export function companyPostalAddress(company: CompanyIdentity = BYOUND_COMPANY):
 
 const PLACEHOLDER_NDA = "28280164028";
 
+/** NDA sans espaces — copie OPCO / Ready / BPF. */
+export function ndaDigits(raw: string | null | undefined): string {
+  return resolveOfNda(raw);
+}
+
+/** Affichage officiel : 28 14 05026 14. */
 export function formatNda(raw: string | null | undefined): string {
-  const digits = String(raw ?? "").replace(/\D/g, "");
+  const digits = ndaDigits(raw);
   if (digits.length === 11) {
-    return digits.replace(/(\d{2})(\d{3})(\d{3})(\d{3})/, "$1 $2 $3 $4");
+    return `${digits.slice(0, 2)} ${digits.slice(2, 4)} ${digits.slice(4, 9)} ${digits.slice(9, 11)}`;
   }
   return String(raw ?? "").trim();
+}
+
+/** Mention légale documents et pied de mails — le numéro vient des paramètres OF. */
+export function ndaActivityDeclaration(raw?: string | null): string {
+  return `Déclaration d'activité enregistrée sous le n° ${formatNda(raw)} auprès du préfet de région Normandie. Cet enregistrement ne vaut pas agrément de l'État.`;
 }
 
 /** NDA officiel Byound, sauf valeur of_settings déjà renseignée et distincte de l’ancien placeholder. */

@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import QRCode from "qrcode";
-import { BYOUND_COMPANY, companyPostalAddress, formatNda } from "@/lib/company";
+import { BYOUND_COMPANY, companyPostalAddress, ndaActivityDeclaration } from "@/lib/company";
 import type { DossierDocContext } from "@/lib/formation-documents/context";
 import { renderHtmlToPdf } from "@/lib/formation-documents/html-pdf";
 import {
@@ -398,7 +398,8 @@ export function buildConvocationHtml(
   </div>
 
   <div class="footer">
-    <div>${esc(BYOUND_COMPANY.legal_name)} · ${esc(companyPostalAddress())} · SIRET ${esc(BYOUND_COMPANY.siret.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, "$1 $2 $3 $4"))} · NDA ${esc(formatNda(BYOUND_COMPANY.nda))} · TVA ${esc(BYOUND_COMPANY.vat_intra)}</div>
+    <div>${esc(BYOUND_COMPANY.legal_name)} · ${esc(companyPostalAddress())} · SIRET ${esc(BYOUND_COMPANY.siret.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, "$1 $2 $3 $4"))} · TVA ${esc(BYOUND_COMPANY.vat_intra)}</div>
+    <div>${esc(ndaActivityDeclaration(BYOUND_COMPANY.nda))}</div>
     <div>Émise le ${esc(formatDateAdmin(issuedAt))}</div>
   </div>
 </div>`;

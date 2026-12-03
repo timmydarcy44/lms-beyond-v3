@@ -1,6 +1,7 @@
 import { CareLogo } from "@/components/care/care-logo";
 import { CareLink } from "@/components/care/care-host";
 import { CARE_HOME } from "@/lib/care/home-copy";
+import { ndaActivityDeclaration } from "@/lib/company";
 
 export function CareFooter() {
   return (
@@ -30,6 +31,9 @@ export function CareFooter() {
           <p style={{ maxWidth: 420, color: "rgba(255,255,255,0.7)", margin: 0 }}>{CARE_HOME.footer.tagline}</p>
         </div>
         <p className="care-helpline">{CARE_HOME.footer.helpline}</p>
+        <p style={{ margin: "16px 0 0", maxWidth: 640, color: "rgba(255,255,255,0.45)", fontSize: 12, lineHeight: 1.5 }}>
+          {ndaActivityDeclaration()}
+        </p>
       </div>
     </footer>
   );

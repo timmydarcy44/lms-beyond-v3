@@ -4,6 +4,7 @@ import {
   BYOUND_COMPANY,
   companyPostalAddress,
   formatNda,
+  ndaActivityDeclaration,
   type CompanyIdentity,
 } from "@/lib/company";
 import type { DossierDocContext } from "@/lib/formation-documents/context";
@@ -279,7 +280,8 @@ ${NEO_BANK_DOC_CSS}
   </div>
 
   <div class="footer">
-    <div>${esc(company.legal_name)} · SIRET ${esc(formatSiret(company.siret))} · TVA ${esc(company.vat_intra)} · NDA ${esc(formatNda(company.nda))} · ${esc(companyPostalAddress(company))}</div>
+    <div>${esc(company.legal_name)} · SIRET ${esc(formatSiret(company.siret))} · TVA ${esc(company.vat_intra)} · ${esc(companyPostalAddress(company))}</div>
+    <div>${esc(ndaActivityDeclaration(company.nda))}</div>
     <div>Page 1 / 1</div>
   </div>
 </div>`;

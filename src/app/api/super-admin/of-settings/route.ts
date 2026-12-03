@@ -6,6 +6,7 @@ import {
   mergeCertifiedIntoActivities,
   readQualiopiCertifiedFromRow,
 } from "@/lib/qualiopi/of-qualiopi-certified";
+import { resolveOfNda } from "@/lib/company";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
 const OF_SETTINGS_ID = "00000000-0000-4000-8000-000000000001";
@@ -91,6 +92,7 @@ export async function GET() {
   const settings = data
     ? {
         ...data,
+        nda: resolveOfNda((data as Record<string, unknown>).nda),
         qualiopi_certified: readQualiopiCertifiedFromRow(data as Record<string, unknown>),
       }
     : null;

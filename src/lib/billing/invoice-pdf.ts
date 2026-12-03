@@ -3,7 +3,13 @@ import { join } from "node:path";
 import { jsPDF } from "jspdf";
 import type { VatMode } from "@/lib/billing/amounts";
 import { vatLegalMention } from "@/lib/billing/amounts";
-import { BYOUND_COMPANY, companyPostalAddress, formatNda, resolveOfNda } from "@/lib/company";
+import {
+  BYOUND_COMPANY,
+  companyPostalAddress,
+  formatNda,
+  ndaActivityDeclaration,
+  resolveOfNda,
+} from "@/lib/company";
 import { formatEuro } from "@/lib/money/format-euro";
 
 const PAGE = { w: 210, h: 297 };
@@ -204,6 +210,10 @@ export function buildOrgInvoicePdf(input: InvoicePdfInput): Buffer {
     y,
     { maxWidth: PAGE.w - margin * 2 },
   );
+  y += 8;
+  doc.text(ndaActivityDeclaration(o.nda), margin, y, {
+    maxWidth: PAGE.w - margin * 2,
+  });
 
   return Buffer.from(doc.output("arraybuffer"));
 }

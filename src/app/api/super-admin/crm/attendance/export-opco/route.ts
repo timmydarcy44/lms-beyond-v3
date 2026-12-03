@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
+import { ndaActivityDeclaration } from "@/lib/company";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { loadSlotContext } from "@/lib/formation-attendance/slot-context";
 
@@ -90,6 +91,7 @@ export async function GET(req: NextRequest) {
         .join(" | ")}`,
     ),
   );
+  lines.push(csv(ndaActivityDeclaration()));
 
   const csvBody = lines.join("\n");
   return new NextResponse(csvBody, {

@@ -3,7 +3,7 @@ import path from "path";
 import { PDFDocument, StandardFonts, type PDFFont } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { formatNda, resolveOfNda } from "@/lib/company";
+import { ndaActivityDeclaration } from "@/lib/company";
 import type { DossierDocContext } from "@/lib/formation-documents/context";
 import { formatPostalAddress } from "@/lib/formation-documents/postal-address";
 import { assembleQuote } from "@/lib/formation-documents/assemble-quote";
@@ -204,7 +204,7 @@ export function buildQuoteDetailFromContext(
         ? `SIRET ${ctx.of.siret.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, "$1 $2 $3 $4")}`
         : null,
       ctx.of.vat_intra ? `TVA ${ctx.of.vat_intra}` : null,
-      `NDA ${formatNda(resolveOfNda(ctx.of.nda))}`,
+      ndaActivityDeclaration(ctx.of.nda),
     ]
       .filter(Boolean)
       .join(" · "),

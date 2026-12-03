@@ -2,6 +2,8 @@
  * Contrat de prestation / sous-traitance pédagogique uniformisé (Qualiopi ind. 27).
  * Texte type à personnaliser (OF + intervenant) puis à faire signer.
  */
+import { ndaActivityDeclaration, resolveOfNda } from "@/lib/company";
+
 
 export type ContratPrestationParts = {
   ofLegalName: string;
@@ -23,7 +25,8 @@ export function buildContratPrestationMarkdown(p: ContratPrestationParts): strin
   return `# Contrat de prestation de formation — sous-traitance pédagogique
 
 **Organisme de formation (donneur d’ordre)** : ${of}
-**NDA** : ${p.ofNda || "[NDA]"}
+**NDA** : ${resolveOfNda(p.ofNda)}
+${ndaActivityDeclaration(p.ofNda)}
 ${p.ofSiret ? `**SIRET** : ${p.ofSiret}` : ""}
 ${p.ofAddress ? `**Siège** : ${p.ofAddress}` : ""}
 

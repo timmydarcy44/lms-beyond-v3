@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ndaActivityDeclaration } from "@/lib/company";
 import { loadSlotContext } from "@/lib/formation-attendance/slot-context";
 import { newDocToken, uploadFormationPdf } from "@/lib/formation-documents/storage";
 
@@ -86,13 +87,16 @@ export async function archiveEmargementPdf(
   }
 
   y += 6;
-  doc.setFontSize(9);
+  doc.setFontSize(8);
   doc.setTextColor(100);
   doc.text(
     "Document archive pour le coffre Qualiopi — signatures numeriques / code salle Byound.",
     margin,
     y,
+    { maxWidth: 178 },
   );
+  y += 8;
+  doc.text(ndaActivityDeclaration(), margin, y, { maxWidth: 178 });
 
   const buffer = Buffer.from(doc.output("arraybuffer"));
   const uploaded = await uploadFormationPdf(service, {

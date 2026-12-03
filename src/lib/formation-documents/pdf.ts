@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf";
-import { formatNda, resolveOfNda } from "@/lib/company";
+import { formatNda, ndaActivityDeclaration, resolveOfNda } from "@/lib/company";
 import type { Lot4DocumentKind } from "@/lib/formation-documents/constants";
 import {
   eurosFromCents,
@@ -70,14 +70,14 @@ function drawHeader(doc: jsPDF, ctx: DossierDocContext, title: string) {
   return Math.max(y + 20, 56);
 }
 
-function drawFooter(doc: jsPDF) {
+function drawFooter(doc: jsPDF, nda?: string | null) {
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  doc.setFontSize(8);
+  doc.setFontSize(7);
   doc.setTextColor(140, 140, 150);
-  doc.text("Document généré par Byound — www.byound.fr", pageW / 2, pageH - 10, {
-    align: "center",
-  });
+  const mention = ndaActivityDeclaration(nda);
+  const wrapped = doc.splitTextToSize(mention, pageW - 36);
+  doc.text(wrapped, pageW / 2, pageH - 16, { align: "center" });
 }
 
 function moneyLines(ctx: DossierDocContext): string[] {
@@ -611,7 +611,7 @@ export function buildFormationDocumentPdf(opts: BuildOpts): Buffer {
       );
       break;
   }
-  drawFooter(doc);
+  drawFooter(doc, opts.ctx.of.nda);
   const array = doc.output("arraybuffer");
   return Buffer.from(array);
 }

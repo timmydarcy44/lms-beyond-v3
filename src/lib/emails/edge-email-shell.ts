@@ -1,3 +1,5 @@
+import { ndaActivityDeclaration } from "@/lib/company";
+
 /** Emails Byound — style Revolut : logo nu, bouton droit, pas de pastille. */
 
 export const EDGE_EMAIL_LOGO_URL = "https://www.byound.fr/brand/logo-byound-noir.png";
@@ -89,7 +91,8 @@ export function buildEdgeEmailShell(params: EdgeEmailShellParams): string {
           ${cta}
           ${footer}
           <p style="margin:48px 0 0;padding-top:24px;border-top:1px solid ${line};font-size:13px;line-height:1.5;color:${muted};">
-            Byound · <a href="https://www.byound.fr" style="color:${ink};text-decoration:none;">byound.fr</a>
+            Byound · <a href="https://www.byound.fr" style="color:${ink};text-decoration:none;">byound.fr</a><br/>
+            ${escapeEdgeEmailHtml(ndaActivityDeclaration())}
           </p>
         </td></tr>
       </table>

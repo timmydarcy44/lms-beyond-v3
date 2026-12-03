@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EDGE_HREFS } from "@/lib/edge-site/constants";
+import { ndaActivityDeclaration } from "@/lib/company";
 
 export function EdgeFooter() {
   return (
@@ -11,6 +12,7 @@ export function EdgeFooter() {
             École de formation professionnelle certifiante · Normandie
           </p>
           <p className="mt-6 text-[11px] text-white/30">© {new Date().getFullYear()} Byound Business School</p>
+          <p className="mt-2 max-w-md text-[11px] leading-relaxed text-white/25">{ndaActivityDeclaration()}</p>
         </div>
         <nav
           className="flex flex-wrap gap-x-8 gap-y-2 text-[13px] text-white/30 sm:justify-end"

@@ -1,5 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { BYOUND_COMPANY, companyPostalAddress, mergeOfSettingsIntoCompany } from "@/lib/company";
+import {
+  BYOUND_COMPANY,
+  companyPostalAddress,
+  mergeOfSettingsIntoCompany,
+  ndaDigits,
+} from "@/lib/company";
 import { daysUntil } from "@/lib/ready/copy-format";
 import { bufferFromDb, decryptJson } from "@/lib/ready/crypto";
 import { computeDepositDeadline } from "@/lib/ready/lifecycle";
@@ -271,7 +276,7 @@ export async function loadReadyFiche(
     of: {
       legal_name: companyOf.legal_name || BYOUND_COMPANY.legal_name,
       siret: companyOf.siret,
-      nda: companyOf.nda,
+      nda: ndaDigits(companyOf.nda),
       qualiopi: "Qualiopi — actions de formation",
       address: companyPostalAddress(companyOf),
       contact: companyOf.email,

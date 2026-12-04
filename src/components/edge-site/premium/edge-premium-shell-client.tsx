@@ -5,7 +5,7 @@ import { ByoundBusinessQualiopiSection } from "@/components/edge-site/premium/by
 import { EdgePremiumConfigProvider } from "@/components/edge-site/premium/edge-premium-config-context";
 import { EdgePremiumFixedHeader } from "@/components/edge-site/premium/edge-premium-fixed-header";
 import { EdgePremiumFooter } from "@/components/edge-site/premium/edge-premium-footer";
-import { isByoundBusinessQualiopiPath } from "@/lib/edge-site/byound-business-qualiopi";
+import { shouldInjectQualiopiInPremiumShell } from "@/lib/edge-site/byound-business-qualiopi";
 import type { EdgePremiumConfig } from "@/lib/edge-site/premium-constants";
 
 type Props = {
@@ -26,7 +26,7 @@ export function EdgePremiumShellClient({
   showFooter = true,
 }: Props) {
   const pathname = usePathname() ?? "";
-  const showQualiopi = isByoundBusinessQualiopiPath(pathname);
+  const showQualiopi = shouldInjectQualiopiInPremiumShell(pathname);
 
   return (
     <EdgePremiumConfigProvider config={config}>

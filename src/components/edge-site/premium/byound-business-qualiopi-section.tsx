@@ -38,19 +38,14 @@ export function ByoundBusinessQualiopiSection() {
           >
             Une qualité certifiée par l&apos;État.
           </h2>
-          <div
-            className="mt-8 overflow-hidden rounded-[18px] border bg-white p-6 sm:p-8"
-            style={{ borderColor: HAIR }}
-          >
-            {/* Logo officiel Certifopac, fond clair : aucune retouche. */}
-            <img
-              src={BYOUND_BUSINESS_QUALIOPI_LOGO_SRC}
-              alt="Qualiopi processus certifié — République française"
-              className="mx-auto h-auto w-full max-w-[340px]"
-              width={680}
-              height={280}
-            />
-          </div>
+          {/* Logo officiel Certifopac, fond clair : aucune retouche ni cadre. */}
+          <img
+            src={BYOUND_BUSINESS_QUALIOPI_LOGO_SRC}
+            alt="Qualiopi processus certifié — République française"
+            className="mt-8 h-auto w-full max-w-[340px]"
+            width={680}
+            height={280}
+          />
           <p className="mt-5 text-[13px] leading-relaxed" style={{ color: MUTED }}>
             La certification qualité a été délivrée au titre de la catégorie d&apos;actions suivante :{" "}
             <strong className="font-semibold" style={{ color: INK }}>

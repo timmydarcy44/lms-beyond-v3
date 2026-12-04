@@ -4,6 +4,7 @@ import { HomeExperts } from "@/components/home/experts";
 import { HomeFigures } from "@/components/home/figures";
 import { HomeFinalCta } from "@/components/home/final-cta";
 import { HomeFooter } from "@/components/home/site-footer";
+import { ByoundBusinessQualiopiSection } from "@/components/edge-site/premium/byound-business-qualiopi-section";
 import { HomeHero } from "@/components/home/hero";
 import { HomeMethod } from "@/components/home/method";
 import { HomeSocialProof } from "@/components/home/social-proof";
@@ -57,6 +58,7 @@ export async function HomePage() {
       <HomeFigures />
       <HomeTrainers href={content.trainerHref} />
       <HomeFinalCta contactHref={content.contactHref} demoHref={content.demoHref} />
+      <ByoundBusinessQualiopiSection />
       <HomeFooter columns={content.footer} legal={content.legal} />
     </div>
   );

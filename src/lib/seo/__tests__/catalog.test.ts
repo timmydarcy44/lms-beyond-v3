@@ -15,12 +15,15 @@ describe("byoundSeoCatalog", () => {
     expect(paths).toContain("/alternative-bts-ndrc");
     expect(paths).toContain("/alternative-bts-mco");
     expect(paths).toContain("/alternative-bts-gpme");
+    expect(paths).toContain("/formations");
+    expect(paths).toContain("/formations/bachelor");
     expect(paths).not.toContain("/ecole/alternative-bts");
   });
 
   it("n’inclut pas les landing Edge devenues hors produit", () => {
-    expect(paths).not.toContain("/formations/bts");
-    expect(paths).not.toContain("/apprenants");
+    expect(paths).toContain("/formations");
+    expect(paths).toContain("/formations/bts");
+    expect(paths).toContain("/apprenants");
     expect(paths).not.toContain("/online");
     expect(paths).not.toContain("/alternance");
     expect(paths).not.toContain("/admissions");

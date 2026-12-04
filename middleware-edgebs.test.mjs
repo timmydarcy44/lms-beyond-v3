@@ -20,6 +20,9 @@ for (const route of [
   "/tarifs",
   "/edge-lab/alternance",
   "/formateurs-experts",
+  "/formations/bts",
+  "/business/competences",
+  "/edgeonline/formations/",
 ]) {
   assert.ok(source.includes(route.replace("/edge-lab", "").replace(/^\//, "") || "alternance"));
 }
@@ -56,5 +59,27 @@ describe("middleware-edgebs (routing helpers)", () => {
   it("detects marketing paths", () => {
     expect(isMarketing("/alternance")).toBe(true);
     expect(isMarketing("/unknown")).toBe(false);
+  });
+});
+
+function catalogPathFromEdgeOnlinePrefix(pathname) {
+  if (pathname === "/edgeonline/formations" || pathname === "/edgeonline/formations/") {
+    return "/edgeonline";
+  }
+  if (pathname.startsWith("/edgeonline/formations/")) {
+    return `/formations/${pathname.slice("/edgeonline/formations/".length)}`;
+  }
+  return null;
+}
+
+describe("catalogue LMS : une seule URL publique", () => {
+  it("redirige les fiches /edgeonline/formations vers /formations", () => {
+    expect(
+      catalogPathFromEdgeOnlinePrefix(
+        "/edgeonline/formations/introduction-a-l-analyse-comportementale-fondements",
+      ),
+    ).toBe("/formations/introduction-a-l-analyse-comportementale-fondements");
+    expect(catalogPathFromEdgeOnlinePrefix("/edgeonline/formations")).toBe("/edgeonline");
+    expect(catalogPathFromEdgeOnlinePrefix("/edgeonline")).toBe(null);
   });
 });

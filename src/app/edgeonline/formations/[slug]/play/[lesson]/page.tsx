@@ -10,6 +10,10 @@ import { getEdgeOnlineCourseDetailBySlug } from "@/lib/queries/edge-online-cours
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+export const metadata = {
+  robots: { index: false, follow: false },
+};
+
 export default async function EdgeOnlineFormationLessonPlayPage({
   params,
 }: {

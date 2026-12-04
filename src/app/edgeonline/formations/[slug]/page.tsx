@@ -1,14 +1,41 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { FormationDetailView, type Episode } from "@/app/catalog/formations/[slug]/view";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { LearningSessionTracker } from "@/components/learning-session-tracker";
+import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { edgeOnlinePublicHref } from "@/lib/edge-online-public-path";
 import { getEdgeOnlineHrefPrefixServer } from "@/lib/edge-online-public-path.server";
 import { getEdgeOnlineCourseDetailBySlug } from "@/lib/queries/edge-online-course-detail";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+export async function generateMetadata(props: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug: rawSlug } = await props.params;
+  const slug = decodeURIComponent(String(rawSlug ?? "")).trim();
+  const loaded = slug ? await getEdgeOnlineCourseDetailBySlug(slug) : null;
+  const title = loaded?.detail.title || "Formation";
+  const description = loaded?.card.meta || undefined;
+  const canonical = `${BYOUND_PUBLIC_ORIGIN}/formations/${encodeURIComponent(slug)}`;
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    robots: { index: true, follow: true },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: "Byound",
+      locale: "fr-FR",
+      type: "website",
+    },
+  };
+}
 
 export default async function EdgeOnlineFormationDetailPage(props: {
   params: Promise<{ slug: string }>;

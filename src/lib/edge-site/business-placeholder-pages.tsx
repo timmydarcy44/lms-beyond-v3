@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { EdgeBusinessPlaceholderPage } from "@/components/edge-site/marketing/edge-business-placeholder-page";
+import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 
 export type BusinessPlaceholderDef = {
   title: string;
@@ -110,9 +111,12 @@ export type BusinessPlaceholderSlug = keyof typeof BUSINESS_PLACEHOLDER_PAGES;
 
 export function businessPlaceholderMetadata(slug: BusinessPlaceholderSlug): Metadata {
   const page = BUSINESS_PLACEHOLDER_PAGES[slug];
+  const canonical = `${BYOUND_PUBLIC_ORIGIN}/business/${slug}`;
   return {
     title: `${page.title} — Byound Business`,
     description: page.description,
+    alternates: { canonical },
+    robots: { index: true, follow: true },
   };
 }
 

@@ -12,7 +12,7 @@ export type SeoCatalogItem = {
 
 /**
  * Pages publiques Byound réellement à optimiser.
- * Pas les landing génériques Edge (BTS, /online, /apprenants, /alternance en redirect).
+ * Pas les landing génériques devenues hors produit (/online, /alternance, /admissions).
  */
 export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
   { path: "/", label: "Accueil", group: "Marque" },
@@ -29,6 +29,31 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
     key: "notreMission",
   },
   { path: "/contact", label: "Contact", group: "Marque", key: "contact" },
+  { path: "/apprenants", label: "Apprenants", group: "Marque", key: "apprenants" },
+  {
+    path: "/formations",
+    label: "Formations",
+    group: "École",
+    key: "formations",
+  },
+  {
+    path: "/formations/bts",
+    label: "Formations · BTS",
+    group: "École",
+    key: "formationsBts",
+  },
+  {
+    path: "/formations/bachelor",
+    label: "Formations · Bachelor",
+    group: "École",
+    key: "formationsBachelor",
+  },
+  {
+    path: "/formations/mastere",
+    label: "Formations · Mastère",
+    group: "École",
+    key: "formationsMastere",
+  },
   { path: "/blog", label: "Blog", group: "Marque", key: "blog" },
   { path: "/guides", label: "Guides", group: "Marque", key: "guides" },
   { path: "/webinaires", label: "Webinaires", group: "Marque", key: "webinaires" },

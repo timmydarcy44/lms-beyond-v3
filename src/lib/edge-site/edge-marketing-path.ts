@@ -45,11 +45,18 @@ export function isEdgeLabStaticAsset(pathname: string): boolean {
   return /\.(png|jpe?g|webp|svg|ico|pdf|gif)$/i.test(pathname);
 }
 
-/** Chemins edgebs.fr réécrits vers /edge-lab/* (hors catalogue /formations → edgeonline). */
+const SCHOOL_FORMATION_MARKETING = new Set([
+  "/formations",
+  "/formations/bts",
+  "/formations/bachelor",
+  "/formations/mastere",
+]);
+
+/** Chemins edgebs.fr réécrits vers /edge-lab/* (fiches LMS `/formations/[slug]` hors landings école). */
 export function getEdgeBsMarketingRewritePrefixes(): string[] {
   const fromRegistry = MARKETING_PAGE_REGISTRY.map((entry) => `/${entry.path}`);
   const filtered = fromRegistry.filter(
-    (path) => path !== "/formations" && !path.startsWith("/formations/"),
+    (path) => SCHOOL_FORMATION_MARKETING.has(path) || (path !== "/formations" && !path.startsWith("/formations/")),
   );
   return [...new Set([...EDGE_BS_LEGACY_PUBLIC_PREFIXES, ...filtered])];
 }

@@ -1,8 +1,11 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { ByoundBusinessQualiopiSection } from "@/components/edge-site/premium/byound-business-qualiopi-section";
 import { EdgePremiumConfigProvider } from "@/components/edge-site/premium/edge-premium-config-context";
 import { EdgePremiumFixedHeader } from "@/components/edge-site/premium/edge-premium-fixed-header";
 import { EdgePremiumFooter } from "@/components/edge-site/premium/edge-premium-footer";
+import { isByoundBusinessQualiopiPath } from "@/lib/edge-site/byound-business-qualiopi";
 import type { EdgePremiumConfig } from "@/lib/edge-site/premium-constants";
 
 type Props = {
@@ -22,6 +25,9 @@ export function EdgePremiumShellClient({
   showTopBar = true,
   showFooter = true,
 }: Props) {
+  const pathname = usePathname() ?? "";
+  const showQualiopi = isByoundBusinessQualiopiPath(pathname);
+
   return (
     <EdgePremiumConfigProvider config={config}>
       <div
@@ -47,6 +53,7 @@ export function EdgePremiumShellClient({
         >
           {children}
         </main>
+        {showQualiopi ? <ByoundBusinessQualiopiSection /> : null}
         {showFooter ? <EdgePremiumFooter /> : null}
       </div>
     </EdgePremiumConfigProvider>

@@ -72,7 +72,10 @@ function mapRow(row: Record<string, unknown>, cursusByAlias: Map<string, string>
   return {
     slug: text(row.slug),
     title: text(row.title) || "Offre",
-    sector: text(row.sector) || "Secteur non précisé",
+    sector: (() => {
+      const sector = text(row.sector);
+      return !sector || sector === "Secteur non précisé" ? "" : sector;
+    })(),
     sizeLabel: text(row.size_label) || "Taille non précisée",
     city: text(row.city),
     contractType: text(row.contract_type),
@@ -84,7 +87,7 @@ function mapRow(row: Record<string, unknown>, cursusByAlias: Map<string, string>
     benefits: labels(row.benefits),
     description: split.description,
     missions: split.missions,
-    skills: labels(row.skills).slice(0, 8),
+    skills: labels(row.skills),
     softSkills: softSkills(row.soft_skill_ids),
     steps: stepsOf(row.recruitment_steps),
     cursus: cursusId ? getCfaSpecializationLabel(cursusId) : diploma,
@@ -104,9 +107,16 @@ async function cursusMap(db: SupabaseClient) {
   return map;
 }
 
-export async function listPublicOffers(db: SupabaseClient): Promise<PublicOffer[]> {
+export async function listPublicOffers(
+  db: SupabaseClient,
+  options?: { limit?: number },
+): Promise<PublicOffer[]> {
   const [rows, aliases] = await Promise.all([
-    db.from("public_job_offers").select(COLUMNS).order("published_at", { ascending: false }).limit(60),
+    db
+      .from("public_job_offers")
+      .select(COLUMNS)
+      .order("published_at", { ascending: false })
+      .limit(options?.limit ?? 60),
     cursusMap(db),
   ]);
   if (rows.error || !rows.data) return [];

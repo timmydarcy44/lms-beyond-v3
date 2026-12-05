@@ -1,3 +1,5 @@
+import { formatEuro } from "@/lib/money/format-euro";
+
 export const DEMO_SLUGS = [
   "edge-business-demo",
   "edge-demo-rh-aw78",
@@ -315,8 +317,7 @@ export function buildActivityRow(input: {
 }
 
 export function formatEurosHt(cents: number) {
-  const euros = Math.round(cents / 100);
-  return `${new Intl.NumberFormat("fr-FR").format(euros)} €`;
+  return formatEuro(cents);
 }
 
 export function formatEuroDelta(cents: number) {

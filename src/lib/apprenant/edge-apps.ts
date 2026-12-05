@@ -284,6 +284,8 @@ export function resolveEdgeAppFromPathname(pathname: string | null | undefined):
   if (
     p.startsWith("/dashboard/apprenant/recrutement") ||
     p.startsWith("/dashboard/apprenant/matching") ||
+    p.startsWith("/dashboard/apprenant/offres") ||
+    p.startsWith("/dashboard/apprenant/opportunites") ||
     p.startsWith("/dashboard/apprenant/entreprise") ||
     p.startsWith("/dashboard/apprenant/missions")
   ) {

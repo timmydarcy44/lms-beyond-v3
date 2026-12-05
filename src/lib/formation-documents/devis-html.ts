@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { vatLegalMention, vatModeFromAmounts } from "@/lib/billing/amounts";
-import { formatInvoiceDateFr } from "@/lib/billing/invoice-html";
+import { formatInvoiceDateFr, wrapPrintHtml } from "@/lib/billing/invoice-html";
 import { byoundLogoImgHtml } from "@/lib/brand/logo-data-url";
 import {
   BYOUND_COMPANY,
@@ -70,7 +70,7 @@ function modalityLine(ctx: DossierDocContext): string | null {
 const CSS = `
 @page { size: A4; margin: 12mm 13mm 15mm; }
 * { box-sizing: border-box; }
-.page { font-family: Manrope, Inter, -apple-system, "Helvetica Neue", Arial, sans-serif; color: ${INK}; font-size: 9.5pt; font-variant-numeric: tabular-nums; letter-spacing: -0.05px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { background:#fff; color: ${INK}; font-family: Manrope, Inter, -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 9.5pt; font-variant-numeric: tabular-nums; letter-spacing: -0.05px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .lab { font-size: 7.5pt; font-weight: 700; color: ${MUTED}; letter-spacing: 0.2px; }
 .val { font-size: 10pt; font-weight: 700; margin-top: 2px; line-height: 1.35; }
 .h { font-size: 13pt; font-weight: 800; letter-spacing: -0.4px; }
@@ -319,7 +319,7 @@ export function buildDevisHtmlDocument(
     </div>
   </div>`;
 
-  const html = `<style>${CSS}</style><div class="page">${hero}${form}${incl}${detailBlock}${sign}${foot}</div>`;
+  const html = wrapPrintHtml(CSS, `<div class="page">${hero}${form}${incl}${detailBlock}${sign}${foot}</div>`);
 
   return {
     quoteNumber: detail.quoteNumber,

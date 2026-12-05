@@ -145,7 +145,7 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "Byound formation compétences | école et OF Qualiopi",
     "Organisme de formation Qualiopi et école en alternance à Caen et au Havre. Titres RNCP, formations en entreprise et compétences mesurables pour vous.",
     {
-      h1: "Byound formation compétences",
+      h1: "Apprendre. Prouver. Avancer.",
       h2: ["Deux univers. Une même ambition.", "Apprendre. Pratiquer. Prouver. Évoluer."],
       keywords: ["Byound formation compétences", "organisme de formation", "école alternance Caen", "école alternance Le Havre"],
       faq: [

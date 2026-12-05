@@ -39,7 +39,7 @@ const HREF = {
   parcours: "/dashboard/apprenant/parcours",
   competences: "/dashboard/apprenant/skills",
   tests: "/dashboard/apprenant/tests",
-  opportunites: "/dashboard/apprenant/opportunites",
+  opportunites: "/dashboard/apprenant/offres",
   care: "/dashboard/apprenant/care",
   profil: "/dashboard/apprenant/profil",
   planning: "/dashboard/apprenant/planning",
@@ -106,6 +106,12 @@ export function buildUnifiedLearnerNav(input: {
     items: [{ label: "Accueil", href: HREF.home, icon: Home }],
   };
 
+  const avenir: UnifiedNavGroup = {
+    id: "avenir",
+    label: "Mon avenir",
+    items: [{ label: "Offres d'emploi", href: HREF.opportunites, icon: Briefcase }],
+  };
+
   if (input.showAlternanceNav || input.situation === "apprentice") {
     return [
       home,
@@ -124,6 +130,7 @@ export function buildUnifiedLearnerNav(input: {
         ],
       },
       formation,
+      avenir,
       pourMoi,
     ];
   }
@@ -135,7 +142,7 @@ export function buildUnifiedLearnerNav(input: {
     {
       id: "avenir",
       label: "Mon avenir",
-      items: [{ label: "Opportunités", href: HREF.opportunites, icon: Briefcase }],
+      items: [{ label: "Offres d'emploi", href: HREF.opportunites, icon: Briefcase }],
     },
     pourMoi,
   ];
@@ -166,6 +173,7 @@ export function isUnifiedNavItemActive(pathname: string | null, href: string, al
 export const LEGACY_APP_REDIRECTS: Record<string, string> = {
   "/dashboard/apprenant/profil-comportemental": HREF.tests,
   "/dashboard/apprenant/matching": HREF.opportunites,
+  "/dashboard/apprenant/opportunites": HREF.opportunites,
   "/dashboard/apprenant/recrutement": HREF.opportunites,
   "/dashboard/apprenant/recrutement/offres": HREF.opportunites,
   "/dashboard/apprenant/formations": HREF.parcours,

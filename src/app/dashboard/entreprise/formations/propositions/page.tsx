@@ -25,14 +25,22 @@ export default async function EntrepriseFormationsPropositionsPage() {
   return (
     <div className="flex min-h-screen bg-[#F4F4F1] text-[#0E1230]">
       <EnterpriseSidebar />
-      <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:pl-[280px]">
+      <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <OrgFormationsShell
           basePath="/dashboard/entreprise/formations"
-          title="Proposition de formation"
-          lead="Fiches sur-mesure conçues par Byound pour votre organisation. Demandez une modification, téléchargez ou imprimez la proposition."
+          title="Propositions de formation"
+          lead="Les formations conçues par Byound pour votre organisation. Ouvrez-les pour les accepter, demander une modification ou télécharger le PDF."
           variant="light"
           hideTabs
         >
+          <div className="mb-5 flex justify-end">
+            <Link
+              href="/dashboard/entreprise/formations/demander"
+              className="inline-flex h-11 items-center rounded-full bg-[#0E1230] px-4 text-sm font-bold text-white"
+            >
+              + Demander une formation
+            </Link>
+          </div>
           {error ? <p className="mb-4 text-sm text-[#B42318]">{error}</p> : null}
           {courses.length === 0 ? (
             <OrgFormationsEmpty

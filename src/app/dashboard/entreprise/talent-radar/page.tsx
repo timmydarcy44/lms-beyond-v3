@@ -66,7 +66,7 @@ export default function TalentRadarPage() {
   return (
     <div className="min-h-screen bg-[#050505] text-white">
       <EnterpriseSidebar />
-      <main className="min-h-screen px-8 py-10 pl-[260px]">
+      <main className="min-h-screen px-8 py-10">
         <div className="space-y-8">
           <header className="flex flex-wrap items-start justify-between gap-4">
             <div>

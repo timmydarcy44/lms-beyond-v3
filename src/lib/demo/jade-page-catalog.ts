@@ -22,6 +22,7 @@ const EXACT_REAL = new Set([
   "/dashboard/apprenant/profil",
   "/dashboard/apprenant/formations",
   "/dashboard/apprenant/matching",
+  "/dashboard/apprenant/offres",
   "/dashboard/apprenant/partage-entreprise",
   "/dashboard/formateur",
   "/dashboard/ecole",

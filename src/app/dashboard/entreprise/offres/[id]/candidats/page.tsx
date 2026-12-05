@@ -199,7 +199,7 @@ export default function MatchingCandidatsPage() {
   return (
     <div className="min-h-screen bg-[#050505] text-white">
       <EnterpriseSidebar />
-      <main className="min-h-screen px-8 py-10 pl-[260px]">
+      <main className="min-h-screen px-8 py-10">
         <div className="space-y-8">
           <header className="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -225,6 +225,12 @@ export default function MatchingCandidatsPage() {
                 </div>
               </div>
             </div>
+            <Link
+              href="/dashboard/entreprise/recrutement/candidats/nouveau"
+              className="inline-flex h-11 items-center rounded-full bg-[#6E5BFF] px-4 text-sm font-bold text-white"
+            >
+              Nouveau candidat
+            </Link>
             <div className="min-w-[220px]">
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger className="border-white/10 bg-[#0B0B0B] text-white/80">

@@ -1373,7 +1373,7 @@ export function ApprenantDashboardClient({
             courses={courses}
             badgesHref="/dashboard/apprenant/badges"
             resultsHref="/dashboard/apprenant/results"
-            matchingHref="/dashboard/apprenant/matching"
+            matchingHref="/dashboard/apprenant/offres"
             visibleOpenBadges={visibleOpenBadges}
             earnedOpenBadges={earnedOpenBadges}
             discScores={discScores}

@@ -298,7 +298,7 @@ export async function loadAccountDetail(orgId: string) {
       .order("sent_at", { ascending: false })
       .limit(100),
     db.from("org_notes").select("id, body, updated_at").eq("org_id", orgId).order("updated_at", { ascending: false }).limit(1),
-    db.from("org_billing_documents").select("id, doc_type, number, status, issued_at, due_at, paid_at, amount_ht_cents, sale_type, opco_ht_cents").eq("org_id", orgId).order("issued_at", { ascending: false }),
+    db.from("org_billing_documents").select("id, doc_type, number, status, issued_at, due_at, paid_at, amount_ht_cents, amount_tva_cents, amount_ttc_cents, sale_type, opco_ht_cents").eq("org_id", orgId).order("issued_at", { ascending: false }),
     db.from("courses").select("id, title, status, cover_image, delivery_format").eq("org_id", orgId).limit(40),
     // Formations LMS Byound (publisher=byound) — distinctes des offres catalogue commercial
     db

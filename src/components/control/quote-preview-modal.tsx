@@ -119,7 +119,12 @@ export function QuotePreviewModal({
         </div>
         <div className="min-h-0 flex-1 overflow-auto bg-[#0B1122] p-4">
           {html ? (
-            <iframe title="Aperçu devis" className="h-[min(1200px,calc(92vh-180px))] w-full rounded-2xl bg-white" srcDoc={html} />
+            <iframe
+              title="Aperçu devis"
+              className="h-[min(1200px,calc(92vh-180px))] w-full rounded-2xl bg-white"
+              style={{ colorScheme: "light", backgroundColor: "#fff" }}
+              srcDoc={html}
+            />
           ) : (
             <p className="p-8 text-sm text-[#8A93AE]">{busy ? "Chargement du devis…" : error || "Aperçu indisponible."}</p>
           )}

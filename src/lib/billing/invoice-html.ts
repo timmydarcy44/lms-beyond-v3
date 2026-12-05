@@ -141,10 +141,17 @@ export type InvoiceHtmlInput = {
   dueDays?: number;
 };
 
+export function wrapPrintHtml(css: string, body: string): string {
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="color-scheme" content="light"><style>
+html,body{margin:0;background:#fff;color:#0B0D17;color-scheme:light;}
+${css}
+</style></head><body>${body}</body></html>`;
+}
+
 const CSS = `
 @page { size: A4; margin: 12mm 13mm 15mm; }
 * { box-sizing: border-box; }
-.page { font-family: Manrope, Inter, -apple-system, "Helvetica Neue", Arial, sans-serif; color: ${INK}; font-size: 9.5pt; font-variant-numeric: tabular-nums; letter-spacing: -0.05px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { background:#fff; color: ${INK}; font-family: Manrope, Inter, -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 9.5pt; font-variant-numeric: tabular-nums; letter-spacing: -0.05px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .lab { font-size: 7.5pt; font-weight: 700; color: ${MUTED}; letter-spacing: 0.2px; }
 .val { font-size: 10pt; font-weight: 700; margin-top: 2px; line-height: 1.35; }
 .h { font-size: 13pt; font-weight: 800; letter-spacing: -0.4px; }
@@ -368,5 +375,5 @@ export function buildFactureHtmlDocument(ctx: DossierDocContext, input: InvoiceH
     </div>
   </div>`;
 
-  return `<style>${CSS}</style><div class="page">${hero}${form}${stags}${detail}${pay}${foot}</div>`;
+  return wrapPrintHtml(CSS, `<div class="page">${hero}${form}${stags}${detail}${pay}${foot}</div>`);
 }

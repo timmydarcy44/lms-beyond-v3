@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { MetalBadgeCard } from "@/components/openbadges/metal-badge-card";
 import { formatEuroDelta, formatEurosHt, summarizeRevenue, type BillingDoc } from "@/lib/control/policy";
+import { formatEuro } from "@/lib/money/format-euro";
 import { startClientView } from "@/lib/control/start-client-view";
 import type { loadAccountDetail } from "@/lib/control/load";
 import { DisabledTip, EmptyState, Field, KpiCard, SegmentedFilter, SidePanel, fieldClass } from "./chrome";
@@ -27,6 +28,16 @@ import { formatPersonName } from "@/lib/control/account-participants-format";
 import { deleteOrganizationAction } from "@/app/super/organisations/[id]/actions";
 
 type Detail = Awaited<ReturnType<typeof loadAccountDetail>>;
+
+function documentTtcCents(doc: {
+  amount_ht_cents?: number | null;
+  amount_tva_cents?: number | null;
+  amount_ttc_cents?: number | null;
+}) {
+  const ttc = Number(doc.amount_ttc_cents ?? 0);
+  if (ttc > 0) return ttc;
+  return Math.max(0, Number(doc.amount_ht_cents ?? 0) + Number(doc.amount_tva_cents ?? 0));
+}
 
 /** Onglets de contenu (sous-vues comprises). */
 type Tab =
@@ -1010,7 +1021,7 @@ function RevenueTab({ detail }: { detail: Detail }) {
                   setPreviewInvoice({
                     id: String(doc.id),
                     number: doc.number,
-                    amountCents: Number(doc.amount_ht_cents ?? 0),
+                    amountCents: documentTtcCents(doc),
                     objectLabel: String(doc.sale_type || doc.doc_type),
                   });
                 }
@@ -1019,7 +1030,7 @@ function RevenueTab({ detail }: { detail: Detail }) {
               <span>{doc.number || "—"}</span>
               <span>{doc.sale_type || doc.doc_type}</span>
               <span>{new Date(doc.issued_at).toLocaleDateString("fr-FR")}</span>
-              <span className="text-right">{formatEurosHt(Number(doc.amount_ht_cents))}</span>
+              <span className="text-right">{formatEuro(documentTtcCents(doc))}</span>
               <InvoiceStatus status={doc.status} paidByOpco={Number(doc.opco_ht_cents ?? 0) > 0 && Boolean(doc.paid_at)} />
               <span className="flex items-center gap-2">
                 {orgId && doc.doc_type === "invoice" ? (
@@ -1032,7 +1043,7 @@ function RevenueTab({ detail }: { detail: Detail }) {
                         setPreviewInvoice({
                           id: String(doc.id),
                           number: doc.number,
-                          amountCents: Number(doc.amount_ht_cents ?? 0),
+                          amountCents: documentTtcCents(doc),
                           objectLabel: String(doc.sale_type || doc.doc_type),
                         });
                       }}
@@ -1073,7 +1084,7 @@ function RevenueBlock({ documents, fallbackCents }: { documents: Detail["documen
       issuedAt: doc.issued_at,
       dueAt: doc.due_at,
       paidAt: doc.paid_at,
-      amountHtCents: Number(doc.amount_ht_cents ?? 0),
+      amountHtCents: documentTtcCents(doc),
       saleType: (doc.sale_type as BillingDoc["saleType"]) ?? null,
       opcoHtCents: Number(doc.opco_ht_cents ?? 0),
     }));

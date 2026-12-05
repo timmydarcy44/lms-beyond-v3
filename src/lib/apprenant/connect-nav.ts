@@ -87,7 +87,7 @@ const BASE: ApprenantNavItem[] = [
   { label: "Parcours", href: PARCOURS_HREF, icon: BookMarked },
   { label: "Mes résultats", href: "/dashboard/apprenant/results", icon: Award },
   { label: "Wallet", href: "/dashboard/apprenant/badges", icon: Wallet },
-  { label: "Mes opportunités", href: "/dashboard/apprenant/matching", icon: Briefcase },
+  { label: "Mes opportunités", href: "/dashboard/apprenant/offres", icon: Briefcase },
   { label: "Réclamation", href: "/dashboard/apprenant/reclamation", icon: MessageSquareWarning },
   { label: "Signalement", href: "/dashboard/apprenant/signalement", icon: MessageSquareWarning },
 ];

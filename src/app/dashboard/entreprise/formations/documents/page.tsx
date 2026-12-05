@@ -11,7 +11,7 @@ export default async function EntrepriseDocumentsPage() {
   return (
     <div className="flex min-h-screen bg-[#F4F4F1] text-[#0E1230]">
       <EnterpriseSidebar />
-      <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:pl-[280px]">
+      <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <OrgFormationsShell
           basePath="/dashboard/entreprise/formations"
           title="Devis, conventions et factures"

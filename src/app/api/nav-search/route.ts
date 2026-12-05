@@ -1,0 +1,102 @@
+import { NextRequest, NextResponse } from "next/server";
+import { resolveEntrepriseAssistantAccess } from "@/lib/entreprise/assistant-access";
+import type { CommandHit } from "@/lib/nav/types";
+import { getServiceRoleClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: NextRequest) {
+  const space = request.nextUrl.searchParams.get("space") || "";
+  const q = (request.nextUrl.searchParams.get("q") || "").trim();
+  if (space !== "entreprise") return NextResponse.json({ error: "SPACE_UNSUPPORTED" }, { status: 400 });
+  if (q.length < 2) return NextResponse.json({ hits: [] });
+
+  const access = await resolveEntrepriseAssistantAccess();
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+
+  const db = getServiceRoleClient();
+  if (!db) return NextResponse.json({ error: "NO_DB" }, { status: 500 });
+
+  const orgId = access.organizationId;
+  const like = `%${q.replace(/[%_]/g, "")}%`;
+  const hits: CommandHit[] = [];
+
+  const [salaries, offres, formations, docs, invoices] = await Promise.all([
+    db
+      .from("employees")
+      .select("id, first_name, last_name, job_title")
+      .eq("company_id", orgId)
+      .or(`first_name.ilike.${like},last_name.ilike.${like},email.ilike.${like}`)
+      .limit(8),
+    db.from("job_offers").select("id, title, city").eq("school_id", orgId).ilike("title", like).limit(8),
+    db
+      .from("training_courses")
+      .select("id, title, source")
+      .eq("organization_id", orgId)
+      .ilike("title", like)
+      .limit(8),
+    db
+      .from("formation_dossiers")
+      .select("id, course_title")
+      .eq("organization_id", orgId)
+      .ilike("course_title", like)
+      .limit(8),
+    db
+      .from("org_billing_documents")
+      .select("id, number, doc_type")
+      .eq("org_id", orgId)
+      .ilike("number", like)
+      .limit(8),
+  ]);
+
+  for (const row of salaries.data ?? []) {
+    const name = `${row.first_name ?? ""} ${row.last_name ?? ""}`.trim() || "Collaborateur";
+    hits.push({
+      id: `emp-${row.id}`,
+      group: "salaries",
+      label: name,
+      href: `/dashboard/entreprise/salaries/${row.id}`,
+      meta: row.job_title ? String(row.job_title) : undefined,
+    });
+  }
+  for (const row of offres.data ?? []) {
+    hits.push({
+      id: `job-${row.id}`,
+      group: "offres",
+      label: String(row.title || "Offre"),
+      href: `/dashboard/entreprise/offres/${row.id}`,
+      meta: row.city ? String(row.city) : undefined,
+    });
+  }
+  for (const row of formations.data ?? []) {
+    const surmesure = String(row.source) === "surmesure";
+    hits.push({
+      id: `course-${row.id}`,
+      group: "formations",
+      label: String(row.title || "Formation"),
+      href: surmesure
+        ? `/dashboard/entreprise/formations/propositions/${row.id}`
+        : "/dashboard/entreprise/formations/gerer",
+    });
+  }
+  for (const row of docs.data ?? []) {
+    hits.push({
+      id: `dos-${row.id}`,
+      group: "documents",
+      label: String(row.course_title || "Dossier"),
+      href: "/dashboard/entreprise/formations/documents",
+      meta: "Dossier",
+    });
+  }
+  for (const row of invoices.data ?? []) {
+    hits.push({
+      id: `inv-${row.id}`,
+      group: "documents",
+      label: String(row.number || "Document"),
+      href: "/dashboard/entreprise/formations/documents",
+      meta: String(row.doc_type || "facture"),
+    });
+  }
+
+  return NextResponse.json({ hits });
+}

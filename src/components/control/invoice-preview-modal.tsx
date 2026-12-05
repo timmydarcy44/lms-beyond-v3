@@ -86,6 +86,7 @@ export function InvoicePreviewModal({
             <iframe
               title="Aperçu facture"
               className="h-[min(1200px,calc(92vh-180px))] w-full rounded-2xl bg-white"
+              style={{ colorScheme: "light", backgroundColor: "#fff" }}
               srcDoc={html}
             />
           ) : (

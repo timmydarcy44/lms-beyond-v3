@@ -27,7 +27,9 @@ export function EnterpriseConnectShell({ children }: { children: ReactNode }) {
       <FormationOnlyGate>
         <div className="min-w-0 max-w-full overflow-x-hidden">
           <EnterpriseMobileNav />
-          {children}
+          <div className="min-[900px]:pl-[var(--app-sidebar-offset,280px)] min-[900px]:transition-[padding] min-[900px]:duration-200">
+            {children}
+          </div>
         </div>
       </FormationOnlyGate>
     </EnterpriseOverviewProvider>

@@ -428,6 +428,7 @@ export function IssueInvoicePanel({
               <iframe
                 title={previewKind === "devis" ? "Aperçu devis" : "Aperçu facture"}
                 className="h-[min(1400px,calc(100vh-80px))] w-full rounded-2xl bg-white"
+                style={{ colorScheme: "light", backgroundColor: "#fff" }}
                 srcDoc={previewHtml}
               />
             ) : (

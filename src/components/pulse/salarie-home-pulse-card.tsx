@@ -24,14 +24,14 @@ export function SalarieHomePulseCard() {
 
   return (
     <section className="mb-5 overflow-hidden rounded-[28px] bg-[#12183A] px-5 py-6 sm:px-7">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9AA3C7]">Pulse · ta semaine</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9AA3C7]">Pulse · votre semaine</p>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-white">Comment ça va cette semaine ?</h2>
+          <h2 className="text-2xl font-extrabold text-white">Comment allez-vous cette semaine ?</h2>
           <p className="mt-1 max-w-xl text-sm text-[#B7BED8]">
-            30 secondes. Tes réponses restent à toi : ton entreprise ne voit qu’une moyenne anonyme.
+            30 secondes. Vos réponses restent les vôtres : votre entreprise ne voit qu’une moyenne anonyme.
           </p>
-          <p className="mt-2 text-xs font-semibold text-[#8EE0B5]">🔒 Visible par toi seul</p>
+          <p className="mt-2 text-xs font-semibold text-[#8EE0B5]">🔒 Visible par vous seul</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {faces.map((face) => (

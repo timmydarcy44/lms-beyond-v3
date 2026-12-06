@@ -1410,7 +1410,7 @@ function InvitePanel({
         onDone(courseId ? "Invitation envoyée. La formation est assignée si la personne a déjà un compte." : "Invitation envoyée.");
         onClose();
       }}>
-        <Field label="E-mail"><input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} className={fieldClass} /></Field>
+        <Field label="E-mail"><input required type="text" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className={fieldClass} /></Field>
         <Field label="Prénom"><input required value={firstName} onChange={(event) => setFirstName(event.target.value)} onBlur={() => setFirstName(formatPersonName(firstName))} className={fieldClass} /></Field>
         <Field label="Nom"><input required value={lastName} onChange={(event) => setLastName(event.target.value)} onBlur={() => setLastName(formatPersonName(lastName))} className={fieldClass} /></Field>
         <Field label="Rôle"><select value={role} onChange={(event) => setRole(event.target.value)} className={fieldClass}><option value="learner">Collaborateur</option><option value="admin">Administrateur</option><option value="tutor">Tuteur</option></select></Field>

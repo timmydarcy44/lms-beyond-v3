@@ -3,7 +3,7 @@
 export const PULSE_FIXED_QUESTIONS = [
   {
     key: "mood",
-    prompt: "Dans l’ensemble, comment s’est passée ta semaine ?",
+    prompt: "Dans l’ensemble, comment s’est passée votre semaine ?",
     kind: "faces" as const,
     low: "Difficile",
     high: "Très bien",
@@ -17,28 +17,28 @@ export const PULSE_FIXED_QUESTIONS = [
   },
   {
     key: "energy",
-    prompt: "Comment est ton énergie au travail en ce moment ?",
+    prompt: "Comment est votre énergie au travail en ce moment ?",
     kind: "scale" as const,
     low: "À plat",
     high: "Pleine forme",
   },
   {
     key: "workload",
-    prompt: "Ta charge de travail cette semaine était…",
+    prompt: "Votre charge de travail cette semaine était…",
     kind: "scale" as const,
     low: "Trop lourde",
     high: "Bien dosée",
   },
   {
     key: "support",
-    prompt: "Peux-tu compter sur ton équipe quand tu en as besoin ?",
+    prompt: "Pouvez-vous compter sur votre équipe quand vous en avez besoin ?",
     kind: "scale" as const,
     low: "Pas du tout",
     high: "Tout à fait",
   },
   {
     key: "recognition",
-    prompt: "As-tu le sentiment que ton travail est reconnu ?",
+    prompt: "Avez-vous le sentiment que votre travail est reconnu ?",
     kind: "scale" as const,
     low: "Pas du tout",
     high: "Tout à fait",
@@ -46,13 +46,13 @@ export const PULSE_FIXED_QUESTIONS = [
 ] as const;
 
 export const PULSE_ROTATING_QUESTIONS = [
-  { key: "clarity", prompt: "Sais-tu clairement ce qu’on attend de toi ?" },
-  { key: "autonomy", prompt: "As-tu assez de marge pour organiser ton travail ?" },
-  { key: "meaning", prompt: "Ton travail a-t-il du sens pour toi ?" },
-  { key: "manager", prompt: "Ton manager t’aide-t-il à avancer ?" },
-  { key: "growth", prompt: "Vois-tu des perspectives d’évolution ici ?" },
-  { key: "means", prompt: "As-tu les outils et les moyens pour bien faire ton travail ?" },
-  { key: "balance", prompt: "Arrives-tu à déconnecter en dehors du travail ?" },
+  { key: "clarity", prompt: "Savez-vous clairement ce qu’on attend de vous ?" },
+  { key: "autonomy", prompt: "Avez-vous assez de marge pour organiser votre travail ?" },
+  { key: "meaning", prompt: "Votre travail a-t-il du sens pour vous ?" },
+  { key: "manager", prompt: "Votre manager vous aide-t-il à avancer ?" },
+  { key: "growth", prompt: "Voyez-vous des perspectives d’évolution ici ?" },
+  { key: "means", prompt: "Avez-vous les outils et les moyens pour bien faire votre travail ?" },
+  { key: "balance", prompt: "Arrivez-vous à déconnecter en dehors du travail ?" },
 ] as const;
 
 export type PulseFixedKey = (typeof PULSE_FIXED_QUESTIONS)[number]["key"];

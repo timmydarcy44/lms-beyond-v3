@@ -1,8 +1,6 @@
-import { render } from "@react-email/render";
-import { PulseDigestEmail } from "../../../emails/pulse/PulseDigestEmail";
-import { PulseLaunchEmail } from "../../../emails/pulse/PulseLaunchEmail";
-import { PulseRemindEmail } from "../../../emails/pulse/PulseRemindEmail";
+import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
 import { sendEmail } from "@/lib/email/resend-client";
+import { getPulseDigestEmail, getPulseLaunchEmail, getPulseRemindEmail } from "@/lib/emails/templates/pulse";
 import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { createPulseMailCheckin, fridayExpiryIso } from "@/lib/pulse/mail-checkin";
 import { signPulseUnsubscribe } from "@/lib/pulse/mail-token";
@@ -10,7 +8,6 @@ import { pulseMondayOf } from "@/lib/pulse/week";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const LAUNCH_WEEK = "1970-01-01";
-const FROM = "L’équipe Byound <noreply@byound.fr>";
 
 async function logged(db: SupabaseClient, row: { kind: string; org_id: string; user_id: string; week: string }) {
   const { error } = await db.from("pulse_email_log").insert({
@@ -35,20 +32,18 @@ export async function sendPulseLaunch(
     week,
     expiresAt: fridayExpiryIso(week),
   });
-  const html = await render(
-    PulseLaunchEmail({
-      firstName: input.firstName || "toi",
-      href: `${BYOUND_PUBLIC_ORIGIN}/dashboard/salarie/pulse`,
-      faces: checkin.faces,
-      scales: checkin.scales,
-      formAction: checkin.formAction,
-    }),
-  );
+  const mail = getPulseLaunchEmail({
+    firstName: input.firstName,
+    href: `${BYOUND_PUBLIC_ORIGIN}/dashboard/salarie/pulse`,
+    faces: checkin.faces,
+    scales: checkin.scales,
+    formAction: checkin.formAction,
+  });
   return sendEmail({
     to: input.email,
-    from: FROM,
-    subject: "Nouveau sur Byound : Pulse, ton point de la semaine en 30 secondes",
-    html,
+    from: EDGE_COCKPIT_FROM,
+    subject: mail.subject,
+    html: mail.html,
     skipBcc: true,
   });
 }
@@ -65,21 +60,19 @@ export async function sendPulseRemind(
     week: input.week,
     expiresAt: input.expiresAt,
   });
-  const html = await render(
-    PulseRemindEmail({
-      firstName: input.firstName || "toi",
-      faces: checkin.faces,
-      scales: checkin.scales,
-      formAction: checkin.formAction,
-      spaceHref: `${BYOUND_PUBLIC_ORIGIN}/dashboard/salarie/pulse`,
-      unsubscribeHref: `${BYOUND_PUBLIC_ORIGIN}/api/pulse/unsubscribe?u=${input.userId}&sig=${signPulseUnsubscribe(input.userId)}`,
-    }),
-  );
+  const mail = getPulseRemindEmail({
+    firstName: input.firstName,
+    faces: checkin.faces,
+    scales: checkin.scales,
+    formAction: checkin.formAction,
+    spaceHref: `${BYOUND_PUBLIC_ORIGIN}/dashboard/salarie/pulse`,
+    unsubscribeHref: `${BYOUND_PUBLIC_ORIGIN}/api/pulse/unsubscribe?u=${input.userId}&sig=${signPulseUnsubscribe(input.userId)}`,
+  });
   return sendEmail({
     to: input.email,
-    from: FROM,
-    subject: "Comment s’est passée ta semaine ?",
-    html,
+    from: EDGE_COCKPIT_FROM,
+    subject: mail.subject,
+    html: mail.html,
     skipBcc: true,
   });
 }
@@ -106,19 +99,22 @@ export async function sendPulseDigest(
   if (!input.skipLog && !(await logged(db, { kind: "digest", org_id: input.orgId, user_id: input.userId, week: input.week }))) {
     return { skipped: "dup" as const };
   }
-  const html = await render(
-    PulseDigestEmail({
-      title: input.preview,
-      weekLabel: input.week,
-      mood: input.mood,
-      caption: input.caption,
-      sentence: input.sentence,
-      participation: input.participation,
-      dimensions: input.dimensions,
-      watch: input.watch,
-      href: `${BYOUND_PUBLIC_ORIGIN}/dashboard/entreprise/pulse`,
-      insufficient: input.insufficient,
-    }),
-  );
-  return sendEmail({ to: input.email, from: FROM, subject: input.subject, html, skipBcc: true });
+  const mail = getPulseDigestEmail({
+    weekLabel: input.week,
+    mood: input.mood,
+    caption: input.caption,
+    sentence: input.sentence,
+    participation: input.participation,
+    dimensions: input.dimensions,
+    watch: input.watch,
+    href: `${BYOUND_PUBLIC_ORIGIN}/dashboard/entreprise/pulse`,
+    insufficient: input.insufficient,
+  });
+  return sendEmail({
+    to: input.email,
+    from: EDGE_COCKPIT_FROM,
+    subject: input.subject || mail.subject,
+    html: mail.html,
+    skipBcc: true,
+  });
 }

@@ -74,13 +74,13 @@ export function employeeStreakMessage(history: Array<{ workload?: number; energy
   const last3 = history.slice(0, 3);
   if (last3.length < 3) return null;
   if (last3.every((row) => (row.workload ?? 5) <= 2)) {
-    return "Ta charge de travail est trop lourde depuis 3 semaines. Que faire ?";
+    return "Votre charge de travail est trop lourde depuis 3 semaines. Que faire ?";
   }
   if (last3.every((row) => (row.energy ?? 5) <= 2)) {
-    return "Ton énergie est basse depuis 3 semaines. Que faire ?";
+    return "Votre énergie est basse depuis 3 semaines. Que faire ?";
   }
   if (last3.every((row) => (row.mood ?? 5) <= 2)) {
-    return "Tes semaines ont été difficiles trois fois de suite. Que faire ?";
+    return "Vos semaines ont été difficiles trois fois de suite. Que faire ?";
   }
   return null;
 }

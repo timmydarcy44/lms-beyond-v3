@@ -7,13 +7,15 @@ export default function PulseConfidentialitePage() {
   return (
     <div className={SALARIE_PAGE_SHELL}>
       <p className={SALARIE_PAGE_KICKER}>Pulse</p>
-      <h1 className={SALARIE_PAGE_TITLE}>Comment Pulse protège tes réponses</h1>
-      <p className={SALARIE_PAGE_LEAD}>Tes réponses individuelles ne sont jamais visibles par ton entreprise, ni par un administrateur Byound dans l’interface.</p>
+      <h1 className={SALARIE_PAGE_TITLE}>Comment Pulse protège vos réponses</h1>
+      <p className={SALARIE_PAGE_LEAD}>
+        Vos réponses individuelles ne sont jamais visibles par votre entreprise, ni par un administrateur Byound dans l’interface.
+      </p>
       <div className="mt-8 max-w-3xl space-y-6 text-sm leading-6 text-white/70">
         <section>
           <h2 className="text-lg font-extrabold text-white">Finalité</h2>
           <p className="mt-2">
-            Pulse sert à te donner un suivi personnel de ton climat de travail, et à donner à ton organisation une moyenne d’équipe pour agir collectivement. Répondre est facultatif.
+            Pulse vous donne un suivi personnel de votre climat de travail, et donne à votre organisation une moyenne d’équipe pour agir collectivement. Répondre est facultatif.
           </p>
         </section>
         <section>
@@ -25,19 +27,19 @@ export default function PulseConfidentialitePage() {
         <section>
           <h2 className="text-lg font-extrabold text-white">Anonymisation</h2>
           <p className="mt-2">
-            Ton identité est stockée séparément de tes notes. Les moyennes d’équipe n’apparaissent que s’il y a au moins 5 réponses. Aucun texte libre, aucun nom, aucune note individuelle n’est accessible aux rôles entreprise.
+            Votre identité est stockée séparément de vos notes. Les moyennes d’équipe n’apparaissent que s’il y a au moins 5 réponses. Aucun texte libre, aucun nom, aucune note individuelle n’est accessible aux rôles entreprise.
           </p>
         </section>
         <section>
           <h2 className="text-lg font-extrabold text-white">Conservation</h2>
           <p className="mt-2">
-            Les réponses anonymes (pulse_responses) sont conservées 24 mois puis supprimées. Ton historique personnel chiffré reste jusqu’à ce que tu le supprimes, ou jusqu’à la fin de ton compte.
+            Les réponses anonymes (pulse_responses) sont conservées 24 mois puis supprimées. Votre historique personnel chiffré reste jusqu’à ce que vous le supprimiez, ou jusqu’à la fin de votre compte.
           </p>
         </section>
         <section>
-          <h2 className="text-lg font-extrabold text-white">Tes droits</h2>
+          <h2 className="text-lg font-extrabold text-white">Vos droits</h2>
           <p className="mt-2">
-            Tu peux supprimer ton historique depuis Pulse, désactiver les rappels, et écrire à contact@byound.fr pour toute question. Un échange demandé à ton manager est volontaire et nominatif : ce n’est plus anonyme.
+            Vous pouvez supprimer votre historique depuis Pulse, désactiver les rappels, et écrire à contact@byound.fr pour toute question. Un échange demandé à votre manager est volontaire et nominatif : ce n’est plus anonyme.
           </p>
         </section>
         <Link href="/dashboard/salarie/pulse" className="inline-flex font-semibold text-[#C9C2FF]">

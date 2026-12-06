@@ -81,8 +81,8 @@ export function SalariePulsePage() {
   return (
     <div className={SALARIE_PAGE_SHELL}>
       <p className={SALARIE_PAGE_KICKER}>Pulse</p>
-      <h1 className={SALARIE_PAGE_TITLE}>Comment ça va ?</h1>
-      <p className={SALARIE_PAGE_LEAD}>Un point rapide chaque semaine, pour toi. Personne d’autre ne voit tes réponses.</p>
+      <h1 className={SALARIE_PAGE_TITLE}>Comment allez-vous ?</h1>
+      <p className={SALARIE_PAGE_LEAD}>Un point rapide chaque semaine, pour vous. Personne d’autre ne voit vos réponses.</p>
 
       <div className="mt-8 grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
@@ -90,11 +90,11 @@ export function SalariePulsePage() {
             {formOpen ? (
               <>
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-xl font-extrabold text-white">Ton check-in de la semaine</h2>
-                  <span className="text-xs font-semibold text-[#8EE0B5]">🔒 Visible par toi seul</span>
+                  <h2 className="text-xl font-extrabold text-white">Votre check-in de la semaine</h2>
+                  <span className="text-xs font-semibold text-[#8EE0B5]">🔒 Visible par vous seul</span>
                 </div>
-                <p className="mt-4 text-sm text-white/70">{PULSE_FIXED_QUESTIONS[0].prompt.replace("comment s’est passée ta semaine", "ta semaine")}</p>
-                <p className="mt-1 text-lg font-bold text-white">Dans l’ensemble, ta semaine ?</p>
+                <p className="mt-4 text-sm text-white/70">{PULSE_FIXED_QUESTIONS[0].prompt}</p>
+                <p className="mt-1 text-lg font-bold text-white">Dans l’ensemble, votre semaine ?</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {PULSE_FIXED_QUESTIONS[0].faces.map((face) => (
                     <button
@@ -121,7 +121,7 @@ export function SalariePulsePage() {
                   />
                 ) : null}
                 <label className="mt-5 block text-sm text-white/70">
-                  Tu peux aussi écrire une note pour toi. Elle n’est jamais partagée.
+                  Vous pouvez aussi écrire une note pour vous. Elle n’est jamais partagée.
                   <textarea
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
@@ -149,7 +149,7 @@ export function SalariePulsePage() {
 
         <aside className="space-y-5">
           <section className="rounded-[28px] border border-white/[0.08] bg-[#12183A] p-5">
-            <h2 className="text-sm font-extrabold uppercase tracking-wide text-white/70">Tes 8 dernières semaines</h2>
+            <h2 className="text-sm font-extrabold uppercase tracking-wide text-white/70">Vos 8 dernières semaines</h2>
             <div className="mt-4 flex h-28 items-end gap-2">
               {(me?.history ?? []).slice(0, 8).reverse().map((row, index) => {
                 const h = Math.max(18, ((row.mood ?? 0) / 5) * 100);
@@ -163,22 +163,22 @@ export function SalariePulsePage() {
             <h2 className="text-sm font-extrabold uppercase tracking-wide text-white/70">Besoin d’en parler ?</h2>
             <a href="/dashboard/salarie/accompagnement" className="mt-3 block rounded-2xl bg-white/5 px-4 py-3 text-sm text-white">
               Parler à un professionnel
-              <span className="mt-1 block text-xs text-white/50">Écoute confidentielle, hors de ton entreprise</span>
+              <span className="mt-1 block text-xs text-white/50">Écoute confidentielle, hors de votre entreprise</span>
             </a>
             <button
               type="button"
               onClick={() => setManagerOpen((open) => !open)}
               className="mt-2 w-full rounded-2xl bg-white/5 px-4 py-3 text-left text-sm text-white"
             >
-              Demander un échange à ton manager
-              <span className="mt-1 block text-xs text-white/50">C’est toi qui choisis d’envoyer la demande. Ce n’est pas anonyme.</span>
+              Demander un échange à votre manager
+              <span className="mt-1 block text-xs text-white/50">C’est vous qui choisissez d’envoyer la demande. Ce n’est pas anonyme.</span>
             </button>
             {managerOpen ? (
               <div className="mt-2 space-y-2">
                 <textarea
                   value={managerMessage}
                   onChange={(event) => setManagerMessage(event.target.value)}
-                  placeholder="Message envoyé à ton nom"
+                  placeholder="Message envoyé à votre nom"
                   className="w-full rounded-2xl border border-white/10 bg-black/20 p-3 text-sm text-white"
                   rows={3}
                 />
@@ -203,9 +203,9 @@ export function SalariePulsePage() {
             </Link>
           </section>
           <section className="rounded-[28px] border border-white/[0.08] bg-[#12183A] p-5">
-            <p className="text-sm font-extrabold text-white">Ce que voit ton entreprise</p>
+            <p className="text-sm font-extrabold text-white">Ce que voit votre entreprise</p>
             <p className="mt-2 text-sm text-white/60">
-              Uniquement la température globale de l’équipe, calculée sur au moins 5 personnes. Jamais tes réponses, jamais ton nom, jamais tes notes.
+              Uniquement la température globale de l’équipe, calculée sur au moins 5 personnes. Jamais vos réponses, jamais votre nom, jamais vos notes.
             </p>
             <Link href="/dashboard/salarie/pulse/confidentialite" className="mt-3 inline-flex text-sm font-semibold text-[#C9C2FF]">
               En savoir plus →

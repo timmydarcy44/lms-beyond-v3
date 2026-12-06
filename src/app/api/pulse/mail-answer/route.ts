@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
   const { data } = await db.from("pulse_mail_tokens").select("*").eq("token", token).maybeSingle();
   const row = data as { user_id?: string; week?: string; used_at?: string | null; expires_at?: string } | null;
   if (!row?.user_id || new Date(row.expires_at) < new Date()) {
-    return htmlPage("Pulse", "<p>Ce lien a expiré. Tu pourras répondre lundi prochain dans ton espace Byound.</p>");
+    return htmlPage("Pulse", "<p>Ce lien a expiré. Vous pourrez répondre lundi prochain dans votre espace Byound.</p>");
   }
 
   const answers: Partial<Record<PulseFixedKey, number>> = {};
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (row.used_at) {
-    return htmlPage("Pulse", "<p>Merci, tes réponses de la semaine sont déjà enregistrées. À lundi prochain.</p>");
+    return htmlPage("Pulse", "<p>Merci, vos réponses de la semaine sont déjà enregistrées. À lundi prochain.</p>");
   }
 
   const { data: profile } = await db
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
 
   const { data: settings } = await db.from("pulse_settings").select("*").eq("org_id", orgId).maybeSingle();
   if (!settings?.enabled || !settings.cse_confirmed) {
-    return htmlPage("Pulse", "<p>Pulse n’est pas encore ouvert pour ton organisation.</p>");
+    return htmlPage("Pulse", "<p>Pulse n’est pas encore ouvert pour votre organisation.</p>");
   }
   if (!isPulseWindowOpen() && !isTest) {
     return htmlPage("Pulse", "<p>La fenêtre Pulse est fermée (lundi–vendredi). À lundi prochain.</p>");
@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
   if (already) {
     await db.from("pulse_mail_tokens").update({ used_at: new Date().toISOString() }).eq("token", token);
-    return htmlPage("Pulse", "<p>Merci, tes réponses de la semaine sont déjà enregistrées. À lundi prochain.</p>");
+    return htmlPage("Pulse", "<p>Merci, vos réponses de la semaine sont déjà enregistrées. À lundi prochain.</p>");
   }
 
   const department = (profile as { department?: string | null } | null)?.department ?? null;
@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
     week,
   });
   if (partErr) {
-    return htmlPage("Pulse", "<p>Merci, tes réponses de la semaine sont déjà enregistrées. À lundi prochain.</p>");
+    return htmlPage("Pulse", "<p>Merci, vos réponses de la semaine sont déjà enregistrées. À lundi prochain.</p>");
   }
   if (teamId && department) {
     await db.from("pulse_teams").upsert({ team_id: teamId, org_id: orgId, label: department });
@@ -135,7 +135,7 @@ export async function GET(request: NextRequest) {
   return htmlPage(
     "Merci",
     `<p style="font-size:28px;font-weight:800;margin:0 0 8px">Merci, à lundi prochain</p>
-     <p style="color:#9AA3C7">Tes réponses sont anonymes. Ton entreprise ne voit qu’une moyenne d’équipe.</p>`,
+     <p style="color:#9AA3C7">Vos réponses sont anonymes. Votre entreprise ne voit qu’une moyenne d’équipe.</p>`,
   );
 }
 
@@ -149,11 +149,11 @@ function continuePage(
   const missing = KEYS.filter((key) => answers[key] == null);
   const done = KEYS.length - missing.length;
   const questions: Array<{ key: string; prompt: string; low: string; high: string }> = [
-    { key: "mood", prompt: "Dans l’ensemble, ta semaine ?", low: "Difficile", high: "Très bien" },
-    { key: "energy", prompt: "Ton énergie au travail ?", low: "À plat", high: "Pleine forme" },
-    { key: "workload", prompt: "Ta charge de travail ?", low: "Trop lourde", high: "Bien dosée" },
-    { key: "support", prompt: "Tu peux compter sur ton équipe ?", low: "Pas du tout", high: "Tout à fait" },
-    { key: "recognition", prompt: "Ton travail est-il reconnu ?", low: "Pas du tout", high: "Tout à fait" },
+    { key: "mood", prompt: "Dans l’ensemble, votre semaine ?", low: "Difficile", high: "Très bien" },
+    { key: "energy", prompt: "Votre énergie au travail ?", low: "À plat", high: "Pleine forme" },
+    { key: "workload", prompt: "Votre charge de travail ?", low: "Trop lourde", high: "Bien dosée" },
+    { key: "support", prompt: "Pouvez-vous compter sur votre équipe ?", low: "Pas du tout", high: "Tout à fait" },
+    { key: "recognition", prompt: "Votre travail est-il reconnu ?", low: "Pas du tout", high: "Tout à fait" },
   ];
   const next = questions.find((q) => missing.includes(q.key as PulseFixedKey)) ?? questions[0];
   const buttons = [1, 2, 3, 4, 5]
@@ -167,15 +167,15 @@ function continuePage(
       }
       if (rotating != null) params.set("rotating", String(rotating));
       if (next.key !== "rotating") params.set(next.key, String(n));
-      return `<a href="${origin}/api/pulse/mail-answer?${params.toString()}" style="display:inline-flex;width:44px;height:44px;align-items:center;justify-content:center;border-radius:22px;background:#6E5BFF;color:#fff;text-decoration:none;font-weight:800;margin-right:8px">${n}</a>`;
+      return `<a href="${origin}/api/pulse/mail-answer?${params.toString()}" style="display:inline-flex;width:44px;height:44px;align-items:center;justify-content:center;border-radius:8px;background:#111;color:#fff;text-decoration:none;font-weight:700;margin-right:8px">${n}</a>`;
     })
     .join("");
   return htmlPage(
     "Pulse",
-    `<p style="color:#8EE0B5;font-size:13px;font-weight:700">🔒 Visible par toi seul · ${done}/5</p>
+    `<p style="color:#8A8F98;font-size:13px;font-weight:700">Visible par vous seul · ${done}/5</p>
      <h1 style="font-size:26px;margin:8px 0 6px">${next.prompt}</h1>
      <p style="color:#9AA3C7;font-size:13px">${next.low} → ${next.high}</p>
      <p style="margin-top:20px">${buttons}</p>
-     <p style="margin-top:28px;color:#9AA3C7;font-size:13px">Encore ${missing.length} question${missing.length > 1 ? "s" : ""} pour enregistrer ta semaine. Pas besoin de te connecter.</p>`,
+     <p style="margin-top:28px;color:#9AA3C7;font-size:13px">Encore ${missing.length} question${missing.length > 1 ? "s" : ""} pour enregistrer votre semaine. Pas besoin de vous connecter.</p>`,
   );
 }

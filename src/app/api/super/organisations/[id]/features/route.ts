@@ -10,7 +10,7 @@ const FEATURE_TO_ACCESS_FIELD: Record<string, string> = {
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ orgId: string }> }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const isAdmin = await isSuperAdmin();
   if (!isAdmin) {
@@ -23,7 +23,7 @@ export async function PATCH(
   }
 
   try {
-    const { orgId } = await params;
+    const { id: orgId } = await params;
     const body = (await request.json().catch(() => null)) as
       | { feature_key?: string; is_enabled?: boolean }
       | null;

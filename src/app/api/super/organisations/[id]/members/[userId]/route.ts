@@ -4,7 +4,7 @@ import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ orgId: string; userId: string }> }
+  { params }: { params: Promise<{ id: string; userId: string }> }
 ) {
   const isAdmin = await isSuperAdmin();
   if (!isAdmin) {
@@ -17,7 +17,7 @@ export async function PATCH(
   }
 
   try {
-    const { orgId, userId } = await params;
+    const { id: orgId, userId } = await params;
     const body = (await request.json().catch(() => null)) as { role?: string } | null;
     const role = body?.role?.trim();
     if (!role) {
@@ -42,7 +42,7 @@ export async function PATCH(
 
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ orgId: string; userId: string }> }
+  { params }: { params: Promise<{ id: string; userId: string }> }
 ) {
   const isAdmin = await isSuperAdmin();
   if (!isAdmin) {
@@ -55,7 +55,7 @@ export async function DELETE(
   }
 
   try {
-    const { orgId, userId } = await params;
+    const { id: orgId, userId } = await params;
     const { error } = await supabase
       .from("org_memberships")
       .delete()

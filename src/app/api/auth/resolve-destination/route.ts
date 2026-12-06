@@ -11,17 +11,11 @@ import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { afterSuccessfulAuth } from "@/lib/cfa/sync-tutor-assignment";
 import { pickPostLoginDestination } from "@/lib/auth/pick-post-login-destination";
 import { lastSpaceFromCookieHeader } from "@/lib/auth/welcome-space";
-import { getServerClient, getServiceRoleClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
+import { getRequestAuthUser } from "@/lib/auth/request-user";
+import { getServiceRoleClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
-  const supabase = await getServerClient();
-  if (!supabase) {
-    return NextResponse.json({ destination: "/dashboard" });
-  }
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getRequestAuthUser(request);
   if (!user) {
     return NextResponse.json({ destination: "/login" });
   }
@@ -46,7 +40,8 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   let profile = profileById as ProfileRoutingInput | null;
-  const emailValue = String(profileById?.email ?? user.email ?? "").trim().toLowerCase();
+  const loginEmail = String(user.email ?? "").trim().toLowerCase();
+  const emailValue = loginEmail || String(profileById?.email ?? "").trim().toLowerCase();
   if (!profile && emailValue) {
     const { data: profileByEmail } = await service
       .from("profiles")
@@ -60,16 +55,19 @@ export async function POST(request: Request) {
   const host = request.headers.get("host");
   const clubPartenaireEnabled =
     canServeClubPartenaireDashboards(host) ||
-    isSuperAdminEmailAllowlisted(emailValue) ||
-    isJadeDemoEmail(emailValue) ||
+    isSuperAdminEmailAllowlisted(loginEmail) ||
+    isJadeDemoEmail(loginEmail) ||
     isSuperAdminEmailAllowlisted(profile?.email) ||
     isJadeDemoEmail(profile?.email);
   const isClubPartenaireHref = (href: string) =>
     isClubDashboardPath(href) || isPartenaireDashboardPath(href);
 
-  const roleDestination = resolveDestinationFromProfile(
-    profile ? { ...profile, email: profile.email ?? emailValue } : emailValue ? { email: emailValue } : null,
-  );
+  const roleDestination = resolveDestinationFromProfile({
+    role: profile?.role,
+    role_type: profile?.role_type,
+    company_id: profile?.company_id,
+    email: loginEmail || profile?.email || emailValue,
+  });
   if (roleDestination && (clubPartenaireEnabled || !isClubPartenaireHref(roleDestination))) {
     return NextResponse.json({ destination: roleDestination });
   }
@@ -83,7 +81,7 @@ export async function POST(request: Request) {
     roleDestination: null,
     hrefs: visibleSpaces.map((space) => space.href),
     lastUsed: lastSpaceFromCookieHeader(request.headers.get("cookie")),
-    isSuperAdmin: isSuperAdminEmailAllowlisted(emailValue),
+    isSuperAdmin: isSuperAdminEmailAllowlisted(loginEmail) || isSuperAdminEmailAllowlisted(profile?.email),
   });
   return NextResponse.json({ destination: destination ?? "/dashboard" });
 }

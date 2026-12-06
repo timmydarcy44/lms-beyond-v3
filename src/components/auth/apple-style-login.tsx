@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useSupabase } from "@/components/providers/supabase-provider";
+import { browserAuthHeaders } from "@/lib/auth/browser-auth-headers";
+import { safeInternalPath } from "@/lib/auth/welcome-space";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -130,12 +132,12 @@ export function AppleStyleLogin() {
 
       const res = await fetch("/api/auth/resolve-destination", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await browserAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({}),
         credentials: "same-origin",
       });
       const payload = (await res.json().catch(() => ({}))) as { destination?: string };
-      const dest = payload.destination ?? "/dashboard";
+      const dest = safeInternalPath(payload.destination) ?? "/dashboard";
       router.push(`/auth/hello?next=${encodeURIComponent(dest)}`);
     } catch {
       setError("Impossible de se connecter.");

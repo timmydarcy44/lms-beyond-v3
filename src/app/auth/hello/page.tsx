@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { WelcomeTransition } from "@/components/auth/welcome-transition";
+import { browserAuthHeaders } from "@/lib/auth/browser-auth-headers";
 import {
   hasShownWelcomeToday,
   hasWelcomeEver,
@@ -32,7 +33,7 @@ async function resolveFallbackDestination(): Promise<string | null> {
     const response = await fetch("/api/auth/resolve-destination", {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: await browserAuthHeaders({ "Content-Type": "application/json" }),
       body: "{}",
     });
     const json = (await response.json().catch(() => ({}))) as { destination?: string };
@@ -85,8 +86,10 @@ function HelloInner() {
       try {
         if (!cancelled) setProgress(32);
         const today = parisTodayKey();
+        const authHeaders = await browserAuthHeaders();
         const response = await fetch(`/api/auth/welcome${requested ? `?next=${encodeURIComponent(requested)}` : ""}`, {
           credentials: "include",
+          headers: authHeaders,
         });
         const json = (await response.json().catch(() => ({}))) as WelcomePayload & { error?: string };
         let dest = response.ok ? safeInternalPath(json.destination) : null;
@@ -94,7 +97,7 @@ function HelloInner() {
           console.error("[auth/hello] welcome failed", json.error || response.status);
           dest = await resolveFallbackDestination();
         }
-        if (!dest) throw new Error("empty");
+        dest = dest ?? requested ?? "/dashboard";
         if (cancelled) return;
 
         const userId = json.userId || "session";
@@ -125,7 +128,7 @@ function HelloInner() {
         if (!cancelled) setProgress(100);
         go(dest);
       } catch {
-        if (!cancelled) setError("Nous n’avons pas trouvé votre espace.");
+        if (!cancelled) go(requested ?? "/dashboard");
       }
     })();
 

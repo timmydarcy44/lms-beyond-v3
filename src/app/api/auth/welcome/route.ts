@@ -11,7 +11,8 @@ import {
   welcomeInitials,
   welcomeSpaceLabel,
 } from "@/lib/auth/welcome-space";
-import { getServerClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
+import { getRequestAuthUser } from "@/lib/auth/request-user";
+import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -50,18 +51,13 @@ export async function GET(request: Request) {
   let userId = "";
   let emailValue = "";
   try {
-    const supabase = await getServerClient();
-    if (!supabase) {
-      return NextResponse.json({ error: "Nous n’avons pas trouvé votre espace." }, { status: 401 });
-    }
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getRequestAuthUser(request);
     if (!user) {
       return NextResponse.json({ error: "Nous n’avons pas trouvé votre espace." }, { status: 401 });
     }
     userId = user.id;
-    emailValue = String(user.email ?? "").trim().toLowerCase();
+    const loginEmail = String(user.email ?? "").trim().toLowerCase();
+    emailValue = loginEmail;
 
     const service = await getServiceRoleClientOrFallback();
     if (!service) {
@@ -77,7 +73,7 @@ export async function GET(request: Request) {
       : firstTry;
 
     let profile = (profileRes.data as WelcomeProfile | null) ?? null;
-    emailValue = String(profile?.email ?? user.email ?? "").trim().toLowerCase();
+    emailValue = loginEmail || String(profile?.email ?? "").trim().toLowerCase();
     if (!profile && emailValue) {
       const { data: byEmail } = await service
         .from("profiles")
@@ -111,9 +107,12 @@ export async function GET(request: Request) {
       }
     }
 
-    const roleDestination = resolveDestinationFromProfile(
-      profile ? { ...profile, email: profile.email ?? emailValue } : emailValue ? { email: emailValue } : null,
-    );
+    const roleDestination = resolveDestinationFromProfile({
+      role: profile?.role,
+      role_type: profile?.role_type,
+      company_id: profile?.company_id,
+      email: loginEmail || profile?.email || emailValue,
+    });
     let hrefs: string[] = [];
     try {
       const { spaces } = await resolveDashboardSpaces(service, user.id, emailValue, profile);
@@ -128,13 +127,12 @@ export async function GET(request: Request) {
       hrefs,
       requested,
       lastUsed: last,
-      isSuperAdmin: isSuperAdminEmailAllowlisted(emailValue),
+      isSuperAdmin: isSuperAdminEmailAllowlisted(loginEmail) || isSuperAdminEmailAllowlisted(profile?.email),
     });
 
-    if (!destination) {
-      console.error("[auth/welcome] no space", { userId: user.id });
-      return NextResponse.json({ error: "Nous n’avons pas trouvé votre espace." }, { status: 404 });
-    }
+    const resolved =
+      destination ??
+      (isSuperAdminEmailAllowlisted(loginEmail) ? "/super" : "/dashboard");
 
     const createdAt = Date.parse(String(profile?.created_at || user.created_at || ""));
     const returning = Number.isFinite(createdAt) && Date.now() - createdAt > 12 * 60 * 60 * 1000;
@@ -146,14 +144,15 @@ export async function GET(request: Request) {
         lastName,
         avatarUrl,
         returning,
-        destination,
+        destination: resolved,
         companyName,
       }),
     );
   } catch (error) {
     console.error("[auth/welcome]", error);
-    if (isSuperAdminEmailAllowlisted(emailValue) && userId) {
-      return NextResponse.json(payload({ userId, firstName: null, destination: "/super" }));
+    if (userId) {
+      const dest = isSuperAdminEmailAllowlisted(emailValue) ? "/super" : "/dashboard";
+      return NextResponse.json(payload({ userId, firstName: null, destination: dest }));
     }
     return NextResponse.json({ error: "Nous n’avons pas trouvé votre espace." }, { status: 500 });
   }

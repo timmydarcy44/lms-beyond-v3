@@ -84,7 +84,9 @@ export async function GET(request: NextRequest) {
     } else if (isInvite) {
       redirectPath = `/auth/set-password?next=${encodeURIComponent(targetNext)}&flow=${flow}`;
     } else {
-      redirectPath = `/auth/hello?next=${encodeURIComponent(targetNext)}`;
+      redirectPath = decodedNext
+        ? `/auth/hello?next=${encodeURIComponent(decodedNext)}`
+        : "/auth/hello";
     }
 
     const response = NextResponse.redirect(new URL(redirectPath, url.origin));

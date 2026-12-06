@@ -36,7 +36,7 @@ export function ParticulierLoginPage() {
         credentials: "same-origin",
       });
       const payload = (await res.json().catch(() => ({}))) as { destination?: string };
-      router.push(payload.destination ?? "/dashboard/apprenant");
+      router.push(payload.destination ?? "/dashboard");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Impossible de se connecter.");
     } finally {

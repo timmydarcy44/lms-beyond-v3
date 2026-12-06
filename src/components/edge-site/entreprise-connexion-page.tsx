@@ -182,7 +182,7 @@ export function EntrepriseConnexionPage() {
         credentials: "same-origin",
       });
       const payload = (await res.json().catch(() => ({}))) as { destination?: string };
-      router.push(returnTo ?? payload.destination ?? "/dashboard/entreprise");
+      router.push(returnTo ?? payload.destination ?? "/dashboard");
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : "Impossible de se connecter.");
     } finally {

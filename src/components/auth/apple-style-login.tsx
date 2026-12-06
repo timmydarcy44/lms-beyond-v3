@@ -135,7 +135,7 @@ export function AppleStyleLogin() {
         credentials: "same-origin",
       });
       const payload = (await res.json().catch(() => ({}))) as { destination?: string };
-      const dest = payload.destination ?? "/dashboard/entreprise";
+      const dest = payload.destination ?? "/dashboard";
       router.push(`/auth/hello?next=${encodeURIComponent(dest)}`);
     } catch {
       setError("Impossible de se connecter.");

@@ -1,9 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  pickPrimaryDestination,
-  resolveDashboardSpaces,
-  type ProfileRoutingInput,
-} from "@/lib/auth/dashboard-routing";
+import { resolveDashboardSpaces, type ProfileRoutingInput } from "@/lib/auth/dashboard-routing";
 import { resolveDestinationFromProfile } from "@/lib/auth/post-login-redirect";
 import {
   canServeClubPartenaireDashboards,
@@ -13,7 +9,8 @@ import {
 import { isSuperAdminEmailAllowlisted } from "@/lib/auth/super-admin-email-allowlist";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { afterSuccessfulAuth } from "@/lib/cfa/sync-tutor-assignment";
-import { lastSpaceFromCookieHeader, pickLastOrPrimarySpace } from "@/lib/auth/welcome-space";
+import { pickPostLoginDestination } from "@/lib/auth/pick-post-login-destination";
+import { lastSpaceFromCookieHeader } from "@/lib/auth/welcome-space";
 import { getServerClient, getServiceRoleClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -82,17 +79,11 @@ export async function POST(request: Request) {
     ? spaces
     : spaces.filter((space) => !isClubPartenaireHref(space.href));
 
-  if (visibleSpaces.length > 1) {
-    const last = lastSpaceFromCookieHeader(request.headers.get("cookie"));
-    const hrefs = visibleSpaces.map((space) => space.href);
-    const destination = pickLastOrPrimarySpace(hrefs, last, pickPrimaryDestination(visibleSpaces));
-    return NextResponse.json({ destination: destination ?? "/dashboard" });
-  }
-
-  if (visibleSpaces.length === 1) {
-    return NextResponse.json({ destination: visibleSpaces[0].href });
-  }
-
-  const fallback = pickPrimaryDestination(visibleSpaces);
-  return NextResponse.json({ destination: fallback ?? "/dashboard" });
+  const destination = pickPostLoginDestination({
+    roleDestination: null,
+    hrefs: visibleSpaces.map((space) => space.href),
+    lastUsed: lastSpaceFromCookieHeader(request.headers.get("cookie")),
+    isSuperAdmin: isSuperAdminEmailAllowlisted(emailValue),
+  });
+  return NextResponse.json({ destination: destination ?? "/dashboard" });
 }

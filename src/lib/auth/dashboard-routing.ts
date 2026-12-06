@@ -151,6 +151,7 @@ const ROLE_TO_SPACE_KEY: Record<string, string> = {
   partenaire: "partenaire",
   salarie: "salarie",
   collaborateur: "salarie",
+  collaborator: "salarie",
   employee: "salarie",
   care_patient: "patient",
   patient: "patient",

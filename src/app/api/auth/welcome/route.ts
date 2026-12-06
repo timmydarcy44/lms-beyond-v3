@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
-import {
-  pickPrimaryDestination,
-  resolveDashboardSpaces,
-  type ProfileRoutingInput,
-} from "@/lib/auth/dashboard-routing";
+import { resolveDashboardSpaces, type ProfileRoutingInput } from "@/lib/auth/dashboard-routing";
 import { resolveDestinationFromProfile } from "@/lib/auth/post-login-redirect";
 import { isSuperAdminEmailAllowlisted } from "@/lib/auth/super-admin-email-allowlist";
 import { isUuid } from "@/lib/ids/uuid";
+import { pickPostLoginDestination } from "@/lib/auth/pick-post-login-destination";
 import {
   lastSpaceFromCookieHeader,
-  pickLastOrPrimarySpace,
   safeWelcomeNext,
   welcomeFirstName,
   welcomeInitials,
@@ -119,25 +115,21 @@ export async function GET(request: Request) {
       profile ? { ...profile, email: profile.email ?? emailValue } : emailValue ? { email: emailValue } : null,
     );
     let hrefs: string[] = [];
-    let primary: string | null = roleDestination;
     try {
       const { spaces } = await resolveDashboardSpaces(service, user.id, emailValue, profile);
       hrefs = [...new Set(spaces.map((space) => space.href))];
-      primary = roleDestination ?? pickPrimaryDestination(spaces);
     } catch (error) {
       console.error("[auth/welcome] spaces", error);
     }
     const requested = safeWelcomeNext(new URL(request.url).searchParams.get("next"));
     const last = lastSpaceFromCookieHeader(request.headers.get("cookie"));
-    const destination =
-      (requested && (hrefs.includes(requested) || requested.startsWith("/super") || requested.startsWith("/dashboard"))
-        ? requested
-        : null) ||
-      pickLastOrPrimarySpace(hrefs, last, primary) ||
-      (isSuperAdminEmailAllowlisted(emailValue) ? "/super" : null) ||
-      roleDestination ||
-      hrefs[0] ||
-      null;
+    const destination = pickPostLoginDestination({
+      roleDestination,
+      hrefs,
+      requested,
+      lastUsed: last,
+      isSuperAdmin: isSuperAdminEmailAllowlisted(emailValue),
+    });
 
     if (!destination) {
       console.error("[auth/welcome] no space", { userId: user.id });

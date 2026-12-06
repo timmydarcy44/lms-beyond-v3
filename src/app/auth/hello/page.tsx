@@ -27,7 +27,7 @@ type WelcomePayload = {
   spaceLabel: string;
 };
 
-async function resolveFallbackDestination(nextHint: string | null): Promise<string | null> {
+async function resolveFallbackDestination(): Promise<string | null> {
   try {
     const response = await fetch("/api/auth/resolve-destination", {
       method: "POST",
@@ -36,22 +36,16 @@ async function resolveFallbackDestination(nextHint: string | null): Promise<stri
       body: "{}",
     });
     const json = (await response.json().catch(() => ({}))) as { destination?: string };
-    const dest = safeInternalPath(json.destination ?? null);
-    if (dest) return dest;
+    return safeInternalPath(json.destination ?? null);
   } catch {
-    /* ignore */
+    return null;
   }
-  return nextHint;
 }
 
 function HelloInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requested = useMemo(() => safeWelcomeNext(searchParams.get("next")), [searchParams]);
-  const nextHint = useMemo(
-    () => requested ?? safeInternalPath(searchParams.get("next")),
-    [requested, searchParams],
-  );
   const [payload, setPayload] = useState<WelcomePayload | null>(null);
   const [progress, setProgress] = useState(8);
   const [holding, setHolding] = useState(false);
@@ -98,7 +92,7 @@ function HelloInner() {
         let dest = response.ok ? safeInternalPath(json.destination) : null;
         if (!dest) {
           console.error("[auth/hello] welcome failed", json.error || response.status);
-          dest = await resolveFallbackDestination(nextHint);
+          dest = await resolveFallbackDestination();
         }
         if (!dest) throw new Error("empty");
         if (cancelled) return;
@@ -139,7 +133,7 @@ function HelloInner() {
       cancelled = true;
       window.clearTimeout(slowTimer);
     };
-  }, [requested, nextHint, reducedMotion, router]);
+  }, [requested, reducedMotion, router]);
 
   return (
     <WelcomeTransition

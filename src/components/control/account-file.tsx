@@ -505,6 +505,7 @@ export function AccountFile({
           organizationId={account.id}
           organizationName={account.name}
           roleCfa={Boolean(account.roleCfa)}
+          initialPeople={detail.people}
           onInvite={openInvite}
           onImport={() => setPanel("import")}
           onNotice={setNotice}

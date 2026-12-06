@@ -209,10 +209,61 @@ function writeUrlState(next: { filter: FilterId; q: string; view: ViewMode }) {
   window.history.replaceState(null, "", `${url.pathname}${url.search}`);
 }
 
+type SeedPerson = {
+  userId: string;
+  employeeId: string | null;
+  name: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  email: string;
+  phone?: string | null;
+  role: string;
+  jobTitle?: string | null;
+  isTutor?: boolean;
+  invited?: boolean;
+  createdAt?: string;
+  badges?: number;
+  lastSeenAt?: string | null;
+};
+
+function seedPayload(
+  organizationId: string,
+  organizationName: string,
+  people: SeedPerson[],
+): AccountParticipantsPayload {
+  return {
+    organizationId,
+    organizationName,
+    unlinked: [],
+    members: people.map((person) => ({
+      userId: person.userId,
+      employeeId: person.employeeId,
+      name: person.name,
+      firstName: person.firstName ?? null,
+      lastName: person.lastName ?? null,
+      email: person.email,
+      phone: person.phone ?? null,
+      role: person.role,
+      jobTitle: person.jobTitle ?? null,
+      isTutor: Boolean(person.isTutor),
+      invited: Boolean(person.invited),
+      invitedAt: person.invited && person.createdAt ? person.createdAt : null,
+      formations: [],
+      badges: person.badges ?? 0,
+      testsDone: 0,
+      testsTotal: 3,
+      passwordSet: null,
+      lastSignInAt: null,
+      lastSeenAt: person.lastSeenAt ?? null,
+    })),
+  };
+}
+
 export function AccountMembersTab({
   organizationId,
   organizationName,
   roleCfa,
+  initialPeople = [],
   onInvite,
   onImport,
   onNotice,
@@ -220,16 +271,20 @@ export function AccountMembersTab({
   organizationId: string;
   organizationName: string;
   roleCfa: boolean;
+  initialPeople?: SeedPerson[];
   onInvite: (prefill?: { firstName?: string; lastName?: string; email?: string }) => void;
   onImport: () => void;
   onNotice: (message: string) => void;
 }) {
   const router = useRouter();
   const initial = readUrlState();
+  const seeded = seedPayload(organizationId, organizationName, initialPeople);
   const [filter, setFilter] = useState<FilterId>(initial.filter);
   const [query, setQuery] = useState(initial.q);
   const [view, setView] = useState<ViewMode>(initial.view ?? "cards");
-  const [payload, setPayload] = useState<AccountParticipantsPayload | null>(null);
+  const [payload, setPayload] = useState<AccountParticipantsPayload | null>(
+    seeded.members.length ? seeded : null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
@@ -246,11 +301,15 @@ export function AccountMembersTab({
         credentials: "include",
         cache: "no-store",
       });
-      const json = (await res.json().catch(() => null)) as { error?: string; members?: unknown } | null;
-      if (!res.ok) throw new Error(json?.error || "Chargement impossible");
-      if (!json || !Array.isArray(json.members)) throw new Error("Chargement impossible");
-      const data = json as AccountParticipantsPayload;
-      setPayload(data);
+      const json = (await res.json().catch(() => null)) as (AccountParticipantsPayload & { error?: string }) | null;
+      const next =
+        json && Array.isArray(json.members) && json.members.length
+          ? json
+          : seeded.members.length
+            ? seeded
+            : null;
+      if (!next) throw new Error(json?.error || "Chargement impossible");
+      setPayload(next);
       if (!initial.view) {
         const stored = (() => {
           try {
@@ -260,18 +319,17 @@ export function AccountMembersTab({
             return null;
           }
         })();
-        const auto: ViewMode =
-          stored || (data.members.length > 12 ? "list" : "cards");
-        setView(auto);
+        setView(stored || (next.members.length > 12 ? "list" : "cards"));
       }
     } catch (e) {
-      const raw = e instanceof Error ? e.message : "";
-      const generic =
-        /pattern|Invalid URL|uuid|unexpected/i.test(raw) || !raw
-          ? "Impossible de charger les membres de ce compte."
-          : raw;
-      setError(generic);
-      setPayload(null);
+      if (seeded.members.length) {
+        setPayload(seeded);
+        setError(null);
+      } else {
+        const raw = e instanceof Error ? e.message : "";
+        setError(raw || "Impossible de charger les membres de ce compte.");
+        setPayload(null);
+      }
     } finally {
       setLoading(false);
     }

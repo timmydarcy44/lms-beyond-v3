@@ -1,4 +1,3 @@
-import { fetchAuthAccessStatusForUserIds } from "@/lib/queries/learner-tracking";
 import { listUserRoles, hasTutorRole } from "@/lib/auth/user-roles";
 import {
   getDossierStage,
@@ -56,6 +55,10 @@ function displayNameFromProfile(profile: {
  * Membres du compte + formations Qualiopi (formation_participants),
  * et participants de dossiers non rattachés à un siège membre.
  */
+function asRows<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
+}
+
 async function settled<T>(label: string, run: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await run();
@@ -131,12 +134,12 @@ export async function getAccountParticipants(
     ),
   ]);
 
-  const memberships = (membershipsRes ?? []) as Array<{
+  const memberships = asRows<{
     user_id: string;
     role: string;
     created_at: string;
-  }>;
-  const employees = (employeesRes ?? []) as Array<{
+  }>(membershipsRes);
+  const employees = asRows<{
     id: string;
     first_name: string | null;
     last_name: string | null;
@@ -146,14 +149,14 @@ export async function getAccountParticipants(
     status: string | null;
     created_at: string | null;
     profile_id?: string | null;
-  }>;
-  const dossiers = (dossiersRes ?? []) as Array<{
+  }>(employeesRes);
+  const dossiers = asRows<{
     id: string;
     status: string | null;
     session_id: string | null;
     course_title: string | null;
     training_course_id: string | null;
-  }>;
+  }>(dossiersRes);
 
   const memberUserIds = onlyUuids(memberships.map((m) => m.user_id));
   const dossierIds = onlyUuids(dossiers.map((d) => d.id));
@@ -183,14 +186,10 @@ export async function getAccountParticipants(
       : Promise.resolve([] as Array<Record<string, unknown>>),
   ]);
 
-  const authAccessByUser = await settled(
-    "auth",
-    () => fetchAuthAccessStatusForUserIds(db as never, memberUserIds),
-    new Map(),
-  );
+  const authAccessByUser = new Map();
 
   const profileMap = new Map(
-    ((profilesRes ?? []) as Array<{
+    asRows<{
       id: string;
       full_name?: string | null;
       first_name?: string | null;
@@ -200,16 +199,16 @@ export async function getAccountParticipants(
       phone?: string | null;
       role?: string | null;
       role_type?: string | null;
-    }>).map((p) => [p.id, p]),
+    }>(profilesRes).map((p) => [p.id, p]),
   );
 
-  const participantRows = (participantsRes ?? []) as Array<{
+  const participantRows = asRows<{
     id: string;
     dossier_id: string;
     profile_id: string;
     job_title: string | null;
     created_at: string | null;
-  }>;
+  }>(participantsRes);
 
   const participantProfileIds = onlyUuids(participantRows.map((p) => p.profile_id));
   const missingProfileIds = participantProfileIds.filter((id) => !profileMap.has(id));
@@ -220,7 +219,7 @@ export async function getAccountParticipants(
         .select("id, full_name, first_name, last_name, email, reference_email, phone, role, role_type")
         .in("id", missingProfileIds),
     );
-    for (const p of (extra ?? []) as Array<{
+    for (const p of asRows<{
       id: string;
       full_name?: string | null;
       first_name?: string | null;
@@ -230,7 +229,7 @@ export async function getAccountParticipants(
       phone?: string | null;
       role?: string | null;
       role_type?: string | null;
-    }>) {
+    }>(extra)) {
       profileMap.set(p.id, p);
     }
   }
@@ -322,10 +321,10 @@ export async function getAccountParticipants(
     }
   }
 
-  const assertionRows = (assertionsRes ?? []) as Array<{
+  const assertionRows = asRows<{
     recipient_profile_id: string;
     revoked_at: string | null;
-  }>;
+  }>(assertionsRes);
   const badgesByUser = new Map<string, number>();
   for (const row of assertionRows) {
     if (row.revoked_at) continue;
@@ -434,14 +433,7 @@ export async function getAccountParticipants(
     return Boolean(profileId) && !knownUserIds.has(profileId);
   });
   const orphanProfileIds = onlyUuids(orphanEmployees.map((emp) => emp.profile_id));
-  const orphanAuth =
-    orphanProfileIds.length > 0
-      ? await settled(
-          "orphan-auth",
-          () => fetchAuthAccessStatusForUserIds(db as never, orphanProfileIds),
-          new Map(),
-        )
-      : new Map();
+  const orphanAuth = new Map();
 
   for (const emp of orphanEmployees) {
     const profileId = String(emp.profile_id ?? "").trim();

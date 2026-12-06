@@ -5,24 +5,33 @@ import { buildActivityRow } from "@/lib/control/policy";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 type Ctx = { params: Promise<{ id: string }> };
 
+const empty = (error: string, status: number) =>
+  NextResponse.json(
+    { organizationId: "", organizationName: "", members: [], unlinked: [], error },
+    { status },
+  );
+
 export async function GET(_req: NextRequest, ctx: Ctx) {
-  if (!(await isSuperAdmin())) {
-    return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
-  }
-  const { id } = await ctx.params;
   try {
-    const payload = await getAccountParticipants(id);
-    if (!payload) {
-      return NextResponse.json({ error: "Compte introuvable" }, { status: 404 });
-    }
-    return NextResponse.json(payload);
+    const allowed = await isSuperAdmin().catch(() => false);
+    if (!allowed) return empty("Accès refusé", 403);
+    const { id } = await ctx.params;
+    const payload = await getAccountParticipants(String(id ?? "").trim());
+    if (!payload) return empty("Compte introuvable", 404);
+    return NextResponse.json({
+      organizationId: payload.organizationId,
+      organizationName: payload.organizationName,
+      members: Array.isArray(payload.members) ? payload.members : [],
+      unlinked: Array.isArray(payload.unlinked) ? payload.unlinked : [],
+    });
   } catch (error) {
-    const raw = error instanceof Error ? error.message : "";
+    const raw = error instanceof Error ? error.message : "Chargement impossible";
     console.error("[account-participants]", raw || error);
-    return NextResponse.json({ error: "Impossible de charger les membres de ce compte." }, { status: 500 });
+    return empty(raw, 200);
   }
 }
 
@@ -102,7 +111,6 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       .eq("profile_id", memberUserId)
       .maybeSingle();
     if (conflict?.id) {
-      // Déjà présent sous le bon profil : retire le doublon orphelin
       await service.from("formation_participants").delete().eq("id", row.id);
       attached += 1;
       continue;

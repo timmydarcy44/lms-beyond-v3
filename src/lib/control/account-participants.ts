@@ -4,6 +4,7 @@ import {
   type DossierStage,
 } from "@/lib/formation-dossier/stages";
 import { isUuid, onlyUuids } from "@/lib/ids/uuid";
+import { fetchAuthAccessStatusForUserIds } from "@/lib/queries/learner-tracking";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import {
   formatPersonName,
@@ -186,7 +187,12 @@ export async function getAccountParticipants(
       : Promise.resolve([] as Array<Record<string, unknown>>),
   ]);
 
-  const authAccessByUser = new Map();
+  const authIds = onlyUuids([...memberUserIds, ...employees.map((emp) => emp.profile_id)]);
+  const authAccessByUser = await settled(
+    "auth-status",
+    () => fetchAuthAccessStatusForUserIds(db as never, authIds),
+    new Map(),
+  );
 
   const profileMap = new Map(
     asRows<{
@@ -433,12 +439,10 @@ export async function getAccountParticipants(
     return Boolean(profileId) && !knownUserIds.has(profileId);
   });
   const orphanProfileIds = onlyUuids(orphanEmployees.map((emp) => emp.profile_id));
-  const orphanAuth = new Map();
-
   for (const emp of orphanEmployees) {
     const profileId = String(emp.profile_id ?? "").trim();
     if (!profileId) continue;
-    const auth = orphanAuth.get(profileId);
+    const auth = authAccessByUser.get(profileId);
     const testsDone = testsDoneByProfile.get(profileId) ?? 0;
     const activated =
       Boolean(auth?.lastSignInAt) || auth?.passwordSet === true || testsDone > 0 || auth?.authFound === true;

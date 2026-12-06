@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { deleteAgendaEvent, moveAgendaEvent, patchAgendaEventNotes, upsertAgendaEvent } from "@/lib/control/agenda/mutations";
 import { notifyAgendaEventScheduled } from "@/lib/control/agenda/notify-scheduled";
 import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
@@ -34,16 +34,15 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const result = await upsertAgendaEvent(body, auth.user.id, id);
   if ("error" in result && result.error) return NextResponse.json({ error: result.error }, { status: result.status });
   if (body.notifyScheduled === true && result.id) {
+    const eventId = result.id;
     const inviteEmail = String(body.inviteEmail ?? "").trim().toLowerCase();
-    try {
-      await notifyAgendaEventScheduled({
-        eventId: result.id,
-        extraContactEmail: String(body.contactEmail ?? body.contact_email ?? ""),
-        skipEmails: body.inviteSend === true && inviteEmail ? [inviteEmail] : [],
-      });
-    } catch (error) {
-      console.error("[agenda] notify after update", error);
-    }
+    const extraContactEmail = String(body.contactEmail ?? body.contact_email ?? "");
+    const skipEmails = body.inviteSend === true && inviteEmail ? [inviteEmail] : [];
+    after(() =>
+      notifyAgendaEventScheduled({ eventId, extraContactEmail, skipEmails }).catch((error) => {
+        console.error("[agenda] notify after update", error);
+      }),
+    );
   }
   return NextResponse.json({ id: result.id });
 }

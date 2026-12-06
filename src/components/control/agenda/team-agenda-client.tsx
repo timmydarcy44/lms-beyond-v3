@@ -106,6 +106,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
     const { inviteSend, inviteEmail, inviteMessage, notifyScheduled, ...eventPayload } = payload;
     const response = await fetch(editing ? `/api/super/agenda/${editing}` : "/api/super/agenda", {
       method: editing ? "PATCH" : "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...eventPayload, notifyScheduled: notifyScheduled === true, inviteSend: inviteSend === true, inviteEmail }),
     });

@@ -1,0 +1,150 @@
+import { parisDateKey } from "@/lib/care/working-days";
+
+export const WELCOME_MIN_MS = 700;
+export const WELCOME_SLOW_MS = 4000;
+export const WELCOME_EXIT_MS = 250;
+export const LAST_SPACE_COOKIE = "byound_last_space";
+
+export const WELCOME_SPACE_HREFS = [
+  "/super",
+  "/dashboard/entreprise",
+  "/dashboard/salarie",
+  "/dashboard/apprenant",
+  "/dashboard/tuteur",
+  "/dashboard/formateur",
+  "/dashboard/expert",
+  "/dashboard/praticien",
+  "/dashboard/ecole",
+  "/dashboard/patient",
+  "/dashboard/club",
+  "/dashboard/partenaire",
+  "/dashboard/student/learning",
+] as const;
+
+type StorageLike = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+};
+
+export function welcomeDayStorageKey(userId: string) {
+  return `byound-welcome-day:${userId}`;
+}
+
+export function welcomeEverStorageKey(userId: string) {
+  return `byound-welcome-ever:${userId}`;
+}
+
+export function parisTodayKey(now = new Date()) {
+  return parisDateKey(now.toISOString());
+}
+
+export function hasShownWelcomeToday(userId: string, today: string, storage: StorageLike): boolean {
+  try {
+    return storage.getItem(welcomeDayStorageKey(userId)) === today;
+  } catch {
+    return false;
+  }
+}
+
+export function markWelcomeShown(userId: string, today: string, storage: StorageLike) {
+  try {
+    storage.setItem(welcomeDayStorageKey(userId), today);
+    storage.setItem(welcomeEverStorageKey(userId), "1");
+  } catch {
+    /* private mode */
+  }
+}
+
+export function hasWelcomeEver(userId: string, storage: StorageLike): boolean {
+  try {
+    return storage.getItem(welcomeEverStorageKey(userId)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeSpaceHref(raw: string | null | undefined): string | null {
+  const value = String(raw ?? "").trim().split("?")[0];
+  if (!value.startsWith("/") || value.startsWith("//")) return null;
+  for (const href of WELCOME_SPACE_HREFS) {
+    if (value === href || value.startsWith(`${href}/`)) return href;
+  }
+  if (value === "/dashboard/apprenant/profil-comportemental") return "/dashboard/apprenant";
+  return null;
+}
+
+export function lastSpaceFromCookieHeader(cookieHeader: string | null | undefined): string | null {
+  const match = String(cookieHeader ?? "").match(/(?:^|; )byound_last_space=([^;]*)/);
+  if (!match?.[1]) return null;
+  try {
+    return sanitizeSpaceHref(decodeURIComponent(match[1]));
+  } catch {
+    return sanitizeSpaceHref(match[1]);
+  }
+}
+
+export function pickLastOrPrimarySpace(spaces: string[], lastHref: string | null, primary: string | null): string | null {
+  if (lastHref && spaces.includes(lastHref)) return lastHref;
+  if (primary && spaces.includes(primary)) return primary;
+  return spaces[0] ?? primary;
+}
+
+export function welcomeFirstName(input: {
+  profileFirstName?: string | null;
+  metadataFirstName?: string | null;
+  metadataGivenName?: string | null;
+  metadataPrenom?: string | null;
+}): string | null {
+  for (const raw of [
+    input.profileFirstName,
+    input.metadataFirstName,
+    input.metadataPrenom,
+    input.metadataGivenName,
+  ]) {
+    const value = String(raw ?? "").trim().split(/\s+/)[0] ?? "";
+    if (!value) continue;
+    if (["apprenant", "learner", "user", "utilisateur"].includes(value.toLowerCase())) continue;
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  }
+  return null;
+}
+
+export function welcomeInitials(firstName: string | null, lastName: string | null): string {
+  const first = String(firstName ?? "").trim();
+  const last = String(lastName ?? "").trim();
+  if (first && last) return `${first[0]}${last[0]}`.toUpperCase();
+  if (first.length >= 2) return first.slice(0, 2).toUpperCase();
+  if (first) return first[0].toUpperCase();
+  return "B";
+}
+
+export function welcomeHeadline(returning: boolean, firstName: string | null): string {
+  if (!firstName) return returning ? "Bon retour" : "Bienvenue";
+  return returning ? `Bon retour, ${firstName}` : `Bienvenue, ${firstName}`;
+}
+
+export function welcomeSpaceLabel(href: string, companyName: string | null): string {
+  const company = String(companyName ?? "").trim() || "Byound";
+  if (href.startsWith("/super")) return "Byound Control";
+  if (href.startsWith("/dashboard/salarie")) return `Espace salarié · ${company}`;
+  if (href.startsWith("/dashboard/entreprise")) return `Espace entreprise · ${company}`;
+  if (href.startsWith("/dashboard/tuteur")) return "Espace tuteur · Byound";
+  if (href.startsWith("/dashboard/apprenant")) return "Espace apprenant · Byound";
+  if (href.startsWith("/dashboard/formateur")) return "Espace formateur · Byound";
+  if (href.startsWith("/dashboard/expert")) return "Espace expert · Byound";
+  if (href.startsWith("/dashboard/praticien")) return "Espace praticien · Byound";
+  if (href.startsWith("/dashboard/ecole")) return "Espace école · Byound";
+  if (href.startsWith("/dashboard/patient")) return "Espace patient · Byound Care";
+  if (href.startsWith("/dashboard/club")) return "Espace club · Byound";
+  if (href.startsWith("/dashboard/partenaire")) return "Espace partenaire · Byound";
+  if (href.startsWith("/dashboard/student")) return "Espace apprenant · Byound";
+  return "Byound";
+}
+
+export function safeWelcomeNext(raw: string | null | undefined): string | null {
+  return sanitizeSpaceHref(raw);
+}
+
+export function lastSpaceCookie(href: string) {
+  return `${LAST_SPACE_COOKIE}=${encodeURIComponent(href)}; Path=/; Max-Age=31536000; SameSite=Lax`;
+}

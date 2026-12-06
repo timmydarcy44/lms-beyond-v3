@@ -29,6 +29,22 @@ export function agendaWriteError(message: string | null | undefined) {
   return raw || "Enregistrement impossible";
 }
 
+function omitKeys<T extends Record<string, unknown>>(row: T, keys: string[]): T {
+  const next = { ...row };
+  for (const key of keys) delete next[key];
+  return next;
+}
+
+const OPTIONAL_EVENT_COLUMNS = [
+  [] as string[],
+  ["needs", "next_step", "present_ids", "present_other"],
+  ["needs", "next_step", "present_ids", "present_other", "contact_email", "alert"],
+];
+
+function isMissingColumnError(message: string | undefined) {
+  return /column|schema cache|could not find/i.test(String(message ?? ""));
+}
+
 export async function upsertAgendaEvent(input: Record<string, unknown>, actorId: string, eventId?: string) {
   const db = getServiceRoleClient();
   if (!db) return { error: "Service indisponible", status: 503 as const };
@@ -82,7 +98,11 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
       return { error: "Créneau privé", status: 403 as const };
     }
     const { created_by: _created, ...patch } = payload;
-    const updated = await db.from("agenda_events").update(patch).eq("id", eventId);
+    let updated: { error: { message?: string } | null } = { error: { message: "Création impossible" } };
+    for (const extra of OPTIONAL_EVENT_COLUMNS) {
+      updated = await db.from("agenda_events").update(omitKeys(patch, extra)).eq("id", eventId);
+      if (!updated.error || !isMissingColumnError(updated.error.message)) break;
+    }
     if (updated.error) return { error: agendaWriteError(updated.error.message), status: 500 as const };
     await db.from("agenda_event_participants").delete().eq("event_id", eventId);
     if (participants.length) {
@@ -94,7 +114,14 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
     return { id: eventId, status: 200 as const };
   }
 
-  const inserted = await db.from("agenda_events").insert(payload).select("id").single();
+  let inserted: { data: { id: string } | null; error: { message?: string } | null } = {
+    data: null,
+    error: { message: "Création impossible" },
+  };
+  for (const extra of OPTIONAL_EVENT_COLUMNS) {
+    inserted = await db.from("agenda_events").insert(omitKeys(payload, extra)).select("id").single();
+    if (inserted.data || !isMissingColumnError(inserted.error?.message)) break;
+  }
   if (inserted.error || !inserted.data) {
     return { error: agendaWriteError(inserted.error?.message ?? "Création impossible"), status: 500 as const };
   }

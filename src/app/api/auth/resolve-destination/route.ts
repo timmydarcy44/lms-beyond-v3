@@ -13,6 +13,7 @@ import {
 import { isSuperAdminEmailAllowlisted } from "@/lib/auth/super-admin-email-allowlist";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { afterSuccessfulAuth } from "@/lib/cfa/sync-tutor-assignment";
+import { lastSpaceFromCookieHeader, pickLastOrPrimarySpace } from "@/lib/auth/welcome-space";
 import { getServerClient, getServiceRoleClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -82,7 +83,10 @@ export async function POST(request: Request) {
     : spaces.filter((space) => !isClubPartenaireHref(space.href));
 
   if (visibleSpaces.length > 1) {
-    return NextResponse.json({ destination: "/dashboard" });
+    const last = lastSpaceFromCookieHeader(request.headers.get("cookie"));
+    const hrefs = visibleSpaces.map((space) => space.href);
+    const destination = pickLastOrPrimarySpace(hrefs, last, pickPrimaryDestination(visibleSpaces));
+    return NextResponse.json({ destination: destination ?? "/dashboard" });
   }
 
   if (visibleSpaces.length === 1) {

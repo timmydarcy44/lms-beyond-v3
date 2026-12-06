@@ -116,8 +116,13 @@ function memberAccessFooter(person: AccountMemberPerson) {
       color: "#F2CF6B",
     };
   }
-  // Auth introuvable (ne devrait plus arriver pour un admin qui s’est inscrit)
-  return { label: "Statut de connexion indisponible", color: "#F2CF6B" };
+  if ((person.testsDone ?? 0) > 0) {
+    return {
+      label: `Compte actif · ${person.testsDone}/${person.testsTotal ?? 3} tests`,
+      color: "#6BE39B",
+    };
+  }
+  return { label: "Pas encore de connexion", color: "#F2CF6B" };
 }
 
 function testsLabel(person: Pick<AccountMemberPerson, "testsDone" | "testsTotal">) {

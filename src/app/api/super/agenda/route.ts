@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { addCalendarDaysKey } from "@/lib/control/staff-action-owner";
 import { agendaTodayKey } from "@/lib/control/agenda/dates";
 import { countLateAgendaActions, loadAgendaBoard } from "@/lib/control/agenda/load";
@@ -31,16 +31,15 @@ export async function POST(request: Request) {
     const result = await upsertAgendaEvent(body, auth.user.id);
     if ("error" in result && result.error) return NextResponse.json({ error: result.error }, { status: result.status });
     if (result.id && body.notifyScheduled !== false) {
+      const eventId = result.id;
       const inviteEmail = String(body.inviteEmail ?? "").trim().toLowerCase();
-      try {
-        await notifyAgendaEventScheduled({
-          eventId: result.id,
-          extraContactEmail: String(body.contactEmail ?? body.contact_email ?? ""),
-          skipEmails: body.inviteSend === true && inviteEmail ? [inviteEmail] : [],
-        });
-      } catch (error) {
-        console.error("[agenda] notify after create", error);
-      }
+      const extraContactEmail = String(body.contactEmail ?? body.contact_email ?? "");
+      const skipEmails = body.inviteSend === true && inviteEmail ? [inviteEmail] : [];
+      after(() =>
+        notifyAgendaEventScheduled({ eventId, extraContactEmail, skipEmails }).catch((error) => {
+          console.error("[agenda] notify after create", error);
+        }),
+      );
     }
     return NextResponse.json({ id: result.id }, { status: result.status });
   } catch (error) {

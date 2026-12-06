@@ -4,6 +4,7 @@ import { SuperAdminEntrepriseNotice } from "@/components/super/super-admin-entre
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { isDisabilityStaff } from "@/lib/handicap/staff";
 import { ContentinSuperShell } from "@/components/jessica-contentin/contentin-super-shell";
+import { LastSpaceTracker } from "@/components/auth/last-space-tracker";
 import { ControlShell } from "@/components/control/control-shell";
 import { getControlNavCounts } from "@/lib/control/nav-counts";
 import { BrandingProvider } from "@/components/super-admin/branding-provider";
@@ -52,6 +53,7 @@ export default async function SuperLayout({
 
   return (
     <BrandingProvider initialBranding={branding}>
+      <LastSpaceTracker />
       <div className={isContentin ? "min-h-screen bg-white text-black" : "super-theme min-h-screen"}>
         {!isContentin && <CfaEntryNotifier />}
         {isContentin ? (

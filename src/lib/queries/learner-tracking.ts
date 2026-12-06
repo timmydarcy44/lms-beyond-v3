@@ -6,7 +6,18 @@ type AuthUserRow = {
   user_metadata?: Record<string, unknown> | null;
 };
 
+type AuthAccessRpcRow = {
+  id: string;
+  last_sign_in_at?: string | null;
+  password_set?: boolean | null;
+  auth_found?: boolean | null;
+};
+
 type SupabaseAdminClient = {
+  rpc?: (
+    fn: string,
+    args: { p_ids: string[] },
+  ) => Promise<{ data?: AuthAccessRpcRow[] | null; error?: { message?: string } | null }>;
   auth?: {
     admin?: {
       listUsers?: (opts: { page?: number; perPage?: number }) => Promise<{
@@ -66,22 +77,52 @@ export async function fetchAuthAccessStatusForUserIds(
   );
   if (ids.length === 0) return map;
 
+  if (typeof supabase.rpc === "function") {
+    try {
+      const { data, error } = await supabase.rpc("auth_access_status", { p_ids: ids });
+      if (!error && Array.isArray(data)) {
+        for (const row of data) {
+          const id = String(row.id ?? "").trim();
+          if (!id) continue;
+          map.set(id, {
+            authFound: row.auth_found !== false,
+            lastSignInAt: isoOrNull(row.last_sign_in_at),
+            passwordSet: row.password_set === true,
+          });
+        }
+        for (const id of ids) {
+          if (!map.has(id)) map.set(id, statusFromAuthUser(null));
+        }
+        return map;
+      }
+      if (error) console.warn("[fetchAuthAccessStatusForUserIds] rpc", error.message);
+    } catch (err) {
+      console.warn("[fetchAuthAccessStatusForUserIds] rpc threw", err);
+    }
+  }
+
   // Ne pas extraire getUserById hors de admin : sinon `this` est perdu et Auth échoue.
   const admin = supabase.auth?.admin;
   if (!admin?.getUserById) return map;
 
   const batchSize = 20;
+  const timeoutMs = 1800;
   for (let i = 0; i < ids.length; i += batchSize) {
     const batch = ids.slice(i, i + batchSize);
     const results = await Promise.all(
       batch.map(async (id) => {
         try {
-          const { data, error } = await admin.getUserById(id);
-          if (error) {
-            console.error("[fetchAuthAccessStatusForUserIds] getUserById", id, error.message ?? error);
+          const timed = await Promise.race([
+            admin.getUserById(id),
+            new Promise<never>((_, reject) => {
+              setTimeout(() => reject(new Error("timeout")), timeoutMs);
+            }),
+          ]);
+          if (timed.error) {
+            console.error("[fetchAuthAccessStatusForUserIds] getUserById", id, timed.error.message ?? timed.error);
             return { id, status: statusFromAuthUser(null) };
           }
-          return { id, status: statusFromAuthUser(data?.user) };
+          return { id, status: statusFromAuthUser(timed.data?.user) };
         } catch (err) {
           console.error("[fetchAuthAccessStatusForUserIds] getUserById threw", id, err);
           return { id, status: statusFromAuthUser(null) };

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
   BookOpen,
   ClipboardList,
   Home,
@@ -19,6 +20,7 @@ export type SalarieNavItem = {
 
 export const SALARIE_NAV_ITEMS: SalarieNavItem[] = [
   { label: "Accueil", href: "/dashboard/salarie", icon: Home },
+  { label: "Pulse", href: "/dashboard/salarie/pulse", icon: Activity },
   { label: "Mes objectifs", href: "/dashboard/salarie/objectifs", icon: ListChecks },
   { label: "Mes bilans", href: "/dashboard/salarie/bilans", icon: ClipboardList },
   { label: "Mes formations", href: "/dashboard/salarie/formations", icon: BookOpen },

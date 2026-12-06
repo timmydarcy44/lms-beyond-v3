@@ -12,6 +12,7 @@ export default function SidebarSalarie() {
   const [open, setOpen] = useState(false);
   const [isTutor, setIsTutor] = useState(false);
   const [pendingUpdates, setPendingUpdates] = useState(0);
+  const [pulseNav, setPulseNav] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,13 +30,21 @@ export default function SidebarSalarie() {
         if (!cancelled) setPendingUpdates(Number(json?.pending_updates ?? 0));
       })
       .catch(() => undefined);
+    void fetch("/api/pulse/me", { credentials: "include", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { enabled?: boolean; cseConfirmed?: boolean } | null) => {
+        if (!cancelled) setPulseNav(Boolean(json?.enabled && json?.cseConfirmed));
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, []);
 
   const items = useMemo(() => {
-    const list: SalarieNavItem[] = [...SALARIE_NAV_ITEMS];
+    const list: SalarieNavItem[] = [...SALARIE_NAV_ITEMS].filter(
+      (item) => item.href !== "/dashboard/salarie/pulse" || pulseNav,
+    );
     if (isTutor) {
       list.splice(1, 0, {
         label: "Espace tuteur",
@@ -44,7 +53,7 @@ export default function SidebarSalarie() {
       });
     }
     return list;
-  }, [isTutor]);
+  }, [isTutor, pulseNav]);
 
   const nav = (
     <nav className="flex flex-1 flex-col gap-1 px-3 py-4" aria-label="Navigation salarié">

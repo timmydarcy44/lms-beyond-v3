@@ -24,6 +24,7 @@ import type { QuoteToInvoice } from "@/lib/billing/quotes-to-invoice";
 import { AccountBesoinsTab } from "./account-besoins-tab";
 import { AccountAlternanceTab } from "./account-alternance-tab";
 import { OrganizationFeaturesPanel } from "@/components/super-admin/organization-features-panel";
+import { SuperPulseToggle } from "@/components/pulse/super-pulse-toggle";
 import { formatPersonName } from "@/lib/control/account-participants-format";
 import { deleteOrganizationAction } from "@/app/super/organisations/[id]/actions";
 
@@ -1144,6 +1145,7 @@ function SaasOffersTab({ orgId, modules }: { orgId: string; modules: string[] })
           <OrganizationFeaturesPanel orgId={orgId} initialFeatures={initialFeatures} />
         </div>
       </section>
+      <SuperPulseToggle orgId={orgId} />
     </div>
   );
 }

@@ -22,6 +22,7 @@ import { CrossProfileBadgeCelebration } from "@/components/apprenant/cross-profi
 import { listPublicCatalogEntries } from "@/lib/hard-skills/skill-catalog-policy";
 import type { EmployeeNextStep } from "@/lib/salarie/employee-next-step";
 import { cn } from "@/lib/utils";
+import { SalarieHomePulseCard } from "@/components/pulse/salarie-home-pulse-card";
 
 const manrope = Manrope({ subsets: ["latin"] });
 
@@ -231,6 +232,7 @@ export function SalarieHome({ variant = "home" }: { variant?: "home" | "bilans" 
           ) : null}
         </button>
       </header>
+      <SalarieHomePulseCard />
       {notifOpen ? (
         <p className="mb-4 rounded-2xl border border-[#262A36] bg-[#12141A] px-4 py-3 text-sm text-[#B5BAC6]">
           {home.notifications == null

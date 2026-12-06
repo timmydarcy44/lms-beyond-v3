@@ -101,6 +101,7 @@ function useEnterpriseNavModel() {
     show: false,
     tutors: [],
   });
+  const [pulseEnabled, setPulseEnabled] = useState(false);
 
   useEffect(() => {
     setSessionOnly(readFormationOnlySession());
@@ -130,14 +131,28 @@ function useEnterpriseNavModel() {
     void loadTutorNav().then(setTutors);
   }, [formationOnly]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/pulse/settings", { credentials: "include", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { enabled?: boolean } | null) => {
+        if (!cancelled) setPulseEnabled(Boolean(json?.enabled));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const config = useMemo(
     () =>
       buildEntrepriseNav({
         formationOnly,
         hasApprentices: tutors.show,
         tutors: tutors.tutors,
+        pulseEnabled,
       }),
-    [formationOnly, tutors],
+    [formationOnly, tutors, pulseEnabled],
   );
 
   const orgName = overviewData?.organisation?.name?.trim() || "Mon organisation";

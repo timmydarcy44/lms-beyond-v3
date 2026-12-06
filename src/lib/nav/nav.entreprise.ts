@@ -27,6 +27,7 @@ const FULL_ENTRIES: NavEntryConfig[] = [
           href: "/dashboard/entreprise/besoins-competences",
         },
         { id: "analyse", label: "Analyse d’équipe", href: "/dashboard/entreprise/equipe-insight" },
+        { id: "pulse", label: "Pulse · climat", href: "/dashboard/entreprise/pulse" },
       ],
     },
   },
@@ -146,8 +147,20 @@ export function buildEntrepriseNav(input: {
   formationOnly: boolean;
   hasApprentices?: boolean;
   tutors?: Array<{ id: string; firstName: string; lastName: string }>;
+  pulseEnabled?: boolean;
 }): SidebarSpaceConfig {
-  const entries = input.formationOnly ? [...FORMATION_ONLY_ENTRIES] : [...FULL_ENTRIES];
+  const source = input.formationOnly ? FORMATION_ONLY_ENTRIES : FULL_ENTRIES;
+  const entries: NavEntryConfig[] = source.map((entry) =>
+    entry.type === "theme"
+      ? { type: "theme", theme: { ...entry.theme, items: [...entry.theme.items] } }
+      : { ...entry },
+  );
+  if (!input.pulseEnabled) {
+    for (const entry of entries) {
+      if (entry.type !== "theme" || entry.theme.id !== "equipe") continue;
+      entry.theme.items = entry.theme.items.filter((item) => item.id !== "pulse");
+    }
+  }
   if (!input.formationOnly && input.hasApprentices) {
     const tutorItems =
       input.tutors && input.tutors.length > 0

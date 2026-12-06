@@ -25,6 +25,7 @@ import { JADE_ENTREPRISE_OFFERS, JADE_ORG_COURSES } from "@/lib/demo/jade-dashbo
 import type { EntrepriseEmployee } from "@/lib/entreprise/overview-types";
 import { ConnectionPresenceDot } from "@/components/ui/connection-presence-dot";
 import { cn } from "@/lib/utils";
+import { EntrepriseCseBanner, EntreprisePulseHomeCard } from "@/components/pulse/entreprise-pulse-home-card";
 
 const manrope = Manrope({ subsets: ["latin"] });
 const VIEW_KEY = "byound-business-team-view";
@@ -439,6 +440,10 @@ export function TeamDirectoryPage() {
             onSuccess={() => void reload()}
           />
         </header>
+        <div className="mt-6">
+          <EntrepriseCseBanner />
+          <EntreprisePulseHomeCard />
+        </div>
 
         {configurationRequired && !organisationId ? (
           <p className="mt-6 rounded-[24px] bg-white p-4 text-sm text-[#8A4B0F]">

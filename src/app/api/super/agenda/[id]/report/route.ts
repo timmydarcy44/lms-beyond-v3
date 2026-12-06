@@ -13,7 +13,7 @@ function text(value: unknown) {
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const auth = await requireAgendaAdmin();
+  const auth = await requireAgendaAdmin(request);
   if (auth.error || !auth.user) return auth.error;
   const { id } = await context.params;
   if (id.startsWith("ext-")) return NextResponse.json({ error: "Lecture seule" }, { status: 403 });

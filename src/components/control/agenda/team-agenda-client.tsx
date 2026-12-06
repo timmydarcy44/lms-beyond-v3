@@ -21,6 +21,7 @@ import { ActionsPanel } from "@/components/control/agenda/ActionsPanel";
 import { EventModal } from "@/components/control/agenda/EventModal";
 import { ActionModal } from "@/components/control/agenda/ActionModal";
 import { ConnectedCalendarsPanel } from "@/components/control/agenda/ConnectedCalendarsPanel";
+import { browserAuthHeaders } from "@/lib/auth/browser-auth-headers";
 
 type View = "day" | "week" | "month" | "list";
 
@@ -91,7 +92,10 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
   async function reload() {
     const from = `${addCalendarDaysKey(startOfWeekMonday(dateKey), -14)}T00:00:00.000Z`;
     const to = `${addCalendarDaysKey(startOfWeekMonday(dateKey), 120)}T00:00:00.000Z`;
-    const response = await fetch(`/api/super/agenda?from=${from}&to=${to}`);
+    const response = await fetch(`/api/super/agenda?from=${from}&to=${to}`, {
+      credentials: "include",
+      headers: await browserAuthHeaders(),
+    });
     if (response.ok) setBoard((await response.json()) as AgendaBoard);
   }
 
@@ -107,12 +111,12 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
     const response = await fetch(editing ? `/api/super/agenda/${editing}` : "/api/super/agenda", {
       method: editing ? "PATCH" : "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: await browserAuthHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ ...eventPayload, notifyScheduled: notifyScheduled === true, inviteSend: inviteSend === true, inviteEmail }),
     });
     const json = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
     if (!response.ok) {
-      setFormError(json.error || "Enregistrement impossible");
+      setFormError(json.error || `Enregistrement impossible (${response.status})`);
       return;
     }
     const eventId = json.id || (typeof editing === "string" ? editing : "");
@@ -368,6 +372,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
           initial={eventModal === true ? undefined : eventModal}
           onClose={() => setEventModal(null)}
           onSave={saveEvent}
+          error={formError}
         />
       ) : null}
       {actionModal ? (

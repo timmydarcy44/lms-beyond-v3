@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   if (cronAuthorized(request)) {
     return NextResponse.json(await syncAgendaFeeds());
   }
-  const auth = await requireAgendaAdmin();
+  const auth = await requireAgendaAdmin(request);
   if (auth.error || !auth.user) return auth.error;
   const body = (await request.json().catch(() => ({}))) as { feedId?: string };
   return NextResponse.json(await syncAgendaFeeds({ userId: auth.user.id, feedId: body.feedId }));

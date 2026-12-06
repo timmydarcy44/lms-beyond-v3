@@ -14,7 +14,7 @@ async function canEdit(userId: string) {
 }
 
 export async function GET(request: Request) {
-  const auth = await requireAgendaAdmin();
+  const auth = await requireAgendaAdmin(request);
   if (auth.error || !auth.user) return auth.error;
   const db = getServiceRoleClient();
   if (!db) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireAgendaAdmin();
+  const auth = await requireAgendaAdmin(request);
   if (auth.error || !auth.user) return auth.error;
   const db = getServiceRoleClient();
   if (!db) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });

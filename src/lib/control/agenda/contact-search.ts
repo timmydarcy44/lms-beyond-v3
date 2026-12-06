@@ -46,6 +46,18 @@ export async function searchAgendaOrganizations(query: string): Promise<AgendaOr
       source: "compte",
     });
   }
+  const companies = await db.from("companies").select("id, name, organization_id").ilike("name", like).limit(10);
+  if (!companies.error) {
+    for (const row of companies.data ?? []) {
+      const organizationId = text(row.organization_id) || String(row.id);
+      hits.push({
+        key: `co-${row.id}`,
+        organizationId,
+        organizationName: text(row.name) || "Compte client",
+        source: "compte",
+      });
+    }
+  }
   const deals = await db
     .from("crm_pipeline_deals")
     .select("id, company_name, organization_id, pipeline_type, stage_slug")

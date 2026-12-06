@@ -18,6 +18,18 @@ function orgIdOrNull(value: unknown) {
   return isUuid(id) ? id : null;
 }
 
+async function resolveOrganizationId(
+  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
+  value: unknown,
+) {
+  const id = orgIdOrNull(value);
+  if (!id) return null;
+  const org = await db.from("organizations").select("id").eq("id", id).maybeSingle();
+  if (org.data?.id) return String(org.data.id);
+  const company = await db.from("companies").select("organization_id").eq("id", id).maybeSingle();
+  return orgIdOrNull(company.data?.organization_id);
+}
+
 export function agendaWriteError(message: string | null | undefined) {
   const raw = String(message ?? "").trim();
   if (/invalid input syntax for type uuid|did not match the expected pattern/i.test(raw)) {
@@ -39,6 +51,23 @@ const OPTIONAL_EVENT_COLUMNS = [
   [] as string[],
   ["needs", "next_step", "present_ids", "present_other"],
   ["needs", "next_step", "present_ids", "present_other", "contact_email", "alert"],
+  [
+    "needs",
+    "next_step",
+    "present_ids",
+    "present_other",
+    "contact_email",
+    "alert",
+    "contact_name",
+    "contact_role",
+    "objective",
+    "notes",
+    "report",
+    "location_type",
+    "location_label",
+    "visio_url",
+    "organization_id",
+  ],
 ];
 
 function isMissingColumnError(message: string | undefined) {
@@ -75,7 +104,7 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
     location_type: locationType,
     location_label: text(input.locationLabel || input.location_label) || null,
     visio_url: text(input.visioUrl || input.visio_url) || null,
-    organization_id: orgIdOrNull(input.organizationId || input.organization_id),
+    organization_id: await resolveOrganizationId(db, input.organizationId || input.organization_id),
     contact_name: text(input.contactName || input.contact_name) || null,
     contact_email: text(input.contactEmail || input.contact_email).toLowerCase() || null,
     contact_role: text(input.contactRole || input.contact_role) || null,
@@ -120,9 +149,19 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
   };
   for (const extra of OPTIONAL_EVENT_COLUMNS) {
     inserted = await db.from("agenda_events").insert(omitKeys(payload, extra)).select("id").single();
-    if (inserted.data || !isMissingColumnError(inserted.error?.message)) break;
+    if (inserted.data) break;
+    if (/foreign key|organization_id/i.test(inserted.error?.message ?? "")) {
+      inserted = await db
+        .from("agenda_events")
+        .insert(omitKeys({ ...payload, organization_id: null }, extra))
+        .select("id")
+        .single();
+      if (inserted.data) break;
+    }
+    if (!isMissingColumnError(inserted.error?.message)) break;
   }
   if (inserted.error || !inserted.data) {
+    console.error("[agenda] insert", inserted.error?.message);
     return { error: agendaWriteError(inserted.error?.message ?? "Création impossible"), status: 500 as const };
   }
   const parts = await db
@@ -216,7 +255,7 @@ export async function upsertAgendaAction(input: Record<string, unknown>, actorId
   const payload = {
     title,
     with_label: text(input.withLabel || input.with_label) || null,
-    organization_id: orgIdOrNull(input.organizationId || input.organization_id),
+    organization_id: await resolveOrganizationId(db, input.organizationId || input.organization_id),
     channel_label: text(input.channelLabel || input.channel_label) || null,
     due_date: text(input.dueDate || input.due_date) || null,
     status,

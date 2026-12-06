@@ -5,7 +5,7 @@ import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const auth = await requireAgendaAdmin();
+  const auth = await requireAgendaAdmin(request);
   if (auth.error || !auth.user) return auth.error;
   const url = new URL(request.url);
   const orgId = url.searchParams.get("orgId")?.trim() ?? "";

@@ -24,12 +24,14 @@ export function EventModal({
   initial,
   onClose,
   onSave,
+  error,
 }: {
   members: AgendaMember[];
   viewerId: string;
   initial?: Partial<AgendaEvent> & { startsAt?: string; endsAt?: string };
   onClose: () => void;
   onSave: (payload: Record<string, unknown>) => Promise<void>;
+  error?: string;
 }) {
   const start = initial?.startsAt ? splitIso(initial.startsAt) : { date: agendaTodayKey(), time: "09:00" };
   const end = initial?.endsAt ? splitIso(initial.endsAt) : { date: start.date, time: "10:00" };
@@ -65,6 +67,7 @@ export function EventModal({
     const [sh, sm] = startTime.split(":").map(Number);
     const [eh, em] = endTime.split(":").map(Number);
     setBusy(true);
+    try {
     await onSave({
       title,
       type,
@@ -92,7 +95,9 @@ export function EventModal({
       alert,
       notifyScheduled: !care,
     });
-    setBusy(false);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -206,6 +211,7 @@ export function EventModal({
             <p className="text-[12px] text-[#8F98B8]">Un mail et une notification la veille et le jour du rendez-vous, pour les participants cochés.</p>
           ) : null}
         </div>
+        {error ? <p className="mt-4 text-sm text-[#FF6B7D]">{error}</p> : null}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-full px-3 py-2 text-sm text-[#8F98B8]">
             Annuler

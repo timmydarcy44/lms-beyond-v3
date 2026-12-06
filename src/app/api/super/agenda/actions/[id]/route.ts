@@ -7,7 +7,7 @@ import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
 export const dynamic = "force-dynamic";
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
-  const auth = await requireAgendaAdmin();
+  const auth = await requireAgendaAdmin(request);
   if (auth.error || !auth.user) return auth.error;
   const { id } = await context.params;
   const decoded = decodeURIComponent(id);
@@ -27,8 +27,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   return NextResponse.json({ id: result.id });
 }
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const auth = await requireAgendaAdmin();
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireAgendaAdmin(request);
   if (auth.error || !auth.user) return auth.error;
   const { id } = await context.params;
   const decoded = decodeURIComponent(id);

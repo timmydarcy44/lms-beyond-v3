@@ -4,7 +4,7 @@ import {
   getDossierStage,
   type DossierStage,
 } from "@/lib/formation-dossier/stages";
-import { onlyUuids } from "@/lib/ids/uuid";
+import { isUuid, onlyUuids } from "@/lib/ids/uuid";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import {
   formatPersonName,
@@ -56,38 +56,87 @@ function displayNameFromProfile(profile: {
  * Membres du compte + formations Qualiopi (formation_participants),
  * et participants de dossiers non rattachés à un siège membre.
  */
+async function settled<T>(label: string, run: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    console.error("[account-participants]", label, error instanceof Error ? error.message : error);
+    return fallback;
+  }
+}
+
+type QueryResult<T> = { data?: T | null; error?: { message?: string } | null };
+
+async function settledQuery<T>(label: string, run: () => PromiseLike<QueryResult<T>>): Promise<T | null> {
+  try {
+    const res = await run();
+    if (res.error) {
+      console.error("[account-participants]", label, res.error.message);
+      return null;
+    }
+    return res.data ?? null;
+  } catch (error) {
+    console.error("[account-participants]", label, error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+async function resolveOrganization(db: NonNullable<ReturnType<typeof getServiceRoleClient>>, accountId: string) {
+  const direct = await settledQuery("org", () =>
+    db.from("organizations").select("id, name").eq("id", accountId).maybeSingle(),
+  );
+  if (direct?.id) return { id: String(direct.id), name: String(direct.name ?? "ce compte") };
+
+  const company = await settledQuery("company", () =>
+    db.from("companies").select("id, name, organization_id").eq("id", accountId).maybeSingle(),
+  );
+  const viaCompany = company && typeof (company as { organization_id?: string }).organization_id === "string"
+    ? String((company as { organization_id?: string }).organization_id)
+    : "";
+  if (viaCompany) {
+    const org = await settledQuery("org-from-company", () =>
+      db.from("organizations").select("id, name").eq("id", viaCompany).maybeSingle(),
+    );
+    if (org?.id) return { id: String(org.id), name: String(org.name ?? "ce compte") };
+  }
+  return null;
+}
+
 export async function getAccountParticipants(
   accountId: string,
 ): Promise<AccountParticipantsPayload | null> {
   const db = getServiceRoleClient();
   if (!db) return null;
 
-  const { data: org } = await db
-    .from("organizations")
-    .select("id, name")
-    .eq("id", accountId)
-    .maybeSingle();
+  const org = await resolveOrganization(db, accountId);
   if (!org) return null;
+  const orgId = org.id;
 
   const [membershipsRes, employeesRes, dossiersRes] = await Promise.all([
-    db.from("org_memberships").select("user_id, role, created_at").eq("org_id", accountId),
-    db
-      .from("employees")
-      .select("id, first_name, last_name, email, phone, job_title, status, created_at, profile_id")
-      .eq("company_id", accountId),
-    db
-      .from("formation_dossiers")
-      .select("id, status, session_id, course_title, training_course_id")
-      .eq("organization_id", accountId)
-      .limit(300),
+    settledQuery("memberships", () =>
+      db.from("org_memberships").select("user_id, role, created_at").eq("org_id", orgId),
+    ),
+    settledQuery("employees", () =>
+      db
+        .from("employees")
+        .select("id, first_name, last_name, email, phone, job_title, status, created_at, profile_id")
+        .eq("company_id", orgId),
+    ),
+    settledQuery("dossiers", () =>
+      db
+        .from("formation_dossiers")
+        .select("id, status, session_id, course_title, training_course_id")
+        .eq("organization_id", orgId)
+        .limit(300),
+    ),
   ]);
 
-  const memberships = (membershipsRes.data ?? []) as Array<{
+  const memberships = (membershipsRes ?? []) as Array<{
     user_id: string;
     role: string;
     created_at: string;
   }>;
-  const employees = (employeesRes.error ? [] : employeesRes.data ?? []) as Array<{
+  const employees = (employeesRes ?? []) as Array<{
     id: string;
     first_name: string | null;
     last_name: string | null;
@@ -98,7 +147,7 @@ export async function getAccountParticipants(
     created_at: string | null;
     profile_id?: string | null;
   }>;
-  const dossiers = (dossiersRes.error ? [] : dossiersRes.data ?? []) as Array<{
+  const dossiers = (dossiersRes ?? []) as Array<{
     id: string;
     status: string | null;
     session_id: string | null;
@@ -106,34 +155,42 @@ export async function getAccountParticipants(
     training_course_id: string | null;
   }>;
 
-  const memberUserIds = memberships.map((m) => m.user_id);
-  const dossierIds = dossiers.map((d) => d.id);
+  const memberUserIds = onlyUuids(memberships.map((m) => m.user_id));
+  const dossierIds = onlyUuids(dossiers.map((d) => d.id));
 
-  const [profilesRes, rolesByUser, participantsRes, assertionsRes, authAccessByUser] = await Promise.all([
+  const [profilesRes, rolesByUser, participantsRes, assertionsRes] = await Promise.all([
     memberUserIds.length
-      ? db
-          .from("profiles")
-          .select("id, full_name, first_name, last_name, email, reference_email, phone, role, role_type")
-          .in("id", memberUserIds)
-      : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
-    listUserRoles(db, memberUserIds),
+      ? settledQuery("profiles", () =>
+          db
+            .from("profiles")
+            .select("id, full_name, first_name, last_name, email, reference_email, phone, role, role_type")
+            .in("id", memberUserIds),
+        )
+      : Promise.resolve([] as Array<Record<string, unknown>>),
+    settled("roles", () => listUserRoles(db, memberUserIds), new Map<string, Set<string>>()),
     dossierIds.length
-      ? db
-          .from("formation_participants")
-          .select("id, dossier_id, profile_id, job_title, created_at")
-          .in("dossier_id", dossierIds)
-      : Promise.resolve({ data: [] as Array<Record<string, unknown>>, error: null }),
+      ? settledQuery("participants", () =>
+          db
+            .from("formation_participants")
+            .select("id, dossier_id, profile_id, job_title, created_at")
+            .in("dossier_id", dossierIds),
+        )
+      : Promise.resolve([] as Array<Record<string, unknown>>),
     memberUserIds.length
-      ? db
-          .from("badge_assertions")
-          .select("id, recipient_profile_id, revoked_at")
-          .in("recipient_profile_id", memberUserIds)
-      : Promise.resolve({ data: [] as Array<Record<string, unknown>>, error: null }),
-    fetchAuthAccessStatusForUserIds(db as never, memberUserIds),
+      ? settledQuery("badges", () =>
+          db.from("badge_assertions").select("id, recipient_profile_id, revoked_at").in("recipient_profile_id", memberUserIds),
+        )
+      : Promise.resolve([] as Array<Record<string, unknown>>),
   ]);
 
+  const authAccessByUser = await settled(
+    "auth",
+    () => fetchAuthAccessStatusForUserIds(db as never, memberUserIds),
+    new Map(),
+  );
+
   const profileMap = new Map(
-    ((profilesRes.data ?? []) as Array<{
+    ((profilesRes ?? []) as Array<{
       id: string;
       full_name?: string | null;
       first_name?: string | null;
@@ -146,7 +203,7 @@ export async function getAccountParticipants(
     }>).map((p) => [p.id, p]),
   );
 
-  const participantRows = (participantsRes.error ? [] : participantsRes.data ?? []) as Array<{
+  const participantRows = (participantsRes ?? []) as Array<{
     id: string;
     dossier_id: string;
     profile_id: string;
@@ -154,14 +211,16 @@ export async function getAccountParticipants(
     created_at: string | null;
   }>;
 
-  const participantProfileIds = [...new Set(participantRows.map((p) => p.profile_id).filter(Boolean))];
+  const participantProfileIds = onlyUuids(participantRows.map((p) => p.profile_id));
   const missingProfileIds = participantProfileIds.filter((id) => !profileMap.has(id));
   if (missingProfileIds.length) {
-    const extra = await db
-      .from("profiles")
-      .select("id, full_name, first_name, last_name, email, reference_email, phone, role, role_type")
-      .in("id", missingProfileIds);
-    for (const p of (extra.data ?? []) as Array<{
+    const extra = await settledQuery("extra-profiles", () =>
+      db
+        .from("profiles")
+        .select("id, full_name, first_name, last_name, email, reference_email, phone, role, role_type")
+        .in("id", missingProfileIds),
+    );
+    for (const p of (extra ?? []) as Array<{
       id: string;
       full_name?: string | null;
       first_name?: string | null;
@@ -180,14 +239,16 @@ export async function getAccountParticipants(
   const nextSlotBySession = new Map<string, string>();
   if (sessionIds.length) {
     const today = new Date().toISOString().slice(0, 10);
-    const slots = await db
-      .from("formation_slots")
-      .select("session_id, slot_date")
-      .in("session_id", sessionIds)
-      .gte("slot_date", today)
-      .order("slot_date", { ascending: true })
-      .limit(500);
-    for (const slot of (slots.error ? [] : slots.data ?? []) as Array<{
+    const slots = await settledQuery("slots", () =>
+      db
+        .from("formation_slots")
+        .select("session_id, slot_date")
+        .in("session_id", sessionIds)
+        .gte("slot_date", today)
+        .order("slot_date", { ascending: true })
+        .limit(500),
+    );
+    for (const slot of (slots ?? []) as Array<{
       session_id: string;
       slot_date: string;
     }>) {
@@ -261,7 +322,7 @@ export async function getAccountParticipants(
     }
   }
 
-  const assertionRows = (assertionsRes.error ? [] : assertionsRes.data ?? []) as Array<{
+  const assertionRows = (assertionsRes ?? []) as Array<{
     recipient_profile_id: string;
     revoked_at: string | null;
   }>;
@@ -282,16 +343,20 @@ export async function getAccountParticipants(
   const testsDoneByProfile = new Map<string, number>();
   if (testProfileIds.length) {
     const [disc, idmc, softLearner, softEmployee] = await Promise.all([
-      db.from("disc_resultats").select("profile_id").in("profile_id", testProfileIds),
-      db.from("idmc_resultats").select("profile_id").in("profile_id", testProfileIds),
-      db.from("soft_skills_resultats").select("learner_id").in("learner_id", testProfileIds),
-      db.from("soft_skills_resultats_salarie").select("learner_id").in("learner_id", testProfileIds),
+      settledQuery("disc", () => db.from("disc_resultats").select("profile_id").in("profile_id", testProfileIds)),
+      settledQuery("idmc", () => db.from("idmc_resultats").select("profile_id").in("profile_id", testProfileIds)),
+      settledQuery("soft-apprenant", () =>
+        db.from("soft_skills_resultats").select("learner_id").in("learner_id", testProfileIds),
+      ),
+      settledQuery("soft-salarie", () =>
+        db.from("soft_skills_resultats_salarie").select("learner_id").in("learner_id", testProfileIds),
+      ),
     ]);
-    const discIds = new Set((disc.data ?? []).map((row) => String((row as { profile_id?: string }).profile_id ?? "")));
-    const idmcIds = new Set((idmc.data ?? []).map((row) => String((row as { profile_id?: string }).profile_id ?? "")));
+    const discIds = new Set((disc ?? []).map((row) => String((row as { profile_id?: string }).profile_id ?? "")));
+    const idmcIds = new Set((idmc ?? []).map((row) => String((row as { profile_id?: string }).profile_id ?? "")));
     const softIds = new Set([
-      ...(softLearner.data ?? []).map((row) => String((row as { learner_id?: string }).learner_id ?? "")),
-      ...(softEmployee.data ?? []).map((row) => String((row as { learner_id?: string }).learner_id ?? "")),
+      ...(softLearner ?? []).map((row) => String((row as { learner_id?: string }).learner_id ?? "")),
+      ...(softEmployee ?? []).map((row) => String((row as { learner_id?: string }).learner_id ?? "")),
     ]);
     for (const id of testProfileIds) {
       let n = 0;
@@ -371,7 +436,11 @@ export async function getAccountParticipants(
   const orphanProfileIds = onlyUuids(orphanEmployees.map((emp) => emp.profile_id));
   const orphanAuth =
     orphanProfileIds.length > 0
-      ? await fetchAuthAccessStatusForUserIds(db as never, orphanProfileIds)
+      ? await settled(
+          "orphan-auth",
+          () => fetchAuthAccessStatusForUserIds(db as never, orphanProfileIds),
+          new Map(),
+        )
       : new Map();
 
   for (const emp of orphanEmployees) {
@@ -382,26 +451,28 @@ export async function getAccountParticipants(
     const activated =
       Boolean(auth?.lastSignInAt) || auth?.passwordSet === true || testsDone > 0 || auth?.authFound === true;
 
-    // Backfill membership pour les comptes déjà actifs (ex. Noémie @ PPS).
-    if (activated) {
-      const upsert = await db.from("org_memberships").upsert(
-        { org_id: accountId, user_id: profileId, role: "learner" },
-        { onConflict: "org_id,user_id" },
+    if (activated && isUuid(profileId)) {
+      await settledQuery("backfill-membership", () =>
+        db.from("org_memberships").upsert(
+          { org_id: orgId, user_id: profileId, role: "learner" },
+          { onConflict: "org_id,user_id" },
+        ),
       );
-      if (upsert.error) {
-        console.warn("[getAccountParticipants] backfill membership", upsert.error.message);
-      }
     }
 
     let profile = profileMap.get(profileId);
     if (!profile) {
-      const extra = await db
-        .from("profiles")
-        .select("id, full_name, first_name, last_name, email, reference_email, phone, role, role_type")
-        .eq("id", profileId)
-        .maybeSingle();
-      if (extra.data) {
-        const row = extra.data as {
+      const extra = isUuid(profileId)
+        ? await settledQuery("orphan-profile", () =>
+            db
+              .from("profiles")
+              .select("id, full_name, first_name, last_name, email, reference_email, phone, role, role_type")
+              .eq("id", profileId)
+              .maybeSingle(),
+          )
+        : null;
+      if (extra) {
+        const row = extra as {
           id: string;
           full_name?: string | null;
           first_name?: string | null;
@@ -534,8 +605,8 @@ export async function getAccountParticipants(
     }
   }
 
-  members.sort((a, b) => a.name.localeCompare(b.name, "fr"));
-  const unlinked = [...unlinkedMap.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  members.sort((a, b) => (a.name || "").localeCompare(b.name || "", "fr"));
+  const unlinked = [...unlinkedMap.values()].sort((a, b) => (a.name || "").localeCompare(b.name || "", "fr"));
 
   return {
     organizationId: String(org.id),

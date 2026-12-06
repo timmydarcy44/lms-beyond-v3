@@ -71,8 +71,8 @@ export async function fetchAuthAccessStatusForUserIds(
   if (!admin?.getUserById) return map;
 
   const batchSize = 20;
-  for (let i = 0; i < userIds.length; i += batchSize) {
-    const batch = userIds.slice(i, i + batchSize);
+  for (let i = 0; i < ids.length; i += batchSize) {
+    const batch = ids.slice(i, i + batchSize);
     const results = await Promise.all(
       batch.map(async (id) => {
         try {

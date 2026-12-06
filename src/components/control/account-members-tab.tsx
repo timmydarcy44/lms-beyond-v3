@@ -242,9 +242,13 @@ export function AccountMembersTab({
     setError(null);
     setLoading(true);
     try {
-      const res = await fetch(`/api/super/comptes-clients/${organizationId}/participants`);
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Chargement impossible");
+      const res = await fetch(`/api/super/comptes-clients/${organizationId}/participants`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const json = (await res.json().catch(() => null)) as { error?: string; members?: unknown } | null;
+      if (!res.ok) throw new Error(json?.error || "Chargement impossible");
+      if (!json || !Array.isArray(json.members)) throw new Error("Chargement impossible");
       const data = json as AccountParticipantsPayload;
       setPayload(data);
       if (!initial.view) {

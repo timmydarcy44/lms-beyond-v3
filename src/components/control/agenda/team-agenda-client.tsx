@@ -108,11 +108,12 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
     setFormError("");
     const editing = typeof eventModal === "object" && eventModal?.id;
     const { inviteSend, inviteEmail, inviteMessage, notifyScheduled, ...eventPayload } = payload;
+    const headers = await browserAuthHeaders({ "Content-Type": "application/json" });
     const response = await fetch(editing ? `/api/super/agenda/${editing}` : "/api/super/agenda", {
       method: editing ? "PATCH" : "POST",
       credentials: "include",
-      headers: await browserAuthHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ ...eventPayload, notifyScheduled: notifyScheduled === true, inviteSend: inviteSend === true, inviteEmail }),
+      headers,
+      body: JSON.stringify(eventPayload),
     });
     const json = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
     if (!response.ok) {
@@ -120,10 +121,23 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
       return;
     }
     const eventId = json.id || (typeof editing === "string" ? editing : "");
+    if (eventId && notifyScheduled === true) {
+      const inviteEmailNorm = String(inviteEmail ?? "").trim().toLowerCase();
+      void fetch(`/api/super/agenda/${eventId}/notify`, {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({
+          contactEmail: eventPayload.contactEmail,
+          skipEmails: inviteSend && inviteEmailNorm ? [inviteEmailNorm] : [],
+        }),
+      }).catch(() => undefined);
+    }
     if (inviteSend && eventId && inviteEmail) {
       const invited = await fetch(`/api/super/agenda/${eventId}/invite`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        headers,
         body: JSON.stringify({
           email: inviteEmail,
           name: eventPayload.contactName,

@@ -1,3 +1,4 @@
+import { isUuid, onlyUuids } from "@/lib/ids/uuid";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { AGENDA_EVENT_TYPES, AGENDA_LOCATION_TYPES } from "@/lib/control/agenda/types";
 import { isCarePrivate, sanitizeCarePrivateWrite } from "@/lib/control/agenda/privacy";
@@ -9,7 +10,23 @@ function text(value: unknown) {
 
 function uuidList(value: unknown) {
   if (!Array.isArray(value)) return [];
-  return [...new Set(value.map((item) => String(item).trim()).filter(Boolean))];
+  return onlyUuids(value.map((item) => String(item)));
+}
+
+function orgIdOrNull(value: unknown) {
+  const id = text(value);
+  return isUuid(id) ? id : null;
+}
+
+export function agendaWriteError(message: string | null | undefined) {
+  const raw = String(message ?? "").trim();
+  if (/invalid input syntax for type uuid|did not match the expected pattern/i.test(raw)) {
+    return "Identifiant invalide.";
+  }
+  if (/foreign key|organization_id/i.test(raw)) {
+    return "Organisation introuvable. Choisissez un compte client dans la liste, ou laissez le champ vide.";
+  }
+  return raw || "Enregistrement impossible";
 }
 
 export async function upsertAgendaEvent(input: Record<string, unknown>, actorId: string, eventId?: string) {
@@ -42,7 +59,7 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
     location_type: locationType,
     location_label: text(input.locationLabel || input.location_label) || null,
     visio_url: text(input.visioUrl || input.visio_url) || null,
-    organization_id: text(input.organizationId || input.organization_id) || null,
+    organization_id: orgIdOrNull(input.organizationId || input.organization_id),
     contact_name: text(input.contactName || input.contact_name) || null,
     contact_email: text(input.contactEmail || input.contact_email).toLowerCase() || null,
     contact_role: text(input.contactRole || input.contact_role) || null,
@@ -66,17 +83,28 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
     }
     const { created_by: _created, ...patch } = payload;
     const updated = await db.from("agenda_events").update(patch).eq("id", eventId);
-    if (updated.error) return { error: updated.error.message, status: 500 as const };
+    if (updated.error) return { error: agendaWriteError(updated.error.message), status: 500 as const };
     await db.from("agenda_event_participants").delete().eq("event_id", eventId);
     if (participants.length) {
-      await db.from("agenda_event_participants").insert(participants.map((user_id) => ({ event_id: eventId, user_id })));
+      const parts = await db
+        .from("agenda_event_participants")
+        .insert(participants.map((user_id) => ({ event_id: eventId, user_id })));
+      if (parts.error) return { error: agendaWriteError(parts.error.message), status: 500 as const };
     }
     return { id: eventId, status: 200 as const };
   }
 
   const inserted = await db.from("agenda_events").insert(payload).select("id").single();
-  if (inserted.error || !inserted.data) return { error: inserted.error?.message ?? "Création impossible", status: 500 as const };
-  await db.from("agenda_event_participants").insert(participants.map((user_id) => ({ event_id: inserted.data.id, user_id })));
+  if (inserted.error || !inserted.data) {
+    return { error: agendaWriteError(inserted.error?.message ?? "Création impossible"), status: 500 as const };
+  }
+  const parts = await db
+    .from("agenda_event_participants")
+    .insert(participants.map((user_id) => ({ event_id: inserted.data.id, user_id })));
+  if (parts.error) {
+    await db.from("agenda_events").delete().eq("id", inserted.data.id);
+    return { error: agendaWriteError(parts.error.message), status: 500 as const };
+  }
   return { id: inserted.data.id, status: 201 as const };
 }
 
@@ -161,11 +189,11 @@ export async function upsertAgendaAction(input: Record<string, unknown>, actorId
   const payload = {
     title,
     with_label: text(input.withLabel || input.with_label) || null,
-    organization_id: text(input.organizationId || input.organization_id) || null,
+    organization_id: orgIdOrNull(input.organizationId || input.organization_id),
     channel_label: text(input.channelLabel || input.channel_label) || null,
     due_date: text(input.dueDate || input.due_date) || null,
     status,
-    source_event_id: text(input.sourceEventId || input.source_event_id) || null,
+    source_event_id: orgIdOrNull(input.sourceEventId || input.source_event_id),
     alert: input.alert !== false && input.alert !== "false",
     created_by: actorId,
     done_at: status === "fait" ? new Date().toISOString() : null,

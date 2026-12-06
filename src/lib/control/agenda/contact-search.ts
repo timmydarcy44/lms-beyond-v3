@@ -1,3 +1,4 @@
+import { onlyUuids } from "@/lib/ids/uuid";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export type AgendaContactHit = {
@@ -193,7 +194,7 @@ export async function searchAgendaContacts(query: string): Promise<AgendaContact
     .or(`contact_name.ilike.${like},contact_email.ilike.${like}`)
     .limit(12);
   if (!dossiers.error) {
-    const orgIds = [...new Set((dossiers.data ?? []).map((row) => text(row.organization_id)).filter(Boolean))];
+    const orgIds = onlyUuids((dossiers.data ?? []).map((row) => text(row.organization_id)));
     const names = new Map<string, string>();
     if (orgIds.length) {
       const orgRows = await db.from("organizations").select("id, name").in("id", orgIds);

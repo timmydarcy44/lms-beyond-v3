@@ -24,18 +24,28 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAgendaAdmin();
-  if (auth.error || !auth.user) return auth.error;
-  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-  const result = await upsertAgendaEvent(body, auth.user.id);
-  if ("error" in result && result.error) return NextResponse.json({ error: result.error }, { status: result.status });
-  if (result.id && body.notifyScheduled !== false) {
-    const inviteEmail = String(body.inviteEmail ?? "").trim().toLowerCase();
-    await notifyAgendaEventScheduled({
-      eventId: result.id,
-      extraContactEmail: String(body.contactEmail ?? body.contact_email ?? ""),
-      skipEmails: body.inviteSend === true && inviteEmail ? [inviteEmail] : [],
-    });
+  try {
+    const auth = await requireAgendaAdmin();
+    if (auth.error || !auth.user) return auth.error;
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const result = await upsertAgendaEvent(body, auth.user.id);
+    if ("error" in result && result.error) return NextResponse.json({ error: result.error }, { status: result.status });
+    if (result.id && body.notifyScheduled !== false) {
+      const inviteEmail = String(body.inviteEmail ?? "").trim().toLowerCase();
+      try {
+        await notifyAgendaEventScheduled({
+          eventId: result.id,
+          extraContactEmail: String(body.contactEmail ?? body.contact_email ?? ""),
+          skipEmails: body.inviteSend === true && inviteEmail ? [inviteEmail] : [],
+        });
+      } catch (error) {
+        console.error("[agenda] notify after create", error);
+      }
+    }
+    return NextResponse.json({ id: result.id }, { status: result.status });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Enregistrement impossible";
+    console.error("[agenda] POST", message);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
-  return NextResponse.json({ id: result.id }, { status: result.status });
 }

@@ -1,3 +1,4 @@
+import { onlyUuids } from "@/lib/ids/uuid";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { memberFromProfile } from "@/lib/control/agenda/members";
 import { isBusyPlaceholder, presentExternalEvent } from "@/lib/control/agenda/external";
@@ -17,7 +18,7 @@ function text(value: unknown) {
 
 export async function loadAgendaMembers(db: Db): Promise<AgendaMember[]> {
   const admins = await db.from("super_admins").select("user_id").eq("is_active", true);
-  const ids = [...new Set((admins.data ?? []).map((row) => String(row.user_id)).filter(Boolean))];
+  const ids = onlyUuids((admins.data ?? []).map((row) => String(row.user_id)));
   if (!ids.length) return [];
   const withColor = await db
     .from("profiles")
@@ -93,14 +94,10 @@ export async function loadAgendaBoard(
     list.push(String(row.user_id));
     participants.set(String(row.event_id), list);
   }
-  const orgIds = [
-    ...new Set(
-      [
-        ...eventRows.map((row) => text(row.organization_id)),
-        ...actionRows.map((row) => text(row.organization_id)),
-      ].filter(Boolean),
-    ),
-  ];
+  const orgIds = onlyUuids([
+    ...eventRows.map((row) => text(row.organization_id)),
+    ...actionRows.map((row) => text(row.organization_id)),
+  ]);
   const orgs = orgIds.length
     ? await db.from("organizations").select("id, name").in("id", orgIds)
     : { data: [] as Array<{ id: string; name: string | null }> };
@@ -193,7 +190,7 @@ export async function countLateAgendaActions(viewerId: string, todayKey: string)
   const db = getServiceRoleClient();
   if (!db) return 0;
   const assigned = await db.from("agenda_action_assignees").select("action_id").eq("user_id", viewerId);
-  const ids = [...new Set((assigned.data ?? []).map((row) => String(row.action_id)))];
+  const ids = onlyUuids((assigned.data ?? []).map((row) => String(row.action_id)));
   let count = 0;
   if (ids.length) {
     const open = await db

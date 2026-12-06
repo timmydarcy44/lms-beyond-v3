@@ -35,11 +35,15 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if ("error" in result && result.error) return NextResponse.json({ error: result.error }, { status: result.status });
   if (body.notifyScheduled === true && result.id) {
     const inviteEmail = String(body.inviteEmail ?? "").trim().toLowerCase();
-    await notifyAgendaEventScheduled({
-      eventId: result.id,
-      extraContactEmail: String(body.contactEmail ?? body.contact_email ?? ""),
-      skipEmails: body.inviteSend === true && inviteEmail ? [inviteEmail] : [],
-    });
+    try {
+      await notifyAgendaEventScheduled({
+        eventId: result.id,
+        extraContactEmail: String(body.contactEmail ?? body.contact_email ?? ""),
+        skipEmails: body.inviteSend === true && inviteEmail ? [inviteEmail] : [],
+      });
+    } catch (error) {
+      console.error("[agenda] notify after update", error);
+    }
   }
   return NextResponse.json({ id: result.id });
 }

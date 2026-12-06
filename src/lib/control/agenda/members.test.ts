@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { AGENDA_COLORS } from "./types";
-import { defaultAgendaColor, eventTint, eventVisibleOnMembers, memberFromProfile } from "./members";
+import {
+  defaultAgendaColor,
+  eventTint,
+  eventVisibleOnMembers,
+  memberFromProfile,
+  memberIdForExternalFeed,
+} from "./members";
 
 describe("couleurs agenda", () => {
   it("fixe Jérôme, Jessica et Timmy", () => {
@@ -29,6 +35,15 @@ describe("couleurs agenda", () => {
     expect(
       eventTint({ participantIds: ["t"], createdBy: "t", title: "Hors Byound" }, members),
     ).toBe(AGENDA_COLORS.timmy);
+  });
+
+  it("rattache un flux libellé Jessica à Jessica même s’il est branché sur Timmy", () => {
+    const members = [
+      memberFromProfile({ id: "t", email: "timmydarcy44@gmail.com", first_name: "Timmy" }),
+      memberFromProfile({ id: "j", email: "contentin.cabinet@gmail.com", first_name: "Jessica" }),
+    ];
+    expect(memberIdForExternalFeed({ userId: "t", label: "Jessica" }, members)).toBe("j");
+    expect(memberIdForExternalFeed({ userId: "jerome", label: "Alternancia" }, members)).toBe("jerome");
   });
 
   it("masque les plages Hors Byound de Jessica si elle est décochée", () => {

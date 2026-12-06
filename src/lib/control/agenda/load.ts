@@ -1,6 +1,6 @@
 import { onlyUuids } from "@/lib/ids/uuid";
 import { getServiceRoleClient } from "@/lib/supabase/server";
-import { memberFromProfile } from "@/lib/control/agenda/members";
+import { memberFromProfile, memberIdForExternalFeed } from "@/lib/control/agenda/members";
 import { isBusyPlaceholder, presentExternalEvent } from "@/lib/control/agenda/external";
 import { purgeBusyExternalEvents } from "@/lib/control/agenda/purge-busy";
 import { syncAgendaFeeds } from "@/lib/control/agenda/sync-feeds";
@@ -169,7 +169,10 @@ export async function loadAgendaBoard(
     const presented = presentExternalEvent(
       {
         eventId: `ext-${row.id}`,
-        user_id: String(feed.user_id),
+        user_id: memberIdForExternalFeed(
+          { userId: String(feed.user_id), label: String(feed.label) },
+          members,
+        ),
         label: String(feed.label),
         import_mode: feed.import_mode === "full" ? "full" : "busy_only",
         title: row.title,

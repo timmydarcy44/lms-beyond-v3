@@ -46,6 +46,28 @@ export function memberFromProfile(row: {
   };
 }
 
+/** Un flux ICS peut être branché sur le compte Timmy tout en étant l’agenda de Jessica. */
+export function memberIdForExternalFeed(
+  feed: { userId: string; label: string },
+  members: AgendaMember[],
+) {
+  const label = text(feed.label).toLowerCase();
+  if (label) {
+    const byName = members.find(
+      (member) =>
+        member.firstName.toLowerCase() === label ||
+        member.fullName.toLowerCase() === label ||
+        member.fullName.toLowerCase().startsWith(`${label} `),
+    );
+    if (byName) return byName.id;
+    if (/jessica|contentin/.test(label)) {
+      const jessica = members.find((member) => defaultAgendaColor(member.email) === AGENDA_COLORS.jessica);
+      if (jessica) return jessica.id;
+    }
+  }
+  return feed.userId;
+}
+
 export function eventOwnerIds(event: Pick<AgendaEvent, "participantIds" | "createdBy" | "title" | "isExternal">) {
   const external = event.isExternal || (event.title ?? "").trim() === EXTERNAL_BUSY_LABEL;
   if (external) {

@@ -17,4 +17,17 @@ describe("buildSuperNav", () => {
     const hidden = flattenNavItems(buildSuperNav({ showHandicap: true, showCare: false }).entries);
     expect(hidden.some((item) => item.href.startsWith("/super/care"))).toBe(false);
   });
+
+  it("place Comptes clients hors du thème Business, après Accueil et Agenda", () => {
+    const nav = buildSuperNav({ showHandicap: false, showCare: false });
+    const top = nav.entries.filter((entry) => entry.type === "link").map((entry) => entry.id);
+    expect(top.slice(0, 3)).toEqual(["home", "agenda", "comptes"]);
+    const business = nav.entries
+      .filter((entry) => entry.type === "group")
+      .flatMap((entry) => entry.children)
+      .find((child) => child.type === "theme" && child.theme.id === "business");
+    expect(business && business.type === "theme" ? business.theme.items.map((item) => item.id) : []).not.toContain(
+      "comptes",
+    );
+  });
 });

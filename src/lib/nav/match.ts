@@ -64,7 +64,7 @@ export function flattenNavItems(entries: NavEntryConfig[]): NavItemConfig[] {
       });
     } else if (entry.type === "theme") {
       items.push(...entry.theme.items.filter((item) => !item.soon && item.href));
-    } else {
+    } else if (entry.type === "group") {
       items.push(...flattenNavItems(entry.children));
     }
   }

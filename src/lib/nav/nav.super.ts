@@ -29,7 +29,6 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
     item("propositions", "Propositions sur-mesure", "/super/crm/demandes"),
     item("devis", "Devis et factures", "/super/facturation/a-rattacher"),
     item("programmation", "Programmation", "/super/crm/programmation"),
-    item("comptes", "Comptes clients", "/super/organisations"),
   ];
 
   const school: NavItemConfig[] = [
@@ -141,6 +140,7 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
       icon: "layout-dashboard",
       match: "exact",
     },
+    { type: "spacer", id: "after-home" },
     {
       type: "link",
       id: "agenda",
@@ -149,6 +149,14 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
       icon: "calendar",
       match: "prefix",
       countKey: "agendaLate",
+    },
+    {
+      type: "link",
+      id: "comptes",
+      label: "Comptes clients",
+      href: "/super/organisations",
+      icon: "building",
+      match: "prefix",
     },
     {
       type: "group",

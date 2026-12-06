@@ -46,12 +46,28 @@ export function memberFromProfile(row: {
   };
 }
 
+export function eventOwnerIds(event: Pick<AgendaEvent, "participantIds" | "createdBy" | "title" | "isExternal">) {
+  const external = event.isExternal || (event.title ?? "").trim() === EXTERNAL_BUSY_LABEL;
+  if (external) {
+    const owner = event.createdBy || event.participantIds[0];
+    return owner ? [owner] : [];
+  }
+  return event.participantIds.length ? event.participantIds : event.createdBy ? [event.createdBy] : [];
+}
+
+export function eventVisibleOnMembers(
+  event: Pick<AgendaEvent, "participantIds" | "createdBy" | "title" | "isExternal">,
+  selectedIds: string[],
+) {
+  if (!selectedIds.length) return false;
+  return eventOwnerIds(event).some((id) => selectedIds.includes(id));
+}
+
 export function eventTint(
-  event: Pick<AgendaEvent, "participantIds" | "createdBy" | "title">,
+  event: Pick<AgendaEvent, "participantIds" | "createdBy" | "title" | "isExternal">,
   members: AgendaMember[],
 ) {
-  if ((event.title ?? "").trim() === EXTERNAL_BUSY_LABEL) return AGENDA_COLORS.jessica;
-  const ids = event.participantIds.length ? event.participantIds : [event.createdBy];
+  const ids = eventOwnerIds(event);
   const colors = [...new Set(ids.map((id) => members.find((member) => member.id === id)?.color).filter(Boolean))] as string[];
   if (colors.length > 1) return AGENDA_COLORS.team;
   return colors[0] ?? AGENDA_COLORS.team;

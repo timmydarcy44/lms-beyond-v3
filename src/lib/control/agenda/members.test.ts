@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AGENDA_COLORS } from "./types";
-import { defaultAgendaColor, eventTint, memberFromProfile } from "./members";
+import { defaultAgendaColor, eventTint, eventVisibleOnMembers, memberFromProfile } from "./members";
 
 describe("couleurs agenda", () => {
   it("fixe Jérôme, Jessica et Timmy", () => {
@@ -28,6 +28,18 @@ describe("couleurs agenda", () => {
     expect(eventTint({ participantIds: ["j", "t"], createdBy: "j" }, members)).toBe(AGENDA_COLORS.team);
     expect(
       eventTint({ participantIds: ["t"], createdBy: "t", title: "Hors Byound" }, members),
-    ).toBe(AGENDA_COLORS.jessica);
+    ).toBe(AGENDA_COLORS.timmy);
+  });
+
+  it("masque les plages Hors Byound de Jessica si elle est décochée", () => {
+    const jessicaBusy = {
+      participantIds: ["jessica"],
+      createdBy: "jessica",
+      title: "Hors Byound",
+      isExternal: true,
+    };
+    expect(eventVisibleOnMembers(jessicaBusy, ["timmy", "jessica"])).toBe(true);
+    expect(eventVisibleOnMembers(jessicaBusy, ["timmy"])).toBe(false);
+    expect(eventVisibleOnMembers({ participantIds: ["timmy", "jessica"], createdBy: "timmy" }, ["timmy"])).toBe(true);
   });
 });

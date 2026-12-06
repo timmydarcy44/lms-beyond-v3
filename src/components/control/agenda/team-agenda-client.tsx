@@ -12,6 +12,7 @@ import {
   weekDayKeys,
 } from "@/lib/control/agenda/dates";
 import { isBusyPlaceholder } from "@/lib/control/agenda/external";
+import { eventVisibleOnMembers } from "@/lib/control/agenda/members";
 import { encodeAgendaNextStep } from "@/lib/control/agenda/next-step";
 import type { AgendaAction, AgendaBoard, AgendaEvent } from "@/lib/control/agenda/types";
 import { AgendaHeader } from "@/components/control/agenda/AgendaHeader";
@@ -82,7 +83,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
   }, [dateKey, view, weekend]);
 
   const visibleEvents = board.events.filter(
-    (event) => !isBusyPlaceholder(event) && event.participantIds.some((id) => selectedIds.includes(id)),
+    (event) => !isBusyPlaceholder(event) && eventVisibleOnMembers(event, selectedIds),
   );
   const visibleActions = board.actions.filter((action) => {
     const owners = action.assigneeIds.length ? action.assigneeIds : [action.createdBy];

@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isSuperAdmin } from "@/lib/auth/super-admin";
+import { countLateAgendaActions } from "@/lib/control/agenda/load";
+import { agendaTodayKey } from "@/lib/control/agenda/dates";
+import { getControlNavCounts } from "@/lib/control/nav-counts";
 import { resolveEntrepriseAssistantAccess } from "@/lib/entreprise/assistant-access";
 import { loadOrgBillingHub } from "@/lib/entreprise/list-org-billing-hub";
 import type { NavCounts } from "@/lib/nav/types";
 import { listProposedSurMesureForOrg } from "@/lib/training-courses/surmesure-proposals-server";
-import { getServiceRoleClient } from "@/lib/supabase/server";
+import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 

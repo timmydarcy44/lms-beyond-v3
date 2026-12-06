@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { SuperAdminEntrepriseNotice } from "@/components/super/super-admin-entreprise-notice";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
+import { isDisabilityStaff } from "@/lib/handicap/staff";
 import { ContentinSuperShell } from "@/components/jessica-contentin/contentin-super-shell";
 import { ControlShell } from "@/components/control/control-shell";
 import { getControlNavCounts } from "@/lib/control/nav-counts";

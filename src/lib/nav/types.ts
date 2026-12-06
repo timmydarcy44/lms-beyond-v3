@@ -1,4 +1,4 @@
-export type NavCountTone = "urgent" | "wait" | "info" | "volume";
+export type NavCountTone = "urgent" | "wait" | "info" | "unread" | "volume";
 
 export type NavCount = {
   value: number;
@@ -9,6 +9,12 @@ export type NavCount = {
 
 export type NavCounts = Record<string, NavCount>;
 
+export type NavItemQuery = {
+  param: string;
+  in?: string[];
+  absent?: boolean;
+};
+
 export type NavItemConfig = {
   id: string;
   label: string;
@@ -18,32 +24,84 @@ export type NavItemConfig = {
   /** Fond violet pointillé (Créer une formation). */
   accent?: "create";
   match?: "exact" | "prefix";
+  alsoPrefix?: string[];
+  excludePrefix?: string[];
+  query?: NavItemQuery;
+  soon?: boolean;
+  hardNav?: boolean;
 };
 
 export type NavThemeConfig = {
   id: string;
   label: string;
-  icon: string;
+  icon?: string;
+  /** Point couleur (activités /super). */
+  dot?: string;
+  lock?: boolean;
   items: NavItemConfig[];
 };
 
-export type NavEntryConfig =
-  | { type: "link"; id: string; label: string; href: string; icon: string; match?: "exact" | "prefix" }
-  | { type: "theme"; theme: NavThemeConfig };
+export type NavLinkEntry = {
+  type: "link";
+  id: string;
+  label: string;
+  href: string;
+  icon: string;
+  match?: "exact" | "prefix";
+  alsoPrefix?: string[];
+  excludePrefix?: string[];
+  countKey?: string;
+  query?: NavItemQuery;
+  hardNav?: boolean;
+};
+
+export type NavThemeEntry = { type: "theme"; theme: NavThemeConfig };
+
+export type NavGroupEntry = {
+  type: "group";
+  id: string;
+  title: string;
+  defaultOpen?: boolean;
+  children: Array<NavLinkEntry | NavThemeEntry>;
+};
+
+export type NavEntryConfig = NavLinkEntry | NavThemeEntry | NavGroupEntry;
 
 export type NavProfileLink = {
   label: string;
   href: string;
 };
 
-export type CommandPaletteGroupId = "salaries" | "offres" | "formations" | "documents";
+export type CommandPaletteGroupId =
+  | "salaries"
+  | "offres"
+  | "formations"
+  | "documents"
+  | "entreprises"
+  | "personnes"
+  | "pages"
+  | "actions";
+
+export type CommandAction = {
+  id: string;
+  label: string;
+  href: string;
+  shortcut?: string;
+};
 
 export type SidebarSpaceConfig = {
   space: string;
   searchPlaceholder: string;
-  requestCta: { title: string; linkLabel: string; href: string };
+  commandPlaceholder?: string;
+  requestCta?: { title: string; linkLabel: string; href: string };
   profileLinks: NavProfileLink[];
   entries: NavEntryConfig[];
+  commandActions?: CommandAction[];
+  header?: {
+    variant: "org" | "control";
+    title: string;
+    subtitle?: string;
+  };
 };
 
 export type CommandHit = {
@@ -52,4 +110,5 @@ export type CommandHit = {
   label: string;
   href: string;
   meta?: string;
+  shortcut?: string;
 };

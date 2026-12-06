@@ -54,13 +54,16 @@ export function ProfileMenu({
         collapsed && "justify-center p-1.5",
       )}
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#6E5BFF] text-[11px] font-extrabold text-white">
-        {avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-        ) : (
-          initials
-        )}
+      <span className="relative h-9 w-9 shrink-0">
+        <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#6E5BFF] text-[11px] font-extrabold text-white">
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+          ) : (
+            initials
+          )}
+        </span>
+        <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#151B3D] bg-[#3DDC97]" />
       </span>
       {!collapsed ? (
         <>

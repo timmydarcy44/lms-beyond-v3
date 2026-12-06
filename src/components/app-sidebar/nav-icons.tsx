@@ -1,11 +1,19 @@
 import {
   BookOpen,
   Briefcase,
+  Building2,
+  Calendar,
+  ChartNoAxesCombined,
+  FileText,
   GraduationCap,
   LayoutDashboard,
   LineChart,
+  Lock,
+  Mail,
+  Settings,
   Sparkles,
   Users,
+  Vault,
 } from "lucide-react";
 
 const MAP = {
@@ -16,6 +24,14 @@ const MAP = {
   "book-open": BookOpen,
   chart: LineChart,
   "graduation-cap": GraduationCap,
+  calendar: Calendar,
+  lock: Lock,
+  mail: Mail,
+  vault: Vault,
+  settings: Settings,
+  building: Building2,
+  file: FileText,
+  stats: ChartNoAxesCombined,
 } as const;
 
 export function NavIcon({ name, className }: { name: string; className?: string }) {

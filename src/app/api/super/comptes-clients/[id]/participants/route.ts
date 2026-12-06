@@ -13,11 +13,17 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
     return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
   }
   const { id } = await ctx.params;
-  const payload = await getAccountParticipants(id);
-  if (!payload) {
-    return NextResponse.json({ error: "Compte introuvable" }, { status: 404 });
+  try {
+    const payload = await getAccountParticipants(id);
+    if (!payload) {
+      return NextResponse.json({ error: "Compte introuvable" }, { status: 404 });
+    }
+    return NextResponse.json(payload);
+  } catch (error) {
+    const raw = error instanceof Error ? error.message : "";
+    console.error("[account-participants]", raw || error);
+    return NextResponse.json({ error: "Impossible de charger les membres de ce compte." }, { status: 500 });
   }
-  return NextResponse.json(payload);
 }
 
 /** Rattacher des participants de dossiers à un membre existant (profile_id). */

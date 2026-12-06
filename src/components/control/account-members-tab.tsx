@@ -261,7 +261,12 @@ export function AccountMembersTab({
         setView(auto);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erreur");
+      const raw = e instanceof Error ? e.message : "";
+      const generic =
+        /pattern|Invalid URL|uuid|unexpected/i.test(raw) || !raw
+          ? "Impossible de charger les membres de ce compte."
+          : raw;
+      setError(generic);
       setPayload(null);
     } finally {
       setLoading(false);

@@ -1,15 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { CommandPalette } from "@/components/app-sidebar/command-palette";
 import { ProfileMenu } from "@/components/app-sidebar/profile-menu";
-import { isItemActive, SidebarItem } from "@/components/app-sidebar/sidebar-item";
+import { SidebarGroup } from "@/components/app-sidebar/sidebar-group";
 import { SidebarHeader } from "@/components/app-sidebar/sidebar-header";
+import { SidebarItem } from "@/components/app-sidebar/sidebar-item";
 import { SidebarSearch } from "@/components/app-sidebar/sidebar-search";
 import { SidebarTheme } from "@/components/app-sidebar/sidebar-theme";
+import {
+  flattenNavItems,
+  groupContainsActive,
+  themeContainsActive,
+  urgentSumForItems,
+} from "@/lib/nav/match";
 import { readJsonStorage, writeJsonStorage } from "@/lib/nav/storage";
-import type { NavCounts, SidebarSpaceConfig } from "@/lib/nav/types";
+import type { NavCounts, NavEntryConfig, SidebarSpaceConfig } from "@/lib/nav/types";
 import { cn } from "@/lib/utils";
 
 export function AppSidebar({
@@ -38,12 +45,16 @@ export function AppSidebar({
   lockExpanded?: boolean;
 }) {
   const pathname = usePathname() || "";
+  const search = useSearchParams()?.toString() ?? "";
   const themeKey = `byound.app-sidebar.themes.${config.space}`;
+  const groupKey = `byound.app-sidebar.groups.${config.space}`;
   const [openThemes, setOpenThemes] = useState<Record<string, boolean>>({});
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [palette, setPalette] = useState(false);
 
-  const themeIds = useMemo(
-    () => config.entries.filter((entry) => entry.type === "theme").map((entry) => entry.theme.id),
+  const themeIds = useMemo(() => collectThemeIds(config.entries), [config.entries]);
+  const groupIds = useMemo(
+    () => config.entries.filter((entry) => entry.type === "group").map((entry) => entry.id),
     [config.entries],
   );
 
@@ -55,14 +66,34 @@ export function AppSidebar({
   }, [themeKey, themeIds.join("|")]);
 
   useEffect(() => {
+    const stored = readJsonStorage<Record<string, boolean>>(groupKey, {});
+    const next: Record<string, boolean> = {};
     for (const entry of config.entries) {
-      if (entry.type !== "theme") continue;
-      const containsActive = entry.theme.items.some((item) => isItemActive(pathname, item.href, item.match));
-      if (containsActive) {
-        setOpenThemes((prev) => (prev[entry.theme.id] ? prev : { ...prev, [entry.theme.id]: true }));
+      if (entry.type !== "group") continue;
+      next[entry.id] = stored[entry.id] ?? entry.defaultOpen !== false;
+    }
+    setOpenGroups(next);
+  }, [groupKey, groupIds.join("|")]);
+
+  useEffect(() => {
+    for (const entry of config.entries) {
+      if (entry.type === "theme") {
+        if (themeContainsActive(entry.theme.items, pathname, search)) {
+          setOpenThemes((prev) => (prev[entry.theme.id] ? prev : { ...prev, [entry.theme.id]: true }));
+        }
+      }
+      if (entry.type === "group") {
+        if (groupContainsActive(entry.children, pathname, search)) {
+          setOpenGroups((prev) => (prev[entry.id] ? prev : { ...prev, [entry.id]: true }));
+        }
+        for (const child of entry.children) {
+          if (child.type === "theme" && themeContainsActive(child.theme.items, pathname, search)) {
+            setOpenThemes((prev) => (prev[child.theme.id] ? prev : { ...prev, [child.theme.id]: true }));
+          }
+        }
       }
     }
-  }, [pathname, config.entries]);
+  }, [pathname, search, config.entries]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -83,25 +114,98 @@ export function AppSidebar({
     });
   };
 
+  const toggleGroup = (id: string) => {
+    setOpenGroups((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      writeJsonStorage(groupKey, next);
+      return next;
+    });
+  };
+
+  const pages = flattenNavItems(config.entries).map((item) => ({
+    id: `page-${item.id}`,
+    group: "pages" as const,
+    label: item.label,
+    href: item.href,
+  }));
+
+  const renderEntry = (entry: NavEntryConfig) => {
+    if (entry.type === "link") {
+      return (
+        <SidebarItem
+          key={entry.id}
+          item={{
+            id: entry.id,
+            label: entry.label,
+            href: entry.href,
+            match: entry.match,
+            icon: entry.icon,
+            countKey: entry.countKey,
+            query: entry.query,
+            alsoPrefix: entry.alsoPrefix,
+            excludePrefix: entry.excludePrefix,
+            hardNav: entry.hardNav,
+          }}
+          pathname={pathname}
+          collapsed={collapsed}
+          count={entry.countKey ? counts[entry.countKey] : undefined}
+          countsReady={countsReady}
+          onNavigate={onNavigate}
+        />
+      );
+    }
+    if (entry.type === "theme") {
+      return (
+        <SidebarTheme
+          key={entry.theme.id}
+          theme={entry.theme}
+          pathname={pathname}
+          open={openThemes[entry.theme.id] ?? true}
+          onToggle={() => toggleTheme(entry.theme.id)}
+          collapsed={collapsed}
+          counts={counts}
+          countsReady={countsReady}
+          onNavigate={onNavigate}
+        />
+      );
+    }
+    const childItems = flattenNavItems(entry.children);
+    return (
+      <SidebarGroup
+        key={entry.id}
+        id={entry.id}
+        title={entry.title}
+        open={openGroups[entry.id] ?? true}
+        onToggle={() => toggleGroup(entry.id)}
+        urgentSum={urgentSumForItems(childItems, counts)}
+        collapsed={collapsed}
+      >
+        {entry.children.map((child) => renderEntry(child))}
+      </SidebarGroup>
+    );
+  };
+
   return (
     <>
       <aside
         className={cn(
-          "relative flex h-full flex-col overflow-visible border border-white/10",
+          "relative flex h-full flex-col overflow-visible border border-[#FFFFFF10]",
           collapsed ? "w-[68px] px-2 py-3" : "w-[252px] px-3 py-4",
         )}
         style={{
           borderRadius: 26,
           background: "linear-gradient(180deg, #151B3D, #0E1230)",
-          boxShadow: "inset 0 1px 0 #FFFFFF14, 0 24px 60px #0E123040",
+          boxShadow: "inset 0 1px 0 #FFFFFF14, 0 30px 60px #00000066",
         }}
       >
         <SidebarHeader
-          name={orgName}
+          name={config.header?.title || orgName}
           logoUrl={orgLogo}
           collapsed={collapsed}
           onToggleCollapsed={() => onCollapsedChange(!collapsed)}
           hideToggle={lockExpanded}
+          variant={config.header?.variant || "org"}
+          subtitle={config.header?.subtitle}
         />
         <div className="mt-3">
           <SidebarSearch
@@ -111,44 +215,12 @@ export function AppSidebar({
           />
         </div>
         <nav
-          className="mt-3 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto [scrollbar-width:thin]"
+          className="mt-3 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto [scrollbar-width:thin]"
           aria-label="Navigation"
         >
-          {config.entries.map((entry) => {
-            if (entry.type === "link") {
-              return (
-                <SidebarItem
-                  key={entry.id}
-                  item={{
-                    id: entry.id,
-                    label: entry.label,
-                    href: entry.href,
-                    match: entry.match,
-                    icon: entry.icon,
-                  }}
-                  pathname={pathname}
-                  collapsed={collapsed}
-                  countsReady={countsReady}
-                  onNavigate={onNavigate}
-                />
-              );
-            }
-            return (
-              <SidebarTheme
-                key={entry.theme.id}
-                theme={entry.theme}
-                pathname={pathname}
-                open={openThemes[entry.theme.id] ?? true}
-                onToggle={() => toggleTheme(entry.theme.id)}
-                collapsed={collapsed}
-                counts={counts}
-                countsReady={countsReady}
-                onNavigate={onNavigate}
-              />
-            );
-          })}
+          {config.entries.map((entry) => renderEntry(entry))}
         </nav>
-        {!collapsed ? (
+        {!collapsed && config.requestCta ? (
           <a
             href={config.requestCta.href}
             onClick={onNavigate}
@@ -170,7 +242,23 @@ export function AppSidebar({
           />
         </div>
       </aside>
-      <CommandPalette open={palette} onClose={() => setPalette(false)} space={config.space} />
+      <CommandPalette
+        open={palette}
+        onClose={() => setPalette(false)}
+        space={config.space}
+        pages={pages}
+        actions={config.commandActions}
+        placeholder={config.commandPlaceholder}
+      />
     </>
   );
+}
+
+function collectThemeIds(entries: NavEntryConfig[]): string[] {
+  const ids: string[] = [];
+  for (const entry of entries) {
+    if (entry.type === "theme") ids.push(entry.theme.id);
+    if (entry.type === "group") ids.push(...collectThemeIds(entry.children));
+  }
+  return ids;
 }

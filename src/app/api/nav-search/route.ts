@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { resolveEntrepriseAssistantAccess } from "@/lib/entreprise/assistant-access";
+import { isDisabilityStaff } from "@/lib/handicap/staff";
+import { flattenNavItems } from "@/lib/nav/match";
+import { buildSuperNav } from "@/lib/nav/nav.super";
 import type { CommandHit } from "@/lib/nav/types";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 

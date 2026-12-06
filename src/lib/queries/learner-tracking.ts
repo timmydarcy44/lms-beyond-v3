@@ -61,7 +61,10 @@ export async function fetchAuthAccessStatusForUserIds(
   userIds: string[],
 ): Promise<Map<string, AuthAccessStatus>> {
   const map = new Map<string, AuthAccessStatus>();
-  if (userIds.length === 0) return map;
+  const ids = userIds.map((id) => String(id ?? "").trim()).filter((id) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),
+  );
+  if (ids.length === 0) return map;
 
   // Ne pas extraire getUserById hors de admin : sinon `this` est perdu et Auth échoue.
   const admin = supabase.auth?.admin;

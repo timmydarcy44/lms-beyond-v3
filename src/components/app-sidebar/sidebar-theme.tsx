@@ -1,11 +1,13 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Lock } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { CountPill, SidebarItem } from "@/components/app-sidebar/sidebar-item";
-import { SidebarTooltip } from "@/components/app-sidebar/sidebar-tooltip";
+import { SidebarFlyout } from "@/components/app-sidebar/sidebar-flyout";
+import { NavIcon } from "@/components/app-sidebar/nav-icons";
+import { themeContainsActive, urgentSumForItems } from "@/lib/nav/match";
 import type { NavCount, NavThemeConfig } from "@/lib/nav/types";
 import { cn } from "@/lib/utils";
-import { NavIcon } from "@/components/app-sidebar/nav-icons";
 
 export function SidebarTheme({
   theme,
@@ -26,36 +28,46 @@ export function SidebarTheme({
   countsReady: boolean;
   onNavigate?: () => void;
 }) {
+  const search = useSearchParams()?.toString() ?? "";
   const panelId = `sidebar-theme-${theme.id}`;
-  const urgentSum = theme.items.reduce((sum, item) => {
-    const count = item.countKey ? counts[item.countKey] : undefined;
-    if (count && count.tone === "urgent" && count.value > 0) return sum + count.value;
-    return sum;
-  }, 0);
-  const firstHref = theme.items[0]?.href ?? "#";
+  const urgentSum = urgentSumForItems(theme.items, counts);
+  const active = themeContainsActive(theme.items, pathname, search);
+  const mark = theme.dot ? (
+    <span className="inline-flex h-5 w-5 items-center justify-center" aria-hidden>
+      <span className="h-2.5 w-2.5 rounded-full" style={{ background: theme.dot }} />
+    </span>
+  ) : (
+    <NavIcon name={theme.icon || "layout-dashboard"} className={cn("h-5 w-5", active && "text-[#C9C2FF]")} />
+  );
 
   if (collapsed) {
     const create = theme.items.find((item) => item.accent === "create");
-    const home = theme.items.find((item) => item.accent !== "create") ?? theme.items[0];
-    const tooltip =
-      urgentSum > 0 ? `${theme.label} · ${urgentSum} à traiter` : theme.label;
     return (
-      <div className="flex flex-col items-center gap-1 py-1">
+      <div className="flex flex-col items-center gap-1 py-0.5">
         <div className="h-px w-8 bg-white/10" />
-        {home ? (
-          <SidebarTooltip label={tooltip}>
-            <a
-              href={home.href}
-              onClick={onNavigate}
-              className="group relative flex h-10 w-10 items-center justify-center rounded-[10px] text-white/75 outline-none hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#6E5BFF]"
+        <SidebarFlyout
+          label={theme.label}
+          items={theme.items.filter((item) => item.accent !== "create")}
+          pathname={pathname}
+          search={search}
+          counts={counts}
+          countsReady={countsReady}
+          onNavigate={onNavigate}
+          trigger={
+            <button
+              type="button"
+              aria-expanded={false}
+              aria-haspopup="menu"
+              className="relative flex h-[34px] w-10 items-center justify-center rounded-[11px] text-white/75 outline-none hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#6E5BFF]"
             >
-              <NavIcon name={theme.icon} />
+              {mark}
+              {theme.lock ? <Lock className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 text-white/70" /> : null}
               {urgentSum > 0 ? (
-                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#FF6B7D]" />
+                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#FF6B7D]" />
               ) : null}
-            </a>
-          </SidebarTooltip>
-        ) : null}
+            </button>
+          }
+        />
         {create ? (
           <SidebarItem
             item={create}
@@ -76,23 +88,26 @@ export function SidebarTheme({
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex h-10 w-full items-center gap-2 rounded-[10px] px-2 text-left text-[14px] font-extrabold text-white outline-none hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-[#6E5BFF]"
+        className="flex h-[34px] w-full items-center gap-2 rounded-[11px] px-2 text-left text-[13.5px] font-extrabold text-white outline-none transition duration-200 hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-[#6E5BFF] motion-reduce:transition-none"
       >
-        <NavIcon name={theme.icon} />
+        {mark}
         <span className="min-w-0 flex-1 truncate">{theme.label}</span>
+        {theme.lock ? <Lock className="h-3.5 w-3.5 text-white/55" aria-hidden /> : null}
         {!open && urgentSum > 0 ? <CountPill count={{ value: urgentSum, tone: "urgent" }} /> : null}
-        <ChevronDown className={cn("h-4 w-4 text-white/50 transition-transform duration-200", open && "rotate-180")} />
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 text-white/50 transition-transform duration-200 motion-reduce:transition-none",
+            open && "rotate-180",
+          )}
+        />
       </button>
       <div
         id={panelId}
-        className={cn(
-          "grid motion-reduce:transition-none",
-          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-        )}
+        className={cn("grid motion-reduce:transition-none", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}
         style={{ transition: "grid-template-rows 200ms ease" }}
       >
         <div className="overflow-hidden">
-          <div className="ml-5 space-y-0.5 border-l border-white/[0.15] py-1 pl-3">
+          <div className="ml-5 space-y-0.5 border-l border-[#2A3360] py-1 pl-3">
             {theme.items.map((item) => (
               <SidebarItem
                 key={item.id}
@@ -107,7 +122,6 @@ export function SidebarTheme({
           </div>
         </div>
       </div>
-      <span className="sr-only">{firstHref}</span>
     </div>
   );
 }

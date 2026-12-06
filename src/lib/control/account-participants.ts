@@ -4,6 +4,7 @@ import {
   getDossierStage,
   type DossierStage,
 } from "@/lib/formation-dossier/stages";
+import { onlyUuids } from "@/lib/ids/uuid";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import {
   formatPersonName,
@@ -175,7 +176,7 @@ export async function getAccountParticipants(
     }
   }
 
-  const sessionIds = [...new Set(dossiers.map((d) => d.session_id).filter(Boolean))] as string[];
+  const sessionIds = onlyUuids(dossiers.map((d) => d.session_id));
   const nextSlotBySession = new Map<string, string>();
   if (sessionIds.length) {
     const today = new Date().toISOString().slice(0, 10);
@@ -274,14 +275,10 @@ export async function getAccountParticipants(
   }
 
   // Profils pour compter les 3 tests (membres + employés liés)
-  const testProfileIds = [
-    ...new Set(
-      [
-        ...memberUserIds,
-        ...employees.map((e) => String(e.profile_id ?? "").trim()).filter(Boolean),
-      ].filter(Boolean),
-    ),
-  ];
+  const testProfileIds = onlyUuids([
+    ...memberUserIds,
+    ...employees.map((e) => e.profile_id),
+  ]);
   const testsDoneByProfile = new Map<string, number>();
   if (testProfileIds.length) {
     const [disc, idmc, softLearner, softEmployee] = await Promise.all([
@@ -371,9 +368,7 @@ export async function getAccountParticipants(
     const profileId = String(emp.profile_id ?? "").trim();
     return Boolean(profileId) && !knownUserIds.has(profileId);
   });
-  const orphanProfileIds = orphanEmployees
-    .map((emp) => String(emp.profile_id ?? "").trim())
-    .filter(Boolean);
+  const orphanProfileIds = onlyUuids(orphanEmployees.map((emp) => emp.profile_id));
   const orphanAuth =
     orphanProfileIds.length > 0
       ? await fetchAuthAccessStatusForUserIds(db as never, orphanProfileIds)

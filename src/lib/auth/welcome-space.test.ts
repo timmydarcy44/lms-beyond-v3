@@ -52,6 +52,8 @@ describe("welcome-space", () => {
       "/dashboard/salarie",
     );
     expect(sanitizeSpaceHref("https://evil.test")).toBeNull();
+    expect(sanitizeSpaceHref("/dashboard")).toBe("/dashboard");
+    expect(sanitizeSpaceHref("/super/agenda")).toBe("/super");
   });
 
   it("mémorise un affichage par jour", () => {

@@ -65,12 +65,21 @@ export function hasWelcomeEver(userId: string, storage: StorageLike): boolean {
 
 export function sanitizeSpaceHref(raw: string | null | undefined): string | null {
   const value = String(raw ?? "").trim().split("?")[0];
-  if (!value.startsWith("/") || value.startsWith("//")) return null;
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("://")) return null;
+  if (value === "/dashboard") return "/dashboard";
   for (const href of WELCOME_SPACE_HREFS) {
     if (value === href || value.startsWith(`${href}/`)) return href;
   }
   if (value === "/dashboard/apprenant/profil-comportemental") return "/dashboard/apprenant";
   return null;
+}
+
+/** Chemin interne utilisable comme secours de redirection (jamais une URL externe). */
+export function safeInternalPath(raw: string | null | undefined): string | null {
+  const value = String(raw ?? "").trim().split("?")[0];
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("://")) return null;
+  if (value.startsWith("/login") || value.startsWith("/auth/")) return null;
+  return value;
 }
 
 export function lastSpaceFromCookieHeader(cookieHeader: string | null | undefined): string | null {

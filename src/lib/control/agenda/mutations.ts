@@ -3,6 +3,7 @@ import { getServiceRoleClient } from "@/lib/supabase/server";
 import { AGENDA_EVENT_TYPES, AGENDA_LOCATION_TYPES } from "@/lib/control/agenda/types";
 import { isCarePrivate, sanitizeCarePrivateWrite } from "@/lib/control/agenda/privacy";
 import { parseToolActionId, setToolActionStatus } from "@/lib/control/agenda/tool-actions";
+import { syncAgendaReportToCompanyFiles } from "@/lib/control/agenda/meeting-report-file";
 
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
@@ -49,8 +50,9 @@ function omitKeys<T extends Record<string, unknown>>(row: T, keys: string[]): T 
 
 const OPTIONAL_EVENT_COLUMNS = [
   [] as string[],
-  ["needs", "next_step", "present_ids", "present_other"],
-  ["needs", "next_step", "present_ids", "present_other", "contact_email", "alert"],
+  ["pipeline_deal_id", "organization_name"],
+  ["needs", "next_step", "present_ids", "present_other", "pipeline_deal_id", "organization_name"],
+  ["needs", "next_step", "present_ids", "present_other", "contact_email", "alert", "pipeline_deal_id", "organization_name"],
   [
     "needs",
     "next_step",
@@ -67,6 +69,8 @@ const OPTIONAL_EVENT_COLUMNS = [
     "location_label",
     "visio_url",
     "organization_id",
+    "pipeline_deal_id",
+    "organization_name",
   ],
 ];
 
@@ -105,6 +109,8 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
     location_label: text(input.locationLabel || input.location_label) || null,
     visio_url: text(input.visioUrl || input.visio_url) || null,
     organization_id: await resolveOrganizationId(db, input.organizationId || input.organization_id),
+    organization_name: text(input.organizationName || input.organization_name) || null,
+    pipeline_deal_id: orgIdOrNull(input.pipelineDealId || input.pipeline_deal_id),
     contact_name: text(input.contactName || input.contact_name) || null,
     contact_email: text(input.contactEmail || input.contact_email).toLowerCase() || null,
     contact_role: text(input.contactRole || input.contact_role) || null,
@@ -140,6 +146,7 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
         .insert(participants.map((user_id) => ({ event_id: eventId, user_id })));
       if (parts.error) return { error: agendaWriteError(parts.error.message), status: 500 as const };
     }
+    void syncAgendaReportToCompanyFiles(eventId, actorId);
     return { id: eventId, status: 200 as const };
   }
 
@@ -171,6 +178,7 @@ export async function upsertAgendaEvent(input: Record<string, unknown>, actorId:
     await db.from("agenda_events").delete().eq("id", inserted.data.id);
     return { error: agendaWriteError(parts.error.message), status: 500 as const };
   }
+  void syncAgendaReportToCompanyFiles(inserted.data.id, actorId);
   return { id: inserted.data.id, status: 201 as const };
 }
 
@@ -212,6 +220,7 @@ export async function patchAgendaEventNotes(
     updated = await db.from("agenda_events").update(fallback).eq("id", eventId);
   }
   if (updated.error) return { error: updated.error.message, status: 500 as const };
+  void syncAgendaReportToCompanyFiles(eventId, actorId);
   return { id: eventId, status: 200 as const };
 }
 

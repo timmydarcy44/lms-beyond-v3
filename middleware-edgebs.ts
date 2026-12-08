@@ -73,6 +73,7 @@ export function shouldSkipEdgeBsMiddleware(pathname: string): boolean {
   if (pathname.startsWith("/api")) return true;
   if (pathname.startsWith("/q/") || pathname === "/q") return true;
   if (pathname.startsWith("/super")) return true;
+  if (pathname === "/experts" || pathname.startsWith("/experts/")) return true;
   // Espace référente (hors marketing edge-lab) — ne pas réécrire vers /edge-lab.
   if (pathname === "/handicap" || pathname.startsWith("/handicap/")) return true;
   // Lien public de consentement handicap (JWT).

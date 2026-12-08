@@ -34,6 +34,7 @@ export function ActionModal({
     organizationName: "",
     contactName: "",
     contactEmail: "",
+    pipelineDealId: "",
   });
   const [alert, setAlert] = useState(true);
   const [busy, setBusy] = useState(false);

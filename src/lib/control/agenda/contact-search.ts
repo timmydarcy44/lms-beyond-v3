@@ -28,6 +28,7 @@ export type AgendaOrgHit = {
   organizationId: string | null;
   organizationName: string;
   source: "compte" | "pipeline";
+  dealId?: string | null;
 };
 
 export async function searchAgendaOrganizations(query: string): Promise<AgendaOrgHit[]> {
@@ -39,12 +40,13 @@ export async function searchAgendaOrganizations(query: string): Promise<AgendaOr
   const hits: AgendaOrgHit[] = [];
   const orgs = await db.from("organizations").select("id, name").ilike("name", like).limit(10);
   for (const row of orgs.data ?? []) {
-    hits.push({
-      key: `org-${row.id}`,
-      organizationId: String(row.id),
-      organizationName: text(row.name) || "Organisation",
-      source: "compte",
-    });
+      hits.push({
+        key: `org-${row.id}`,
+        organizationId: String(row.id),
+        organizationName: text(row.name) || "Organisation",
+        source: "compte",
+        dealId: null,
+      });
   }
   const companies = await db.from("companies").select("id, name, organization_id").ilike("name", like).limit(10);
   if (!companies.error) {
@@ -55,6 +57,7 @@ export async function searchAgendaOrganizations(query: string): Promise<AgendaOr
         organizationId,
         organizationName: text(row.name) || "Compte client",
         source: "compte",
+        dealId: null,
       });
     }
   }
@@ -74,12 +77,15 @@ export async function searchAgendaOrganizations(query: string): Promise<AgendaOr
         organizationId: row.organization_id ? String(row.organization_id) : null,
         organizationName: name,
         source: "pipeline",
+        dealId: String(row.id),
       });
     }
   }
   const unique = new Map<string, AgendaOrgHit>();
   for (const hit of hits) {
-    const id = `${hit.organizationId ?? ""}|${hit.organizationName.toLowerCase()}`;
+    const id = hit.organizationId
+      ? `org:${hit.organizationId}`
+      : `deal:${hit.dealId ?? hit.organizationName.toLowerCase()}`;
     if (!unique.has(id)) unique.set(id, hit);
   }
   const needle = q.toLowerCase();

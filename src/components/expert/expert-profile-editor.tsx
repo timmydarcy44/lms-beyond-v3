@@ -84,6 +84,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
   const [reviewStatus, setReviewStatus] = useState<string | null>(null);
   const [isActive, setIsActive] = useState(false);
   const [wantsCertification, setWantsCertification] = useState(false);
+  const [customSkill, setCustomSkill] = useState("");
   const [certificationStatus, setCertificationStatus] = useState<string | null>(null);
 
   const [carePublished, setCarePublished] = useState(Boolean(careListing?.published));
@@ -547,10 +548,11 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                 </div>
               </section>
 
+              {careListing ? (
               <section id="facturation" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Société / auto-entreprise</h2>
                 <p className="mt-1 text-xs text-white/45">
-                  Ces mentions apparaissent sur vos factures Byound Care. Si vous n&apos;êtes pas assujetti à la TVA, la mention de l&apos;article 293 B du CGI est ajoutée automatiquement.
+                  Ces mentions apparaissent sur vos factures Byound Care, émises à votre nom. Si vous n&apos;êtes pas assujetti à la TVA, la mention de l&apos;article 293 B du CGI est ajoutée automatiquement.
                 </p>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <input
@@ -584,6 +586,21 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                   <p className="mt-3 text-xs text-white/45">Mention facture : TVA applicable.</p>
                 )}
               </section>
+              <section className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+                <h2 className="text-sm font-semibold">Missions de formation</h2>
+                <p className="mt-2 text-sm leading-relaxed text-white/60">
+                  Distinct du Care : les formations Byound sont facturées au nom de Byound. Vos honoraires de formateur sont versés par Byound.
+                </p>
+              </section>
+              ) : (
+              <section className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+                <h2 className="text-sm font-semibold">Facturation formation</h2>
+                <p className="mt-2 text-sm leading-relaxed text-white/60">
+                  Les missions de formation sont facturées au nom de Byound. Vous n’émettez pas de facture client :
+                  Byound encaisse, puis vous verse vos honoraires de formateur.
+                </p>
+              </section>
+              )}
 
               <section id="tarif" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Tarif journalier</h2>
@@ -618,12 +635,46 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                   </div>
                   <div>
                     <p className="mb-2 text-xs font-medium text-white/45">Spécialités</p>
+                    <p className="mb-2 text-[11px] text-white/40">Suggestions à l’inscription, plus vos compétences libres.</p>
                     <div className="flex flex-wrap gap-2">
                       {specialties.map((s) => (
-                        <span key={s} className="rounded-full border border-[#635BFF]/15 bg-[#635BFF]/8 px-3 py-1 text-xs text-[#A9AEFF]">
-                          {s}
-                        </span>
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setSpecialties((current) => current.filter((item) => item !== s))}
+                          className="rounded-full border border-[#635BFF]/15 bg-[#635BFF]/8 px-3 py-1 text-xs text-[#A9AEFF]"
+                        >
+                          {s} ×
+                        </button>
                       ))}
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      <input
+                        value={customSkill}
+                        onChange={(e) => setCustomSkill(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key !== "Enter") return;
+                          e.preventDefault();
+                          const label = customSkill.replace(/\s+/g, " ").trim();
+                          if (label.length < 2) return;
+                          setSpecialties((current) => (current.includes(label) ? current : [...current, label]));
+                          setCustomSkill("");
+                        }}
+                        placeholder="Ajouter une compétence"
+                        className="min-w-0 flex-1 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
+                      <button
+                        type="button"
+                        className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#070b1f]"
+                        onClick={() => {
+                          const label = customSkill.replace(/\s+/g, " ").trim();
+                          if (label.length < 2) return;
+                          setSpecialties((current) => (current.includes(label) ? current : [...current, label]));
+                          setCustomSkill("");
+                        }}
+                      >
+                        Ajouter
+                      </button>
                     </div>
                   </div>
                   <div>

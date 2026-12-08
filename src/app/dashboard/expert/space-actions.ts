@@ -406,16 +406,7 @@ export async function getCareListingSettings(): Promise<CareListingSettings | nu
       .eq("expert_id", expertId)
       .maybeSingle(),
   ]);
-  if (!expert?.is_care_expert && !data) {
-    const { data: membership } = await db
-      .from("expert_memberships")
-      .select("id")
-      .eq("expert_id", expertId)
-      .eq("pole", "care")
-      .eq("status", "active")
-      .maybeSingle();
-    if (!membership) return null;
-  }
+  if (!expert?.is_care_expert) return null;
   if (!data) {
     return {
       published: false,

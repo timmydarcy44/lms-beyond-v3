@@ -393,7 +393,7 @@ function JadeMissionPreview({ id }: { id: string }) {
 export default function ExpertInterventionDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params?.id ?? "";
-  if (id.startsWith("jade-")) return <JadeMissionPreview id={id} />;
+  if (id.startsWith("jade-") || id.startsWith("fd-")) return <JadeMissionPreview id={id} />;
   return <RealInterventionDetail />;
 }
 

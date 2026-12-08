@@ -10,9 +10,16 @@ export type AgendaOrgValue = {
   organizationName: string;
   contactName: string;
   contactEmail: string;
+  pipelineDealId: string;
 };
 
-type OrgHit = { key: string; organizationId: string | null; organizationName: string; source: string };
+type OrgHit = {
+  key: string;
+  organizationId: string | null;
+  organizationName: string;
+  source: string;
+  dealId?: string | null;
+};
 type PersonHit = { key: string; contactName: string; email: string };
 
 export function AgendaOrgPicker({
@@ -74,7 +81,13 @@ export function AgendaOrgPicker({
           value={query || value.organizationName}
           onChange={(change) => {
             setQuery(change.target.value);
-            onChange({ organizationId: "", organizationName: "", contactName: "", contactEmail: "" });
+            onChange({
+              organizationId: "",
+              organizationName: "",
+              contactName: "",
+              contactEmail: "",
+              pipelineDealId: "",
+            });
             setAdding(false);
           }}
         />
@@ -92,6 +105,7 @@ export function AgendaOrgPicker({
                     organizationName: hit.organizationName,
                     contactName: "",
                     contactEmail: "",
+                    pipelineDealId: hit.dealId ?? "",
                   });
                   setQuery("");
                   setOrgHits([]);

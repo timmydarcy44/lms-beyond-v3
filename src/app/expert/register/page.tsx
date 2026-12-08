@@ -32,6 +32,9 @@ import {
   isSpecialtiesStepComplete,
   pruneSpecialtyKeys,
   toggleDomainId,
+  addCustomSpecialtyKey,
+  getSpecialtyLabel,
+  parseSpecialtyKey,
   type ExpertSpecialtiesProfile,
 } from "@/lib/expert/specialties-referential";
 import { EXPERT_REGISTER_GENERIC_ERROR } from "@/lib/expert/register-errors";
@@ -101,6 +104,7 @@ export default function ExpertRegisterPage() {
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [profile, setProfile] = useState<ExpertSpecialtiesProfile>(EMPTY_SPECIALTIES_PROFILE);
   const [wantsCertification, setWantsCertification] = useState(false);
+  const [customSkill, setCustomSkill] = useState("");
 
   const firstInputRef = useRef<HTMLInputElement>(null);
   const step: StepId = STEPS[stepIndex];
@@ -375,7 +379,7 @@ export default function ExpertRegisterPage() {
               <div className="space-y-8">
                 <StepHeading
                   title="Affinez vos spécialités"
-                  subtitle="Elles servent à vous proposer les missions qui vous correspondent vraiment."
+                  subtitle="Les propositions ci-dessous sont des suggestions. Vous pouvez en ajouter d’autres librement."
                 />
                 <div className="space-y-7">
                   {selectedDomains.map((domain) => (
@@ -392,6 +396,49 @@ export default function ExpertRegisterPage() {
                         ))}
                     </ChipGroup>
                   ))}
+                  <div>
+                    <p className="mb-3 text-[13px] font-medium text-white/50">Autre compétence</p>
+                    <div className="flex gap-2">
+                      <input
+                        value={customSkill}
+                        onChange={(event) => setCustomSkill(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter") return;
+                          event.preventDefault();
+                          const next = addCustomSpecialtyKey(profile.specialtyKeys, profile.domainIds, customSkill);
+                          setProfilePatch({ specialtyKeys: next });
+                          setCustomSkill("");
+                        }}
+                        placeholder="Ex. Agents conversationnels"
+                        className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-white/30"
+                      />
+                      <button
+                        type="button"
+                        className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#070b1f]"
+                        onClick={() => {
+                          const next = addCustomSpecialtyKey(profile.specialtyKeys, profile.domainIds, customSkill);
+                          setProfilePatch({ specialtyKeys: next });
+                          setCustomSkill("");
+                        }}
+                      >
+                        Ajouter
+                      </button>
+                    </div>
+                    {profile.specialtyKeys.some((key) => parseSpecialtyKey(key)?.domainId === "custom") ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {profile.specialtyKeys
+                          .filter((key) => parseSpecialtyKey(key)?.domainId === "custom")
+                          .map((key) => (
+                            <SelectChip
+                              key={key}
+                              label={getSpecialtyLabel(key)}
+                              selected
+                              onToggle={() => setProfilePatch({ specialtyKeys: toggleItem(profile.specialtyKeys, key) })}
+                            />
+                          ))}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             ) : null}

@@ -44,6 +44,7 @@ export type AgendaEvent = {
   visioUrl: string;
   organizationId: string | null;
   organizationName: string;
+  pipelineDealId: string | null;
   contactName: string;
   contactEmail: string;
   contactRole: string;

@@ -499,7 +499,7 @@ export function buildSpecialtiesPayload(p: ExpertSpecialtiesProfile): ExpertRegi
   const specialties = p.specialtyKeys
     .map((key) => {
       const parsed = parseSpecialtyKey(key);
-      if (!parsed) return null;
+      if (!parsed) return key.trim() || null;
       const domain = getDomainById(parsed.domainId);
       return domain ? `${domain.label} › ${parsed.label}` : parsed.label;
     })
@@ -532,6 +532,21 @@ export function pruneSpecialtyKeys(keys: string[], activeDomainIds: string[]): s
   const active = new Set(activeDomainIds);
   return keys.filter((key) => {
     const parsed = parseSpecialtyKey(key);
-    return parsed ? active.has(parsed.domainId) : false;
+    if (!parsed) return Boolean(key.trim());
+    if (!getDomainById(parsed.domainId)) return true;
+    return active.has(parsed.domainId);
   });
+}
+
+/** Ajoute une compétence libre (hors liste). Le référentiel de chips n’est qu’une suggestion. */
+export function addCustomSpecialtyKey(keys: string[], _domainIds: string[], rawLabel: string): string[] {
+  const label = rawLabel.replace(/\s+/g, " ").trim();
+  if (label.length < 2) return keys;
+  const key = makeSpecialtyKey("custom", label);
+  const already = keys.some((item) => {
+    if (item === key) return true;
+    const parsed = parseSpecialtyKey(item);
+    return (parsed?.label ?? item).toLowerCase() === label.toLowerCase();
+  });
+  return already ? keys : [...keys, key];
 }

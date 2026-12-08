@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AccountFile } from "@/components/control/account-file";
+import { CompanyMeetingReports } from "@/components/control/company-meeting-reports";
 import { EmptyState, SegmentedFilter } from "@/components/control/chrome";
 import { RolePill } from "@/components/control/ui";
 import type { loadAccountDetail } from "@/lib/control/load";
@@ -93,7 +94,10 @@ export function CompanyFile({
             initialDealId={initialDealId}
           />
         ) : (
-          <EmptyState title={company.roleBusiness ? `${company.businessLabel}. Le compte client n'est pas encore ouvert.` : "Cette fiche n'a pas le rôle Business."} />
+          <div className="space-y-5">
+            <CompanyMeetingReports companyId={company.id} />
+            <EmptyState title={company.roleBusiness ? `${company.businessLabel}. Le compte client n'est pas encore ouvert.` : "Cette fiche n'a pas le rôle Business."} />
+          </div>
         )
       ) : (
         <div className="space-y-4">

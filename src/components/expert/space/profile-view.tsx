@@ -14,6 +14,7 @@ import {
 } from "@/components/expert/expert-ui";
 import type { CareListingSettings } from "@/lib/care/listing-settings";
 import { CARE_PUBLIC_ORIGIN } from "@/lib/care/host";
+import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import type { ExpertProfileModel } from "@/lib/expert/space-server";
 import { formatEuros } from "@/lib/expert/space-model";
 
@@ -33,7 +34,7 @@ export function ProfileView({
   const average = profile.reviews.length
     ? profile.reviews.reduce((sum, review) => sum + review.rating, 0) / profile.reviews.length
     : null;
-  const publicUrl = `https://www.byound.fr/experts/${profile.id}`;
+  const publicUrl = `${BYOUND_PUBLIC_ORIGIN}/experts/${profile.id}`;
   const initials = profile.name
     .split(" ")
     .map((part) => part[0])
@@ -137,11 +138,13 @@ export function ProfileView({
           ))}
         </div>
       </div>
+      {careListing ? (
+      <>
       <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold">Société / auto-entreprise</h2>
-            <p className="mt-1 text-sm text-[#9096A3]">Mentions reprises sur les factures Byound Care</p>
+            <p className="mt-1 text-sm text-[#9096A3]">Mentions reprises sur vos factures Byound Care, émises à votre nom.</p>
           </div>
           <a href="/dashboard/expert/profile?edit=1#facturation" className="text-sm font-extrabold text-[#FF4B4B]">
             {profile.legalName || profile.siret ? "Modifier" : "Renseigner"}
@@ -166,6 +169,22 @@ export function ProfileView({
           </div>
         </dl>
       </section>
+      <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">
+        <h2 className="text-base font-extrabold">Missions de formation</h2>
+        <p className="mt-2 text-sm leading-relaxed text-[#DADDE4]">
+          Distinct du Care : les formations Byound sont facturées au nom de Byound. Vos honoraires de formateur sont versés par Byound.
+        </p>
+      </section>
+      </>
+      ) : (
+      <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">
+        <h2 className="text-base font-extrabold">Facturation formation</h2>
+        <p className="mt-2 text-sm leading-relaxed text-[#DADDE4]">
+          Les missions de formation sont facturées <span className="font-extrabold">au nom de Byound</span>.
+          Vous n’émettez pas de facture client : Byound encaisse, puis vous verse vos honoraires de formateur.
+        </p>
+      </section>
+      )}
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.55fr_1fr]">
         <section className="rounded-[28px] bg-[#12141A] p-5">
           <h2 className="mb-2 text-base font-extrabold">Informations du profil</h2>

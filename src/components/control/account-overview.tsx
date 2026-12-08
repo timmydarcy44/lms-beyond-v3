@@ -8,6 +8,7 @@ import type { loadAccountDetail } from "@/lib/control/load";
 import { BanAddressAutocomplete } from "@/components/address/ban-address-autocomplete";
 import { AccountContactEditPanel } from "./account-contact-edit-panel";
 import { OrgFollowupsCard } from "./org-followups-card";
+import { CompanyMeetingReports } from "./company-meeting-reports";
 import { Field, SidePanel, fieldClass } from "./chrome";
 
 type Detail = Awaited<ReturnType<typeof loadAccountDetail>>;
@@ -114,6 +115,7 @@ export function AccountOverview({
           name={account.name}
           onOpenJournal={onOpenJournal}
         />
+        <CompanyMeetingReports companyId={account.id} />
         <OrgFollowupsCard orgId={account.id} />
         <NoteCard orgId={account.id} initial={detail.note?.body ?? ""} />
       </div>

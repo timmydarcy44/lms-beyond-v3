@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { startCertification } from "@/app/dashboard/expert/space-actions";
+import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { ExpertPageFrame, ExpertPageHeader, ExpertPrimaryButton } from "@/components/expert/expert-ui";
 import type { ExpertShopFormation } from "@/lib/expert/shop-formations";
 import type { ExpertCertificationModel } from "@/lib/expert/space-server";
@@ -19,7 +20,7 @@ export function CertifiedView({
 }) {
   const [pending, setPending] = useState(false);
   const next = certification.steps.find((step) => !step.done);
-  const publicUrl = `https://www.byound.fr${certification.publicPath}`;
+  const publicUrl = `${BYOUND_PUBLIC_ORIGIN}${certification.publicPath}`;
   const linkedin = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent("Byound Certified")}&organizationName=${encodeURIComponent("Byound")}&issueYear=${new Date().getFullYear()}&certUrl=${encodeURIComponent(publicUrl)}`;
 
   const download = () => {

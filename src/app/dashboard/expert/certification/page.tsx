@@ -2,7 +2,7 @@ import { CertifiedView } from "@/components/expert/space/certified-view";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { getSession } from "@/lib/auth/session";
 import { loadExpertShopFormations } from "@/lib/expert/shop-formations";
-import { loadExpertPoleState } from "@/lib/expert/poles";
+import { hasActiveCare, loadExpertPoleState } from "@/lib/expert/poles";
 import { loadExpertSpace } from "@/lib/expert/space-server";
 import { getServerClient } from "@/lib/supabase/server";
 
@@ -15,7 +15,7 @@ export default async function ExpertCertificationPage({
 }) {
   const params = await searchParams;
   const poles = await loadExpertPoleState();
-  const care = poles.ready && poles.pole === "care";
+  const care = hasActiveCare(poles.memberships);
   if (!care && String(params.payment ?? "").toLowerCase() === "success") {
     const session = await getSession();
     const supabase = await getServerClient();

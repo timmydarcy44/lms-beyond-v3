@@ -107,7 +107,7 @@ export function AgendaView({
       />
       <ExpertPageHeader
         title="Mon agenda"
-        subtitle="Vos créneaux occupés et vos disponibilités"
+        subtitle="Disponibilités, rendez-vous et formations mandatées"
         action={
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-full bg-[#12141A] p-1">
@@ -362,11 +362,11 @@ function AgendaGrid({
               {slots
                 .filter((slot) => isSameDay(new Date(slot.startsAt), day))
                 .map((slot) => {
-                  const occupied = Boolean(slot.missionId) || slot.kind === "rendez_vous";
+                  const occupied = Boolean(slot.missionId) || slot.kind === "rendez_vous" || slot.kind === "formation";
                   const startMin = minutesOfDate(new Date(slot.startsAt));
                   const endMin = minutesOfDate(new Date(slot.endsAt));
                   const kind = slot.kind ?? "rendez_vous";
-                  const clickable = kind === "rendez_vous";
+                  const clickable = kind === "rendez_vous" || kind === "formation";
                   return (
                     <article
                       key={slot.id}
@@ -390,12 +390,18 @@ function AgendaGrid({
                       }}
                     >
                       <p className="font-extrabold truncate">
-                        {kind === "rendez_vous" && slot.client ? slot.client : kindLabel(kind, occupied)}
+                        {kind === "formation"
+                          ? slot.title || "Formation"
+                          : kind === "rendez_vous" && slot.client
+                            ? slot.client
+                            : kindLabel(kind, occupied)}
                       </p>
                       <p className="truncate">
-                        {kind === "rendez_vous" && slot.client
-                          ? kindLabel(kind, occupied)
-                          : slot.client || slot.location || slot.title || ""}
+                        {kind === "formation"
+                          ? slot.client || slot.location || "Mandat Byound"
+                          : kind === "rendez_vous" && slot.client
+                            ? kindLabel(kind, occupied)
+                            : slot.client || slot.location || slot.title || ""}
                       </p>
                     </article>
                   );
@@ -452,11 +458,17 @@ function AppointmentSheet({ slot, onClose }: { slot: ExpertSlot; onClose: () => 
         role="dialog"
         aria-labelledby="agenda-rdv-title"
       >
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9096A3]">Rendez-vous</p>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9096A3]">
+          {slot.kind === "formation" ? "Formation mandatée" : "Rendez-vous"}
+        </p>
         <h2 id="agenda-rdv-title" className="mt-2 text-2xl font-extrabold tracking-tight">
-          {slot.client || "Patient"}
+          {slot.kind === "formation" ? slot.title || "Formation" : slot.client || "Patient"}
         </h2>
-        <p className="mt-1 text-sm text-[#B5BAC6]">{slot.serviceName || slot.title || "Séance"}</p>
+        <p className="mt-1 text-sm text-[#B5BAC6]">
+          {slot.kind === "formation"
+            ? slot.client || slot.location || "Mandat Byound"
+            : slot.serviceName || slot.title || "Séance"}
+        </p>
         <dl className="mt-5 space-y-3 text-sm">
           <div>
             <dt className="text-[#9096A3]">Quand</dt>
@@ -466,7 +478,15 @@ function AppointmentSheet({ slot, onClose }: { slot: ExpertSlot; onClose: () => 
           </div>
           <div>
             <dt className="text-[#9096A3]">Format</dt>
-            <dd className="font-extrabold">{slot.format === "presentiel" ? "Cabinet" : "Visio"}</dd>
+            <dd className="font-extrabold">
+              {slot.kind === "formation"
+                ? slot.format === "presentiel"
+                  ? slot.location || "Présentiel"
+                  : "Visio"
+                : slot.format === "presentiel"
+                  ? "Cabinet"
+                  : "Visio"}
+            </dd>
           </div>
           {slot.clientEmail ? (
             <div>
@@ -497,10 +517,18 @@ function AppointmentSheet({ slot, onClose }: { slot: ExpertSlot; onClose: () => 
         </dl>
         <div className="mt-6 grid gap-2">
           <a
-            href={slot.practitionerSlug ? `/care/praticiens/${slot.practitionerSlug}` : "/dashboard/expert/care/fiche"}
+            href={
+              slot.kind === "formation"
+                ? slot.missionId
+                  ? `/dashboard/expert/interventions/${slot.missionId}`
+                  : "/dashboard/expert/interventions"
+                : slot.practitionerSlug
+                  ? `/care/praticiens/${slot.practitionerSlug}`
+                  : "/dashboard/expert/care/fiche"
+            }
             className="flex h-12 items-center justify-center rounded-full bg-[#FF4B4B] text-sm font-extrabold text-[#07080B]"
           >
-            Voir la fiche
+            {slot.kind === "formation" ? "Voir la mission" : "Voir la fiche"}
           </a>
           <button type="button" className="h-12 w-full rounded-full bg-[#F4F5F7] text-sm font-extrabold text-[#07080B]" onClick={onClose}>
             Fermer

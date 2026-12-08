@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 
 import { CarePlaceholder } from "@/components/expert/care-placeholder";
-import { loadExpertPoleState, type ExpertPole } from "@/lib/expert/poles";
+import { hasActiveCare, loadExpertPoleState, type ExpertPole } from "@/lib/expert/poles";
 
 export async function requireCarePage() {
   const state = await loadExpertPoleState();
-  const allowed = state.memberships.some((item) => item.pole === "care" && item.status === "active");
+  const allowed = hasActiveCare(state.memberships);
   if (!allowed) redirect("/dashboard/expert");
 }
 

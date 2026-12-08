@@ -6,6 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import {
   EXPERT_POLE_COOKIE,
+  membershipsForCareFlag,
   resolveActivePole,
   type ExpertMembership,
   type ExpertPole,
@@ -16,6 +17,8 @@ import {
 export {
   EXPERT_POLE_COOKIE,
   activePoles,
+  hasActiveCare,
+  hasActiveFormation,
   resolveActivePole,
   type ExpertMembership,
   type ExpertPole,
@@ -50,37 +53,39 @@ export const loadExpertPoleState = cache(async (): Promise<ExpertPoleState> => {
   const supabase = getServiceRoleClient() ?? (await getServerClient());
   if (!supabase) return FALLBACK;
 
-  const [membershipsRes, managersRes, expertRes, jar] = await Promise.all([
-    supabase.from("expert_memberships").select("pole,status").eq("expert_id", session.id),
+  let expertRes = await supabase.from("experts").select("id,is_care_expert").eq("id", session.id).maybeSingle();
+  if (!expertRes.data && session.email) {
+    expertRes = await supabase.from("experts").select("id,is_care_expert").ilike("email", session.email).maybeSingle();
+  }
+  const expertId = String(expertRes.data?.id ?? session.id);
+  const careFlag = Boolean((expertRes.data as { is_care_expert?: boolean | null } | null)?.is_care_expert);
+
+  const [membershipsRes, managersRes, jar] = await Promise.all([
+    supabase.from("expert_memberships").select("pole,status").eq("expert_id", expertId),
     supabase.from("pole_managers").select("pole").eq("user_id", session.id),
-    supabase.from("experts").select("is_care_expert").eq("id", session.id).maybeSingle(),
     cookies(),
   ]);
 
-  const memberships: ExpertMembership[] = [];
+  const rawMemberships: ExpertMembership[] = [];
   if (!missingRelation(membershipsRes.error)) {
     for (const row of membershipsRes.data ?? []) {
       const pole = asPole(row.pole);
       const status = asStatus(row.status);
-      if (pole && status) memberships.push({ pole, status });
+      if (pole && status) rawMemberships.push({ pole, status });
     }
   }
-
-  const careFlag = Boolean((expertRes.data as { is_care_expert?: boolean | null } | null)?.is_care_expert);
-  if (careFlag && !memberships.some((item) => item.pole === "care" && item.status === "active")) {
-    memberships.push({ pole: "care", status: "active" });
-    if (!missingRelation(membershipsRes.error)) {
-      void supabase.from("expert_memberships").upsert(
-        {
-          expert_id: session.id,
-          pole: "care",
-          status: "active",
-          joined_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "expert_id,pole" },
-      );
-    }
+  const memberships = membershipsForCareFlag(rawMemberships, careFlag);
+  if (careFlag && !rawMemberships.some((item) => item.pole === "care" && item.status === "active") && !missingRelation(membershipsRes.error)) {
+    void supabase.from("expert_memberships").upsert(
+      {
+        expert_id: expertId,
+        pole: "care",
+        status: "active",
+        joined_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "expert_id,pole" },
+    );
   }
   if (memberships.length === 0 && missingRelation(membershipsRes.error) && !careFlag) return FALLBACK;
 
@@ -100,6 +105,6 @@ export async function expertMustLeaveFormateur() {
   const state = await loadExpertPoleState();
   if (!state.ready || state.memberships.length === 0) return false;
   const formationActive = state.memberships.some((item) => item.pole === "formation" && item.status === "active");
-  const hasCare = state.memberships.some((item) => item.pole === "care");
-  return hasCare && !formationActive;
+  const care = state.memberships.some((item) => item.pole === "care" && item.status === "active");
+  return care && !formationActive;
 }

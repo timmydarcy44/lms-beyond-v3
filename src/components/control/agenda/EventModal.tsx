@@ -55,6 +55,7 @@ export function EventModal({
     organizationName: initial?.organizationName ?? "",
     contactName: initial?.contactName ?? "",
     contactEmail: initial?.contactEmail ?? "",
+    pipelineDealId: initial?.pipelineDealId ?? "",
   });
   const [allDay, setAllDay] = useState(initial?.allDay === true);
   const [inviteSend, setInviteSend] = useState(false);
@@ -79,6 +80,8 @@ export function EventModal({
       locationLabel: care ? "" : locationLabel,
       visioUrl: care ? "" : visioUrl,
       organizationId: care ? null : party.organizationId || null,
+      organizationName: care ? "" : party.organizationName,
+      pipelineDealId: care ? null : party.pipelineDealId || null,
       contactName: care ? "" : party.contactName,
       contactEmail: care ? "" : party.contactEmail,
       contactRole: initial?.contactRole ?? "",

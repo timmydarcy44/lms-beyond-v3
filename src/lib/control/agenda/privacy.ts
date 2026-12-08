@@ -11,6 +11,8 @@ type RawEvent = {
   location_label?: string | null;
   visio_url?: string | null;
   organization_id?: string | null;
+  organization_name?: string | null;
+  pipeline_deal_id?: string | null;
   contact_name?: string | null;
   contact_email?: string | null;
   contact_role?: string | null;
@@ -49,7 +51,8 @@ export function presentAgendaEvent(row: RawEvent, viewerId: string): AgendaEvent
     locationLabel: masked ? "" : text(row.location_label),
     visioUrl: masked ? "" : text(row.visio_url),
     organizationId: masked ? null : row.organization_id ?? null,
-    organizationName: masked ? "" : text(row.organizationName),
+    organizationName: masked ? "" : text(row.organizationName) || text(row.organization_name),
+    pipelineDealId: masked ? null : row.pipeline_deal_id ?? null,
     contactName: masked ? "" : text(row.contact_name),
     contactEmail: masked ? "" : text(row.contact_email),
     contactRole: masked ? "" : text(row.contact_role),
@@ -76,6 +79,8 @@ export function sanitizeCarePrivateWrite<T extends Record<string, unknown>>(inpu
     location_label: null,
     visio_url: null,
     organization_id: null,
+    organization_name: null,
+    pipeline_deal_id: null,
     contact_name: null,
     contact_email: null,
     contact_role: null,

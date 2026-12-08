@@ -43,7 +43,7 @@ export function MissionsView({ missions, filter }: { missions: ExpertMission[]; 
 
   return (
     <ExpertPageFrame>
-      <ExpertPageHeader title="Mes missions" subtitle="Vos interventions à venir, vos demandes et votre historique" />
+      <ExpertPageHeader title="Mes missions" subtitle="Formations pour lesquelles Byound vous a mandaté, et vos interventions à venir." />
       <div className="grid gap-4 lg:grid-cols-[1fr_1.25fr]">
         <HeroCard>
           <p className="text-sm font-semibold text-[#B5BAC6]">Missions à venir</p>
@@ -60,7 +60,8 @@ export function MissionsView({ missions, filter }: { missions: ExpertMission[]; 
             <p className="text-sm font-bold">Prochaine mission · {dayPhrase(next.startsAt, now)}</p>
             <h2 className="mt-2 text-[32px] font-extrabold leading-tight tracking-[-0.04em]">{next.title}</h2>
             <p className="mt-2 text-sm font-semibold">
-              {next.client} · {next.format === "visio" ? "Visio" : next.location} · {next.durationLabel} · {formatEuros(next.amountCents)}
+              {next.client} · {next.format === "visio" ? "Visio" : next.location} · {next.durationLabel}
+              {next.amountCents > 0 ? ` · ${formatEuros(next.amountCents)}` : ""}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               {next.format === "visio" && withinJoinWindow(next.startsAt, next.endsAt, now) ? (
@@ -127,7 +128,7 @@ export function MissionsView({ missions, filter }: { missions: ExpertMission[]; 
                     trailing={
                       <span className="flex flex-col items-end gap-1">
                         <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
-                        <span className="text-sm font-extrabold">{formatEuros(mission.amountCents)}</span>
+                        {mission.amountCents > 0 ? <span className="text-sm font-extrabold">{formatEuros(mission.amountCents)}</span> : null}
                       </span>
                     }
                   />

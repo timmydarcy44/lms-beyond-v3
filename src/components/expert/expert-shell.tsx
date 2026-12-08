@@ -229,20 +229,19 @@ export function ExpertShell({
     };
   }, [pathname]);
 
-  const hasCare = pole === "care" || memberships.some((item) => item.pole === "care" && item.status === "active");
+  const hasCare = memberships.some((item) => item.pole === "care" && item.status === "active");
   const careOnly = hasCare && !memberships.some((item) => item.pole === "formation" && item.status === "active");
-  const adminChildren: NavChild[] = [{ label: "Mes documents", href: "/dashboard/expert/documents" }];
-  if (hasCare) {
-    adminChildren.push(
-      { label: "CRM", href: "/dashboard/expert/dossiers" },
-      { label: "Byound tests", href: "/dashboard/expert/tests" },
-      { label: "Facturation", href: "/dashboard/expert/facturation" },
-    );
-  }
   const items: NavItem[] = [
     { label: "Tableau de bord", href: "/dashboard/expert", icon: LayoutDashboard },
     { label: "Mon profil", href: "/dashboard/expert/profile", icon: User2 },
     { label: "Agenda", href: "/dashboard/expert/agenda", icon: CalendarDays, locked: restricted },
+    {
+      label: "Mes missions",
+      href: "/dashboard/expert/interventions",
+      icon: BookOpen,
+      locked: restricted,
+      badge: counts.missions,
+    },
   ];
   if (hasCare) {
     items.push({
@@ -262,28 +261,31 @@ export function ExpertShell({
       ],
     });
   }
-  items.push(
-    { label: "Mes revenus", href: "/dashboard/expert/revenus", icon: Euro, locked: restricted },
-    {
+  items.push({ label: "Mes revenus", href: "/dashboard/expert/revenus", icon: Euro, locked: restricted });
+  if (hasCare) {
+    items.push({
       label: "Gestion admin",
       href: "/dashboard/expert/documents",
       icon: FolderCog,
       badge: counts.documents,
-      children: adminChildren,
-    },
-  );
+      children: [
+        { label: "Mes documents", href: "/dashboard/expert/documents" },
+        { label: "CRM", href: "/dashboard/expert/dossiers" },
+        { label: "Byound tests", href: "/dashboard/expert/tests" },
+        { label: "Facturation", href: "/dashboard/expert/facturation" },
+      ],
+    });
+  }
   if (!careOnly) {
     items.push(
       {
         label: "Formations",
-        href: "/dashboard/expert/formations",
+        href: "/dashboard/expert/formations/proposer",
         icon: BookOpen,
         children: [
-          { label: "Mes formations", href: "/dashboard/expert/formations" },
           { label: "Proposer une formation", href: "/dashboard/expert/formations/proposer" },
           { label: "Mes bilans", href: "/dashboard/expert/bilans" },
           { label: "Mes résultats", href: "/dashboard/expert/resultats" },
-          { label: "Compétences à valider", href: "/dashboard/expert/competences" },
         ],
       },
       { label: "Byound Certified", href: "/dashboard/expert/certification", icon: Award },

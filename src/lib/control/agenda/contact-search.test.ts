@@ -4,7 +4,9 @@ import type { AgendaContactHit, AgendaOrgHit } from "./contact-search";
 function dedupeOrgs(hits: AgendaOrgHit[]) {
   const unique = new Map<string, AgendaOrgHit>();
   for (const hit of hits) {
-    const id = `${hit.organizationId ?? ""}|${hit.organizationName.toLowerCase()}`;
+    const id = hit.organizationId
+      ? `org:${hit.organizationId}`
+      : `deal:${hit.dealId ?? hit.organizationName.toLowerCase()}`;
     if (!unique.has(id)) unique.set(id, hit);
   }
   return [...unique.values()];

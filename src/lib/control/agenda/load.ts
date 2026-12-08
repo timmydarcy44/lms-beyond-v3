@@ -46,7 +46,7 @@ export async function loadAgendaBoard(
     db
       .from("agenda_events")
       .select(
-        "id, title, type, starts_at, ends_at, all_day, location_type, location_label, visio_url, organization_id, contact_name, contact_email, contact_role, objective, needs, next_step, present_ids, present_other, notes, report, created_by, alert",
+        "id, title, type, starts_at, ends_at, all_day, location_type, location_label, visio_url, organization_id, organization_name, pipeline_deal_id, contact_name, contact_email, contact_role, objective, needs, next_step, present_ids, present_other, notes, report, created_by, alert",
       )
       .lt("starts_at", range.to)
       .gt("ends_at", range.from)
@@ -70,7 +70,7 @@ export async function loadAgendaBoard(
 
   let eventRows = eventsRes.error ? [] : eventsRes.data ?? [];
   let actionRows = actionsRes.error ? [] : actionsRes.data ?? [];
-  if (eventsRes.error && /alert|contact_email|needs|next_step|present_ids|present_other/i.test(eventsRes.error.message)) {
+  if (eventsRes.error && /alert|contact_email|needs|next_step|present_ids|present_other|organization_name|pipeline_deal_id/i.test(eventsRes.error.message)) {
     const retry = await db
       .from("agenda_events")
       .select(
@@ -109,7 +109,7 @@ export async function loadAgendaBoard(
         {
           ...row,
           participantIds: participants.get(row.id) ?? [],
-          organizationName: orgName.get(text(row.organization_id)) ?? "",
+          organizationName: orgName.get(text(row.organization_id)) || text(row.organization_name) || text(row.location_label),
         },
         viewerId,
       ),

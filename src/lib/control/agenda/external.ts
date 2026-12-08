@@ -47,6 +47,7 @@ export function presentExternalEvent(
     visioUrl,
     organizationId: null,
     organizationName: "",
+    pipelineDealId: null,
     contactName: "",
     contactEmail: "",
     contactRole: "",

@@ -29,6 +29,7 @@ import {
   type SlotFormat,
 } from "@/lib/expert/space-model";
 import { loadCareAgendaSlots } from "@/lib/care/expert-agenda";
+import { loadMandatedFormations } from "@/lib/expert/mandated-formations";
 import { loadExpertPoleState } from "@/lib/expert/poles";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -341,12 +342,14 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
   }
   const supabase = await getServerClient();
   if (!supabase || !session?.id) return emptySpace(session?.id ?? "expert", session?.fullName ?? "Expert");
-  const base = await supabase
-    .from("experts")
-    .select("id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,certification_status,is_certified_beyond,created_at,linkedin_url")
-    .eq("id", session.id)
-    .maybeSingle();
+  const expertSelect =
+    "id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,certification_status,is_certified_beyond,created_at,linkedin_url";
+  let base = await supabase.from("experts").select(expertSelect).eq("id", session.id).maybeSingle();
+  if (!base.data && session.email) {
+    base = await supabase.from("experts").select(expertSelect).ilike("email", session.email).maybeSingle();
+  }
   const expert = (base.data ?? {}) as Record<string, unknown>;
+  const expertId = String(expert.id || session.id);
   const meta = parseRegistrationMeta(expert.references);
   const firstName = String(expert.first_name ?? "").trim();
   const lastName = String(expert.last_name ?? "").trim();
@@ -366,6 +369,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
 
   const poleState = await loadExpertPoleState();
   void poleState;
+  const admin = getServiceRoleClient();
   let requests = await supabase
     .from("action_requests")
     .select("id,action_type,target_label,status,created_at,scheduled_at,metadata")
@@ -378,14 +382,19 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
       .eq("expert_id", session.id)
       .order("scheduled_at", { ascending: true });
   }
-  const missions = (requests.error ? [] : (requests.data ?? [])).map((row) => mapMission(row as Record<string, unknown>, firstName)).filter((mission) => mission.status !== "annulee");
+  const requestMissions = (requests.error ? [] : (requests.data ?? []))
+    .map((row) => mapMission(row as Record<string, unknown>, firstName))
+    .filter((mission) => mission.status !== "annulee");
+  const mandated = admin
+    ? await loadMandatedFormations(admin, [session.id, expertId])
+    : { missions: [] as ExpertMission[], slots: [] as ExpertSlot[] };
+  const missions = [...mandated.missions, ...requestMissions];
 
   let slotQuery = await supabase.from("expert_slots").select("id,starts_at,ends_at,format,location,mission_id,recurrence_rule").eq("expert_id", session.id);
   if (slotQuery.error && /recurrence_rule|column/i.test(slotQuery.error.message ?? "")) {
     slotQuery = await supabase.from("expert_slots").select("id,starts_at,ends_at,format,location,mission_id").eq("expert_id", session.id);
   }
   const missionIds = new Set(missions.map((mission) => mission.id));
-  const admin = getServiceRoleClient();
   const careClients = await (admin ?? supabase).from("expert_care_clients").select("id,first_name,last_name,email").eq("expert_id", session.id);
   const careById = new Map(
     ((careClients.error ? [] : careClients.data) ?? []).map((row) => [
@@ -417,6 +426,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
   const careSlots = await loadCareAgendaSlots(session.id);
   const slots: ExpertSlot[] = [
     ...careSlots,
+    ...mandated.slots,
     ...legacySlots.filter((slot) => slot.kind === "formation" || Boolean(slot.missionId)),
   ];
 
@@ -452,7 +462,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
     slots,
     documents,
     profile: {
-      id: session.id,
+      id: expertId,
       name,
       firstName,
       headline,
@@ -475,9 +485,9 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
       certified,
       name,
       specialty: headline || "Experte",
-      badgeId: `BC-${session.id.replace(/-/g, "").slice(0, 8).toUpperCase()}`,
+      badgeId: `BC-${expertId.replace(/-/g, "").slice(0, 8).toUpperCase()}`,
       expiresYear: certified ? now.getFullYear() + 1 : null,
-      publicPath: `/experts/${session.id}`,
+      publicPath: `/experts/${expertId}`,
       steps,
     },
   };
@@ -535,7 +545,7 @@ export async function loadExpertNavCounts() {
   try {
     const space = await loadExpertSpace();
     return {
-      missions: space.missions.filter((mission) => mission.status === "nouvelle").length,
+      missions: space.missions.filter((mission) => mission.status !== "terminee" && mission.status !== "annulee").length,
       documents: space.documents.filter((document) => document.status === "to_sign").length,
     };
   } catch {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
-import { loadExpertPoleState } from "@/lib/expert/poles";
+import { hasActiveCare, loadExpertPoleState } from "@/lib/expert/poles";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -19,7 +19,7 @@ export async function requireCareExpert(): Promise<
     return { ok: false, response: NextResponse.json({ error: "Connexion requise" }, { status: 401 }) };
   }
   const poles = await loadExpertPoleState();
-  const allowed = poles.memberships.some((item) => item.pole === "care" && item.status === "active");
+  const allowed = hasActiveCare(poles.memberships);
   if (!allowed) {
     return { ok: false, response: NextResponse.json({ error: "Réservé aux experts Byound Care" }, { status: 403 }) };
   }

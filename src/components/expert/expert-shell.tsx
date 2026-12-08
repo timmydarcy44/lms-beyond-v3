@@ -8,7 +8,6 @@ import { Manrope } from "next/font/google";
 import type { LucideIcon } from "lucide-react";
 import {
   Award,
-  Briefcase,
   CalendarDays,
   ChevronDown,
   Euro,
@@ -17,7 +16,6 @@ import {
   HeartHandshake,
   HelpCircle,
   LayoutDashboard,
-  Lock,
   Menu,
   MessageSquareWarning,
   Settings,
@@ -89,19 +87,7 @@ function NavLinks({
               {item.badge}
             </span>
           ) : null;
-        if (item.locked) {
-          return (
-            <div
-              key={item.label}
-              className="flex h-11 cursor-not-allowed items-center gap-3 rounded-full px-4 text-sm font-semibold text-[#9096A3]"
-              title="Disponible après validation de votre profil"
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              <Lock className="h-3.5 w-3.5" aria-hidden />
-            </div>
-          );
-        }
+        if (item.locked) return null;
         const content = (
           <>
             <Icon className="h-4 w-4 shrink-0" aria-hidden />
@@ -239,17 +225,10 @@ export function ExpertShell({
       label: "Mes missions",
       href: "/dashboard/expert/interventions",
       icon: BookOpen,
-      locked: restricted,
       badge: counts.missions,
     },
   ];
   if (hasCare) {
-    items.push({
-      label: "Mes prestations",
-      href: "/dashboard/expert/prestations",
-      icon: Briefcase,
-      locked: restricted,
-    });
     items.push({
       label: "Byound Care",
       href: "/dashboard/expert/care/disponibilites",

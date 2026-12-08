@@ -50,6 +50,7 @@ const QUICK_NAV = [
   { label: "Mon agenda", href: "/dashboard/expert/agenda", keywords: "agenda calendrier disponibilités" },
   { label: "Mes revenus", href: "/dashboard/expert/revenus", keywords: "revenus ca factures paiement" },
   { label: "Documents", href: "/dashboard/expert/documents", keywords: "documents contrat supports" },
+  { label: "Mes missions", href: "/dashboard/expert/interventions", keywords: "missions formation mandat interventions" },
   { label: "Formations", href: "/dashboard/expert/formations", keywords: "formations achat catalogue boutique" },
   { label: "Byound Certified", href: "/dashboard/expert/certification", keywords: "certification badge" },
   { label: "Notifications", href: "/dashboard/expert/notifications", keywords: "notifications alertes" },
@@ -344,38 +345,34 @@ export function ExpertCockpitDashboard({ restricted = false, formations = [], po
               <span className="text-[clamp(3.5rem,7vw,5.5rem)] leading-none">{amount.int}</span>
               <span className="text-[clamp(1.75rem,3.5vw,2.75rem)] text-white/90">,{amount.dec} €</span>
             </p>
+            {restricted ? null : (
             <Link
               href="/dashboard/expert/revenus"
-              className={cn(
-                "mt-5 rounded-full bg-white/[0.1] px-4 py-2 text-sm font-medium text-white transition hover:bg-white/[0.16]",
-                restricted && "pointer-events-none opacity-50",
-              )}
+              className="mt-5 rounded-full bg-white/[0.1] px-4 py-2 text-sm font-medium text-white transition hover:bg-white/[0.16]"
             >
               Détail financier
             </Link>
+            )}
 
             <div className="mt-8 flex items-start justify-center gap-8 sm:gap-10">
               <QuickAction icon={Plus} label="Compléter profil" href="/dashboard/expert/profile" />
-              <QuickAction icon={CalendarDays} label="Agenda" href="/dashboard/expert/agenda" disabled={restricted} />
-              <QuickAction icon={FileText} label="Documents" href="/dashboard/expert/documents" />
-              {careOnly ? (
-                <QuickAction icon={Briefcase} label="Prestations" href="/dashboard/expert/prestations" />
-              ) : (
-                <QuickAction icon={GraduationCap} label="Formations" href="/dashboard/expert/formations" />
+              {restricted ? null : (
+                <QuickAction icon={CalendarDays} label="Agenda" href="/dashboard/expert/agenda" />
               )}
+              <QuickAction icon={FileText} label="Documents" href="/dashboard/expert/documents" />
+              <QuickAction icon={GraduationCap} label="Mes missions" href="/dashboard/expert/interventions" />
               <div ref={moreRef} className="relative">
                 <QuickAction icon={MoreHorizontal} label="Plus" onClick={() => setMoreOpen((v) => !v)} />
                 {moreOpen ? (
                   <div className="absolute left-1/2 top-[88px] z-40 w-56 -translate-x-1/2 overflow-hidden rounded-2xl border border-white/10 bg-[#121a40] py-1.5 text-left shadow-2xl">
                     {(careOnly
                       ? [
-                          { label: "Prestations", href: "/dashboard/expert/prestations", icon: Briefcase },
-                          { label: "Facturation", href: "/dashboard/expert/facturation", icon: FileText },
+                          { label: "Mes missions", href: "/dashboard/expert/interventions", icon: GraduationCap },
                           { label: "Paramètres", href: "/dashboard/expert/settings", icon: Settings },
                           { label: "Centre d'aide", href: "/dashboard/expert/support", icon: HelpCircle },
                         ]
                       : [
-                          { label: "Formations", href: "/dashboard/expert/formations", icon: GraduationCap },
+                          { label: "Mes missions", href: "/dashboard/expert/interventions", icon: GraduationCap },
                           { label: "Mes résultats", href: "/dashboard/expert/resultats", icon: Award },
                           { label: "Byound Certified", href: "/dashboard/expert/certification", icon: Award },
                           { label: "Paramètres", href: "/dashboard/expert/settings", icon: Settings },
@@ -486,15 +483,14 @@ export function ExpertCockpitDashboard({ restricted = false, formations = [], po
                     );
                   })}
                 </div>
+                {restricted ? null : (
                 <Link
                   href="/dashboard/expert/revenus"
-                  className={cn(
-                    "mt-4 inline-flex items-center gap-1 text-xs font-semibold text-white hover:underline",
-                    restricted && "pointer-events-none opacity-50",
-                  )}
+                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-white hover:underline"
                 >
                   Détail financier <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
+                )}
               </div>
 
               {careOnly ? null : (
@@ -607,17 +603,15 @@ export function ExpertCockpitDashboard({ restricted = false, formations = [], po
                         <div className="mt-3 flex gap-2">
                           <button
                             type="button"
-                            disabled={restricted}
                             onClick={() => handleMissionAction(m.id, "accept")}
-                            className="h-9 rounded-full bg-white px-4 text-xs font-semibold text-[#070b1f] disabled:opacity-40"
+                            className="h-9 rounded-full bg-white px-4 text-xs font-semibold text-[#070b1f]"
                           >
                             Accepter
                           </button>
                           <button
                             type="button"
-                            disabled={restricted}
                             onClick={() => handleMissionAction(m.id, "reject")}
-                            className="h-9 rounded-full bg-white/[0.08] px-4 text-xs font-semibold text-white/80 disabled:opacity-40"
+                            className="h-9 rounded-full bg-white/[0.08] px-4 text-xs font-semibold text-white/80"
                           >
                             Refuser
                           </button>

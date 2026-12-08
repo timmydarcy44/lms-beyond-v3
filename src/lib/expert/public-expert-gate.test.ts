@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import {
+  isPublicExpertPublishable,
+  looksLikeEmail,
+  missingPublicExpertFields,
+} from "./public-expert-gate";
+
+const complete = {
+  firstName: "Timmy",
+  lastName: "Darcy",
+  headline: "Formateur en IA",
+  tagline: "J’aide les équipes à intégrer l’IA.",
+  bio: "Approche concrète, cas réels.",
+  photoUrl: "https://cdn.example/photo.jpg",
+  specialties: ["Intelligence artificielle › Prompt engineering"],
+  formats: ["Distanciel"],
+  regions: ["France entière"],
+  verifiedAt: "2026-12-08T10:00:00.000Z",
+};
+
+describe("public expert gate", () => {
+  it("refuse un identifiant e-mail", () => {
+    expect(looksLikeEmail("timmy@byound.fr")).toBe(true);
+    expect(looksLikeEmail("timmy-darcy")).toBe(false);
+  });
+
+  it("n’exige pas l’accroche tant que la colonne n’est pas activée", () => {
+    expect(missingPublicExpertFields({ ...complete, tagline: "", requireTagline: false })).toEqual([]);
+  });
+
+  it("n’est publiable que si verified_at et les champs obligatoires sont là", () => {
+    expect(isPublicExpertPublishable({ ...complete, requireTagline: false })).toBe(true);
+    expect(isPublicExpertPublishable({ ...complete, verifiedAt: null, requireTagline: false })).toBe(false);
+    expect(isPublicExpertPublishable({ ...complete, photoUrl: "", requireTagline: false })).toBe(false);
+  });
+});

@@ -1,7 +1,13 @@
 import { isEdgeCertified } from "@/lib/expert/expert-certification";
 import { parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
 import { listExpertFormationProposals } from "@/lib/expert/formation-proposals";
-import { slotKindFromRule, type SlotKind } from "@/lib/expert/space-model";
+import {
+  isPublicExpertPublishable,
+  looksLikeEmail,
+  looksLikeUuid,
+  missingPublicExpertFields,
+  type PublicExpertRequiredField,
+} from "@/lib/expert/public-expert-gate";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export type PublicExpertFormation = {
@@ -14,91 +20,50 @@ export type PublicExpertFormation = {
   audience: string;
 };
 
-export type PublicExpertBadge = {
-  id: string;
-  name: string;
-  imageUrl: string | null;
-  href: string | null;
-};
-
-export type PublicExpertSlot = {
-  id: string;
-  startsAt: string;
-  endsAt: string;
-  kind: SlotKind;
-  location: string;
-};
-
-export type PublicExpertReview = {
-  id: string;
-  client: string;
-  rating: number;
-  body: string;
-  mission: string;
-};
-
 export type PublicExpertProfile = {
   id: string;
+  publicSlug: string | null;
   name: string;
+  firstName: string;
+  lastName: string;
   headline: string;
+  tagline: string;
   regions: string[];
   specialties: string[];
   formats: string[];
   bio: string;
   photoUrl: string | null;
   certified: boolean;
-  reviews: PublicExpertReview[];
-  slots: PublicExpertSlot[];
+  verified: boolean;
+  published: boolean;
+  missing: PublicExpertRequiredField[];
   formations: PublicExpertFormation[];
-  badges: PublicExpertBadge[];
 };
+
+const UUID_SELECT =
+  "id,first_name,last_name,headline,bio,bio_long,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status,verified_at,public_slug,tagline";
+const UUID_SELECT_FALLBACK =
+  "id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status";
 
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function formatPublicEuro(amount: number | null | undefined) {
-  if (amount == null || !Number.isFinite(amount) || amount <= 0) return null;
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(amount);
+function asStringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String).map((item) => item.trim()).filter(Boolean) : [];
 }
 
-function parseStoredBadges(raw: unknown): Array<{ id: string; name: string }> {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((item) => {
-    if (!item || typeof item !== "object") return [];
-    const row = item as { id?: unknown; name?: unknown; title?: unknown };
-    const id = text(row.id);
-    const name = text(row.name) || text(row.title);
-    if (!id && !name) return [];
-    return [{ id: id || name, name: name || "Open Badge" }];
-  });
-}
-
-async function loadBadgeCatalog(
+async function selectExpert(
   db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
-  ids: string[],
+  column: "id" | "public_slug",
+  value: string,
 ) {
-  const unique = [...new Set(ids.filter(Boolean))];
-  if (!unique.length) return new Map<string, { name: string; imageUrl: string | null }>();
-  const { data, error } = await db.from("open_badges").select("id, name, title, image_url").in("id", unique);
-  if (error) return new Map<string, { name: string; imageUrl: string | null }>();
-  return new Map(
-    (data ?? []).map((row) => [
-      String(row.id),
-      {
-        name: text(row.name) || text(row.title) || "Open Badge",
-        imageUrl: text(row.image_url) || null,
-      },
-    ]),
-  );
-}
-
-function openSlots(slots: Array<PublicExpertSlot & { missionId: string | null }>) {
-  const now = Date.now();
-  return slots
-    .filter((slot) => !slot.missionId && slot.kind !== "indisponible" && new Date(slot.startsAt).getTime() >= now)
-    .slice(0, 8)
-    .map(({ missionId: _missionId, ...slot }) => slot);
+  let { data, error } = await db.from("experts").select(UUID_SELECT).eq(column, value).maybeSingle();
+  if (error && /verified_at|public_slug|tagline|bio_long|column/i.test(error.message)) {
+    ({ data, error } = await db.from("experts").select(UUID_SELECT_FALLBACK).eq(column, value).maybeSingle());
+  }
+  if (error) return null;
+  return data;
 }
 
 async function loadLinkedCourses(
@@ -118,16 +83,12 @@ async function loadLinkedCourses(
     const instructors = Array.isArray(general?.instructor_ids) ? general.instructor_ids.map(String) : [];
     if (!instructors.includes(expertId)) continue;
     const slug = text(row.slug);
-    const price =
-      typeof (row.builder_snapshot as { general?: { price?: unknown } } | null)?.general?.price === "number"
-        ? Number((row.builder_snapshot as { general?: { price?: number } }).general?.price)
-        : null;
     items.push({
       id: String(row.id),
       title: text(general?.title) || text(row.title) || "Formation",
       summary: text(general?.subtitle),
       href: slug ? `/formations/${slug}` : "/formations",
-      priceLabel: formatPublicEuro(price),
+      priceLabel: null,
       formats: [],
       audience: "",
     });
@@ -135,109 +96,109 @@ async function loadLinkedCourses(
   return items;
 }
 
-export async function loadPublicExpertProfile(id: string): Promise<PublicExpertProfile | null> {
+function mapProfile(data: Record<string, unknown>): PublicExpertProfile {
+  const meta = parseRegistrationMeta(data.references);
+  const firstName = text(data.first_name);
+  const lastName = text(data.last_name);
+  const bio = text(data.bio) || text(data.bio_long) || text(meta?.bio_long);
+  const photoUrl = text(data.photo_url) || text(data.avatar_url) || text(meta?.photo_url) || null;
+  const specialties = asStringList(data.specialties);
+  const formats = asStringList(data.formats_supported);
+  const regions = asStringList(data.regions).length ? asStringList(data.regions) : asStringList(meta?.geographic_zones);
+  const tagline = text(data.tagline);
+  const requireTagline = Object.prototype.hasOwnProperty.call(data, "tagline");
+  const missing = missingPublicExpertFields({
+    firstName,
+    lastName,
+    headline: text(data.headline),
+    tagline,
+    bio,
+    photoUrl,
+    specialties,
+    formats,
+    regions,
+    verifiedAt: text(data.verified_at) || null,
+    requireTagline,
+  });
+  const verified = Boolean(text(data.verified_at));
+  return {
+    id: String(data.id),
+    publicSlug: text(data.public_slug) || null,
+    name: [firstName, lastName].filter(Boolean).join(" ") || "Expert",
+    firstName,
+    lastName,
+    headline: text(data.headline),
+    tagline,
+    regions,
+    specialties,
+    formats,
+    bio,
+    photoUrl,
+    certified: isEdgeCertified(data),
+    verified,
+    published: isPublicExpertPublishable({
+      firstName,
+      lastName,
+      headline: text(data.headline),
+      tagline,
+      bio,
+      photoUrl,
+      specialties,
+      formats,
+      regions,
+      verifiedAt: text(data.verified_at) || null,
+      requireTagline,
+    }),
+    missing,
+    formations: [],
+  };
+}
+
+export async function loadPublicExpertRecord(key: string): Promise<{
+  profile: PublicExpertProfile;
+  redirectSlug?: string;
+} | null> {
+  if (looksLikeEmail(key)) return null;
   const db = getServiceRoleClient();
   if (!db) return null;
-  const selectFull =
-    "id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status,open_badges";
-  const selectBase =
-    "id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status";
-  let { data, error } = await db.from("experts").select(selectFull).eq("id", id).maybeSingle();
-  if (error && /open_badges/i.test(error.message)) {
-    ({ data, error } = await db.from("experts").select(selectBase).eq("id", id).maybeSingle());
-  }
-  if (!data) {
-    let byEmail = await db.from("experts").select(selectFull).ilike("email", id).maybeSingle();
-    if (byEmail.error && /open_badges/i.test(byEmail.error.message)) {
-      byEmail = await db.from("experts").select(selectBase).ilike("email", id).maybeSingle();
+  let data: Record<string, unknown> | null = null;
+  if (looksLikeUuid(key)) {
+    data = (await selectExpert(db, "id", key)) as Record<string, unknown> | null;
+    if (data) {
+      const slug = text(data.public_slug);
+      if (slug) return { profile: mapProfile(data), redirectSlug: slug };
     }
-    data = byEmail.data;
+  } else {
+    data = (await selectExpert(db, "public_slug", key)) as Record<string, unknown> | null;
   }
   if (!data) return null;
-  if (data.review_status === "rejected") return null;
-
-  const expertId = String(data.id);
-  const meta = parseRegistrationMeta(data.references);
-  const name = [data.first_name, data.last_name].filter(Boolean).join(" ") || "Expert";
-  const reviewQuery = await db
-    .from("expert_reviews")
-    .select("id,client_name,rating,body,mission_label")
-    .eq("expert_id", expertId)
-    .order("created_at", { ascending: false })
-    .limit(3);
-  const reviews: PublicExpertReview[] = reviewQuery.error
-    ? []
-    : (reviewQuery.data ?? []).map((review) => ({
-        id: String(review.id),
-        client: String(review.client_name ?? "Client"),
-        rating: Number(review.rating) || 0,
-        body: String(review.body ?? ""),
-        mission: String(review.mission_label ?? ""),
-      }));
-  let slotQuery = await db
-    .from("expert_slots")
-    .select("id,starts_at,ends_at,location,mission_id,recurrence_rule")
-    .eq("expert_id", expertId);
-  if (slotQuery.error) {
-    slotQuery = await db.from("expert_slots").select("id,starts_at,ends_at,location,mission_id").eq("expert_id", expertId);
-  }
-  const slots = slotQuery.error
-    ? []
-    : openSlots(
-        (slotQuery.data ?? []).map((slot) => ({
-          id: String(slot.id),
-          startsAt: String(slot.starts_at),
-          endsAt: String(slot.ends_at),
-          kind: slotKindFromRule("recurrence_rule" in slot ? slot.recurrence_rule : null),
-          location: String(slot.location ?? ""),
-          missionId: slot.mission_id ? String(slot.mission_id) : null,
-        })),
-      );
-
-  const proposals = (await listExpertFormationProposals(expertId))
+  const profile = mapProfile(data);
+  const proposals = (await listExpertFormationProposals(profile.id))
     .filter((item) => item.status === "approved")
     .map((item) => ({
       id: item.id,
       title: item.title,
       summary: item.presentation,
-      href: `/contact?expert=${encodeURIComponent(expertId)}`,
-      priceLabel: formatPublicEuro(item.priceEur),
+      href: `/experts/${profile.publicSlug || profile.id}#demande`,
+      priceLabel: null,
       formats: item.formats,
       audience: item.audience,
     }));
-  const courses = await loadLinkedCourses(db, expertId);
+  const courses = await loadLinkedCourses(db, profile.id);
   const formations = [...courses];
   for (const proposal of proposals) {
     if (!formations.some((item) => item.title.toLowerCase() === proposal.title.toLowerCase())) {
       formations.push(proposal);
     }
   }
+  return { profile: { ...profile, formations } };
+}
 
-  const storedBadges = parseStoredBadges((data as { open_badges?: unknown }).open_badges);
-  const catalog = await loadBadgeCatalog(db, storedBadges.map((item) => item.id));
-  const badges: PublicExpertBadge[] = storedBadges.map((item) => {
-    const visual = catalog.get(item.id);
-    return {
-      id: item.id,
-      name: visual?.name || item.name,
-      imageUrl: visual?.imageUrl ?? null,
-      href: item.id ? `/business/open-badges` : null,
-    };
-  });
-
+export function publicExpertJsonSafe(profile: PublicExpertProfile) {
+  const json = JSON.stringify(profile);
   return {
-    id: expertId,
-    name,
-    headline: String(data.headline ?? ""),
-    regions: (Array.isArray(data.regions) ? data.regions : meta?.geographic_zones ?? []) as string[],
-    specialties: (Array.isArray(data.specialties) ? data.specialties : []) as string[],
-    formats: (Array.isArray(data.formats_supported) ? data.formats_supported : []) as string[],
-    bio: String(data.bio ?? meta?.bio_long ?? ""),
-    photoUrl: String(data.photo_url || data.avatar_url || meta?.photo_url || "") || null,
-    certified: isEdgeCertified(data),
-    reviews,
-    slots,
-    formations,
-    badges,
+    json,
+    hasDailyRate: /daily_rate|dailyRate/i.test(json),
+    hasEmail: /@/.test(json) && /email/i.test(json),
   };
 }

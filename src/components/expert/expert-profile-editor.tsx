@@ -549,6 +549,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
               </section>
 
               {careListing ? (
+              <>
               <section id="facturation" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Société / auto-entreprise</h2>
                 <p className="mt-1 text-xs text-white/45">
@@ -592,6 +593,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                   Distinct du Care : les formations Byound sont facturées au nom de Byound. Vos honoraires de formateur sont versés par Byound.
                 </p>
               </section>
+              </>
               ) : (
               <section className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Facturation formation</h2>

@@ -10,7 +10,6 @@ import {
   Bell,
   Briefcase,
   CalendarDays,
-  FileText,
   GraduationCap,
   HelpCircle,
   Inbox,
@@ -359,7 +358,6 @@ export function ExpertCockpitDashboard({ restricted = false, formations = [], po
               {restricted ? null : (
                 <QuickAction icon={CalendarDays} label="Agenda" href="/dashboard/expert/agenda" />
               )}
-              <QuickAction icon={FileText} label="Documents" href="/dashboard/expert/documents" />
               <QuickAction icon={GraduationCap} label="Mes missions" href="/dashboard/expert/interventions" />
               <div ref={moreRef} className="relative">
                 <QuickAction icon={MoreHorizontal} label="Plus" onClick={() => setMoreOpen((v) => !v)} />

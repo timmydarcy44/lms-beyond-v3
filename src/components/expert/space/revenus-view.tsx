@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Download, FileText, Landmark, Plus } from "lucide-react";
+import { Download, Landmark } from "lucide-react";
 
-import { ExpertPageFrame, ExpertPageHeader, ExpertPrimaryButton, QuickActions, StatusPill, TxList, TxRow } from "@/components/expert/expert-ui";
+import { ExpertPageFrame, ExpertPageHeader, QuickActions, StatusPill, TxList, TxRow } from "@/components/expert/expert-ui";
 import { formatEuros, formatSignedEuros, monthKey, monthLabel, recentMonthKeys, revenueForMonth, revenueLinesFromMissions, type ExpertMission, type RevenueLine } from "@/lib/expert/space-model";
 
 export function RevenusView({
@@ -11,7 +11,6 @@ export function RevenusView({
   extraLines = [],
   month,
   invoiceId,
-  hasCare = false,
 }: {
   missions: ExpertMission[];
   extraLines?: RevenueLine[];
@@ -32,16 +31,7 @@ export function RevenusView({
     <ExpertPageFrame>
       <ExpertPageHeader
         title="Mes revenus"
-        subtitle={
-          hasCare
-            ? "Ce que vous avez gagné, ce qui arrive et ce qu'il reste à facturer"
-            : "Honoraires versés par Byound. Les clients sont facturés au nom de Byound."
-        }
-        action={
-          hasCare ? (
-            <ExpertPrimaryButton href="/dashboard/expert/facturation">Créer une facture</ExpertPrimaryButton>
-          ) : undefined
-        }
+        subtitle="Honoraires versés par Byound. Les clients sont facturés au nom de Byound."
       />
       <section className="relative overflow-hidden rounded-[32px] bg-[#12141A] px-5 py-8 text-center">
         <span
@@ -82,19 +72,10 @@ export function RevenusView({
           </p>
           <div className="mt-6 flex justify-center">
             <QuickActions
-              actions={
-                hasCare
-                  ? [
-                      { label: "Créer une facture", icon: Plus, href: "/dashboard/expert/facturation", tone: "green" },
-                      { label: "Mes factures", icon: FileText, href: "/dashboard/expert/documents?folder=facture" },
-                      { label: "Coordonnées bancaires", icon: Landmark, href: "/dashboard/expert/settings" },
-                      { label: "Exporter", icon: Download, href: `/api/expert/revenus/export?m=${selected}` },
-                    ]
-                  : [
-                      { label: "Coordonnées bancaires", icon: Landmark, href: "/dashboard/expert/settings" },
-                      { label: "Exporter", icon: Download, href: `/api/expert/revenus/export?m=${selected}` },
-                    ]
-              }
+              actions={[
+                { label: "Coordonnées bancaires", icon: Landmark, href: "/dashboard/expert/settings" },
+                { label: "Exporter", icon: Download, href: `/api/expert/revenus/export?m=${selected}` },
+              ]}
             />
           </div>
         </div>
@@ -112,13 +93,10 @@ export function RevenusView({
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FF4B4B] text-sm font-extrabold text-[#04140C]">€</span>
           <div className="min-w-0 flex-1">
             <p className="font-extrabold text-[#FFB4B8]">
-              {hasCare
-                ? `${report.toInvoice.length} mission${report.toInvoice.length > 1 ? "s" : ""} à facturer · ${formatEuros(report.toInvoice.reduce((sum, line) => sum + line.amountCents, 0))}`
-                : `${report.toInvoice.length} honoraire${report.toInvoice.length > 1 ? "s" : ""} à verser par Byound · ${formatEuros(report.toInvoice.reduce((sum, line) => sum + line.amountCents, 0))}`}
+              {`${report.toInvoice.length} honoraire${report.toInvoice.length > 1 ? "s" : ""} à verser par Byound · ${formatEuros(report.toInvoice.reduce((sum, line) => sum + line.amountCents, 0))}`}
             </p>
             {latest ? <p className="text-sm text-[#FFB4B8]">{latest.title} · {latest.client} · aujourd'hui</p> : null}
           </div>
-          {hasCare ? <ExpertPrimaryButton href="/dashboard/expert/facturation">Créer la facture</ExpertPrimaryButton> : null}
         </article>
       ) : null}
       <div className="mt-4 space-y-4">

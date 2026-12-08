@@ -131,7 +131,7 @@ export function AppSidebar({
 
   const renderEntry = (entry: NavEntryConfig) => {
     if (entry.type === "spacer") {
-      return <div key={entry.id} className="h-3 shrink-0" aria-hidden />;
+      return <div key={entry.id} className={entry.className ?? "h-3 shrink-0"} aria-hidden />;
     }
     if (entry.type === "link") {
       return (

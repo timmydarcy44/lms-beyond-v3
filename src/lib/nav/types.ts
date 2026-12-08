@@ -65,7 +65,7 @@ export type NavGroupEntry = {
   children: Array<NavLinkEntry | NavThemeEntry>;
 };
 
-export type NavSpacerEntry = { type: "spacer"; id: string };
+export type NavSpacerEntry = { type: "spacer"; id: string; className?: string };
 
 export type NavEntryConfig = NavLinkEntry | NavThemeEntry | NavGroupEntry | NavSpacerEntry;
 

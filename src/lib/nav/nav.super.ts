@@ -140,7 +140,7 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
       icon: "layout-dashboard",
       match: "exact",
     },
-    { type: "spacer", id: "after-home" },
+    { type: "spacer", id: "after-home", className: "h-4 shrink-0" },
     {
       type: "link",
       id: "agenda",
@@ -150,6 +150,7 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
       match: "prefix",
       countKey: "agendaLate",
     },
+    { type: "spacer", id: "after-agenda", className: "h-4 shrink-0" },
     {
       type: "link",
       id: "comptes",
@@ -158,6 +159,7 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
       icon: "building",
       match: "prefix",
     },
+    { type: "spacer", id: "after-pins", className: "h-3 shrink-0" },
     {
       type: "group",
       id: "activites",

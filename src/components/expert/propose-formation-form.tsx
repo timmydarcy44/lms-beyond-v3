@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { SelectChip } from "@/components/expert/register/expert-register-ui";
 import type { FormationProposal } from "@/lib/expert/formation-proposals";
+import { ProposalProgramEditor } from "@/components/expert/proposal-program-editor";
+import {
+  emptyProposalProgram,
+  programIsFilled,
+} from "@/lib/expert/proposal-program";
+import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 
 const field =
   "w-full rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3.5 text-[15px] font-medium text-white outline-none placeholder:text-white/35 focus:border-[#7C83FF]";
@@ -23,14 +29,6 @@ const STATUS_LABEL: Record<FormationProposal["status"], string> = {
 
 function toggle(list: string[], value: string) {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-}
-
-function priceAmount(value: string) {
-  const normalized = value.replace(/\s/g, "").replace(",", ".");
-  if (!normalized) return null;
-  const amount = Number(normalized);
-  if (!Number.isFinite(amount) || amount < 0 || amount > 100000) return null;
-  return Math.round(amount);
 }
 
 function RevolutLines({
@@ -88,11 +86,10 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
   const [objectives, setObjectives] = useState<string[]>([""]);
   const [prerequisites, setPrerequisites] = useState<string[]>([""]);
   const [audiences, setAudiences] = useState<string[]>([]);
-  const [price, setPrice] = useState("");
   const [formats, setFormats] = useState<string[]>([]);
-  const [content, setContent] = useState("");
+  const [program, setProgram] = useState<TrainingProgramSection[]>(emptyProposalProgram);
   const [busy, setBusy] = useState(false);
-  const [ai, setAi] = useState<"presentation" | "content" | "objectifs" | "prerequis" | null>(null);
+  const [ai, setAi] = useState<"presentation" | "objectifs" | "prerequis" | null>(null);
   const [sent, setSent] = useState(false);
 
   const draftLines = async (kind: "objectifs" | "prerequis") => {
@@ -125,13 +122,9 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     }
   };
 
-  const draft = async (kind: "presentation" | "content") => {
+  const draft = async (kind: "presentation") => {
     if (title.trim().length < 3) {
       toast.error("Indiquez d'abord le nom de la formation.");
-      return;
-    }
-    if (kind === "content" && presentation.trim().length < 40) {
-      toast.error("Décrivez d'abord la formation.");
       return;
     }
     setAi(kind);
@@ -148,8 +141,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json?.text) throw new Error(json?.error || "Byound AI n'a pas répondu.");
-      if (kind === "presentation") setPresentation(String(json.text));
-      else setContent(String(json.text));
+      setPresentation(String(json.text));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Byound AI n'a pas répondu.");
     } finally {
@@ -160,7 +152,6 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
   const submit = async () => {
     const objectiveText = objectives.map((line) => line.trim()).filter(Boolean).join("\n");
     const prerequisiteText = prerequisites.map((line) => line.trim()).filter(Boolean).join("\n");
-    const amount = priceAmount(price);
     const missing =
       title.trim().length < 3
         ? "Indiquez le nom de la formation."
@@ -172,15 +163,13 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
               ? "Ajoutez au moins un prérequis."
               : !audiences.length
                 ? "Choisissez au moins un public."
-                : amount == null
-                  ? "Indiquez le tarif souhaité."
-                  : !formats.length
-                    ? "Choisissez au moins un format."
-                    : content.trim().length < 8
-                      ? "Décrivez le contenu de la formation."
-                      : null;
-    if (missing || amount == null) {
-      toast.error(missing ?? "Indiquez le tarif souhaité.");
+                : !formats.length
+                  ? "Choisissez au moins un format."
+                  : !programIsFilled(program)
+                    ? "Ajoutez au moins une section, un chapitre et un sous-chapitre."
+                    : null;
+    if (missing) {
+      toast.error(missing);
       return;
     }
     setBusy(true);
@@ -194,9 +183,8 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           objectives: objectiveText,
           prerequisites: prerequisiteText,
           audiences,
-          priceEur: amount,
           formats,
-          content,
+          program,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -206,9 +194,8 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
       setObjectives([""]);
       setPrerequisites([""]);
       setAudiences([]);
-      setPrice("");
       setFormats([]);
-      setContent("");
+      setProgram(emptyProposalProgram());
       setSent(true);
       toast.success(json?.mailed ? "Proposition envoyée. Byound a été prévenu." : "Proposition envoyée.");
       router.refresh();
@@ -278,19 +265,6 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           </div>
         </div>
 
-        <label className="block space-y-2">
-          <span className="text-sm font-semibold text-white">Tarif souhaité (€)</span>
-          <input
-            className={field}
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="1500"
-            value={price}
-            onChange={(event) => setPrice(event.target.value.replace(/[^\d\s.,]/g, ""))}
-          />
-        </label>
-
         <div className="space-y-3">
           <p className="text-sm font-semibold text-white">Formats</p>
           <div className="flex flex-wrap gap-2">
@@ -301,13 +275,11 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
         </div>
 
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-white">Contenu</p>
-            <button type="button" className={aiButton} disabled={ai === "content"} onClick={() => void draft("content")}>
-              {ai === "content" ? "Byound AI…" : "Byound AI"}
-            </button>
-          </div>
-          <textarea className={`${field} min-h-36`} value={content} onChange={(event) => setContent(event.target.value)} maxLength={6000} placeholder="Les modules, à la main ou avec Byound AI" />
+          <p className="text-sm font-semibold text-white">Contenu</p>
+          <p className="text-xs text-white/45">
+            Sections, chapitres et sous-chapitres, comme une formation sur-mesure. La durée (1 à 5 jours) et le tarif (2 000 € HT / jour) se calculent tout seuls.
+          </p>
+          <ProposalProgramEditor sections={program} onChange={setProgram} />
         </div>
 
         <button
@@ -327,6 +299,13 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
                 <p className="text-base font-extrabold text-white">{item.title}</p>
                 <span className="shrink-0 text-xs font-bold text-white/45">{STATUS_LABEL[item.status]}</span>
               </div>
+              {item.durationLabel || item.priceEur != null ? (
+                <p className="mt-1 text-sm text-white/55">
+                  {[item.durationLabel, item.priceEur != null ? `${item.priceEur.toLocaleString("fr-FR")} € HT` : null]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              ) : null}
               {item.reviewNote ? <p className="mt-2 text-sm text-white/55">{item.reviewNote}</p> : null}
             </li>
           ))}

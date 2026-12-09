@@ -65,7 +65,8 @@ export function FormationProposalsReview({ proposals }: { proposals: FormationPr
             <div>
               <dt className="font-semibold text-slate-900">Tarif et formats</dt>
               <dd className="mt-1 whitespace-pre-wrap">
-                {item.priceEur != null ? `${item.priceEur.toLocaleString("fr-FR")} €` : "—"}
+                {item.durationLabel ? `${item.durationLabel} · ` : ""}
+                {item.priceEur != null ? `${item.priceEur.toLocaleString("fr-FR")} € HT` : "—"}
                 {item.formats.length ? ` · ${item.formats.join(", ")}` : ""}
               </dd>
             </div>

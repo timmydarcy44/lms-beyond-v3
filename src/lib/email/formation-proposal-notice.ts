@@ -25,7 +25,7 @@ export function formationProposalNotice(params: {
     bodyHtml: `<p>${escapeEdgeEmailHtml(name)} vient de proposer une formation.</p>
       <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0 0;width:100%;">
         <tr><td style="padding:8px 12px 8px 0;font-size:14px;color:#666;">Formation</td><td style="padding:8px 0;font-size:14px;color:#050505;font-weight:500;">${escapeEdgeEmailHtml(title)}</td></tr>
-        <tr><td style="padding:8px 12px 8px 0;font-size:14px;color:#666;">Tarif souhaité</td><td style="padding:8px 0;font-size:14px;color:#050505;font-weight:500;">${params.priceEur.toLocaleString("fr-FR")} €</td></tr>
+        <tr><td style="padding:8px 12px 8px 0;font-size:14px;color:#666;">Durée / tarif</td><td style="padding:8px 0;font-size:14px;color:#050505;font-weight:500;">${params.priceEur.toLocaleString("fr-FR")} € HT (2 000 € HT / jour)</td></tr>
         <tr><td style="padding:8px 12px 8px 0;font-size:14px;color:#666;">Formats</td><td style="padding:8px 0;font-size:14px;color:#050505;font-weight:500;">${escapeEdgeEmailHtml(formats)}</td></tr>
       </table>
       <p style="margin-top:24px;"><a href="${href}" style="color:#4B3BD1;font-weight:600;">Voir la fiche expert</a></p>`,

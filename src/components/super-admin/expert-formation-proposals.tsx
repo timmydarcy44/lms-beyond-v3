@@ -124,7 +124,12 @@ function FormationSheet({ proposal, onClose }: { proposal: FormationProposal; on
             <h3 id="formation-proposal-title" className="mt-3 text-2xl font-extrabold tracking-tight sm:text-[28px]">
               {proposal.title}
             </h3>
-            {price ? <p className="mt-2 text-lg font-semibold text-[#10233F]">{price}</p> : null}
+            {price ? (
+              <p className="mt-2 text-lg font-semibold text-[#10233F]">
+                {proposal.durationLabel ? `${proposal.durationLabel} · ` : ""}
+                {price}
+              </p>
+            ) : null}
             {proposal.formats.length ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 {proposal.formats.map((format) => (
@@ -170,7 +175,29 @@ function FormationSheet({ proposal, onClose }: { proposal: FormationProposal; on
               </div>
             </Section>
           ) : null}
-          {proposal.content.trim() ? (
+          {proposal.program.length ? (
+            <Section label="Programme">
+              <ul className="space-y-3">
+                {proposal.program.map((section, index) => (
+                  <li key={section.id}>
+                    <p className="font-semibold text-[#10233F]">
+                      {index + 1}. {section.title}
+                    </p>
+                    {section.chapters.map((chapter) => (
+                      <div key={chapter.id} className="mt-1 pl-3">
+                        <p>{chapter.title}</p>
+                        <ul className="mt-1 list-disc pl-5">
+                          {chapter.subchapters.map((sub) => (
+                            <li key={sub.id}>{sub.title}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : proposal.content.trim() ? (
             <Section label="Contenu">
               <BulletList value={proposal.content} />
             </Section>
@@ -201,6 +228,7 @@ export function ExpertFormationProposals({ proposals }: { proposals: FormationPr
                   <p className="text-sm font-extrabold text-white">{item.title}</p>
                   <p className="mt-1 text-xs text-[#9AA3BD]">
                     {STATUS[item.status]}
+                    {item.durationLabel ? ` · ${item.durationLabel}` : ""}
                     {item.priceEur != null ? ` · ${item.priceEur.toLocaleString("fr-FR")} €` : ""}
                   </p>
                 </div>

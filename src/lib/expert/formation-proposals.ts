@@ -1,6 +1,8 @@
 import { getSession } from "@/lib/auth/session";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { missingRelation } from "@/lib/expert/care-auth";
+import { parseProposalProgram } from "@/lib/expert/proposal-program";
+import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const FORMATION_PROPOSAL_SQL_HINT =
@@ -18,6 +20,7 @@ export type FormationProposal = {
   prerequisites: string;
   audience: string;
   content: string;
+  program: TrainingProgramSection[];
   priceEur: number | null;
   durationLabel: string;
   domain: string;
@@ -47,6 +50,7 @@ function mapRow(row: Record<string, unknown>, expertName = ""): FormationProposa
     prerequisites: String(row.prerequisites ?? ""),
     audience: String(row.audience ?? ""),
     content: String(row.content ?? ""),
+    program: parseProposalProgram(row.program_structure),
     priceEur:
       row.price_eur == null || row.price_eur === ""
         ? null

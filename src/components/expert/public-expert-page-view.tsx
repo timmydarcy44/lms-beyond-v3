@@ -117,6 +117,15 @@ export function PublicExpertPageView({
                       <Check className="h-3.5 w-3.5" /> Expert vérifié Byound
                     </span>
                   ) : null}
+                  <span
+                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold ${
+                      profile.certified
+                        ? "bg-[#2DBE7A] text-[#04140C]"
+                        : "bg-[#3A1418]/80 text-[#FFC4C4]"
+                    }`}
+                  >
+                    Byound Certified
+                  </span>
                   {nextOpen ? (
                     <span className="rounded-full bg-white/18 px-3 py-1 text-xs font-extrabold text-white backdrop-blur">
                       Disponible dès {nextOpen.label}

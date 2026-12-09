@@ -15,6 +15,11 @@ describe("shouldShowPublicQualiopiSection", () => {
     expect(shouldShowPublicQualiopiSection("/business/gestion-competences")).toBe(true);
   });
 
+  it("ne l’affiche pas sur une fiche formateur publique", () => {
+    expect(shouldShowPublicQualiopiSection("/experts/timmy-darcy-10")).toBe(false);
+    expect(shouldInjectQualiopiInPremiumShell("/experts/timmy-darcy-10")).toBe(false);
+  });
+
   it("ne l’affiche pas sur une fiche de formation précise", () => {
     expect(shouldShowPublicQualiopiSection("/business/formations/ia-generative-en-equipe")).toBe(false);
     expect(shouldShowPublicQualiopiSection("/formations/ia-generative-en-equipe")).toBe(false);

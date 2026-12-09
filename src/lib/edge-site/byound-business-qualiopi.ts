@@ -33,6 +33,8 @@ export function isIndividualFormationPublicPath(pathname: string): boolean {
 }
 
 export function shouldShowPublicQualiopiSection(pathname: string): boolean {
+  const path = normalizePublicPath(pathname);
+  if (path === "/experts" || path.startsWith("/experts/")) return false;
   return !isIndividualFormationPublicPath(pathname);
 }
 

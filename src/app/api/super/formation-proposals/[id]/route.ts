@@ -16,21 +16,32 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const note = typeof body?.note === "string" ? body.note.trim().slice(0, 2000) : "";
   const db = getServiceRoleClient();
   if (!db) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
-  const { error } = await db
-    .from("expert_formation_proposals")
-    .update({
-      status: action === "approve" ? "approved" : "rejected",
-      review_note: note || null,
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq("id", id);
+  const patch = {
+    status: action === "approve" ? "approved" : "rejected",
+    review_note: note || null,
+    reviewed_at: new Date().toISOString(),
+  };
+  let { data, error } = await db.from("expert_formation_proposals").update(patch).eq("id", id).select("id,expert_id").maybeSingle();
+  if (error && /reviewed_at|review_note|column/i.test(error.message)) {
+    ({ data, error } = await db
+      .from("expert_formation_proposals")
+      .update({ status: patch.status })
+      .eq("id", id)
+      .select("id,expert_id")
+      .maybeSingle());
+  }
   if (error) {
     return NextResponse.json(
-      { error: missingRelation(error) ? FORMATION_PROPOSAL_SQL_HINT : "La décision n'a pas pu être enregistrée." },
+      { error: missingRelation(error) ? FORMATION_PROPOSAL_SQL_HINT : error.message || "La décision n'a pas pu être enregistrée." },
       { status: 500 },
     );
   }
+  if (!data) {
+    return NextResponse.json({ error: "Proposition introuvable." }, { status: 404 });
+  }
   revalidatePath("/super/formations-proposees");
   revalidatePath("/dashboard/expert/formations/proposer");
+  revalidatePath(`/super/experts/${data.expert_id}`);
+  revalidatePath(`/experts/${data.expert_id}`);
   return NextResponse.json({ ok: true });
 }

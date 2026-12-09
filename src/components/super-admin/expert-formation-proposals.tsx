@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import type { FormationProposal } from "@/lib/expert/formation-proposals";
 
 const STATUS: Record<FormationProposal["status"], string> = {
@@ -86,7 +88,17 @@ function chips(value: string) {
     .filter(Boolean);
 }
 
-function FormationSheet({ proposal, onClose }: { proposal: FormationProposal; onClose: () => void }) {
+function FormationSheet({
+  proposal,
+  busy,
+  onClose,
+  onDecide,
+}: {
+  proposal: FormationProposal;
+  busy: boolean;
+  onClose: () => void;
+  onDecide: (action: "approve" | "reject") => void;
+}) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -203,6 +215,26 @@ function FormationSheet({ proposal, onClose }: { proposal: FormationProposal; on
             </Section>
           ) : null}
         </div>
+        {proposal.status === "pending" ? (
+          <footer className="flex flex-wrap justify-end gap-2 border-t border-[#E6EAF2] px-5 py-4 sm:px-7">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onDecide("reject")}
+              className="rounded-full border border-[#D5DCE8] px-4 py-2 text-sm font-semibold text-[#10233F] disabled:opacity-60"
+            >
+              Refuser
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onDecide("approve")}
+              className="rounded-full bg-[#10233F] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {busy ? "…" : "Valider la formation"}
+            </button>
+          </footer>
+        ) : null}
       </article>
     </div>,
     document.body,
@@ -210,7 +242,29 @@ function FormationSheet({ proposal, onClose }: { proposal: FormationProposal; on
 }
 
 export function ExpertFormationProposals({ proposals }: { proposals: FormationProposal[] }) {
+  const router = useRouter();
   const [open, setOpen] = useState<FormationProposal | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const decide = async (id: string, action: "approve" | "reject") => {
+    setBusy(id);
+    try {
+      const res = await fetch(`/api/super/formation-proposals/${id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || "Décision impossible.");
+      toast.success(action === "approve" ? "Formation validée." : "Proposition refusée.");
+      setOpen(null);
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Décision impossible.");
+    } finally {
+      setBusy(null);
+    }
+  };
 
   return (
     <section className="rounded-[28px] border border-[#1A2340] bg-[#111831]">
@@ -232,19 +286,38 @@ export function ExpertFormationProposals({ proposals }: { proposals: FormationPr
                     {item.priceEur != null ? ` · ${item.priceEur.toLocaleString("fr-FR")} €` : ""}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setOpen(item)}
-                  className="rounded-full bg-[#07080B] px-4 py-2 text-sm font-semibold text-white"
-                >
-                  Voir la formation
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  {item.status === "pending" ? (
+                    <button
+                      type="button"
+                      disabled={busy === item.id}
+                      onClick={() => void decide(item.id, "approve")}
+                      className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#07080B] disabled:opacity-60"
+                    >
+                      {busy === item.id ? "…" : "Valider"}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setOpen(item)}
+                    className="rounded-full bg-[#07080B] px-4 py-2 text-sm font-semibold text-white"
+                  >
+                    Voir la formation
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </div>
-      {open ? <FormationSheet proposal={open} onClose={() => setOpen(null)} /> : null}
+      {open ? (
+        <FormationSheet
+          proposal={open}
+          busy={busy === open.id}
+          onClose={() => setOpen(null)}
+          onDecide={(action) => void decide(open.id, action)}
+        />
+      ) : null}
     </section>
   );
 }

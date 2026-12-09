@@ -68,6 +68,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Propositions de formations", icon: GraduationCap, href: "/super/formations-proposees" },
   { label: "Référentiel métiers", icon: BookOpen, href: "/super/metiers" },
   { label: "Experts / Formateurs", icon: Users, href: "/super/experts" },
+  { label: "Demandes d’intervention", icon: Users, href: "/super/experts/demandes" },
   { label: "No School", icon: Store, href: "/super/catalogue" },
   { label: "Voir mon catalogue", icon: Store, href: "/super/catalogue/preview" },
   { label: "Revenus", icon: DollarSign, href: "/super/revenus" },

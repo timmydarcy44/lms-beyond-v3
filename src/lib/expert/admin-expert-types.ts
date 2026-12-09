@@ -24,10 +24,16 @@ export type AdminExpertRow = {
   open_badges: unknown;
   employment_status?: string | null;
   created_at: string | null;
+  tagline?: string | null;
+  languages?: string[] | null;
+  approach_points?: unknown;
+  public_slug?: string | null;
+  verified_at?: string | null;
+  verified_by?: string | null;
 };
 
 export const ADMIN_EXPERT_SELECT =
-  "id,email,first_name,last_name,headline,bio,bio_long,linkedin_url,photo_url,avatar_url,review_status,is_active,specialties,formats_supported,regions,references,wants_certification,certification_status,is_certified_beyond,is_care_expert,open_badges,employment_status,created_at";
+  "id,email,first_name,last_name,headline,bio,bio_long,linkedin_url,photo_url,avatar_url,review_status,is_active,specialties,formats_supported,regions,references,wants_certification,certification_status,is_certified_beyond,is_care_expert,open_badges,employment_status,created_at,tagline,languages,approach_points,public_slug,verified_at,verified_by";
 
 export function parseExpertRegistrationMeta(references: unknown) {
   if (!Array.isArray(references)) return null;

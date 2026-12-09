@@ -19,6 +19,9 @@ export type FormationProposal = {
   audience: string;
   content: string;
   priceEur: number | null;
+  durationLabel: string;
+  domain: string;
+  indicativePriceHt: number | null;
   formats: string[];
   status: FormationProposalStatus;
   reviewNote: string | null;
@@ -49,6 +52,14 @@ function mapRow(row: Record<string, unknown>, expertName = ""): FormationProposa
         ? null
         : Number.isFinite(Number(row.price_eur))
           ? Number(row.price_eur)
+          : null,
+    durationLabel: String(row.duration_label ?? "").trim(),
+    domain: String(row.domain ?? "").trim(),
+    indicativePriceHt:
+      row.indicative_price_ht == null || row.indicative_price_ht === ""
+        ? null
+        : Number.isFinite(Number(row.indicative_price_ht))
+          ? Number(row.indicative_price_ht)
           : null,
     formats: Array.isArray(row.formats) ? row.formats.map((item) => String(item)) : [],
     status: asStatus(row.status),

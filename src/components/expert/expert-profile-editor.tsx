@@ -60,6 +60,12 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [headline, setHeadline] = useState("");
+  const [tagline, setTagline] = useState("");
+  const [approachPoints, setApproachPoints] = useState<Array<{ title: string; line: string }>>([
+    { title: "", line: "" },
+    { title: "", line: "" },
+    { title: "", line: "" },
+  ]);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [bio, setBio] = useState("");
@@ -108,6 +114,14 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     setLastName(String(data.last_name ?? ctxExpert.last_name ?? "").trim());
     setEmail(String(data.email ?? userEmail ?? ctxExpert.email ?? "").trim());
     setHeadline(String(data.headline ?? ctxExpert.headline ?? "").trim());
+    setTagline(String(data.tagline ?? ctxExpert.tagline ?? "").trim().slice(0, 160));
+    const points = Array.isArray(data.approach_points) ? data.approach_points : [];
+    setApproachPoints(
+      [0, 1, 2].map((index) => {
+        const item = points[index] as { title?: unknown; line?: unknown } | undefined;
+        return { title: String(item?.title ?? "").trim(), line: String(item?.line ?? "").trim() };
+      }),
+    );
     setAvatarUrl(
       String(data.avatar_url ?? data.photo_url ?? meta?.photo_url ?? ctxExpert.avatar_url ?? "").trim(),
     );
@@ -133,7 +147,9 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     setGeographicZones(
       meta?.geographic_zones?.length ? meta.geographic_zones : ((data.regions as string[]) ?? ctxExpert.regions ?? []),
     );
-    setLanguages(meta?.languages ?? []);
+    setLanguages(
+      Array.isArray(data.languages) && data.languages.length ? (data.languages as string[]) : (meta?.languages ?? []),
+    );
     setAvailabilities(meta?.availabilities ?? []);
     setYearsExperience(meta?.years_experience ?? "");
     setReferences(safeReferences(data.references ?? ctxExpert.references));
@@ -153,8 +169,9 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
 
   useEffect(() => {
     if (loading) return;
-    if (window.location.hash !== "#tarif") return;
-    document.getElementById("tarif")?.scrollIntoView({ block: "center" });
+    const hash = window.location.hash.replace("#", "");
+    if (!hash) return;
+    document.getElementById(hash)?.scrollIntoView({ block: "center" });
   }, [loading]);
 
   useEffect(() => {
@@ -258,6 +275,12 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
         first_name: firstName.trim() || null,
         last_name: lastName.trim() || null,
         headline: headline.trim() || null,
+        tagline: tagline.trim().slice(0, 160) || null,
+        languages,
+        approach_points: approachPoints
+          .map((item) => ({ title: item.title.trim().slice(0, 80), line: item.line.trim().slice(0, 160) }))
+          .filter((item) => item.title && item.line)
+          .slice(0, 3),
         bio: bio.trim() || null,
         bio_long: bioLong.trim() || null,
         avatar_url: avatarUrl.trim() || null,
@@ -278,6 +301,9 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
         delete fallback.bio_long;
         delete fallback.website_url;
         delete fallback.daily_rate;
+        delete fallback.tagline;
+        delete fallback.languages;
+        delete fallback.approach_points;
         ({ error } = await supabase.from("experts").update(fallback).eq("id", ctxExpert.id));
       }
       if (error) throw error;
@@ -322,6 +348,8 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     formats,
     geographicZones,
     headline,
+    tagline,
+    approachPoints,
     languages,
     lastName,
     linkedinUrl,
@@ -374,6 +402,8 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     firstName,
     lastName,
     headline,
+    tagline,
+    approachPoints,
     avatarUrl,
     linkedinUrl,
     websiteUrl,
@@ -519,7 +549,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                 </div>
               </section>
 
-              <section className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+              <section id="identite" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Identité</h2>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <div className="sm:col-span-2 flex items-center gap-4">
@@ -542,7 +572,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                   <input value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Prénom" className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                   <input value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Nom" className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                   <input value={email} readOnly className="sm:col-span-2 rounded-2xl border border-white/[0.07] bg-white/[0.04] px-4 py-3 text-sm text-white/55" />
-                  <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Headline" className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
+                  <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Titre (ex. Formateur en IA)" className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                   <input value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} placeholder="LinkedIn (URL)" className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                   <input value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="Site internet / portfolio" className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                 </div>
@@ -619,7 +649,20 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                 </label>
               </section>
 
-              <section className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+              <section id="accroche" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+                <h2 className="text-sm font-semibold">Phrase d’accroche</h2>
+                <p className="mt-1 text-xs text-white/45">Visible sur votre page publique. 160 caractères maximum. Distinct du titre.</p>
+                <textarea
+                  value={tagline}
+                  onChange={(e) => setTagline(e.target.value.slice(0, 160))}
+                  rows={3}
+                  placeholder="Une phrase claire sur ce que vous apportez aux équipes."
+                  className="mt-5 w-full resize-none rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                />
+                <p className="mt-2 text-xs text-white/40">{tagline.length}/160</p>
+              </section>
+
+              <section id="specialites" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Spécialités</h2>
                 <p className="mt-1 text-xs text-white/45">Domaines et spécialités issus de votre inscription.</p>
                 <div className="mt-5 space-y-5">
@@ -692,7 +735,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                 </div>
               </section>
 
-              <section className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+              <section id="zone" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Zone & modalités</h2>
                 <div className="mt-5 space-y-5">
                   <div>
@@ -813,7 +856,38 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                 </section>
               ) : null}
 
-              <section className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+              <section id="approche" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+                <h2 className="text-sm font-semibold">3 points forts de votre approche</h2>
+                <p className="mt-1 text-xs text-white/45">Optionnel. Titre court + une ligne. Maximum 3.</p>
+                <div className="mt-5 space-y-4">
+                  {approachPoints.map((item, index) => (
+                    <div key={index} className="grid gap-2 sm:grid-cols-[160px_minmax(0,1fr)]">
+                      <input
+                        value={item.title}
+                        onChange={(e) =>
+                          setApproachPoints((prev) =>
+                            prev.map((point, i) => (i === index ? { ...point, title: e.target.value.slice(0, 80) } : point)),
+                          )
+                        }
+                        placeholder={`Point ${index + 1}`}
+                        className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
+                      <input
+                        value={item.line}
+                        onChange={(e) =>
+                          setApproachPoints((prev) =>
+                            prev.map((point, i) => (i === index ? { ...point, line: e.target.value.slice(0, 160) } : point)),
+                          )
+                        }
+                        placeholder="Une phrase concrète"
+                        className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section id="presentation" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Présentation</h2>
                 <div className="mt-5 space-y-4">
                   <textarea

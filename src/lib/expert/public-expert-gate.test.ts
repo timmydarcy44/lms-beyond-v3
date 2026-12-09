@@ -29,8 +29,13 @@ describe("public expert gate", () => {
   });
 
   it("n’est publiable que si verified_at et les champs obligatoires sont là", () => {
-    expect(isPublicExpertPublishable({ ...complete, requireTagline: false })).toBe(true);
-    expect(isPublicExpertPublishable({ ...complete, verifiedAt: null, requireTagline: false })).toBe(false);
-    expect(isPublicExpertPublishable({ ...complete, photoUrl: "", requireTagline: false })).toBe(false);
+    expect(isPublicExpertPublishable(complete)).toBe(true);
+    expect(isPublicExpertPublishable({ ...complete, verifiedAt: null })).toBe(false);
+    expect(isPublicExpertPublishable({ ...complete, photoUrl: "" })).toBe(false);
+  });
+
+  it("exige l’accroche une fois la colonne activée", () => {
+    expect(isPublicExpertPublishable({ ...complete, tagline: "" })).toBe(false);
+    expect(isPublicExpertPublishable(complete)).toBe(true);
   });
 });

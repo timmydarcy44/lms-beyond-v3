@@ -11,10 +11,16 @@ export {
 
 const ADMIN_EXPERT_SELECT_LEGACY = ADMIN_EXPERT_SELECT.replace(",is_care_expert", "")
   .replace(",open_badges", "")
-  .replace(",employment_status", "");
+  .replace(",employment_status", "")
+  .replace(",tagline,languages,approach_points,public_slug,verified_at,verified_by", "");
 
 function isMissingOptionalColumn(message: string | undefined) {
-  return Boolean(message && /is_care_expert|open_badges|employment_status/i.test(message));
+  return Boolean(
+    message &&
+      /is_care_expert|open_badges|employment_status|tagline|languages|approach_points|public_slug|verified_at|verified_by/i.test(
+        message,
+      ),
+  );
 }
 
 export async function getAdminExperts(status?: string | null): Promise<AdminExpertRow[]> {

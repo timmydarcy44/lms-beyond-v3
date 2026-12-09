@@ -26,7 +26,7 @@ export async function POST(
 
     const { data: expert, error: fetchError } = await supabase
       .from("experts")
-      .select("id,is_active,references,specialties,certification_status,is_certified_beyond,is_care_expert")
+      .select("id,is_active,references,specialties,certification_status,is_certified_beyond,is_care_expert,public_slug,first_name,last_name")
       .eq("id", id)
       .maybeSingle();
 
@@ -131,6 +131,7 @@ export async function POST(
       patch.specialties = [...skills, ...keptCursus];
       patch.formats_supported = list(body.formats);
       patch.regions = list(body.zones);
+      patch.languages = list(body.languages);
       const metaIndex = references.findIndex(
         (item) => item && typeof item === "object" && (item as { _type?: string })._type === "edge_registration_meta",
       );
@@ -146,6 +147,57 @@ export async function POST(
       if (metaIndex >= 0) references[metaIndex] = meta;
       else references.push(meta);
       patch.references = references;
+    } else if (action === "verify_public") {
+      const { getSession } = await import("@/lib/auth/session");
+      const session = await getSession();
+      patch.verified_at = new Date().toISOString();
+      patch.verified_by = session?.id ?? null;
+    } else if (action === "unverify_public") {
+      patch.verified_at = null;
+      patch.verified_by = null;
+    } else if (action === "set_public_slug") {
+      const { nextExpertSlug, slugifyExpertName } = await import("@/lib/expert/public-slug");
+      const requested = String(body.slug ?? "").trim().toLowerCase();
+      const base = requested || slugifyExpertName(String(expert.first_name ?? ""), String(expert.last_name ?? ""));
+      const takenRows = await supabase.from("experts").select("public_slug").neq("id", id);
+      const taken = new Set((takenRows.data ?? []).map((row) => String(row.public_slug ?? "")).filter(Boolean));
+      patch.public_slug = nextExpertSlug(base, taken);
+    } else if (action === "set_proposal_public_fields") {
+      const proposalId = String(body.proposalId ?? "");
+      const durationLabel = String(body.durationLabel ?? "").trim();
+      const domain = String(body.domain ?? "").trim();
+      const indicative = body.indicativePriceHt;
+      const indicativePriceHt =
+        indicative === "" || indicative == null ? null : Number(indicative);
+      const { error: proposalError } = await supabase
+        .from("expert_formation_proposals")
+        .update({
+          duration_label: durationLabel || null,
+          domain: domain || null,
+          indicative_price_ht: Number.isFinite(indicativePriceHt) ? indicativePriceHt : null,
+        })
+        .eq("id", proposalId)
+        .eq("expert_id", id);
+      if (proposalError) return NextResponse.json({ error: proposalError.message }, { status: 500 });
+      revalidatePath(`/super/experts/${id}`);
+      revalidatePath(`/experts/${expert.public_slug || id}`);
+      return NextResponse.json({ success: true });
+    } else if (action === "moderate_review") {
+      const reviewId = String(body.reviewId ?? "");
+      const published = body.published === true;
+      const session = await (await import("@/lib/auth/session")).getSession();
+      const { error: reviewError } = await supabase
+        .from("expert_reviews")
+        .update({
+          published,
+          moderated_at: new Date().toISOString(),
+          moderated_by: session?.id ?? null,
+        })
+        .eq("id", reviewId)
+        .eq("expert_id", id);
+      if (reviewError) return NextResponse.json({ error: reviewError.message }, { status: 500 });
+      revalidatePath(`/super/experts/${id}`);
+      return NextResponse.json({ success: true });
     } else if (action === "add_note") {
       const note = typeof body.note === "string" ? body.note.trim() : "";
       if (!note) {
@@ -161,10 +213,18 @@ export async function POST(
     }
 
     let { error: updateError } = await supabase.from("experts").update(patch).eq("id", id);
-    if (updateError && /show_on_homepage|homepage_order|schema cache|PGRST204/i.test(updateError.message)) {
+    if (updateError && /show_on_homepage|homepage_order|schema cache|PGRST204|languages|tagline|verified_at|verified_by|public_slug|approach_points/i.test(updateError.message)) {
       const withoutColumns = { ...patch };
       delete withoutColumns.show_on_homepage;
       delete withoutColumns.homepage_order;
+      if (/languages|tagline|verified_at|verified_by|public_slug|approach_points/i.test(updateError.message)) {
+        delete withoutColumns.languages;
+        delete withoutColumns.tagline;
+        delete withoutColumns.verified_at;
+        delete withoutColumns.verified_by;
+        delete withoutColumns.public_slug;
+        delete withoutColumns.approach_points;
+      }
       ({ error: updateError } = await supabase.from("experts").update(withoutColumns).eq("id", id));
     }
     if (updateError) {
@@ -175,6 +235,8 @@ export async function POST(
     revalidatePath(`/super/experts/${id}`);
     revalidatePath("/admin/experts");
     revalidatePath(`/admin/experts/${id}`);
+    revalidatePath(`/experts/${String(patch.public_slug || expert.public_slug || id)}`);
+    revalidatePath("/sitemap.xml");
     if (action === "set_assignments") {
       revalidatePath("/ecole/ntc/ai-business");
       revalidatePath("/ecole/ntc/business-sport");

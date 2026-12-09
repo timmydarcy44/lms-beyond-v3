@@ -29,6 +29,7 @@ import { useSupabase } from "@/components/providers/supabase-provider";
 import { byoundCertificationLabel, isEdgeCertified } from "@/lib/expert/expert-certification";
 import { expertReviewStatusLabel } from "@/lib/expert/expert-access";
 import { computeProfileCompletion, parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
+import { buildPublicPageCompletion } from "@/lib/expert/public-page-completion";
 import { JADE_EXPERT_MISSIONS } from "@/lib/demo/jade-dashboard-mocks";
 import type { ExpertShopFormation } from "@/lib/expert/shop-formations";
 import { cn } from "@/lib/utils";
@@ -140,6 +141,72 @@ function QuickAction({
     <button type="button" onClick={onClick} className={cls}>
       {inner}
     </button>
+  );
+}
+
+function PublicPageCard({
+  expert,
+  photo,
+  meta,
+}: {
+  expert: ReturnType<typeof useExpertAccess>["expert"];
+  photo: string | null;
+  meta: ReturnType<typeof parseRegistrationMeta>;
+}) {
+  const completion = buildPublicPageCompletion({
+    expertId: expert.id,
+    firstName: expert.first_name,
+    lastName: expert.last_name,
+    headline: expert.headline,
+    tagline: expert.tagline,
+    bio: expert.bio,
+    photoUrl: photo,
+    specialties: expert.specialties,
+    formats: expert.formats_supported,
+    regions: expert.regions?.length ? expert.regions : meta?.geographic_zones,
+    languages: expert.languages?.length ? expert.languages : meta?.languages,
+    approachPoints: expert.approach_points,
+    verifiedAt: expert.verified_at,
+    publicSlug: expert.public_slug,
+  });
+  return (
+    <section className={cn(CARD, "mx-auto mt-8 w-full max-w-xl p-5 text-left")}>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold">Compléter ma page publique</p>
+          <p className="mt-1 text-xs text-white/55">{completion.statusLabel}</p>
+        </div>
+        <span className="text-sm font-semibold text-[#A9AEFF]">{completion.percent}%</span>
+      </div>
+      <div className="mt-3 h-2 rounded-full bg-white/[0.08]">
+        <div className="h-full rounded-full bg-[#635BFF]" style={{ width: `${completion.percent}%` }} />
+      </div>
+      {completion.missing.length ? (
+        <ul className="mt-4 space-y-1 text-sm text-white/75">
+          {completion.missing.map((item) => (
+            <li key={item.id}>
+              <Link href={item.href} className="hover:underline">
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {completion.recommended.length ? (
+        <ul className="mt-3 space-y-1 text-sm text-white/50">
+          {completion.recommended.map((item) => (
+            <li key={item.id}>
+              <Link href={item.href} className="hover:underline">
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Link href={completion.publicHref} className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#A9AEFF]">
+        Voir ma page <ArrowUpRight className="h-4 w-4" />
+      </Link>
+    </section>
   );
 }
 
@@ -352,6 +419,8 @@ export function ExpertCockpitDashboard({ restricted = false, formations = [], po
               Détail financier
             </Link>
             )}
+
+            <PublicPageCard expert={expert} photo={photo} meta={meta} />
 
             <div className="mt-8 flex items-start justify-center gap-8 sm:gap-10">
               <QuickAction icon={Plus} label="Compléter profil" href="/dashboard/expert/profile" />

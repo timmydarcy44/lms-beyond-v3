@@ -5,7 +5,11 @@ export const EXPERT_PROFILE_SELECT_CORE =
 export const EXPERT_PROFILE_SELECT_EXTENDED =
   `${EXPERT_PROFILE_SELECT_CORE},bio_long,website_url,daily_rate`;
 
+export const EXPERT_PROFILE_SELECT_PUBLIC =
+  `${EXPERT_PROFILE_SELECT_EXTENDED},tagline,approach_points,languages,public_slug,verified_at,verified_by`;
+
 export const EXPERT_PROFILE_SELECT_TIERS = [
+  EXPERT_PROFILE_SELECT_PUBLIC,
   EXPERT_PROFILE_SELECT_EXTENDED,
   EXPERT_PROFILE_SELECT_CORE,
 ] as const;

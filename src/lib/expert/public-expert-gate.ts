@@ -47,7 +47,7 @@ export function missingPublicExpertFields(input: PublicExpertGateInput): PublicE
   if (!filled(input.photoUrl)) missing.push("photo");
   if (!filled(input.firstName) || !filled(input.lastName)) missing.push("nom");
   if (!filled(input.headline)) missing.push("titre");
-  if (input.requireTagline && !filled(input.tagline)) missing.push("accroche");
+  if (input.requireTagline !== false && !filled(input.tagline)) missing.push("accroche");
   if (!filled(input.bio)) missing.push("presentation");
   if (!filled(input.specialties)) missing.push("specialite");
   if (!filled(input.formats)) missing.push("formats");

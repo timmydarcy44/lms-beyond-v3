@@ -6,7 +6,12 @@ export type ExpertAccessRow = {
   first_name?: string | null;
   last_name?: string | null;
   headline?: string | null;
+  tagline?: string | null;
   bio?: string | null;
+  approach_points?: unknown;
+  languages?: string[] | null;
+  public_slug?: string | null;
+  verified_at?: string | null;
   photo_url?: string | null;
   avatar_url?: string | null;
   review_status?: ExpertReviewStatus | string | null;

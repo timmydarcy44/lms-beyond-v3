@@ -40,6 +40,7 @@ import { CFA_SPECIALIZATIONS } from "@/lib/cfa-applications";
 import { CONTRIBUTOR_ROLES, parseContributorProfile, type ContributorRole } from "@/lib/expert/contributor-profile";
 import { EXPERT_MAIL_TEMPLATES } from "@/lib/expert/expert-mail-templates";
 import { ExpertFormationProposals } from "@/components/super-admin/expert-formation-proposals";
+import { SuperExpertPublicPanel, type SuperReviewRow } from "@/components/super-admin/super-expert-public-panel";
 import { ExpertCrmTestResults } from "@/components/super-admin/expert-crm-test-results";
 import { CrmEmailsClient } from "@/app/super/crm/emails/crm-emails-client";
 import { SectionCard, SectionHeader, TintPill, fullDate, shortDate } from "@/components/super-admin/expert-fiche-ui";
@@ -165,6 +166,7 @@ export function SuperExpertCrmDetail({
   initialTemplate = null,
   testResults = null,
   lastSignInAt = null,
+  reviews = [],
 }: {
   expert: AdminExpertRow;
   basePath?: string;
@@ -174,6 +176,7 @@ export function SuperExpertCrmDetail({
   testResults?: EmployeeTestResults | null;
   /** auth.users.last_sign_in_at — vraie dernière connexion. */
   lastSignInAt?: string | null;
+  reviews?: SuperReviewRow[];
 }) {
   const router = useRouter();
   const serverDraft = useMemo(() => buildDraft(expert), [expert]);
@@ -767,6 +770,13 @@ export function SuperExpertCrmDetail({
                 <SectionHeader icon={Clock} color="#B7BED3" title="Historique" action={<TintPill color="#B7BED3" onClick={() => go("historique")}>Tout voir</TintPill>} />
                 <div className="px-6 pb-6 pt-4"><Timeline events={timeline.slice(0, 3)} /></div>
               </SectionCard>
+              <SuperExpertPublicPanel
+                expert={expert}
+                proposals={proposals}
+                reviews={reviews}
+                loading={loading}
+                onAction={(action, payload) => void runAction(action, payload)}
+              />
               <ExpertFormationProposals proposals={proposals} />
             </div>
             <div className="space-y-6">

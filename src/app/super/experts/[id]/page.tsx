@@ -41,6 +41,15 @@ export default async function SuperExpertDetailPage({ params, searchParams }: Pr
     service ? fetchAuthAccessStatusForUserIds(service, [id]) : Promise.resolve(new Map()),
   ]);
   const lastSignInAt = authMap.get(id)?.lastSignInAt ?? null;
+  const reviewsQuery = service
+    ? await service
+        .from("expert_reviews")
+        .select("id,client_name,rating,body,published,moderated_at,session_id,dossier_id")
+        .eq("expert_id", id)
+        .order("created_at", { ascending: false })
+        .limit(50)
+    : { data: [] as never[], error: null };
+  const reviews = reviewsQuery.error ? [] : reviewsQuery.data ?? [];
 
   return (
     <div className={`${manrope.className} p-6 lg:p-8`}>
@@ -52,6 +61,7 @@ export default async function SuperExpertDetailPage({ params, searchParams }: Pr
         initialTemplate={query.modele}
         testResults={testResults}
         lastSignInAt={lastSignInAt}
+        reviews={reviews}
       />
     </div>
   );

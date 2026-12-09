@@ -1,9 +1,53 @@
 import type { FormationProposal } from "@/lib/expert/formation-proposals";
+import { firstSentence, stripMarkdownCopy } from "@/lib/expert/plain-copy";
 import { durationLabelFromDays, priceFromDays } from "@/lib/expert/proposal-program";
 import type { TrainingCoursePublic } from "@/lib/training-courses/types";
 
 export function expertFormationPublicPath(expertSlug: string, proposal: Pick<FormationProposal, "publicSlug" | "id">) {
   return `/experts/${expertSlug}/formations/${proposal.publicSlug || proposal.id}`;
+}
+
+export function proposalCatalogRow(params: {
+  proposal: FormationProposal;
+  expert: {
+    id: string;
+    name: string;
+    firstName: string;
+    lastName: string;
+    headline: string;
+    photoUrl: string | null;
+  };
+  slug: string;
+}) {
+  const course = proposalToTrainingCourse(params);
+  return {
+    slug: params.slug,
+    title: course.title,
+    short_description: course.short_description,
+    long_description: course.long_description,
+    domain: course.domain,
+    cover_url: course.cover_url,
+    duration: course.duration,
+    formats: course.formats,
+    objectives: course.objectives,
+    skills: course.skills,
+    prerequisites: course.prerequisites,
+    audience: course.audience,
+    intra_price: course.intra_price,
+    max_intra_participants: 12,
+    meta_description: course.meta_description,
+    instructors: course.instructors,
+    program_structure: course.program_structure,
+    trainer_id: course.trainer_id,
+    trainer_name: course.trainer_name,
+    trainer_headline: course.trainer_headline,
+    trainer_photo_url: course.trainer_photo_url,
+    is_active: true,
+    source: "catalogue",
+    catalog_surfaces: ["entreprise"],
+    organization_id: null,
+    updated_at: new Date().toISOString(),
+  };
 }
 
 export function proposalToTrainingCourse(params: {
@@ -20,6 +64,9 @@ export function proposalToTrainingCourse(params: {
   const { proposal, expert } = params;
   const days = proposal.durationDays || (proposal.priceEur && proposal.priceEur % 2000 === 0 ? proposal.priceEur / 2000 : 2);
   const intra = proposal.indicativePriceHt ?? proposal.priceEur ?? priceFromDays(days);
+  const presentation = stripMarkdownCopy(proposal.presentation);
+  const experience = stripMarkdownCopy(proposal.themeExperience ?? "");
+  const tagline = proposal.tagline || firstSentence(presentation);
   const objectives = proposal.objectives
     .split("\n")
     .map((line) => line.replace(/^[-*•]\s*/, "").trim())
@@ -34,8 +81,8 @@ export function proposalToTrainingCourse(params: {
     id: proposal.id,
     slug,
     title: proposal.title,
-    short_description: proposal.presentation.slice(0, 280) || null,
-    long_description: proposal.presentation || null,
+    short_description: tagline || presentation.slice(0, 280) || null,
+    long_description: [presentation, experience ? `Expérience du formateur\n${experience}` : ""].filter(Boolean).join("\n\n") || null,
     domain: proposal.domain || null,
     cover_url: proposal.coverUrl,
     duration: proposal.durationLabel || durationLabelFromDays(days),
@@ -50,10 +97,10 @@ export function proposalToTrainingCourse(params: {
     inter_price: null,
     max_intra_participants: 12,
     badge_name: null,
-    meta_description: proposal.presentation.slice(0, 160) || null,
+    meta_description: tagline || presentation.slice(0, 160) || null,
     seo_tags: null,
     faq: null,
-    why_choose: null,
+    why_choose: experience ? [experience] : null,
     instructors: [
       {
         expert_id: expert.id,
@@ -72,7 +119,7 @@ export function proposalToTrainingCourse(params: {
     benefits: null,
     case_studies: null,
     deliverables: null,
-    methodology: null,
+    methodology: experience ? [experience] : null,
     illustrations: null,
     trainer_id: expert.id,
     trainer_name: expert.name,

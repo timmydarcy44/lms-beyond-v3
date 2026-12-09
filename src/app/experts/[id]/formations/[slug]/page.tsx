@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `${proposal.title} · ${loaded.profile.name}`,
     description: proposal.presentation || `Formation Byound animée par ${loaded.profile.name}.`,
     url: path,
-    image: proposal.coverUrl || loaded.profile.photoUrl,
+    image: `${path}/opengraph-image`,
     type: "article",
     index: loaded.profile.published,
   });

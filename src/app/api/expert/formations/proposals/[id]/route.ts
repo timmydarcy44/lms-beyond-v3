@@ -33,13 +33,15 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   if (parsed.error) return NextResponse.json({ error: parsed.error }, { status: 400 });
   const payload = proposalWritePayload(parsed, { status: "pending" });
   let { error } = await gate.db.from("expert_formation_proposals").update(payload).eq("id", id).eq("expert_id", gate.expertId);
-  if (error && /program_structure|duration_label|duration_days|cover_url|public_slug/i.test(error.message)) {
+  if (error && /program_structure|duration_label|duration_days|cover_url|public_slug|tagline|theme_experience/i.test(error.message)) {
     const fallback = { ...payload };
     delete fallback.program_structure;
     delete fallback.duration_label;
     delete fallback.duration_days;
     delete fallback.cover_url;
     delete fallback.public_slug;
+    delete fallback.tagline;
+    delete fallback.theme_experience;
     ({ error } = await gate.db.from("expert_formation_proposals").update(fallback).eq("id", id).eq("expert_id", gate.expertId));
   }
   if (error) {

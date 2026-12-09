@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { generateJSON } from "@/lib/ai/openai-client";
+import { stripLineList } from "@/lib/expert/plain-copy";
 import { getSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -22,11 +23,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Décrivez le sujet, ou donnez d'abord un titre à la formation." }, { status: 400 });
   }
   const result = await generateJSON(
-    `Formation : ${title || "sans titre"}. Présentation déjà rédigée : ${context || "non précisée"}. Consigne : ${prompt || "Appuie-toi sur la présentation."}. Propose 5 ${kind}, une idée par ligne, concrets et en français. N'invente aucun chiffre.`,
+    `Formation : ${title || "sans titre"}. Présentation déjà rédigée : ${context || "non précisée"}. Consigne : ${prompt || "Appuie-toi sur la présentation."}. Propose 5 ${kind}, une idée par ligne, concrets, en français. Texte brut, aucun markdown ni **. Pas de superlatif. N'invente aucun chiffre.`,
     { type: "object", properties: { lines: { type: "array", items: { type: "string" } } }, required: ["lines"] },
     "Tu réponds uniquement avec un JSON {\"lines\": string[]}.",
   );
-  const lines = Array.isArray(result?.lines) ? result.lines.map((line: unknown) => String(line ?? "").trim()).filter(Boolean).slice(0, 8) : [];
+  const lines = stripLineList(Array.isArray(result?.lines) ? result.lines.join("\n") : "").slice(0, 8);
   if (!lines.length) return NextResponse.json({ error: "L'IA n'a pas pu générer de lignes." }, { status: 502 });
   return NextResponse.json({ lines });
 }

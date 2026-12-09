@@ -17,6 +17,8 @@ import { CARE_PUBLIC_ORIGIN } from "@/lib/care/host";
 import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import type { ExpertProfileModel } from "@/lib/expert/space-server";
 import { formatEuros } from "@/lib/expert/space-model";
+import { linkedinShareHref } from "@/lib/expert/public-share-meta";
+import { ExpertReviewRequestForm } from "@/components/expert/expert-review-request-form";
 
 function stars(rating: number) {
   return "★★★★★".slice(0, Math.max(0, Math.min(5, Math.round(rating))));
@@ -34,7 +36,7 @@ export function ProfileView({
   const average = profile.reviews.length
     ? profile.reviews.reduce((sum, review) => sum + review.rating, 0) / profile.reviews.length
     : null;
-  const publicPath = `/experts/${profile.id}`;
+  const publicPath = `/experts/${profile.publicSlug || profile.id}`;
   const publicUrl = `${BYOUND_PUBLIC_ORIGIN}${publicPath}`;
   const initials = profile.name
     .split(" ")
@@ -83,12 +85,12 @@ export function ProfileView({
           <div className="mt-6 flex flex-wrap gap-4">
             <Round href={publicPath} icon={Globe} label="Profil public" tone="green" />
             <Round href="/dashboard/expert/profile?edit=1" icon={Pencil} label="Modifier" />
+            <Round href={linkedinShareHref(publicUrl)} icon={Share2} label="LinkedIn" />
             <Round
               icon={Share2}
-              label={copied ? "Copié" : "Partager"}
+              label={copied ? "Copié" : "Copier le lien"}
               onClick={() => {
-                const url = publicUrl;
-                void navigator.clipboard.writeText(url).then(() => {
+                void navigator.clipboard.writeText(publicUrl).then(() => {
                   setCopied(true);
                   toast.success("Lien copié");
                 });
@@ -213,6 +215,11 @@ export function ProfileView({
           </ul>
           {profile.dailyRate ? <p className="sr-only">{formatEuros(profile.dailyRate * 100)}</p> : null}
         </section>
+        <div className="space-y-4">
+        <section className="rounded-[28px] bg-[#12141A] p-5">
+            <h2 className="text-base font-extrabold">Demander un avis</h2>
+            <ExpertReviewRequestForm />
+        </section>
         {profile.reviews.length ? (
           <section className="rounded-[28px] bg-[#12141A] p-5">
             <header className="mb-4 flex items-center justify-between">
@@ -233,6 +240,7 @@ export function ProfileView({
             </ul>
           </section>
         ) : null}
+        </div>
       </div>
     </ExpertPageFrame>
   );
@@ -259,6 +267,13 @@ function Round({
       {label}
     </>
   );
-  if (href) return <a href={href} className={className}>{inner}</a>;
+  if (href) {
+    const external = href.startsWith("http");
+    return (
+      <a href={href} className={className} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>
+        {inner}
+      </a>
+    );
+  }
   return <button type="button" onClick={onClick} className={className}>{inner}</button>;
 }

@@ -14,6 +14,7 @@ import {
   priceFromDays,
   programIsFilled,
 } from "@/lib/expert/proposal-program";
+import { stripLineList, stripMarkdownCopy } from "@/lib/expert/plain-copy";
 import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 
 const field =
@@ -83,10 +84,6 @@ function RevolutLines({
   );
 }
 
-function splitLines(value: string) {
-  return value.split(/\n/).map((line) => line.trim()).filter(Boolean);
-}
-
 function canEditProposal(status: FormationProposal["status"]) {
   return status === "pending" || status === "rejected";
 }
@@ -97,6 +94,8 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
   const [consultOnly, setConsultOnly] = useState(false);
   const [title, setTitle] = useState("");
   const [presentation, setPresentation] = useState("");
+  const [tagline, setTagline] = useState("");
+  const [themeExperience, setThemeExperience] = useState("");
   const [objectives, setObjectives] = useState<string[]>([""]);
   const [prerequisites, setPrerequisites] = useState<string[]>([""]);
   const [audiences, setAudiences] = useState<string[]>([]);
@@ -115,6 +114,8 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     setConsultOnly(false);
     setTitle("");
     setPresentation("");
+    setTagline("");
+    setThemeExperience("");
     setObjectives([""]);
     setPrerequisites([""]);
     setAudiences([]);
@@ -129,9 +130,11 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     setEditingId(proposal.id);
     setConsultOnly(mode === "consult");
     setTitle(proposal.title);
-    setPresentation(proposal.presentation);
-    setObjectives(splitLines(proposal.objectives).length ? splitLines(proposal.objectives) : [""]);
-    setPrerequisites(splitLines(proposal.prerequisites).length ? splitLines(proposal.prerequisites) : [""]);
+    setPresentation(stripMarkdownCopy(proposal.presentation));
+    setTagline(proposal.tagline ?? "");
+    setThemeExperience(proposal.themeExperience ?? "");
+    setObjectives(stripLineList(proposal.objectives).length ? stripLineList(proposal.objectives) : [""]);
+    setPrerequisites(stripLineList(proposal.prerequisites).length ? stripLineList(proposal.prerequisites) : [""]);
     const known = new Set(PUBLICS);
     const selected: string[] = [];
     for (const row of proposal.audience.split(/[\n,]/).map((item) => item.trim()).filter(Boolean)) {
@@ -166,7 +169,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
       if (!res.ok || !Array.isArray(json?.lines) || !json.lines.length) {
         throw new Error(json?.error || "Byound AI n'a pas répondu.");
       }
-      const next = json.lines.map((line: unknown) => String(line));
+      const next = stripLineList(json.lines.join("\n"));
       if (kind === "objectifs") setObjectives(next);
       else setPrerequisites(next);
     } catch (error) {
@@ -210,7 +213,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
       if (!res.ok) throw new Error(json?.error || "Byound AI n'a pas répondu.");
       if (kind === "presentation") {
         if (!json?.text) throw new Error(json?.error || "Byound AI n'a pas répondu.");
-        setPresentation(String(json.text));
+        setPresentation(stripMarkdownCopy(json.text));
         return;
       }
       if (!Array.isArray(json?.program) || !programIsFilled(json.program)) {
@@ -246,6 +249,8 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
                     ? "Ajoutez au moins une section, un chapitre et un sous-chapitre."
                     : !coverUrl
                       ? "Ajoutez une image de couverture."
+                    : themeExperience.trim().length < 40
+                      ? "Décrivez votre expérience sur ce sujet."
                     : null;
     if (missing) {
       toast.error(missing);
@@ -267,6 +272,8 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           program,
           days,
           coverUrl,
+          tagline,
+          themeExperience,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -344,6 +351,29 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           </div>
           <textarea className={`${field} min-h-32`} value={presentation} onChange={(event) => setPresentation(event.target.value)} maxLength={4000} placeholder="À la main, ou avec Byound AI" />
         </div>
+
+        <label className="block space-y-2">
+          <span className="text-sm font-semibold text-white">Accroche (une phrase)</span>
+          <input
+            className={field}
+            value={tagline}
+            onChange={(event) => setTagline(event.target.value)}
+            maxLength={160}
+            placeholder="Ce que les équipes sauront faire après la session"
+          />
+        </label>
+
+        <label className="block space-y-2">
+          <span className="text-sm font-semibold text-white">Votre expérience sur ce sujet</span>
+          <p className="text-xs text-white/45">Missions réelles, contextes, ce que vous avez mis en place. Sans superlatif.</p>
+          <textarea
+            className={`${field} min-h-28`}
+            value={themeExperience}
+            onChange={(event) => setThemeExperience(event.target.value)}
+            maxLength={2000}
+            placeholder="Ex. J’ai déployé ChatGPT dans des équipes commerciales : cadrage des usages, prompts types, revue des livrables."
+          />
+        </label>
 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">

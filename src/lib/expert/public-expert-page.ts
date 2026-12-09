@@ -9,6 +9,8 @@ import {
   missingPublicExpertFields,
   type PublicExpertRequiredField,
 } from "@/lib/expert/public-expert-gate";
+import { parseExpertExperiences, type ExpertExperience } from "@/lib/expert/expert-experiences";
+import { firstSentence, stripMarkdownCopy } from "@/lib/expert/plain-copy";
 import { expertFormationPublicPath } from "@/lib/expert/proposal-to-course";
 import { slugifyExpertName } from "@/lib/expert/public-slug";
 import { getServiceRoleClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
@@ -24,6 +26,8 @@ export type PublicExpertFormation = {
   badgeLabel: string | null;
   formats: string[];
   audience: string;
+  coverUrl: string | null;
+  tagline: string | null;
 };
 
 export type PublicExpertReview = {
@@ -66,6 +70,7 @@ export type PublicExpertProfile = {
   reviews: PublicExpertReview[];
   catalog: PublicCatalogCard[];
   stats: { sessions: number | null; rating: number | null; openBadges: number | null };
+  experiences: ExpertExperience[];
 };
 
 const UUID_SELECT =
@@ -170,6 +175,8 @@ async function loadLinkedCourses(db: ExpertDb, expertId: string): Promise<Public
       badgeLabel: null,
       formats: [],
       audience: "",
+      coverUrl: null,
+      tagline: text(general?.subtitle) || null,
     });
   }
   return items;
@@ -179,7 +186,7 @@ function mapProfile(data: Record<string, unknown>): PublicExpertProfile {
   const meta = parseRegistrationMeta(data.references);
   const firstName = text(data.first_name);
   const lastName = text(data.last_name);
-  const bio = text(data.bio) || text(data.bio_long) || text(meta?.bio_long);
+  const bio = stripMarkdownCopy(text(data.bio) || text(data.bio_long) || text(meta?.bio_long));
   const photoUrl = text(data.photo_url) || text(data.avatar_url) || text(meta?.photo_url) || null;
   const specialties = asStringList(data.specialties).length ? asStringList(data.specialties) : asStringList(meta?.domains);
   const formats = asStringList(data.formats_supported).length
@@ -245,6 +252,7 @@ function mapProfile(data: Record<string, unknown>): PublicExpertProfile {
     reviews: [],
     catalog: [],
     stats: { sessions: null, rating: null, openBadges: badgeCount(data.open_badges) },
+    experiences: parseExpertExperiences(data.references),
   };
 }
 
@@ -271,7 +279,7 @@ export async function loadPublicExpertRecord(key: string): Promise<{
     .map((item) => ({
       id: item.id,
       title: item.title,
-      summary: item.presentation,
+      summary: stripMarkdownCopy(item.presentation),
       href: expertFormationPublicPath(profile.publicSlug || profile.id, item),
       priceLabel:
         item.indicativePriceHt != null
@@ -284,6 +292,8 @@ export async function loadPublicExpertRecord(key: string): Promise<{
       badgeLabel: null,
       formats: item.formats,
       audience: item.audience,
+      coverUrl: item.coverUrl,
+      tagline: item.tagline || firstSentence(item.presentation),
     }));
   const courses = await loadLinkedCourses(db, profile.id).catch(() => [] as PublicExpertFormation[]);
   const formations = [...courses];

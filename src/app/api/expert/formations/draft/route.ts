@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateJSON, generateText } from "@/lib/ai/openai-client";
 import { requireExpertWriter } from "@/lib/expert/formation-proposals";
+import { stripMarkdownCopy } from "@/lib/expert/plain-copy";
 import { clampProposalDays, programIsFilled } from "@/lib/expert/proposal-program";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
 
@@ -63,10 +64,18 @@ export async function POST(request: NextRequest) {
 
   if (kind === "presentation") {
     const text = await generateText(
-      `Titre : ${title}. Rédige la présentation d'une formation professionnelle pour le catalogue Byound. Deux paragraphes courts, en français, concrets. N'invente aucun chiffre, aucun client, aucun pourcentage.`,
+      `Titre : ${title}.
+Rédige la présentation d'une formation professionnelle Byound.
+Consignes :
+- français, deux paragraphes courts
+- texte brut uniquement : aucun markdown, aucun **, aucun titre du type « Présentation de la formation »
+- paragraphe 1 : public et ce que les participants sauront faire
+- paragraphe 2 : déroulé concret (cas, outils, livrable)
+- ton factuel, sans superlatif (pas extraordinaire, sensationnel, révolutionnaire, unique, incontournable)
+- n'invente aucun chiffre, client, ni pourcentage`,
       { maxTokens: 500 },
     );
-    const clean = String(text ?? "").trim();
+    const clean = stripMarkdownCopy(text);
     if (clean.length < 40) return NextResponse.json({ error: "Byound AI n'a pas répondu." }, { status: 502 });
     return NextResponse.json({ text: clean });
   }

@@ -64,6 +64,7 @@ export type ExpertProfileModel = {
   legalName?: string | null;
   siret?: string | null;
   vatLiable?: boolean | null;
+  publicSlug?: string | null;
 };
 
 export type ExpertCertificationModel = {
@@ -342,11 +343,17 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
   }
   const supabase = await getServerClient();
   if (!supabase || !session?.id) return emptySpace(session?.id ?? "expert", session?.fullName ?? "Expert");
-  const expertSelect =
+  const expertSelectCore =
     "id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,certification_status,is_certified_beyond,created_at,linkedin_url";
-  let base = await supabase.from("experts").select(expertSelect).eq("id", session.id).maybeSingle();
+  const expertSelect = `${expertSelectCore},public_slug`;
+  let select = expertSelect;
+  let base = await supabase.from("experts").select(select).eq("id", session.id).maybeSingle();
+  if (base.error && /public_slug/i.test(base.error.message ?? "")) {
+    select = expertSelectCore;
+    base = await supabase.from("experts").select(select).eq("id", session.id).maybeSingle();
+  }
   if (!base.data && session.email) {
-    base = await supabase.from("experts").select(expertSelect).ilike("email", session.email).maybeSingle();
+    base = await supabase.from("experts").select(select).ilike("email", session.email).maybeSingle();
   }
   const expert = (base.data ?? {}) as Record<string, unknown>;
   const expertId = String(expert.id || session.id);
@@ -480,6 +487,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
       legalName: meta?.legal_name ?? null,
       siret: meta?.siret ?? null,
       vatLiable: meta?.vat_liable ?? null,
+      publicSlug: String(expert.public_slug ?? "").trim() || null,
     },
     certification: {
       certified,
@@ -487,7 +495,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
       specialty: headline || "Experte",
       badgeId: `BC-${expertId.replace(/-/g, "").slice(0, 8).toUpperCase()}`,
       expiresYear: certified ? now.getFullYear() + 1 : null,
-      publicPath: `/experts/${expertId}`,
+      publicPath: `/experts/${String(expert.public_slug ?? "").trim() || expertId}`,
       steps,
     },
   };

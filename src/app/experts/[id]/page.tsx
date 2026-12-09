@@ -26,11 +26,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
   const title = [profile.name, profile.headline].filter(Boolean).join(" · ");
   const description = profile.tagline || profile.bio.slice(0, 160) || `Formateur Byound : ${profile.name}.`;
+  const path = `/experts/${profile.publicSlug || profile.id}`;
   return publicShareMetadata({
     title,
     description,
-    url: `/experts/${profile.publicSlug || profile.id}`,
-    image: profile.photoUrl,
+    url: path,
+    image: `${path}/opengraph-image`,
     type: "profile",
     index: true,
   });

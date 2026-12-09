@@ -97,7 +97,7 @@ function FormationSheet({
   proposal: FormationProposal;
   busy: boolean;
   onClose: () => void;
-  onDecide: (action: "approve" | "reject") => void;
+  onDecide: (action: "approve" | "reject" | "catalog") => void;
 }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -215,24 +215,37 @@ function FormationSheet({
             </Section>
           ) : null}
         </div>
-        {proposal.status === "pending" ? (
+        {proposal.status === "pending" || (proposal.status === "approved" && !proposal.catalogCourseId) ? (
           <footer className="flex flex-wrap justify-end gap-2 border-t border-[#E6EAF2] px-5 py-4 sm:px-7">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onDecide("reject")}
-              className="rounded-full border border-[#D5DCE8] px-4 py-2 text-sm font-semibold text-[#10233F] disabled:opacity-60"
-            >
-              Refuser
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => onDecide("approve")}
-              className="rounded-full bg-[#10233F] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-            >
-              {busy ? "…" : "Valider la formation"}
-            </button>
+            {proposal.status === "pending" ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onDecide("reject")}
+                className="rounded-full border border-[#D5DCE8] px-4 py-2 text-sm font-semibold text-[#10233F] disabled:opacity-60"
+              >
+                Refuser
+              </button>
+            ) : null}
+            {proposal.status === "pending" ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onDecide("approve")}
+                className="rounded-full bg-[#10233F] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+              >
+                {busy ? "…" : "Valider la formation"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onDecide("catalog")}
+                className="rounded-full bg-[#10233F] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+              >
+                {busy ? "…" : "Ajouter au catalogue"}
+              </button>
+            )}
           </footer>
         ) : null}
       </article>
@@ -246,7 +259,7 @@ export function ExpertFormationProposals({ proposals }: { proposals: FormationPr
   const [open, setOpen] = useState<FormationProposal | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const decide = async (id: string, action: "approve" | "reject") => {
+  const decide = async (id: string, action: "approve" | "reject" | "catalog") => {
     setBusy(id);
     try {
       const res = await fetch(`/api/super/formation-proposals/${id}`, {
@@ -256,7 +269,13 @@ export function ExpertFormationProposals({ proposals }: { proposals: FormationPr
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || "Décision impossible.");
-      toast.success(action === "approve" ? "Formation validée." : "Proposition refusée.");
+      toast.success(
+        action === "approve"
+          ? "Formation validée."
+          : action === "catalog"
+            ? "Ajoutée au catalogue entreprises."
+            : "Proposition refusée.",
+      );
       setOpen(null);
       router.refresh();
     } catch (error) {
@@ -296,6 +315,20 @@ export function ExpertFormationProposals({ proposals }: { proposals: FormationPr
                     >
                       {busy === item.id ? "…" : "Valider"}
                     </button>
+                  ) : null}
+                  {item.status === "approved" ? (
+                    item.catalogCourseId ? (
+                      <span className="rounded-full bg-[#DDF6EA] px-4 py-2 text-sm font-semibold text-[#0C6B45]">Au catalogue</span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy === item.id}
+                        onClick={() => void decide(item.id, "catalog")}
+                        className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#07080B] disabled:opacity-60"
+                      >
+                        {busy === item.id ? "…" : "Ajouter au catalogue"}
+                      </button>
+                    )
                   ) : null}
                   <button
                     type="button"

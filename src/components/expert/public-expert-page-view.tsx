@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { Award, Check, Cpu, Lightbulb, Megaphone, Sparkles } from "lucide-react";
+import { Check, Cpu, Lightbulb, Megaphone, Sparkles } from "lucide-react";
 import { PublicExpertCta } from "@/components/expert/public-expert-cta";
 import { PublicShareBar } from "@/components/expert/public-share-bar";
 import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { publicExpertFieldLabel } from "@/lib/expert/public-expert-gate";
 import type { MonthAvailability } from "@/lib/expert/public-availability";
 import type { PublicExpertProfile } from "@/lib/expert/public-expert-page";
+import { formatExperienceDates } from "@/lib/expert/expert-experiences";
+import { firstSentence, stripMarkdownCopy } from "@/lib/expert/plain-copy";
 import { groupSpecialties } from "@/lib/expert/public-specialties";
 
 const BAR: Record<string, { width: string; color: string }> = {
@@ -190,7 +192,7 @@ export function PublicExpertPageView({
             <section className="rounded-[28px] bg-[#12182E] p-6">
               <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#8B93B3]">À propos</p>
               <h2 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">Son approche</h2>
-              {profile.bio ? <p className="mt-3 text-sm leading-relaxed text-[#D5DBEE]">{profile.bio}</p> : null}
+              {profile.bio ? <p className="mt-3 text-sm leading-relaxed text-[#D5DBEE]">{stripMarkdownCopy(profile.bio)}</p> : null}
               {profile.approachPoints.length ? (
                 <ul className="mt-5 grid gap-3 sm:grid-cols-3">
                   {profile.approachPoints.map((item) => (
@@ -237,6 +239,33 @@ export function PublicExpertPageView({
           ) : null}
         </div>
 
+        {profile.experiences.length ? (
+          <section className="mt-4 rounded-[28px] bg-[#12182E] p-6">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#8B93B3]">Parcours</p>
+            <h2 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">Ses expériences</h2>
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+              {profile.experiences.map((item) => (
+                <li key={`${item.company}-${item.start}`} className="flex gap-4 rounded-2xl bg-[#1A2140] p-4">
+                  {item.logoUrl ? (
+                    <span className="h-12 w-12 shrink-0 rounded-xl bg-white bg-cover bg-center" style={{ backgroundImage: `url(${item.logoUrl})` }} />
+                  ) : (
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-xs font-bold text-white/50">
+                      {item.company.slice(0, 2).toUpperCase() || "EX"}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-sm font-extrabold">{item.company}</p>
+                    {formatExperienceDates(item) ? (
+                      <p className="mt-1 text-xs text-[#9AA3BD]">{formatExperienceDates(item)}</p>
+                    ) : null}
+                    {item.missions ? <p className="mt-2 text-sm leading-relaxed text-[#D5DBEE]">{item.missions}</p> : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {profile.formations.length || profile.reviews.length ? (
           <div
             className={`mt-4 grid gap-4 ${
@@ -254,32 +283,24 @@ export function PublicExpertPageView({
                 <p className="mt-2 text-sm text-[#9AA3BD]">Tarifs indicatifs · intra-entreprise</p>
                 <ul className="mt-5 grid gap-3 sm:grid-cols-3">
                   {profile.formations.slice(0, 6).map((item) => (
-                    <li key={item.id} className="flex flex-col rounded-2xl bg-[#1A2140] p-4">
-                      <div className="flex flex-wrap gap-1.5">
-                        {item.domain ? (
-                          <span className="rounded-full bg-[#2A2158] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#C4BAFF]">
-                            {item.domain}
-                          </span>
-                        ) : null}
-                        {item.badgeLabel ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#2A2410] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#F2CF6B]">
-                            <Award className="h-3 w-3" /> {item.badgeLabel}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-3 text-sm font-extrabold leading-snug">{item.title}</p>
-                      <p className="mt-2 text-xs text-[#9AA3BD]">
-                        {[item.durationLabel, item.formats.join(" · ")].filter(Boolean).join(" · ")}
+                    <li key={item.id} className="overflow-hidden rounded-2xl bg-[#1A2140]">
+                      {item.coverUrl ? (
+                        <span className="block h-32 w-full bg-cover bg-center" style={{ backgroundImage: `url(${item.coverUrl})` }} />
+                      ) : (
+                        <span className="block h-32 w-full bg-[#2A2158]" />
+                      )}
+                      <div className="flex flex-col p-4">
+                      <p className="text-sm font-extrabold leading-snug">{item.title}</p>
+                      <p className="mt-2 text-sm leading-relaxed text-[#9AA3BD]">
+                        {item.tagline || firstSentence(item.summary) || [item.durationLabel, item.formats.join(" · ")].filter(Boolean).join(" · ")}
                       </p>
-                      {item.priceLabel ? (
-                        <p className="mt-3 text-sm font-extrabold text-white">{item.priceLabel}</p>
-                      ) : null}
                       <Link
                         href={item.href || "#demande"}
                         className="mt-auto pt-4 text-sm font-extrabold text-[#A9AEFF] hover:underline"
                       >
                         Voir →
                       </Link>
+                      </div>
                     </li>
                   ))}
                 </ul>

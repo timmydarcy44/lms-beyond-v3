@@ -9,6 +9,14 @@ import { syncCareProfileFromExpertAccount } from "@/app/dashboard/expert/space-a
 import type { CareListingSettings } from "@/lib/care/listing-settings";
 import { CARE_PUBLICS, careCompleteness } from "@/lib/care/completeness";
 import { CarePhotoField } from "@/components/expert/care-photo-field";
+import { ExpertFileUpload } from "@/components/expert/expert-file-upload";
+import {
+  emptyExperience,
+  keepNonExperienceReferences,
+  parseExpertExperiences,
+  serializeExpertExperiences,
+  type ExpertExperience,
+} from "@/lib/expert/expert-experiences";
 import { CARE_DOMAINS } from "@/lib/care/domains";
 import { CARE_PAYMENT_LABELS } from "@/lib/care/profile-format";
 import { useExpertAccess } from "@/components/expert/expert-access-provider";
@@ -19,7 +27,6 @@ import {
   computeProfileCompletion,
   mergeRegistrationMeta,
   parseRegistrationMeta,
-  stripRegistrationMeta,
 } from "@/lib/expert/expert-registration-meta";
 import { EXPERT_PROFILE_SELECT_TIERS, isMissingColumnError } from "@/lib/expert/expert-profile-select";
 import {
@@ -31,19 +38,6 @@ import {
   EXPERT_LANGUAGE_OPTIONS,
 } from "@/lib/expert/specialties-referential";
 import { cn } from "@/lib/utils";
-
-type ExpertReference = { company: string; project: string };
-
-function safeReferences(v: unknown): ExpertReference[] {
-  if (!Array.isArray(v)) return [];
-  return v
-    .filter((x) => typeof x === "object" && x && (x as { _type?: string })._type !== "edge_registration_meta")
-    .map((x: any) => ({
-      company: typeof x.company === "string" ? x.company : "",
-      project: typeof x.project === "string" ? x.project : "",
-    }))
-    .filter((r) => r.company.trim() || r.project.trim());
-}
 
 function toggleInList(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
@@ -86,7 +80,8 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
   const [availabilities, setAvailabilities] = useState<string[]>([]);
   const [yearsExperience, setYearsExperience] = useState("");
 
-  const [references, setReferences] = useState<ExpertReference[]>([]);
+  const [experiences, setExperiences] = useState<ExpertExperience[]>([emptyExperience()]);
+  const originalReferences = useRef<unknown[]>([]);
   const [reviewStatus, setReviewStatus] = useState<string | null>(null);
   const [isActive, setIsActive] = useState(false);
   const [wantsCertification, setWantsCertification] = useState(false);
@@ -152,7 +147,13 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     );
     setAvailabilities(meta?.availabilities ?? []);
     setYearsExperience(meta?.years_experience ?? "");
-    setReferences(safeReferences(data.references ?? ctxExpert.references));
+    originalReferences.current = Array.isArray(data.references)
+      ? data.references
+      : Array.isArray(ctxExpert.references)
+        ? ctxExpert.references
+        : [];
+    const loadedExperiences = parseExpertExperiences(originalReferences.current);
+    setExperiences(loadedExperiences.length ? loadedExperiences : [emptyExperience()]);
     setReviewStatus(String(data.review_status ?? ctxExpert.review_status ?? "pending_review"));
     setIsActive(data.is_active === true || ctxExpert.is_active === true);
     setWantsCertification(data.wants_certification === true || ctxExpert.wants_certification === true);
@@ -265,7 +266,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
       };
 
       const refsWithMeta = mergeRegistrationMeta(
-        [...stripRegistrationMeta(references), ...references],
+        [...keepNonExperienceReferences(originalReferences.current), ...serializeExpertExperiences(experiences)],
         metaPatch,
       );
 
@@ -354,7 +355,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     lastName,
     linkedinUrl,
     primaryDomain,
-    references,
+    experiences,
     specialties,
     supabase,
     websiteUrl,
@@ -419,7 +420,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     languages,
     availabilities,
     yearsExperience,
-    references,
+    experiences,
     legalName,
     siret,
     vatLiable,
@@ -562,12 +563,14 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                         </div>
                       )}
                     </div>
-                    <input
-                      value={avatarUrl}
-                      onChange={(e) => setAvatarUrl(e.target.value)}
-                      placeholder="URL de la photo"
-                      className="flex-1 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
-                    />
+                    <div className="flex flex-1 flex-col gap-2">
+                      <ExpertFileUpload
+                        folder="expert-photos"
+                        label={avatarUrl ? "Changer la photo" : "Téléverser une photo"}
+                        onUploaded={setAvatarUrl}
+                      />
+                      <p className="text-xs text-white/45">JPEG, PNG ou WebP. Portrait de face, fond simple.</p>
+                    </div>
                   </div>
                   <input value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Prénom" className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                   <input value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Nom" className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
@@ -904,32 +907,95 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                     placeholder="Approche pédagogique, expériences…"
                     className="w-full resize-none rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
                   />
-                  {references.map((ref, i) => (
-                    <div key={i} className="grid gap-2 sm:grid-cols-2">
+                </div>
+              </section>
+
+              <section id="experiences" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+                <h2 className="text-sm font-semibold">Vos expériences</h2>
+                <p className="mt-1 text-xs text-white/45">
+                  Missions visibles sur votre fiche publique. Logo, dates et ce que vous y avez fait.
+                </p>
+                <div className="mt-5 space-y-4">
+                  {experiences.map((row, index) => (
+                    <div key={`exp-${index}`} className="space-y-3 rounded-2xl border border-white/10 p-4">
+                      <div className="flex items-center gap-3">
+                        {row.logoUrl ? (
+                          <span className="h-12 w-12 rounded-xl bg-white bg-cover bg-center" style={{ backgroundImage: `url(${row.logoUrl})` }} />
+                        ) : (
+                          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-xs font-bold text-white/50">
+                            Logo
+                          </span>
+                        )}
+                        <ExpertFileUpload
+                          folder="expert-logos"
+                          label={row.logoUrl ? "Changer le logo" : "Téléverser le logo"}
+                          onUploaded={(url) =>
+                            setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, logoUrl: url } : item)))
+                          }
+                        />
+                      </div>
                       <input
-                        value={ref.company}
-                        onChange={(e) =>
-                          setReferences((prev) => prev.map((r, j) => (j === i ? { ...r, company: e.target.value } : r)))
+                        value={row.company}
+                        onChange={(event) =>
+                          setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, company: event.target.value } : item)))
                         }
                         placeholder="Entreprise"
-                        className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                        className="w-full rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
                       />
-                      <input
-                        value={ref.project}
-                        onChange={(e) =>
-                          setReferences((prev) => prev.map((r, j) => (j === i ? { ...r, project: e.target.value } : r)))
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <label className="text-xs text-white/45">
+                          Début
+                          <input
+                            type="month"
+                            value={row.start}
+                            onChange={(event) =>
+                              setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, start: event.target.value } : item)))
+                            }
+                            className="mt-1 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm text-white outline-none"
+                          />
+                        </label>
+                        <label className="text-xs text-white/45">
+                          Fin
+                          <input
+                            type="month"
+                            value={row.end}
+                            disabled={row.current}
+                            onChange={(event) =>
+                              setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, end: event.target.value } : item)))
+                            }
+                            className="mt-1 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm text-white outline-none disabled:opacity-40"
+                          />
+                        </label>
+                      </div>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={row.current}
+                          onChange={(event) =>
+                            setExperiences((prev) =>
+                              prev.map((item, j) => (j === index ? { ...item, current: event.target.checked, end: event.target.checked ? "" : item.end } : item)),
+                            )
+                          }
+                        />
+                        Poste actuel
+                      </label>
+                      <textarea
+                        value={row.missions}
+                        onChange={(event) =>
+                          setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, missions: event.target.value } : item)))
                         }
-                        placeholder="Projet / mission"
-                        className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                        rows={3}
+                        placeholder="Missions : ce que vous y avez réellement fait"
+                        className="w-full resize-none rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
                       />
                     </div>
                   ))}
                   <button
                     type="button"
-                    onClick={() => setReferences((prev) => [...prev, { company: "", project: "" }])}
+                    onClick={() => setExperiences((prev) => [...prev, emptyExperience()])}
                     className="inline-flex items-center gap-2 text-sm font-medium text-[#A9AEFF]"
                   >
-                    <Plus className="h-4 w-4" /> Ajouter une référence
+                    <Plus className="h-4 w-4" /> Ajouter une expérience
                   </button>
                   <Link
                     href="/dashboard/expert/documents"

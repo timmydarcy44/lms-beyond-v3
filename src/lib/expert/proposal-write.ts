@@ -6,6 +6,7 @@ import {
   programIsFilled,
   programToContent,
 } from "@/lib/expert/proposal-program";
+import { firstSentence, stripLineList, stripMarkdownCopy } from "@/lib/expert/plain-copy";
 
 const FORMATS = ["En entreprise", "Au sein de Byound (Caen)", "E-learning", "Visio"];
 
@@ -26,9 +27,11 @@ function lines(value: unknown, max: number) {
 
 export function parseProposalInput(body: Record<string, unknown> | null) {
   const title = clean(body?.title, 160);
-  const presentation = cleanBlock(body?.presentation, 4000);
-  const objectives = lines(body?.objectives, 4000);
-  const prerequisites = lines(body?.prerequisites, 4000);
+  const presentation = stripMarkdownCopy(cleanBlock(body?.presentation, 4000));
+  const tagline = clean(body?.tagline, 160) || firstSentence(presentation, 160);
+  const themeExperience = stripMarkdownCopy(cleanBlock(body?.themeExperience, 2000));
+  const objectives = stripLineList(body?.objectives).map((line) => line.slice(0, 240)).filter(Boolean);
+  const prerequisites = stripLineList(body?.prerequisites).map((line) => line.slice(0, 240)).filter(Boolean);
   const audiences = Array.isArray(body?.audiences)
     ? body.audiences.map((item: unknown) => clean(item, 80)).filter(Boolean).slice(0, 12)
     : lines(body?.audience, 2000);
@@ -58,11 +61,15 @@ export function parseProposalInput(body: Record<string, unknown> | null) {
                   ? "Ajoutez au moins une section, un chapitre et un sous-chapitre."
                   : !coverUrl
                     ? "Ajoutez une image de couverture."
+                    : themeExperience.length < 40
+                      ? "Décrivez votre expérience sur ce sujet (missions réelles, sans superlatif)."
                     : null;
   return {
     error,
     title,
     presentation,
+    tagline,
+    themeExperience,
     objectives,
     prerequisites,
     audiences,
@@ -92,6 +99,8 @@ export function proposalWritePayload(
     duration_label: parsed.durationLabel,
     duration_days: parsed.days,
     cover_url: parsed.coverUrl,
+    tagline: parsed.tagline,
+    theme_experience: parsed.themeExperience,
     formats: parsed.formats,
     ...extra,
   };

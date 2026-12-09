@@ -35,9 +35,12 @@ describe("public expert privacy", () => {
           badgeLabel: null,
           formats: ["Présentiel"],
           audience: "Salariés",
+          coverUrl: null,
+          tagline: "Cadrer un usage de l’IA au quotidien.",
         },
       ],
       reviews: [],
+      experiences: [],
       catalog: [],
       stats: { sessions: 12, rating: 4.8, openBadges: 2 },
     };

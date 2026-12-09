@@ -20,13 +20,15 @@ export async function POST(request: NextRequest) {
     ...proposalWritePayload(parsed, { expert_id: gate.expertId, public_slug: publicSlug, status: "pending" }),
   };
   let { error } = await gate.db.from("expert_formation_proposals").insert(payload);
-  if (error && /program_structure|duration_label|duration_days|cover_url|public_slug/i.test(error.message)) {
+  if (error && /program_structure|duration_label|duration_days|cover_url|public_slug|tagline|theme_experience/i.test(error.message)) {
     const fallback = { ...payload };
     delete fallback.program_structure;
     delete fallback.duration_label;
     delete fallback.duration_days;
     delete fallback.cover_url;
     delete fallback.public_slug;
+    delete fallback.tagline;
+    delete fallback.theme_experience;
     ({ error } = await gate.db.from("expert_formation_proposals").insert(fallback));
   }
   if (error) {

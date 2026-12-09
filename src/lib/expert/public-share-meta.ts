@@ -20,7 +20,7 @@ export function publicShareMetadata(input: {
   const url = absolutePublicUrl(input.url) || input.url;
   const image = absolutePublicUrl(input.image);
   const description = input.description.slice(0, 200);
-  const images = image ? [{ url: image, alt: input.title }] : undefined;
+  const images = image ? [{ url: image, alt: input.title, width: 1200, height: 630 }] : undefined;
   return {
     title: input.title,
     description,
@@ -36,7 +36,7 @@ export function publicShareMetadata(input: {
       images,
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title: input.title,
       description,
       images: image ? [image] : undefined,

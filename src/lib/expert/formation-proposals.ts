@@ -33,6 +33,9 @@ export type FormationProposal = {
   coverUrl: string | null;
   publicSlug: string | null;
   durationDays: number | null;
+  catalogCourseId: string | null;
+  tagline: string | null;
+  themeExperience: string | null;
 };
 
 const STATUSES = new Set<FormationProposalStatus>(["pending", "approved", "rejected"]);
@@ -83,6 +86,9 @@ function mapRow(row: Record<string, unknown>, expertName = ""): FormationProposa
       row.duration_days == null || row.duration_days === ""
         ? null
         : clampProposalDays(row.duration_days),
+    catalogCourseId: String(row.catalog_course_id ?? "").trim() || null,
+    tagline: String(row.tagline ?? "").trim() || null,
+    themeExperience: String(row.theme_experience ?? "").trim() || null,
   };
 }
 

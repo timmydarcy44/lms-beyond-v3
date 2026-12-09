@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { SelectChip } from "@/components/expert/register/expert-register-ui";
-import { expertCanEditProposal, type FormationProposal } from "@/lib/expert/formation-proposals";
+import type { FormationProposal } from "@/lib/expert/formation-proposals";
 import { ProposalProgramEditor } from "@/components/expert/proposal-program-editor";
 import {
   EXPERT_DAY_RATE_EUR,
@@ -85,6 +85,10 @@ function RevolutLines({
 
 function splitLines(value: string) {
   return value.split(/\n/).map((line) => line.trim()).filter(Boolean);
+}
+
+function canEditProposal(status: FormationProposal["status"]) {
+  return status === "pending" || status === "rejected";
 }
 
 export function ProposeFormationForm({ proposals }: { proposals: FormationProposal[] }) {
@@ -491,7 +495,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
               ) : null}
               {item.reviewNote ? <p className="mt-2 text-sm text-white/55">{item.reviewNote}</p> : null}
               <div className="mt-3 flex flex-wrap gap-2">
-                {expertCanEditProposal(item.status) ? (
+                {canEditProposal(item.status) ? (
                   <>
                     <button
                       type="button"

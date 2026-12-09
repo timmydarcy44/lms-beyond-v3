@@ -195,8 +195,18 @@ export async function POST(
         })
         .eq("id", reviewId)
         .eq("expert_id", id);
-      if (reviewError) return NextResponse.json({ error: reviewError.message }, { status: 500 });
+      if (reviewError) {
+        return NextResponse.json(
+          {
+            error: /published|moderated_at|schema cache|PGRST204/i.test(reviewError.message)
+              ? "Collez supabase/migrations/20261209093000_public_expert_page.sql dans Supabase (colonnes published / moderated_at)."
+              : reviewError.message,
+          },
+          { status: 500 },
+        );
+      }
       revalidatePath(`/super/experts/${id}`);
+      revalidatePath(`/experts/${expert.public_slug || id}`);
       return NextResponse.json({ success: true });
     } else if (action === "add_note") {
       const note = typeof body.note === "string" ? body.note.trim() : "";

@@ -107,7 +107,7 @@ export type ExpertReview = {
   at: string;
 };
 
-export type ProfileSectionId = "titre" | "specialites" | "regions" | "formats" | "tarif" | "photo" | "bio";
+export type ProfileSectionId = "titre" | "specialites" | "regions" | "formats" | "tarif" | "photo" | "bio" | "experiences";
 
 export type ProfileVisibility = Record<ProfileSectionId, "public" | "private">;
 
@@ -119,6 +119,7 @@ export const PROFILE_SECTIONS: Array<{ id: ProfileSectionId; label: string; miss
   { id: "tarif", label: "Tarif journalier", missing: "Renseigner votre tarif journalier" },
   { id: "photo", label: "Photo", missing: "Ajouter une photo" },
   { id: "bio", label: "Bio", missing: "Renseigner votre bio" },
+  { id: "experiences", label: "Expériences", missing: "Ajouter vos expériences" },
 ];
 
 export const DEFAULT_VISIBILITY: ProfileVisibility = {
@@ -129,6 +130,7 @@ export const DEFAULT_VISIBILITY: ProfileVisibility = {
   tarif: "private",
   photo: "public",
   bio: "public",
+  experiences: "public",
 };
 
 export type RevenueLine = {

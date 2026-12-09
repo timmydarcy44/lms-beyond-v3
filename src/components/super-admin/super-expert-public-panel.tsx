@@ -116,15 +116,19 @@ export function SuperExpertPublicPanel({
               </p>
               <p className="mt-1 text-sm text-[#9AA3BD]">{review.body}</p>
               <p className="mt-1 text-xs text-[#9AA3BD]">
-                {review.session_id || review.dossier_id ? "Relié à une mission" : "Sans mission — ne pas publier"}
+                {review.published
+                  ? "Publié sur la fiche"
+                  : review.session_id || review.dossier_id
+                    ? "Relié à une mission · en attente de validation"
+                    : "Demande d’avis client · en attente de validation"}
               </p>
               <button
                 type="button"
-                disabled={loading !== null || !(review.session_id || review.dossier_id)}
+                disabled={loading !== null}
                 onClick={() => onAction("moderate_review", { reviewId: review.id, published: !review.published })}
                 className="mt-2 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#0A0F1E] disabled:opacity-40"
               >
-                {review.published ? "Dépublier" : "Publier"}
+                {review.published ? "Dépublier" : "Valider et publier"}
               </button>
             </div>
           ))}

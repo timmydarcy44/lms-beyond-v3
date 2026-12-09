@@ -328,7 +328,7 @@ async function loadPublicExtras(db: ExpertDb,
     .order("created_at", { ascending: false })
     .limit(20);
   const reviews: PublicExpertReview[] = (reviewsQuery.error ? [] : reviewsQuery.data ?? [])
-    .filter((row) => row.published === true && Boolean(row.moderated_at) && Boolean(row.session_id || row.dossier_id))
+    .filter((row) => row.published === true && Boolean(row.moderated_at))
     .map((row) => ({
       id: String(row.id),
       client: text(row.client_name) || "Client Byound",

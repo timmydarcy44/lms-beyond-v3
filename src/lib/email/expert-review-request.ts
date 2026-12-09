@@ -11,18 +11,19 @@ export async function sendExpertReviewRequest(params: {
   token: string;
 }) {
   const href = `${BYOUND_PUBLIC_ORIGIN}/avis/${params.token}`;
-  const mission = params.missionLabel.trim() || "une formation Byound";
+  const mission = params.missionLabel.trim() || "cette formation";
   const html = buildEdgeEmailShell({
-    title: "Votre avis sur la formation",
-    preheader: `${params.expertName} vous remercie pour votre collaboration.`,
-    bodyHtml: `<p>Bonjour ${escapeEdgeEmailHtml(params.clientName)},</p>
-      <p>${escapeEdgeEmailHtml(params.expertName)}, formateur Byound, vous invite à laisser un avis sur ${escapeEdgeEmailHtml(mission)}.</p>
-      <p>Cela prend moins de deux minutes. L’avis n’est publié qu’après validation Byound.</p>`,
-    cta: { label: "Laisser un avis", href },
+    tone: "dark",
+    title: "2 minutes pour un avis",
+    preheader: `Comment s’est passée ${mission} avec ${params.expertName} ?`,
+    bodyHtml: `<p style="margin:0 0 16px;">Bonjour ${escapeEdgeEmailHtml(params.clientName)},</p>
+      <p style="margin:0;">Notez ${escapeEdgeEmailHtml(params.expertName)} sur ${escapeEdgeEmailHtml(mission)}.</p>`,
+    cta: { label: "Noter la formation", href },
+    footerNote: "Byound relit chaque avis avant publication.",
   });
   const result = await sendEmail({
     to: params.to,
-    subject: `Votre avis — ${params.expertName} · Byound`,
+    subject: `Votre avis — ${params.expertName}`,
     html,
     from: EDGE_COCKPIT_FROM,
     skipBcc: true,

@@ -6,6 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { isEdgeCertified } from "@/lib/expert/expert-certification";
 import { loadExpertDocumentsMerged } from "@/lib/expert/expert-documents-load";
 import { parseRegistrationMeta, type ExpertDocumentMeta } from "@/lib/expert/expert-registration-meta";
+import { parseExpertExperiences, type ExpertExperience } from "@/lib/expert/expert-experiences";
 import { buildJadeDocuments, buildJadeMissions, buildJadeReviews, buildJadeSlots } from "@/lib/expert/jade-expert-space";
 import {
   cleanClient,
@@ -65,6 +66,7 @@ export type ExpertProfileModel = {
   siret?: string | null;
   vatLiable?: boolean | null;
   publicSlug?: string | null;
+  experiences: ExpertExperience[];
 };
 
 export type ExpertCertificationModel = {
@@ -148,6 +150,7 @@ function jadeSpace(now: Date): ExpertSpaceData {
     dailyRate: null,
     photoUrl: null,
     bio: "Accompagne les équipes sur la prospection et le closing.",
+    experiencesCount: 1,
   });
   return {
     demo: true,
@@ -172,6 +175,17 @@ function jadeSpace(now: Date): ExpertSpaceData {
       reviews,
       missionsDone: missions.filter((mission) => mission.status === "terminee").length,
       sections,
+      experiences: [
+        {
+          role: "Directrice commerciale",
+          company: "North Sales",
+          logoUrl: "",
+          start: "2021-03",
+          end: "",
+          current: true,
+          missions: "Structuration de la prospection et du closing pour les équipes terrain.",
+        },
+      ],
     },
     certification: {
       certified: true,
@@ -198,6 +212,7 @@ function profileSections(input: {
   dailyRate: number | null;
   photoUrl: string | null;
   bio: string;
+  experiencesCount: number;
 }) {
   const values: Record<ProfileSectionId, string[]> = {
     titre: input.headline ? [input.headline] : [],
@@ -207,6 +222,7 @@ function profileSections(input: {
     tarif: input.dailyRate ? [`${input.dailyRate} €`] : [],
     photo: input.photoUrl ? ["Photo ajoutée"] : [],
     bio: input.bio ? ["Renseignée"] : [],
+    experiences: input.experiencesCount ? [`${input.experiencesCount} expérience${input.experiencesCount > 1 ? "s" : ""}`] : [],
   };
   return PROFILE_SECTIONS.map((section) => ({
     ...section,
@@ -313,7 +329,8 @@ function emptySpace(id: string, name: string): ExpertSpaceData {
       visibility: DEFAULT_VISIBILITY,
       reviews: [],
       missionsDone: 0,
-      sections: profileSections({ headline: "", specialties: [], regions: [], formats: [], dailyRate: null, photoUrl: null, bio: "" }),
+      sections: profileSections({ headline: "", specialties: [], regions: [], formats: [], dailyRate: null, photoUrl: null, bio: "", experiencesCount: 0 }),
+      experiences: [],
       legalName: null,
       siret: null,
       vatLiable: null,
@@ -368,6 +385,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
   const formats = Array.isArray(expert.formats_supported) ? (expert.formats_supported as string[]) : [];
   const headline = String(expert.headline ?? "").trim();
   const bio = String(expert.bio ?? meta?.bio_long ?? "").trim();
+  const experiences = parseExpertExperiences(expert.references);
   const visibility = { ...DEFAULT_VISIBILITY, ...(meta?.visibility ?? {}) };
   const certified = isEdgeCertified({
     certification_status: expert.certification_status as string | null,
@@ -483,11 +501,12 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
       visibility,
       reviews,
       missionsDone: missions.filter((mission) => mission.status === "terminee").length,
-      sections: profileSections({ headline, specialties, regions, formats, dailyRate, photoUrl, bio }),
+      sections: profileSections({ headline, specialties, regions, formats, dailyRate, photoUrl, bio, experiencesCount: experiences.length }),
       legalName: meta?.legal_name ?? null,
       siret: meta?.siret ?? null,
       vatLiable: meta?.vat_liable ?? null,
       publicSlug: String(expert.public_slug ?? "").trim() || null,
+      experiences,
     },
     certification: {
       certified,

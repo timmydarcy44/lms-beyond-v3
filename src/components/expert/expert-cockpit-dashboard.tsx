@@ -46,6 +46,7 @@ type MissionRow = {
 
 const QUICK_NAV = [
   { label: "Mon profil", href: "/dashboard/expert/profile", keywords: "profil bio photo" },
+  { label: "Expériences", href: "/dashboard/expert/profile?edit=1#experiences", keywords: "expérience linkedin poste entreprise" },
   { label: "Agenda", href: "/dashboard/expert/agenda", keywords: "agenda calendrier rendez-vous" },
   { label: "Mon agenda", href: "/dashboard/expert/agenda", keywords: "agenda calendrier disponibilités" },
   { label: "Mes revenus", href: "/dashboard/expert/revenus", keywords: "revenus ca factures paiement" },

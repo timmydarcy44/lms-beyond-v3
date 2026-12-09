@@ -16,9 +16,16 @@ import type { CareListingSettings } from "@/lib/care/listing-settings";
 import { CARE_PUBLIC_ORIGIN } from "@/lib/care/host";
 import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import type { ExpertProfileModel } from "@/lib/expert/space-server";
+import { formatExperienceDates } from "@/lib/expert/expert-experiences";
 import { formatEuros } from "@/lib/expert/space-model";
 import { linkedinShareHref } from "@/lib/expert/public-share-meta";
 import { ExpertReviewRequestForm } from "@/components/expert/expert-review-request-form";
+
+function editSectionHref(id: string) {
+  if (id === "tarif") return "/dashboard/expert/profile?edit=1#tarif";
+  if (id === "experiences") return "/dashboard/expert/profile?edit=1#experiences";
+  return "/dashboard/expert/profile?edit=1";
+}
 
 function stars(rating: number) {
   return "★★★★★".slice(0, Math.max(0, Math.min(5, Math.round(rating))));
@@ -135,12 +142,50 @@ export function ProfileView({
             </div>
           </section>
           {profile.sections.filter((section) => !section.filled).map((section) => (
-            <a key={section.id} href={section.id === "tarif" ? "/dashboard/expert/profile?edit=1#tarif" : "/dashboard/expert/profile?edit=1"} className="block rounded-[24px] bg-[#1A2150] px-4 py-4 text-sm font-extrabold text-[#A9AEFF]">
+            <a key={section.id} href={editSectionHref(section.id)} className="block rounded-[24px] bg-[#1A2150] px-4 py-4 text-sm font-extrabold text-[#A9AEFF]">
               + {section.missing}
             </a>
           ))}
         </div>
       </div>
+      <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold">Expériences professionnelles</h2>
+            <p className="mt-1 text-sm text-[#9096A3]">Poste, entreprise, dates et missions — visibles sur votre fiche publique.</p>
+          </div>
+          <a href="/dashboard/expert/profile?edit=1#experiences" className="text-sm font-extrabold text-[#7C83FF]">
+            {profile.experiences.length ? "Modifier" : "Ajouter"}
+          </a>
+        </div>
+        {profile.experiences.length ? (
+          <ul className="mt-4 space-y-3">
+            {profile.experiences.map((item, index) => (
+              <li key={`${item.company}-${item.role}-${index}`} className="flex gap-3 rounded-[20px] bg-[#1E2130] px-4 py-3">
+                {item.logoUrl ? (
+                  <span className="h-11 w-11 shrink-0 rounded-xl bg-white bg-cover bg-center" style={{ backgroundImage: `url(${item.logoUrl})` }} />
+                ) : (
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2A2158] text-[10px] font-bold text-white/60">
+                    Logo
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold">{item.role || item.company}</p>
+                  {item.role && item.company ? <p className="text-sm text-[#B5BAC6]">{item.company}</p> : null}
+                  {formatExperienceDates(item) ? <p className="mt-0.5 text-xs text-[#9096A3]">{formatExperienceDates(item)}</p> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <a
+            href="/dashboard/expert/profile?edit=1#experiences"
+            className="mt-4 flex min-h-[72px] items-center justify-center rounded-[20px] border border-dashed border-[#7C83FF]/40 bg-[#1A2150] px-4 text-sm font-extrabold text-[#A9AEFF]"
+          >
+            + Ajouter une expérience (comme sur LinkedIn)
+          </a>
+        )}
+      </section>
       {careListing ? (
       <>
       <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">
@@ -194,7 +239,7 @@ export function ProfileView({
           <ul className="divide-y divide-[#1E2130]">
             {profile.sections.filter((section) => section.id !== "bio").map((section) => (
               <li key={section.id}>
-                <a href={section.id === "tarif" ? "/dashboard/expert/profile?edit=1#tarif" : "/dashboard/expert/profile?edit=1"} className="flex min-h-[64px] items-center gap-3 py-3">
+                <a href={editSectionHref(section.id)} className="flex min-h-[64px] items-center gap-3 py-3">
                   <span className="w-[150px] shrink-0 text-sm text-[#9096A3]">{section.label}</span>
                   <span className="flex min-w-0 flex-1 flex-wrap gap-2">
                     {section.values.length ? (

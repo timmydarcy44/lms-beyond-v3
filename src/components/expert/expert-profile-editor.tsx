@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Award, Globe, MapPin, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -478,6 +477,9 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#A9AEFF]">Mon profil</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight">{name}</h1>
               <p className="mt-2 text-sm text-white/55">Retrouvez et complétez les informations de votre candidature.</p>
+              <a href="#experiences" className="mt-3 inline-flex text-sm font-semibold text-[#A9AEFF] hover:underline">
+                Aller aux expériences →
+              </a>
             </div>
             <button
               type="button"
@@ -578,6 +580,104 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                   <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Titre (ex. Formateur en IA)" className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                   <input value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} placeholder="LinkedIn (URL)" className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                   <input value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="Site internet / portfolio" className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
+                </div>
+              </section>
+
+              <section id="experiences" className="rounded-[28px] border border-[#7C83FF]/35 bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+                <h2 className="text-lg font-semibold">Expériences professionnelles</h2>
+                <p className="mt-1 text-sm text-white/55">
+                  Comme sur LinkedIn : poste, entreprise, logo, dates et missions. Visible sur votre fiche publique.
+                </p>
+                <div className="mt-5 space-y-4">
+                  {experiences.map((row, index) => (
+                    <div key={`exp-${index}`} className="space-y-3 rounded-2xl border border-white/10 p-4">
+                      <div className="flex items-center gap-3">
+                        {row.logoUrl ? (
+                          <span className="h-12 w-12 rounded-xl bg-white bg-cover bg-center" style={{ backgroundImage: `url(${row.logoUrl})` }} />
+                        ) : (
+                          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-xs font-bold text-white/50">
+                            Logo
+                          </span>
+                        )}
+                        <ExpertFileUpload
+                          folder="expert-logos"
+                          label={row.logoUrl ? "Changer le logo" : "Téléverser le logo"}
+                          onUploaded={(url) =>
+                            setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, logoUrl: url } : item)))
+                          }
+                        />
+                      </div>
+                      <input
+                        value={row.role}
+                        onChange={(event) =>
+                          setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, role: event.target.value } : item)))
+                        }
+                        placeholder="Poste (ex. Formateur IA, Responsable pédagogique)"
+                        className="w-full rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
+                      <input
+                        value={row.company}
+                        onChange={(event) =>
+                          setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, company: event.target.value } : item)))
+                        }
+                        placeholder="Entreprise"
+                        className="w-full rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <label className="text-xs text-white/45">
+                          Début
+                          <input
+                            type="month"
+                            value={row.start}
+                            onChange={(event) =>
+                              setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, start: event.target.value } : item)))
+                            }
+                            className="mt-1 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm text-white outline-none"
+                          />
+                        </label>
+                        <label className="text-xs text-white/45">
+                          Fin
+                          <input
+                            type="month"
+                            value={row.end}
+                            disabled={row.current}
+                            onChange={(event) =>
+                              setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, end: event.target.value } : item)))
+                            }
+                            className="mt-1 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm text-white outline-none disabled:opacity-40"
+                          />
+                        </label>
+                      </div>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={row.current}
+                          onChange={(event) =>
+                            setExperiences((prev) =>
+                              prev.map((item, j) => (j === index ? { ...item, current: event.target.checked, end: event.target.checked ? "" : item.end } : item)),
+                            )
+                          }
+                        />
+                        Poste actuel
+                      </label>
+                      <textarea
+                        value={row.missions}
+                        onChange={(event) =>
+                          setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, missions: event.target.value } : item)))
+                        }
+                        rows={3}
+                        placeholder="Missions : ce que vous y avez réellement fait"
+                        className="w-full resize-none rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setExperiences((prev) => [...prev, emptyExperience()])}
+                    className="inline-flex items-center gap-2 text-sm font-medium text-[#A9AEFF]"
+                  >
+                    <Plus className="h-4 w-4" /> Ajouter une expérience
+                  </button>
                 </div>
               </section>
 
@@ -758,7 +858,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                     <TagPicker options={EXPERT_AVAILABILITY_OPTIONS} selected={availabilities} onChange={setAvailabilities} />
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-white/45">Expérience</p>
+                    <p className="text-xs font-medium text-white/45">Années d&apos;expérience</p>
                     <select
                       value={yearsExperience}
                       onChange={(e) => setYearsExperience(e.target.value)}
@@ -907,110 +1007,6 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                     placeholder="Approche pédagogique, expériences…"
                     className="w-full resize-none rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
                   />
-                </div>
-              </section>
-
-              <section id="experiences" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
-                <h2 className="text-sm font-semibold">Vos expériences</h2>
-                <p className="mt-1 text-xs text-white/45">
-                  Comme sur LinkedIn : poste, entreprise, logo, dates et missions. Visible sur votre fiche publique.
-                </p>
-                <div className="mt-5 space-y-4">
-                  {experiences.map((row, index) => (
-                    <div key={`exp-${index}`} className="space-y-3 rounded-2xl border border-white/10 p-4">
-                      <div className="flex items-center gap-3">
-                        {row.logoUrl ? (
-                          <span className="h-12 w-12 rounded-xl bg-white bg-cover bg-center" style={{ backgroundImage: `url(${row.logoUrl})` }} />
-                        ) : (
-                          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-xs font-bold text-white/50">
-                            Logo
-                          </span>
-                        )}
-                        <ExpertFileUpload
-                          folder="expert-logos"
-                          label={row.logoUrl ? "Changer le logo" : "Téléverser le logo"}
-                          onUploaded={(url) =>
-                            setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, logoUrl: url } : item)))
-                          }
-                        />
-                      </div>
-                      <input
-                        value={row.role}
-                        onChange={(event) =>
-                          setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, role: event.target.value } : item)))
-                        }
-                        placeholder="Poste (ex. Formateur IA, Responsable pédagogique)"
-                        className="w-full rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
-                      />
-                      <input
-                        value={row.company}
-                        onChange={(event) =>
-                          setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, company: event.target.value } : item)))
-                        }
-                        placeholder="Entreprise"
-                        className="w-full rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
-                      />
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <label className="text-xs text-white/45">
-                          Début
-                          <input
-                            type="month"
-                            value={row.start}
-                            onChange={(event) =>
-                              setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, start: event.target.value } : item)))
-                            }
-                            className="mt-1 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm text-white outline-none"
-                          />
-                        </label>
-                        <label className="text-xs text-white/45">
-                          Fin
-                          <input
-                            type="month"
-                            value={row.end}
-                            disabled={row.current}
-                            onChange={(event) =>
-                              setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, end: event.target.value } : item)))
-                            }
-                            className="mt-1 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm text-white outline-none disabled:opacity-40"
-                          />
-                        </label>
-                      </div>
-                      <label className="flex items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={row.current}
-                          onChange={(event) =>
-                            setExperiences((prev) =>
-                              prev.map((item, j) => (j === index ? { ...item, current: event.target.checked, end: event.target.checked ? "" : item.end } : item)),
-                            )
-                          }
-                        />
-                        Poste actuel
-                      </label>
-                      <textarea
-                        value={row.missions}
-                        onChange={(event) =>
-                          setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, missions: event.target.value } : item)))
-                        }
-                        rows={3}
-                        placeholder="Missions : ce que vous y avez réellement fait"
-                        className="w-full resize-none rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
-                      />
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setExperiences((prev) => [...prev, emptyExperience()])}
-                    className="inline-flex items-center gap-2 text-sm font-medium text-[#A9AEFF]"
-                  >
-                    <Plus className="h-4 w-4" /> Ajouter une expérience
-                  </button>
-                  <Link
-                    href="/dashboard/expert/documents"
-                    className="mt-4 inline-flex text-sm font-medium text-[#A9AEFF] hover:underline"
-                  >
-                    Ajouter CV / justificatifs →
-                  </Link>
                 </div>
               </section>
 

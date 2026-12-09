@@ -254,7 +254,8 @@ export function PublicExpertPageView({
                     </span>
                   )}
                   <div className="min-w-0">
-                    <p className="text-sm font-extrabold">{item.company}</p>
+                    <p className="text-sm font-extrabold">{item.role || item.company}</p>
+                    {item.role && item.company ? <p className="mt-0.5 text-sm text-[#D5DBEE]">{item.company}</p> : null}
                     {formatExperienceDates(item) ? (
                       <p className="mt-1 text-xs text-[#9AA3BD]">{formatExperienceDates(item)}</p>
                     ) : null}
@@ -283,23 +284,23 @@ export function PublicExpertPageView({
                 <p className="mt-2 text-sm text-[#9AA3BD]">Tarifs indicatifs · intra-entreprise</p>
                 <ul className="mt-5 grid gap-3 sm:grid-cols-3">
                   {profile.formations.slice(0, 6).map((item) => (
-                    <li key={item.id} className="overflow-hidden rounded-2xl bg-[#1A2140]">
-                      {item.coverUrl ? (
-                        <span className="block h-32 w-full bg-cover bg-center" style={{ backgroundImage: `url(${item.coverUrl})` }} />
-                      ) : (
-                        <span className="block h-32 w-full bg-[#2A2158]" />
-                      )}
-                      <div className="flex flex-col p-4">
-                      <p className="text-sm font-extrabold leading-snug">{item.title}</p>
-                      <p className="mt-2 text-sm leading-relaxed text-[#9AA3BD]">
-                        {item.tagline || firstSentence(item.summary) || [item.durationLabel, item.formats.join(" · ")].filter(Boolean).join(" · ")}
-                      </p>
-                      <Link
-                        href={item.href || "#demande"}
-                        className="mt-auto pt-4 text-sm font-extrabold text-[#A9AEFF] hover:underline"
-                      >
-                        Voir →
-                      </Link>
+                    <li key={item.id} className="relative min-h-[240px] overflow-hidden rounded-2xl bg-[#1A2140]">
+                      <span
+                        className="absolute inset-0 bg-cover bg-center"
+                        style={{ backgroundImage: item.coverUrl ? `url(${item.coverUrl})` : undefined, backgroundColor: "#2A2158" }}
+                      />
+                      <span className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/10" />
+                      <div className="relative flex min-h-[240px] flex-col justify-end p-4">
+                        <p className="text-base font-extrabold leading-snug text-white drop-shadow">{item.title}</p>
+                        <p className="mt-2 text-sm leading-relaxed text-white/80">
+                          {item.tagline || firstSentence(item.summary)}
+                        </p>
+                        <Link
+                          href={item.href || "#demande"}
+                          className="mt-3 text-sm font-extrabold text-white hover:underline"
+                        >
+                          Voir →
+                        </Link>
                       </div>
                     </li>
                   ))}

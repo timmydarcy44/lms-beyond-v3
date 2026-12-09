@@ -65,7 +65,6 @@ export function proposalToTrainingCourse(params: {
   const days = proposal.durationDays || (proposal.priceEur && proposal.priceEur % 2000 === 0 ? proposal.priceEur / 2000 : 2);
   const intra = proposal.indicativePriceHt ?? proposal.priceEur ?? priceFromDays(days);
   const presentation = stripMarkdownCopy(proposal.presentation);
-  const experience = stripMarkdownCopy(proposal.themeExperience ?? "");
   const tagline = proposal.tagline || firstSentence(presentation);
   const objectives = proposal.objectives
     .split("\n")
@@ -82,7 +81,7 @@ export function proposalToTrainingCourse(params: {
     slug,
     title: proposal.title,
     short_description: tagline || presentation.slice(0, 280) || null,
-    long_description: [presentation, experience ? `Expérience du formateur\n${experience}` : ""].filter(Boolean).join("\n\n") || null,
+    long_description: presentation || null,
     domain: proposal.domain || null,
     cover_url: proposal.coverUrl,
     duration: proposal.durationLabel || durationLabelFromDays(days),
@@ -100,7 +99,7 @@ export function proposalToTrainingCourse(params: {
     meta_description: tagline || presentation.slice(0, 160) || null,
     seo_tags: null,
     faq: null,
-    why_choose: experience ? [experience] : null,
+    why_choose: null,
     instructors: [
       {
         expert_id: expert.id,
@@ -119,7 +118,7 @@ export function proposalToTrainingCourse(params: {
     benefits: null,
     case_studies: null,
     deliverables: null,
-    methodology: experience ? [experience] : null,
+    methodology: null,
     illustrations: null,
     trainer_id: expert.id,
     trainer_name: expert.name,

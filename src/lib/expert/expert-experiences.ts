@@ -1,4 +1,5 @@
 export type ExpertExperience = {
+  role: string;
   company: string;
   logoUrl: string;
   start: string;
@@ -14,7 +15,7 @@ function text(value: unknown) {
 }
 
 export function emptyExperience(): ExpertExperience {
-  return { company: "", logoUrl: "", start: "", end: "", current: false, missions: "" };
+  return { role: "", company: "", logoUrl: "", start: "", end: "", current: false, missions: "" };
 }
 
 export function isExperienceEntry(value: unknown) {
@@ -32,10 +33,12 @@ export function parseExpertExperiences(references: unknown): ExpertExperience[] 
     if (!isExperienceEntry(item) || !item || typeof item !== "object") return [];
     const row = item as Record<string, unknown>;
     const company = text(row.company);
+    const role = text(row.role) || text(row.title);
     const missions = text(row.missions) || text(row.project);
-    if (!company && !missions) return [];
+    if (!company && !role && !missions) return [];
     return [
       {
+        role,
         company,
         logoUrl: text(row.logoUrl) || text(row.logo_url),
         start: text(row.start) || text(row.started_at),
@@ -51,6 +54,7 @@ export function serializeExpertExperiences(rows: ExpertExperience[]) {
   return rows
     .map((row) => ({
       _type: TYPE,
+      role: row.role.trim(),
       company: row.company.trim(),
       logoUrl: row.logoUrl.trim(),
       start: row.start.trim(),
@@ -58,7 +62,7 @@ export function serializeExpertExperiences(rows: ExpertExperience[]) {
       current: row.current,
       missions: row.missions.trim(),
     }))
-    .filter((row) => row.company || row.missions);
+    .filter((row) => row.company || row.role || row.missions);
 }
 
 export function formatExperienceDates(row: Pick<ExpertExperience, "start" | "end" | "current">) {

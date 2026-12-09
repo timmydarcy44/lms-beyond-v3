@@ -95,7 +95,6 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
   const [title, setTitle] = useState("");
   const [presentation, setPresentation] = useState("");
   const [tagline, setTagline] = useState("");
-  const [themeExperience, setThemeExperience] = useState("");
   const [objectives, setObjectives] = useState<string[]>([""]);
   const [prerequisites, setPrerequisites] = useState<string[]>([""]);
   const [audiences, setAudiences] = useState<string[]>([]);
@@ -115,7 +114,6 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     setTitle("");
     setPresentation("");
     setTagline("");
-    setThemeExperience("");
     setObjectives([""]);
     setPrerequisites([""]);
     setAudiences([]);
@@ -132,7 +130,6 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     setTitle(proposal.title);
     setPresentation(stripMarkdownCopy(proposal.presentation));
     setTagline(proposal.tagline ?? "");
-    setThemeExperience(proposal.themeExperience ?? "");
     setObjectives(stripLineList(proposal.objectives).length ? stripLineList(proposal.objectives) : [""]);
     setPrerequisites(stripLineList(proposal.prerequisites).length ? stripLineList(proposal.prerequisites) : [""]);
     const known = new Set(PUBLICS);
@@ -249,8 +246,6 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
                     ? "Ajoutez au moins une section, un chapitre et un sous-chapitre."
                     : !coverUrl
                       ? "Ajoutez une image de couverture."
-                    : themeExperience.trim().length < 40
-                      ? "Décrivez votre expérience sur ce sujet."
                     : null;
     if (missing) {
       toast.error(missing);
@@ -273,7 +268,6 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           days,
           coverUrl,
           tagline,
-          themeExperience,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -360,18 +354,6 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
             onChange={(event) => setTagline(event.target.value)}
             maxLength={160}
             placeholder="Ce que les équipes sauront faire après la session"
-          />
-        </label>
-
-        <label className="block space-y-2">
-          <span className="text-sm font-semibold text-white">Votre expérience sur ce sujet</span>
-          <p className="text-xs text-white/45">Missions réelles, contextes, ce que vous avez mis en place. Sans superlatif.</p>
-          <textarea
-            className={`${field} min-h-28`}
-            value={themeExperience}
-            onChange={(event) => setThemeExperience(event.target.value)}
-            maxLength={2000}
-            placeholder="Ex. J’ai déployé ChatGPT dans des équipes commerciales : cadrage des usages, prompts types, revue des livrables."
           />
         </label>
 

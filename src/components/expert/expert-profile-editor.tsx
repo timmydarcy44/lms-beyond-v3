@@ -913,7 +913,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
               <section id="experiences" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Vos expériences</h2>
                 <p className="mt-1 text-xs text-white/45">
-                  Missions visibles sur votre fiche publique. Logo, dates et ce que vous y avez fait.
+                  Comme sur LinkedIn : poste, entreprise, logo, dates et missions. Visible sur votre fiche publique.
                 </p>
                 <div className="mt-5 space-y-4">
                   {experiences.map((row, index) => (
@@ -934,6 +934,14 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                           }
                         />
                       </div>
+                      <input
+                        value={row.role}
+                        onChange={(event) =>
+                          setExperiences((prev) => prev.map((item, j) => (j === index ? { ...item, role: event.target.value } : item)))
+                        }
+                        placeholder="Poste (ex. Formateur IA, Responsable pédagogique)"
+                        className="w-full rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
                       <input
                         value={row.company}
                         onChange={(event) =>

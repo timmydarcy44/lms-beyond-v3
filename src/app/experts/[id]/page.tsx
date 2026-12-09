@@ -6,6 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { loadPublicAvailability } from "@/lib/expert/public-availability";
 import { loadPublicExpertRecord } from "@/lib/expert/public-expert-page";
+import { publicShareMetadata } from "@/lib/expert/public-share-meta";
 import { PublicExpertPageView } from "@/components/expert/public-expert-page-view";
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 
@@ -24,21 +25,15 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     return { title: profile.name, robots: { index: false, follow: false } };
   }
   const title = [profile.name, profile.headline].filter(Boolean).join(" · ");
-  const description = profile.tagline || profile.bio.slice(0, 160);
-  const url = `${BYOUND_PUBLIC_ORIGIN}/experts/${profile.publicSlug || profile.id}`;
-  return {
+  const description = profile.tagline || profile.bio.slice(0, 160) || `Formateur Byound : ${profile.name}.`;
+  return publicShareMetadata({
     title,
     description,
-    alternates: { canonical: url },
-    openGraph: {
-      title,
-      description,
-      url,
-      type: "profile",
-      images: profile.photoUrl ? [{ url: profile.photoUrl }] : undefined,
-    },
-    robots: { index: true, follow: true },
-  };
+    url: `/experts/${profile.publicSlug || profile.id}`,
+    image: profile.photoUrl,
+    type: "profile",
+    index: true,
+  });
 }
 
 export default async function PublicExpertPage({ params }: Params) {

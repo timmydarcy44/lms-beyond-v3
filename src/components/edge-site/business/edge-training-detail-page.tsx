@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo } from "react";
+import { PublicShareBar } from "@/components/expert/public-share-bar";
 import type { TrainingModule } from "@/lib/edge-site/training-catalog";
 import { catalogModuleToCourseRow, enrichCoursePublic } from "@/lib/training-courses/catalog-fallback";
 import {
@@ -71,6 +72,9 @@ type Props = {
   qualiopiCertified?: boolean;
   /** of_settings.qualiopi_activities.show_opco_public — désactivé par défaut. */
   showOpcoPublic?: boolean;
+  backHref?: string;
+  backLabel?: string;
+  shareUrl?: string | null;
 };
 
 function TrainingSectionNav({ items }: { items: { id: string; label: string }[] }) {
@@ -293,6 +297,9 @@ export function EdgeTrainingDetailPage({
   resultsIndicatorsMethod = null,
   qualiopiCertified = false,
   showOpcoPublic = false,
+  backHref,
+  backLabel,
+  shareUrl,
 }: Props) {
   const { links } = useEdgePremiumConfig();
   const detail = useMemo(
@@ -364,8 +371,8 @@ export function EdgeTrainingDetailPage({
           </div>
         ) : null}
         <div className="relative mx-auto max-w-6xl">
-          <Link href={catalogHref} className="text-xs font-medium text-white/50 hover:text-white">
-            ← Retour au catalogue
+          <Link href={backHref || catalogHref} className="text-xs font-medium text-white/50 hover:text-white">
+            ← {backLabel || "Retour au catalogue"}
           </Link>
           <div className="mt-6 grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
             <div>
@@ -401,6 +408,7 @@ export function EdgeTrainingDetailPage({
                   triggerVariant="outline-white"
                 />
               </div>
+              {shareUrl ? <PublicShareBar url={shareUrl} label="Partager" /> : null}
 
               <ul className="mt-6 flex flex-wrap gap-2">
                 {HERO_DIAGNOSTIC_BADGES.map((badge) => (

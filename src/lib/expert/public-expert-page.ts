@@ -9,6 +9,7 @@ import {
   missingPublicExpertFields,
   type PublicExpertRequiredField,
 } from "@/lib/expert/public-expert-gate";
+import { expertFormationPublicPath } from "@/lib/expert/proposal-to-course";
 import { slugifyExpertName } from "@/lib/expert/public-slug";
 import { getServiceRoleClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
@@ -271,11 +272,13 @@ export async function loadPublicExpertRecord(key: string): Promise<{
       id: item.id,
       title: item.title,
       summary: item.presentation,
-      href: `/experts/${profile.publicSlug || profile.id}#demande`,
+      href: expertFormationPublicPath(profile.publicSlug || profile.id, item),
       priceLabel:
         item.indicativePriceHt != null
           ? `À partir de ${item.indicativePriceHt.toLocaleString("fr-FR")} € HT`
-          : null,
+          : item.priceEur != null
+            ? `À partir de ${item.priceEur.toLocaleString("fr-FR")} € HT`
+            : null,
       durationLabel: item.durationLabel || null,
       domain: item.domain || null,
       badgeLabel: null,

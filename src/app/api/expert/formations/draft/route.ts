@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateJSON, generateText } from "@/lib/ai/openai-client";
 import { requireExpertWriter } from "@/lib/expert/formation-proposals";
-import { programIsFilled } from "@/lib/expert/proposal-program";
+import { clampProposalDays, programIsFilled } from "@/lib/expert/proposal-program";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
 
 export const dynamic = "force-dynamic";
@@ -82,7 +82,7 @@ Publics : ${audiences || "non précisés"}
 
 Génère un programme pédagogique Byound (formation inter-entreprises) :
 SECTION (titre + objectif) → CHAPITRES → SOUS-CHAPITRES (titres d’activités).
-2 à 8 sections, assez dense pour 1 à 5 journées. Titres concrets, progressifs, opérationnels.
+2 à 8 sections, calées sur ${clampProposalDays(body?.days)} journée(s) (Byound préconise 2 jours). Titres concrets, progressifs, opérationnels.
 Pas de contenu LMS, pas de slides, aucun chiffre inventé, aucun client nommé.
 Retourne { "program": [ ... ] }.`,
     PROGRAM_SCHEMA,

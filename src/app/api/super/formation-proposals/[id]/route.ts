@@ -21,8 +21,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     review_note: note || null,
     reviewed_at: new Date().toISOString(),
   };
-  let { data, error } = await db.from("expert_formation_proposals").update(patch).eq("id", id).select("id,expert_id").maybeSingle();
-  if (error && /reviewed_at|review_note|column/i.test(error.message)) {
+  let { data, error } = await db.from("expert_formation_proposals").update(patch).eq("id", id).select("id,expert_id,public_slug").maybeSingle();
+  if (error && /reviewed_at|review_note|public_slug|column/i.test(error.message)) {
     ({ data, error } = await db
       .from("expert_formation_proposals")
       .update({ status: patch.status })
@@ -43,5 +43,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   revalidatePath("/dashboard/expert/formations/proposer");
   revalidatePath(`/super/experts/${data.expert_id}`);
   revalidatePath(`/experts/${data.expert_id}`);
+  const publicSlug = "public_slug" in data ? String(data.public_slug || "") : "";
+  revalidatePath(`/experts/${data.expert_id}/formations/${publicSlug || data.id}`);
   return NextResponse.json({ ok: true });
 }

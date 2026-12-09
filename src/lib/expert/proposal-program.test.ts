@@ -1,15 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { createId } from "@/lib/training-courses/cms-types";
-import { emptyProposalProgram, indicativeDaysFromProgram, priceFromDays, programIsFilled } from "./proposal-program";
+import {
+  clampProposalDays,
+  emptyProposalProgram,
+  EXPERT_RECOMMENDED_DAYS,
+  indicativeDaysFromProgram,
+  priceFromDays,
+  programIsFilled,
+} from "./proposal-program";
 import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 
-describe("proposal program duration", () => {
-  it("reste à 1 journée pour un programme court", () => {
-    expect(indicativeDaysFromProgram(emptyProposalProgram())).toBe(1);
-    expect(priceFromDays(1)).toBe(2000);
+describe("proposal days and price", () => {
+  it("préconise 2 jours et calcule 2 000 € HT par jour", () => {
+    expect(clampProposalDays(undefined)).toBe(EXPERT_RECOMMENDED_DAYS);
+    expect(clampProposalDays(2)).toBe(2);
+    expect(clampProposalDays(9)).toBe(5);
+    expect(clampProposalDays(0)).toBe(1);
+    expect(priceFromDays(2)).toBe(4000);
   });
 
-  it("plafonne à 5 journées", () => {
+  it("ne dérive plus le tarif du volume de programme", () => {
+    expect(indicativeDaysFromProgram(emptyProposalProgram())).toBe(1);
+    expect(programIsFilled(emptyProposalProgram())).toBe(true);
     const sections: TrainingProgramSection[] = Array.from({ length: 12 }, (_, index) => ({
       id: createId(),
       title: `Section ${index + 1}`,
@@ -24,6 +36,5 @@ describe("proposal program duration", () => {
       })),
     }));
     expect(indicativeDaysFromProgram(sections)).toBe(5);
-    expect(programIsFilled(emptyProposalProgram())).toBe(true);
   });
 });

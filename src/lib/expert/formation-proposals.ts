@@ -1,7 +1,7 @@
 import { getSession } from "@/lib/auth/session";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { missingRelation } from "@/lib/expert/care-auth";
-import { parseProposalProgram } from "@/lib/expert/proposal-program";
+import { clampProposalDays, parseProposalProgram } from "@/lib/expert/proposal-program";
 import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -30,6 +30,9 @@ export type FormationProposal = {
   reviewNote: string | null;
   createdAt: string;
   reviewedAt: string | null;
+  coverUrl: string | null;
+  publicSlug: string | null;
+  durationDays: number | null;
 };
 
 const STATUSES = new Set<FormationProposalStatus>(["pending", "approved", "rejected"]);
@@ -37,6 +40,10 @@ const STATUSES = new Set<FormationProposalStatus>(["pending", "approved", "rejec
 function asStatus(value: unknown): FormationProposalStatus {
   const status = String(value ?? "pending");
   return STATUSES.has(status as FormationProposalStatus) ? (status as FormationProposalStatus) : "pending";
+}
+
+export function expertCanEditProposal(status: FormationProposal["status"]) {
+  return status === "pending" || status === "rejected";
 }
 
 function mapRow(row: Record<string, unknown>, expertName = ""): FormationProposal {
@@ -70,6 +77,12 @@ function mapRow(row: Record<string, unknown>, expertName = ""): FormationProposa
     reviewNote: row.review_note ? String(row.review_note) : null,
     createdAt: String(row.created_at ?? ""),
     reviewedAt: row.reviewed_at ? String(row.reviewed_at) : null,
+    coverUrl: String(row.cover_url ?? "").trim() || null,
+    publicSlug: String(row.public_slug ?? "").trim() || null,
+    durationDays:
+      row.duration_days == null || row.duration_days === ""
+        ? null
+        : clampProposalDays(row.duration_days),
   };
 }
 
@@ -157,4 +170,32 @@ export async function listFormationProposalsForReview(): Promise<{ rows: Formati
     return b.createdAt.localeCompare(a.createdAt);
   });
   return { rows, missing: false };
+}
+
+export async function getApprovedFormationProposal(
+  expertId: string,
+  key: string,
+): Promise<FormationProposal | null> {
+  const db = getServiceRoleClient();
+  if (!db) return null;
+  const slug = decodeURIComponent(key).trim();
+  if (!slug) return null;
+  let query = await db
+    .from("expert_formation_proposals")
+    .select("*")
+    .eq("expert_id", expertId)
+    .eq("status", "approved")
+    .eq("public_slug", slug)
+    .maybeSingle();
+  if (query.error || !query.data) {
+    query = await db
+      .from("expert_formation_proposals")
+      .select("*")
+      .eq("expert_id", expertId)
+      .eq("status", "approved")
+      .eq("id", slug)
+      .maybeSingle();
+  }
+  if (query.error || !query.data) return null;
+  return mapRow(query.data as Record<string, unknown>);
 }

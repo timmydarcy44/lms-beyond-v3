@@ -13,12 +13,7 @@ import {
   removeSection,
   removeSubchapter,
 } from "@/lib/training-courses/program-mutations";
-import {
-  EXPERT_DAY_RATE_EUR,
-  durationLabelFromDays,
-  indicativeDaysFromProgram,
-  priceFromDays,
-} from "@/lib/expert/proposal-program";
+import { EXPERT_DAY_RATE_EUR, durationLabelFromDays, priceFromDays } from "@/lib/expert/proposal-program";
 
 const input =
   "w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#7C83FF]";
@@ -26,11 +21,12 @@ const input =
 export function ProposalProgramEditor({
   sections,
   onChange,
+  days,
 }: {
   sections: TrainingProgramSection[];
   onChange: (next: TrainingProgramSection[]) => void;
+  days: number;
 }) {
-  const days = indicativeDaysFromProgram(sections);
   const counts = countProgram(sections);
   const price = priceFromDays(days);
 
@@ -41,7 +37,7 @@ export function ProposalProgramEditor({
           {durationLabelFromDays(days)} · {price.toLocaleString("fr-FR")} € HT
         </p>
         <p className="mt-1 text-xs text-white/50">
-          {EXPERT_DAY_RATE_EUR.toLocaleString("fr-FR")} € HT / jour · 1 à 5 journées selon le volume
+          {EXPERT_DAY_RATE_EUR.toLocaleString("fr-FR")} € HT / jour · durée choisie ci-dessus
           ({counts.sections} sections · {counts.chapters} chapitres · {counts.subchapters} sous-chapitres)
         </p>
       </div>

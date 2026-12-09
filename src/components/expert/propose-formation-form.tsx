@@ -4,10 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { SelectChip } from "@/components/expert/register/expert-register-ui";
-import type { FormationProposal } from "@/lib/expert/formation-proposals";
+import { expertCanEditProposal, type FormationProposal } from "@/lib/expert/formation-proposals";
 import { ProposalProgramEditor } from "@/components/expert/proposal-program-editor";
 import {
+  EXPERT_DAY_RATE_EUR,
+  EXPERT_MAX_DAYS,
+  EXPERT_RECOMMENDED_DAYS,
   emptyProposalProgram,
+  priceFromDays,
   programIsFilled,
 } from "@/lib/expert/proposal-program";
 import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
@@ -79,8 +83,14 @@ function RevolutLines({
   );
 }
 
+function splitLines(value: string) {
+  return value.split(/\n/).map((line) => line.trim()).filter(Boolean);
+}
+
 export function ProposeFormationForm({ proposals }: { proposals: FormationProposal[] }) {
   const router = useRouter();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [consultOnly, setConsultOnly] = useState(false);
   const [title, setTitle] = useState("");
   const [presentation, setPresentation] = useState("");
   const [objectives, setObjectives] = useState<string[]>([""]);
@@ -88,9 +98,49 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
   const [audiences, setAudiences] = useState<string[]>([]);
   const [formats, setFormats] = useState<string[]>([]);
   const [program, setProgram] = useState<TrainingProgramSection[]>(emptyProposalProgram);
+  const [days, setDays] = useState(EXPERT_RECOMMENDED_DAYS);
+  const [coverUrl, setCoverUrl] = useState("");
+  const [coverBusy, setCoverBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ai, setAi] = useState<"presentation" | "content" | "objectifs" | "prerequis" | null>(null);
   const [sent, setSent] = useState(false);
+  const locked = consultOnly;
+
+  const resetForm = () => {
+    setEditingId(null);
+    setConsultOnly(false);
+    setTitle("");
+    setPresentation("");
+    setObjectives([""]);
+    setPrerequisites([""]);
+    setAudiences([]);
+    setFormats([]);
+    setProgram(emptyProposalProgram());
+    setDays(EXPERT_RECOMMENDED_DAYS);
+    setCoverUrl("");
+    setSent(false);
+  };
+
+  const fillFromProposal = (proposal: FormationProposal, mode: "edit" | "consult") => {
+    setEditingId(proposal.id);
+    setConsultOnly(mode === "consult");
+    setTitle(proposal.title);
+    setPresentation(proposal.presentation);
+    setObjectives(splitLines(proposal.objectives).length ? splitLines(proposal.objectives) : [""]);
+    setPrerequisites(splitLines(proposal.prerequisites).length ? splitLines(proposal.prerequisites) : [""]);
+    const known = new Set(PUBLICS);
+    const selected: string[] = [];
+    for (const row of proposal.audience.split(/[\n,]/).map((item) => item.trim()).filter(Boolean)) {
+      if (known.has(row) && !selected.includes(row)) selected.push(row);
+    }
+    setAudiences(selected);
+    setFormats(proposal.formats);
+    setProgram(proposal.program.length ? proposal.program : emptyProposalProgram());
+    setDays(proposal.durationDays || EXPERT_RECOMMENDED_DAYS);
+    setCoverUrl(proposal.coverUrl ?? "");
+    setSent(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const draftLines = async (kind: "objectifs" | "prerequis") => {
     if (title.trim().length < 3) {
@@ -149,6 +199,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           presentation,
           objectives: objectives.filter((line) => line.trim()).join("\n"),
           audiences,
+          days,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -171,6 +222,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
   };
 
   const submit = async () => {
+    if (locked) return;
     const objectiveText = objectives.map((line) => line.trim()).filter(Boolean).join("\n");
     const prerequisiteText = prerequisites.map((line) => line.trim()).filter(Boolean).join("\n");
     const missing =
@@ -188,6 +240,8 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
                   ? "Choisissez au moins un format."
                   : !programIsFilled(program)
                     ? "Ajoutez au moins une section, un chapitre et un sous-chapitre."
+                    : !coverUrl
+                      ? "Ajoutez une image de couverture."
                     : null;
     if (missing) {
       toast.error(missing);
@@ -195,8 +249,9 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     }
     setBusy(true);
     try {
-      const res = await fetch("/api/expert/formations/proposals", {
-        method: "POST",
+      const url = editingId ? `/api/expert/formations/proposals/${editingId}` : "/api/expert/formations/proposals";
+      const res = await fetch(url, {
+        method: editingId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
@@ -206,19 +261,24 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           audiences,
           formats,
           program,
+          days,
+          coverUrl,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || "Envoi impossible.");
-      setTitle("");
-      setPresentation("");
-      setObjectives([""]);
-      setPrerequisites([""]);
-      setAudiences([]);
-      setFormats([]);
-      setProgram(emptyProposalProgram());
+      const wasEdit = Boolean(editingId);
+      resetForm();
       setSent(true);
-      toast.success(json?.mailed ? "Proposition envoyée. Byound a été prévenu." : "Proposition envoyée.");
+      toast.success(
+        wasEdit
+          ? json?.mailed
+            ? "Corrections envoyées. Byound a été prévenu."
+            : "Proposition mise à jour."
+          : json?.mailed
+            ? "Proposition envoyée. Byound a été prévenu."
+            : "Proposition envoyée.",
+      );
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Envoi impossible.");
@@ -227,11 +287,35 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     }
   };
 
+  const removeProposal = async (proposal: FormationProposal) => {
+    if (!confirm(`Supprimer « ${proposal.title} » ?`)) return;
+    try {
+      const res = await fetch(`/api/expert/formations/proposals/${proposal.id}`, { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || "Suppression impossible.");
+      toast.success("Proposition supprimée.");
+      if (editingId === proposal.id) resetForm();
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Suppression impossible.");
+    }
+  };
+
   return (
     <div className="space-y-4">
       {sent ? (
         <p className="rounded-[24px] border border-white/10 bg-white/[0.06] px-5 py-4 text-sm font-semibold text-white" role="status">
-          Proposition envoyée. Byound a reçu l’alerte.
+          Proposition enregistrée. Byound a reçu l’alerte.
+        </p>
+      ) : null}
+      {locked ? (
+        <p className="rounded-[24px] border border-white/10 bg-white/[0.06] px-5 py-4 text-sm font-semibold text-white" role="status">
+          Formation validée par Super : consultation uniquement.
+        </p>
+      ) : null}
+      {editingId && !locked ? (
+        <p className="rounded-[24px] border border-amber-500/20 bg-amber-500/10 px-5 py-4 text-sm font-semibold text-amber-50" role="status">
+          Correction de la proposition. Super recevra de nouveau le dossier s’il avait été refusé.
         </p>
       ) : null}
       <form
@@ -241,6 +325,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           void submit();
         }}
       >
+        <fieldset disabled={locked} className="space-y-6 border-0 p-0">
         <label className="block space-y-2">
           <span className="text-sm font-semibold text-white">Nom de la formation</span>
           <input className={field} value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} required />
@@ -296,6 +381,56 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
         </div>
 
         <div className="space-y-2">
+          <p className="text-sm font-semibold text-white">Nombre de journées</p>
+          <p className="text-xs text-white/45">
+            Byound préconise 2 jours. Tarif interne : {EXPERT_DAY_RATE_EUR.toLocaleString("fr-FR")} € HT / jour.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {Array.from({ length: EXPERT_MAX_DAYS }, (_, index) => index + 1).map((value) => (
+              <SelectChip
+                key={value}
+                label={value === EXPERT_RECOMMENDED_DAYS ? `${value} j. (conseillé)` : `${value} j.`}
+                selected={days === value}
+                onToggle={() => setDays(value)}
+              />
+            ))}
+          </div>
+          <p className="text-sm font-semibold text-white">
+            {priceFromDays(days).toLocaleString("fr-FR")} € HT pour {days} jour{days > 1 ? "s" : ""}
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-white">Image de couverture</p>
+          <p className="text-xs text-white/45">JPEG, PNG ou WebP, affichée sur la fiche publique.</p>
+          {coverUrl ? (
+            <span className="block h-40 w-full rounded-2xl bg-cover bg-center" style={{ backgroundImage: `url(${coverUrl})` }} />
+          ) : null}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="block w-full text-sm text-white/70 file:mr-3 file:rounded-full file:border-0 file:bg-white file:px-4 file:py-2 file:text-sm file:font-bold file:text-[#07080B]"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              setCoverBusy(true);
+              const body = new FormData();
+              body.append("file", file);
+              body.append("folder", "expert-covers");
+              void fetch("/api/upload", { method: "POST", body })
+                .then(async (res) => {
+                  const json = await res.json().catch(() => ({}));
+                  if (!res.ok) throw new Error(json?.error || "Envoi de la cover impossible.");
+                  setCoverUrl(String(json.url ?? ""));
+                })
+                .catch((error) => toast.error(error instanceof Error ? error.message : "Envoi de la cover impossible."))
+                .finally(() => setCoverBusy(false));
+            }}
+          />
+          {coverBusy ? <p className="text-xs text-white/45">Envoi de l’image…</p> : null}
+        </div>
+
+        <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-semibold text-white">Contenu</p>
             <button type="button" className={aiButton} disabled={ai === "content"} onClick={() => void draft("content")}>
@@ -303,18 +438,40 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
             </button>
           </div>
           <p className="text-xs text-white/45">
-            Byound AI structure sections, chapitres et sous-chapitres à partir de la description. Vous pouvez ensuite modifier ou supprimer. Durée 1 à 5 jours · 2 000 € HT / jour.
+            Byound AI structure sections, chapitres et sous-chapitres à partir de la description. Vous pouvez ensuite modifier ou supprimer. La durée et le tarif viennent du nombre de jours choisi plus haut.
           </p>
-          <ProposalProgramEditor sections={program} onChange={setProgram} />
+          <ProposalProgramEditor sections={program} onChange={setProgram} days={days} />
         </div>
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="flex h-14 w-full items-center justify-center rounded-full bg-white text-[15px] font-extrabold text-[#07080B] disabled:opacity-60"
-        >
-          {busy ? "Envoi…" : "Proposer la formation"}
-        </button>
+        </fieldset>
+        {locked ? (
+          <button
+            type="button"
+            onClick={resetForm}
+            className="flex h-14 w-full items-center justify-center rounded-full border border-white/15 text-[15px] font-extrabold text-white"
+          >
+            Fermer
+          </button>
+        ) : (
+          <div className="space-y-3">
+            <button
+              type="submit"
+              disabled={busy}
+              className="flex h-14 w-full items-center justify-center rounded-full bg-white text-[15px] font-extrabold text-[#07080B] disabled:opacity-60"
+            >
+              {busy ? "Envoi…" : editingId ? "Enregistrer les corrections" : "Proposer la formation"}
+            </button>
+            {editingId ? (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="flex h-12 w-full items-center justify-center rounded-full border border-white/15 text-sm font-bold text-white/80"
+              >
+                Annuler
+              </button>
+            ) : null}
+          </div>
+        )}
       </form>
 
       {proposals.length ? (
@@ -333,6 +490,42 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
                 </p>
               ) : null}
               {item.reviewNote ? <p className="mt-2 text-sm text-white/55">{item.reviewNote}</p> : null}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {expertCanEditProposal(item.status) ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => fillFromProposal(item, "edit")}
+                      className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white"
+                    >
+                      Modifier
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void removeProposal(item)}
+                      className="rounded-full bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-100"
+                    >
+                      Supprimer
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => fillFromProposal(item, "consult")}
+                    className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white"
+                  >
+                    Consulter
+                  </button>
+                )}
+                {item.status === "approved" && item.publicSlug ? (
+                  <a
+                    href={`/experts/${item.expertId}/formations/${item.publicSlug}`}
+                    className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white"
+                  >
+                    Voir la page publique
+                  </a>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

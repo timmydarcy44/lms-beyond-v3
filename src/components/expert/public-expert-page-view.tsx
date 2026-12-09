@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Award, Check, Cpu, Lightbulb, Megaphone, Sparkles } from "lucide-react";
 import { PublicExpertCta } from "@/components/expert/public-expert-cta";
+import { PublicShareBar } from "@/components/expert/public-share-bar";
+import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { publicExpertFieldLabel } from "@/lib/expert/public-expert-gate";
 import type { MonthAvailability } from "@/lib/expert/public-availability";
 import type { PublicExpertProfile } from "@/lib/expert/public-expert-page";
@@ -156,6 +158,9 @@ export function PublicExpertPageView({
                       );
                     })}
                   </p>
+                ) : null}
+                {profile.published ? (
+                  <PublicShareBar url={`${BYOUND_PUBLIC_ORIGIN}/experts/${slug}`} label="Partager" />
                 ) : null}
               </div>
             </div>

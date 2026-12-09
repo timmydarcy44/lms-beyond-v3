@@ -1,0 +1,87 @@
+import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import { notifyFormationProposal } from "@/lib/email/formation-proposal-notice";
+import {
+  expertCanEditProposal,
+  FORMATION_PROPOSAL_SQL_HINT,
+  requireExpertWriter,
+  type FormationProposalStatus,
+} from "@/lib/expert/formation-proposals";
+import { missingRelation } from "@/lib/expert/care-auth";
+import { missingProposalColumn, parseProposalInput, proposalWritePayload } from "@/lib/expert/proposal-write";
+
+function asStatus(value: unknown): FormationProposalStatus {
+  if (value === "approved" || value === "rejected" || value === "pending") return value;
+  return "pending";
+}
+
+export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const gate = await requireExpertWriter();
+  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  const { id } = await context.params;
+  const { data, error: fetchError } = await gate.db
+    .from("expert_formation_proposals")
+    .select("id,status")
+    .eq("id", id)
+    .eq("expert_id", gate.expertId)
+    .maybeSingle();
+  if (fetchError || !data) return NextResponse.json({ error: "Proposition introuvable." }, { status: 404 });
+  if (!expertCanEditProposal(asStatus(data.status))) {
+    return NextResponse.json({ error: "Cette formation est validée. Vous pouvez seulement la consulter." }, { status: 403 });
+  }
+  const parsed = parseProposalInput((await request.json().catch(() => null)) as Record<string, unknown> | null);
+  if (parsed.error) return NextResponse.json({ error: parsed.error }, { status: 400 });
+  const payload = proposalWritePayload(parsed, { status: "pending" });
+  let { error } = await gate.db.from("expert_formation_proposals").update(payload).eq("id", id).eq("expert_id", gate.expertId);
+  if (error && /program_structure|duration_label|duration_days|cover_url|public_slug/i.test(error.message)) {
+    const fallback = { ...payload };
+    delete fallback.program_structure;
+    delete fallback.duration_label;
+    delete fallback.duration_days;
+    delete fallback.cover_url;
+    delete fallback.public_slug;
+    ({ error } = await gate.db.from("expert_formation_proposals").update(fallback).eq("id", id).eq("expert_id", gate.expertId));
+  }
+  if (error) {
+    return NextResponse.json(
+      { error: missingRelation(error) || missingProposalColumn(error) ? FORMATION_PROPOSAL_SQL_HINT : error.message },
+      { status: 500 },
+    );
+  }
+  const mailed =
+    asStatus(data.status) === "rejected"
+      ? await notifyFormationProposal({
+          expertName: gate.expertName,
+          expertId: gate.expertId,
+          title: parsed.title,
+          priceEur: parsed.priceEur,
+          formats: parsed.formats,
+        })
+      : false;
+  revalidatePath("/dashboard/expert/formations/proposer");
+  revalidatePath(`/super/experts/${gate.expertId}`);
+  revalidatePath("/super/formations-proposees");
+  return NextResponse.json({ ok: true, mailed });
+}
+
+export async function DELETE(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const gate = await requireExpertWriter();
+  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  const { id } = await context.params;
+  const { data, error: fetchError } = await gate.db
+    .from("expert_formation_proposals")
+    .select("id,status")
+    .eq("id", id)
+    .eq("expert_id", gate.expertId)
+    .maybeSingle();
+  if (fetchError || !data) return NextResponse.json({ error: "Proposition introuvable." }, { status: 404 });
+  if (!expertCanEditProposal(asStatus(data.status))) {
+    return NextResponse.json({ error: "Une formation validée ne peut pas être supprimée." }, { status: 403 });
+  }
+  const { error } = await gate.db.from("expert_formation_proposals").delete().eq("id", id).eq("expert_id", gate.expertId);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  revalidatePath("/dashboard/expert/formations/proposer");
+  revalidatePath(`/super/experts/${gate.expertId}`);
+  revalidatePath("/super/formations-proposees");
+  return NextResponse.json({ ok: true });
+}

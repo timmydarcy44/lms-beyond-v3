@@ -11,6 +11,13 @@ function countProgram(sections: TrainingProgramSection[]) {
 
 export const EXPERT_DAY_RATE_EUR = 2000;
 export const EXPERT_MAX_DAYS = 5;
+export const EXPERT_RECOMMENDED_DAYS = 2;
+
+export function clampProposalDays(value: unknown): number {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return EXPERT_RECOMMENDED_DAYS;
+  return Math.min(EXPERT_MAX_DAYS, Math.max(1, n));
+}
 
 export function emptyProposalProgram(): TrainingProgramSection[] {
   return [

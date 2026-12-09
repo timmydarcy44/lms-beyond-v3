@@ -1,0 +1,104 @@
+import {
+  clampProposalDays,
+  durationLabelFromDays,
+  parseProposalProgram,
+  priceFromDays,
+  programIsFilled,
+  programToContent,
+} from "@/lib/expert/proposal-program";
+
+const FORMATS = ["En entreprise", "Au sein de Byound (Caen)", "E-learning", "Visio"];
+
+function clean(value: unknown, max: number) {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+}
+
+function cleanBlock(value: unknown, max: number) {
+  return typeof value === "string" ? value.replace(/\r\n/g, "\n").trim().slice(0, max) : "";
+}
+
+function lines(value: unknown, max: number) {
+  return cleanBlock(value, max)
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+export function parseProposalInput(body: Record<string, unknown> | null) {
+  const title = clean(body?.title, 160);
+  const presentation = cleanBlock(body?.presentation, 4000);
+  const objectives = lines(body?.objectives, 4000);
+  const prerequisites = lines(body?.prerequisites, 4000);
+  const audiences = Array.isArray(body?.audiences)
+    ? body.audiences.map((item: unknown) => clean(item, 80)).filter(Boolean).slice(0, 12)
+    : lines(body?.audience, 2000);
+  const program = parseProposalProgram(body?.program);
+  const days = clampProposalDays(body?.days);
+  const priceEur = priceFromDays(days);
+  const durationLabel = durationLabelFromDays(days);
+  const content = programToContent(program).slice(0, 6000);
+  const coverUrl = clean(body?.coverUrl, 2000);
+  const formats = Array.isArray(body?.formats)
+    ? FORMATS.filter((format) => body.formats.map(String).includes(format))
+    : [];
+  const error =
+    title.length < 3
+      ? "Indiquez le nom de la formation."
+      : presentation.length < 8
+        ? "Décrivez la formation."
+        : !objectives.length
+          ? "Ajoutez au moins un objectif pédagogique."
+          : !prerequisites.length
+            ? "Ajoutez au moins un prérequis."
+            : !audiences.length
+              ? "Choisissez au moins un public."
+              : !formats.length
+                ? "Choisissez au moins un format."
+                : !programIsFilled(program) || content.length < 8
+                  ? "Ajoutez au moins une section, un chapitre et un sous-chapitre."
+                  : !coverUrl
+                    ? "Ajoutez une image de couverture."
+                    : null;
+  return {
+    error,
+    title,
+    presentation,
+    objectives,
+    prerequisites,
+    audiences,
+    program,
+    days,
+    priceEur,
+    durationLabel,
+    content,
+    coverUrl,
+    formats,
+  };
+}
+
+export function proposalWritePayload(
+  parsed: ReturnType<typeof parseProposalInput>,
+  extra: Record<string, unknown> = {},
+) {
+  return {
+    title: parsed.title,
+    presentation: parsed.presentation,
+    objectives: parsed.objectives.join("\n"),
+    prerequisites: parsed.prerequisites.join("\n"),
+    audience: parsed.audiences.join("\n"),
+    content: parsed.content,
+    program_structure: parsed.program,
+    price_eur: parsed.priceEur,
+    duration_label: parsed.durationLabel,
+    duration_days: parsed.days,
+    cover_url: parsed.coverUrl,
+    formats: parsed.formats,
+    ...extra,
+  };
+}
+
+export function missingProposalColumn(error: { code?: string; message?: string } | null) {
+  if (!error) return false;
+  if (error.code === "42703" || error.code === "PGRST204") return true;
+  return /column .* does not exist/i.test(error.message ?? "");
+}

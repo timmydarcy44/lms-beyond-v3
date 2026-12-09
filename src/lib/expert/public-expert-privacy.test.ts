@@ -39,7 +39,7 @@ describe("public expert privacy", () => {
       ],
       reviews: [],
       catalog: [],
-      stats: { sessions: 12, rating: 4.8 },
+      stats: { sessions: 12, rating: 4.8, openBadges: 2 },
     };
     const extra = {
       ...profile,

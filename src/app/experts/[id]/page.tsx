@@ -7,6 +7,7 @@ import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { loadPublicAvailability } from "@/lib/expert/public-availability";
 import { loadPublicExpertRecord } from "@/lib/expert/public-expert-page";
 import { PublicExpertPageView } from "@/components/expert/public-expert-page-view";
+import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -74,9 +75,9 @@ export default async function PublicExpertPage({ params }: Params) {
     : null;
 
   return (
-    <>
+    <EdgePremiumShell overlayNav={false} showTopBar={false}>
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} /> : null}
       <PublicExpertPageView profile={profile} initials={initials} months={months} />
-    </>
+    </EdgePremiumShell>
   );
 }

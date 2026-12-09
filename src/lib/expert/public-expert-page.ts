@@ -64,13 +64,13 @@ export type PublicExpertProfile = {
   formations: PublicExpertFormation[];
   reviews: PublicExpertReview[];
   catalog: PublicCatalogCard[];
-  stats: { sessions: number | null; rating: number | null };
+  stats: { sessions: number | null; rating: number | null; openBadges: number | null };
 };
 
 const UUID_SELECT =
-  "id,first_name,last_name,headline,bio,bio_long,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status,verified_at,public_slug,tagline,languages,approach_points";
+  "id,first_name,last_name,headline,bio,bio_long,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status,verified_at,public_slug,tagline,languages,approach_points,open_badges";
 const UUID_SELECT_FALLBACK =
-  "id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status,verified_at,public_slug";
+  "id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status,verified_at,public_slug,open_badges";
 
 function text(value: unknown) {
   if (typeof value === "string") return value.trim();
@@ -95,8 +95,17 @@ type ExpertDb = NonNullable<Awaited<ReturnType<typeof getServiceRoleClientOrFall
 
 async function selectBy(db: ExpertDb, column: "id" | "public_slug", value: string) {
   let { data, error } = await db.from("experts").select(UUID_SELECT).eq(column, value).maybeSingle();
-  if (error && /verified_at|public_slug|tagline|bio_long|languages|approach_points|column|schema cache|PGRST/i.test(error.message)) {
+  if (error && /verified_at|public_slug|tagline|bio_long|languages|approach_points|open_badges|column|schema cache|PGRST/i.test(error.message)) {
     ({ data, error } = await db.from("experts").select(UUID_SELECT_FALLBACK).eq(column, value).maybeSingle());
+  }
+  if (error && /open_badges/i.test(error.message)) {
+    ({ data, error } = await db
+      .from("experts")
+      .select(
+        "id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status,verified_at,public_slug",
+      )
+      .eq(column, value)
+      .maybeSingle());
   }
   if (error) return null;
   return data as Record<string, unknown> | null;
@@ -234,8 +243,14 @@ function mapProfile(data: Record<string, unknown>): PublicExpertProfile {
     formations: [],
     reviews: [],
     catalog: [],
-    stats: { sessions: null, rating: null },
+    stats: { sessions: null, rating: null, openBadges: badgeCount(data.open_badges) },
   };
+}
+
+function badgeCount(value: unknown) {
+  if (!Array.isArray(value)) return null;
+  const count = value.filter((item) => item != null && item !== "").length;
+  return count > 0 ? count : null;
 }
 
 export async function loadPublicExpertRecord(key: string): Promise<{
@@ -277,9 +292,16 @@ export async function loadPublicExpertRecord(key: string): Promise<{
   const extras = await loadPublicExtras(db, profile.id, profile.specialties).catch(() => ({
     reviews: [] as PublicExpertReview[],
     catalog: [] as PublicCatalogCard[],
-    stats: { sessions: null as number | null, rating: null as number | null },
+    stats: { sessions: null as number | null, rating: null as number | null, openBadges: null as number | null },
   }));
-  return { profile: { ...profile, formations, ...extras } };
+  return {
+    profile: {
+      ...profile,
+      formations,
+      ...extras,
+      stats: { ...extras.stats, openBadges: profile.stats.openBadges },
+    },
+  };
 }
 
 async function loadPublicExtras(db: ExpertDb,
@@ -336,7 +358,7 @@ async function loadPublicExtras(db: ExpertDb,
   return {
     reviews,
     catalog,
-    stats: { sessions: sessions || null, rating },
+    stats: { sessions: sessions || null, rating, openBadges: null },
   };
 }
 

@@ -55,12 +55,12 @@ export function PublicExpertRequestForm({
   return (
     <form id="demande" onSubmit={(event) => void onSubmit(event)} className="space-y-3">
       <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-      <input name="company" required placeholder="Entreprise" className="w-full rounded-2xl border border-black/10 px-4 py-3 text-sm" />
-      <input name="contactName" required placeholder="Votre nom" className="w-full rounded-2xl border border-black/10 px-4 py-3 text-sm" />
-      <input name="contactEmail" type="email" required placeholder="E-mail professionnel" className="w-full rounded-2xl border border-black/10 px-4 py-3 text-sm" />
-      <input name="contactPhone" placeholder="Téléphone (optionnel)" className="w-full rounded-2xl border border-black/10 px-4 py-3 text-sm" />
+      <input name="company" required placeholder="Entreprise" className="w-full rounded-2xl border border-black/10 bg-[#F6F7FB] px-4 py-3 text-sm" />
+      <input name="contactName" required placeholder="Votre nom" className="w-full rounded-2xl border border-black/10 bg-[#F6F7FB] px-4 py-3 text-sm" />
+      <input name="contactEmail" type="email" required placeholder="E-mail professionnel" className="w-full rounded-2xl border border-black/10 bg-[#F6F7FB] px-4 py-3 text-sm" />
+      <input name="contactPhone" placeholder="Téléphone (optionnel)" className="w-full rounded-2xl border border-black/10 bg-[#F6F7FB] px-4 py-3 text-sm" />
       {formations.length ? (
-        <select name="formationTitle" className="w-full rounded-2xl border border-black/10 px-4 py-3 text-sm">
+        <select name="formationTitle" className="w-full rounded-2xl border border-black/10 bg-[#F6F7FB] px-4 py-3 text-sm">
           <option value="">Formation souhaitée (optionnel)</option>
           {formations.map((item) => (
             <option key={item.id} value={item.title}>
@@ -69,21 +69,21 @@ export function PublicExpertRequestForm({
           ))}
         </select>
       ) : null}
-      <input name="headcount" placeholder="Nombre de participants" className="w-full rounded-2xl border border-black/10 px-4 py-3 text-sm" />
-      <input name="periodLabel" placeholder="Période souhaitée" className="w-full rounded-2xl border border-black/10 px-4 py-3 text-sm" />
+      <input name="headcount" placeholder="Nombre de participants" className="w-full rounded-2xl border border-black/10 bg-[#F6F7FB] px-4 py-3 text-sm" />
+      <input name="periodLabel" placeholder="Période souhaitée" className="w-full rounded-2xl border border-black/10 bg-[#F6F7FB] px-4 py-3 text-sm" />
       <textarea
         name="need"
         required
         minLength={20}
         rows={4}
         placeholder={`Votre besoin pour ${firstName || "cet expert"}`}
-        className="w-full resize-none rounded-2xl border border-black/10 px-4 py-3 text-sm"
+        className="w-full resize-none rounded-2xl border border-black/10 bg-[#F6F7FB] px-4 py-3 text-sm"
       />
       {status === "error" ? <p className="text-sm text-[#9B2C2C]">{message}</p> : null}
       <button
         type="submit"
         disabled={status === "sending"}
-        className="w-full rounded-full bg-[#07080B] px-4 py-3 text-sm font-extrabold text-[#F4F5F7] disabled:opacity-60"
+        className="w-full rounded-full bg-[#0B1024] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60"
       >
         {status === "sending" ? "Envoi…" : "Demander une intervention"}
       </button>

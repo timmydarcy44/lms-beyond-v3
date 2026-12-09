@@ -114,14 +114,14 @@ export function AgendaView({
               <button
                 type="button"
                 onClick={() => setView("day")}
-                className={`h-10 rounded-full px-4 text-sm font-extrabold ${view === "day" ? "bg-[#FF4B4B] text-[#04140C]" : "text-[#B5BAC6]"}`}
+                className={`h-10 rounded-full px-4 text-sm font-extrabold ${view === "day" ? "bg-white text-[#070b1f]" : "text-[#B5BAC6]"}`}
               >
                 Jour
               </button>
               <button
                 type="button"
                 onClick={() => setView("week")}
-                className={`h-10 rounded-full px-4 text-sm font-extrabold ${view === "week" ? "bg-[#FF4B4B] text-[#04140C]" : "text-[#B5BAC6]"}`}
+                className={`h-10 rounded-full px-4 text-sm font-extrabold ${view === "week" ? "bg-white text-[#070b1f]" : "text-[#B5BAC6]"}`}
               >
                 Semaine
               </button>
@@ -155,11 +155,11 @@ export function AgendaView({
                     setSelected(day);
                     setView("day");
                   }}
-                  className={`flex min-w-[72px] flex-1 flex-col items-center rounded-[22px] px-2 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB4B8] ${active ? "bg-[#FF4B4B] text-[#04140C]" : "text-[#F4F5F7]"}`}
+                  className={`flex min-w-[72px] flex-1 flex-col items-center rounded-[22px] px-2 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9AEFF] ${active ? "bg-white text-[#070b1f]" : "text-[#F4F5F7]"}`}
                 >
                   <span className="text-xs font-semibold">{weekdayShort(day)}</span>
                   <span className="text-[22px] font-extrabold leading-none">{day.getDate()}</span>
-                  <span className={`mt-1 h-1.5 w-1.5 rounded-full ${occupied ? (active ? "bg-[#04140C]" : "bg-[#FF4B4B]") : hasFree ? "bg-[#9096A3]" : "bg-transparent"}`} />
+                  <span className={`mt-1 h-1.5 w-1.5 rounded-full ${occupied ? (active ? "bg-[#04140C]" : "bg-[#7C83FF]") : hasFree ? "bg-[#9096A3]" : "bg-transparent"}`} />
                 </button>
               );
             })}
@@ -379,9 +379,9 @@ function AgendaGrid({
                         kind === "indisponible"
                           ? "bg-[#1E2130] text-[#9096A3]"
                           : kind === "disponible"
-                            ? "border border-dashed border-[#FF4B4B]/50 bg-[#FF4B4B]/10"
+                            ? "border border-dashed border-[#7C83FF]/50 bg-[#7C83FF]/10"
                             : occupied
-                              ? "cursor-pointer bg-[#FF4B4B] text-[#04140C]"
+                              ? "cursor-pointer bg-[#7C83FF] text-[#070b1f]"
                               : "bg-[#262A36]"
                       }`}
                       style={{
@@ -408,7 +408,7 @@ function AgendaGrid({
                 })}
               {drag && drag.day === dayIndex ? (
                 <div
-                  className="pointer-events-none absolute inset-x-1 rounded-xl bg-[#FF4B4B]/35 ring-1 ring-[#FF4B4B]"
+                  className="pointer-events-none absolute inset-x-1 rounded-xl bg-[#7C83FF]/35 ring-1 ring-[#7C83FF]"
                   style={{
                     top: (Math.min(drag.from, drag.to) / 60) * HOUR_PX,
                     height: Math.max(16, (Math.abs(drag.to - drag.from) / 60) * HOUR_PX),
@@ -492,7 +492,7 @@ function AppointmentSheet({ slot, onClose }: { slot: ExpertSlot; onClose: () => 
             <div>
               <dt className="text-[#9096A3]">E-mail</dt>
               <dd>
-                <a className="font-extrabold text-[#FF4B4B]" href={`mailto:${slot.clientEmail}`}>
+                <a className="font-extrabold text-[#7C83FF]" href={`mailto:${slot.clientEmail}`}>
                   {slot.clientEmail}
                 </a>
               </dd>
@@ -502,7 +502,7 @@ function AppointmentSheet({ slot, onClose }: { slot: ExpertSlot; onClose: () => 
             <div>
               <dt className="text-[#9096A3]">Téléphone</dt>
               <dd>
-                <a className="font-extrabold text-[#FF4B4B]" href={`tel:${slot.clientPhone}`}>
+                <a className="font-extrabold text-[#7C83FF]" href={`tel:${slot.clientPhone}`}>
                   {slot.clientPhone}
                 </a>
               </dd>
@@ -526,7 +526,7 @@ function AppointmentSheet({ slot, onClose }: { slot: ExpertSlot; onClose: () => 
                   ? `/care/praticiens/${slot.practitionerSlug}`
                   : "/dashboard/expert/care/fiche"
             }
-            className="flex h-12 items-center justify-center rounded-full bg-[#FF4B4B] text-sm font-extrabold text-[#07080B]"
+            className="flex h-12 items-center justify-center rounded-full bg-[#7C83FF] text-sm font-extrabold text-[#07080B]"
           >
             {slot.kind === "formation" ? "Voir la mission" : "Voir la fiche"}
           </a>
@@ -545,7 +545,7 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1E2130] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB4B8]"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1E2130] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9AEFF]"
     >
       {children}
     </button>
@@ -757,7 +757,7 @@ function SlotModal({
               Avertir le patient
             </button>
           ) : null}
-          <button type="submit" disabled={pending} className="h-11 rounded-full bg-[#FF4B4B] px-5 text-sm font-extrabold text-[#04140C]">
+          <button type="submit" disabled={pending} className="h-11 rounded-full bg-[#7C83FF] px-5 text-sm font-extrabold text-[#070b1f]">
             Enregistrer
           </button>
         </div>

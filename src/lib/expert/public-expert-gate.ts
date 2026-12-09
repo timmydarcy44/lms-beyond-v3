@@ -60,7 +60,7 @@ export function publicExpertFieldLabel(field: PublicExpertRequiredField) {
 }
 
 export function isPublicExpertPublishable(input: PublicExpertGateInput) {
-  const missing = missingPublicExpertFields(input);
+  const missing = missingPublicExpertFields({ ...input, requireTagline: false });
   return Boolean(input.verifiedAt) && missing.length === 0;
 }
 

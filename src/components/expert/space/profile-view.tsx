@@ -55,7 +55,7 @@ export function ProfileView({
             {profile.photoUrl ? (
               <span className="h-[88px] w-[88px] rounded-full bg-cover bg-center" style={{ backgroundImage: `url(${profile.photoUrl})` }} />
             ) : (
-              <span className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-[#FF4B4B] text-2xl font-extrabold text-[#04140C]">
+              <span className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-[#7C83FF] text-2xl font-extrabold text-[#070b1f]">
                 {initials}
               </span>
             )}
@@ -104,7 +104,7 @@ export function ProfileView({
               <div className="mt-2 flex flex-wrap gap-4">
                 {careListing.slug ? (
                   <a
-                    className="text-sm font-extrabold text-[#FF4B4B]"
+                    className="text-sm font-extrabold text-[#7C83FF]"
                     href={`${CARE_PUBLIC_ORIGIN}/praticiens/${careListing.slug}`}
                     target="_blank"
                     rel="noreferrer"
@@ -112,7 +112,7 @@ export function ProfileView({
                     Voir sur byoundcare.fr
                   </a>
                 ) : null}
-                <a className="text-sm font-extrabold text-[#FF4B4B]" href="/dashboard/expert/profile?edit=1#byound-care">
+                <a className="text-sm font-extrabold text-[#7C83FF]" href="/dashboard/expert/profile?edit=1#byound-care">
                   Modifier
                 </a>
               </div>
@@ -132,7 +132,7 @@ export function ProfileView({
             </div>
           </section>
           {profile.sections.filter((section) => !section.filled).map((section) => (
-            <a key={section.id} href={section.id === "tarif" ? "/dashboard/expert/profile?edit=1#tarif" : "/dashboard/expert/profile?edit=1"} className="block rounded-[24px] bg-[#3A1418] px-4 py-4 text-sm font-extrabold text-[#FFB4B8]">
+            <a key={section.id} href={section.id === "tarif" ? "/dashboard/expert/profile?edit=1#tarif" : "/dashboard/expert/profile?edit=1"} className="block rounded-[24px] bg-[#1A2150] px-4 py-4 text-sm font-extrabold text-[#A9AEFF]">
               + {section.missing}
             </a>
           ))}
@@ -146,7 +146,7 @@ export function ProfileView({
             <h2 className="text-base font-extrabold">Société / auto-entreprise</h2>
             <p className="mt-1 text-sm text-[#9096A3]">Mentions reprises sur vos factures Byound Care, émises à votre nom.</p>
           </div>
-          <a href="/dashboard/expert/profile?edit=1#facturation" className="text-sm font-extrabold text-[#FF4B4B]">
+          <a href="/dashboard/expert/profile?edit=1#facturation" className="text-sm font-extrabold text-[#7C83FF]">
             {profile.legalName || profile.siret ? "Modifier" : "Renseigner"}
           </a>
         </div>
@@ -199,7 +199,7 @@ export function ProfileView({
                         <span key={value} className="rounded-full bg-[#1E2130] px-3 py-1 text-sm font-semibold">{value}</span>
                       ))
                     ) : (
-                      <span className="text-sm font-bold text-[#FFB4B8]">+ Renseigner</span>
+                      <span className="text-sm font-bold text-[#A9AEFF]">+ Renseigner</span>
                     )}
                   </span>
                   <StatusPill tone={profile.visibility[section.id] === "private" ? "grey" : "green"}>
@@ -250,8 +250,8 @@ function Round({
   onClick?: () => void;
   tone?: "green" | "dark";
 }) {
-  const className = "flex w-[88px] flex-col items-center gap-2 text-xs font-semibold text-[#DADDE4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB4B8]";
-  const circle = `flex h-14 w-14 items-center justify-center rounded-full ${tone === "green" ? "bg-[#FF4B4B] text-[#04140C]" : "bg-[#1E2130] text-[#F4F5F7]"}`;
+  const className = "flex w-[88px] flex-col items-center gap-2 text-xs font-semibold text-[#DADDE4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9AEFF]";
+  const circle = `flex h-14 w-14 items-center justify-center rounded-full ${tone === "green" ? "bg-[#7C83FF] text-[#070b1f]" : "bg-[#1E2130] text-[#F4F5F7]"}`;
   const inner = (
     <>
       <span className={circle}><Icon className="h-5 w-5" /></span>

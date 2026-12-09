@@ -76,7 +76,16 @@ function text(value: unknown) {
 }
 
 function asStringList(value: unknown): string[] {
-  return Array.isArray(value) ? value.map(String).map((item) => item.trim()).filter(Boolean) : [];
+  if (Array.isArray(value)) return value.map(String).map((item) => item.trim()).filter(Boolean);
+  if (typeof value === "string" && value.trim().startsWith("[")) {
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      if (Array.isArray(parsed)) return asStringList(parsed);
+    } catch {
+      /* ignore */
+    }
+  }
+  return [];
 }
 
 async function selectExpert(

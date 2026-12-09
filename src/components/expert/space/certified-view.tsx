@@ -77,7 +77,7 @@ export function CertifiedView({
             <StatusPillLike>Badge actif et public</StatusPillLike>
             <h2 className="mt-4 text-2xl font-extrabold">Montrez votre certification</h2>
             <p className="mt-2 text-sm text-[#B5BAC6]">Votre badge est vérifiable en ligne : n'importe qui peut contrôler qu'il est authentique et à jour.</p>
-            <a href={linkedin} className="mt-5 inline-flex h-11 items-center rounded-full bg-[#FF4B4B] px-5 text-sm font-extrabold text-[#04140C]">Ajouter à LinkedIn</a>
+            <a href={linkedin} className="mt-5 inline-flex h-11 items-center rounded-full bg-[#7C83FF] px-5 text-sm font-extrabold text-[#070b1f]">Ajouter à LinkedIn</a>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" onClick={() => void navigator.clipboard.writeText(publicUrl).then(() => toast.success("Lien copié"))} className="h-11 rounded-full bg-[#1E2130] px-4 text-sm font-bold">Copier le lien</button>
               <button type="button" onClick={download} className="h-11 rounded-full bg-[#1E2130] px-4 text-sm font-bold">Télécharger</button>
@@ -94,8 +94,8 @@ export function CertifiedView({
               return (
                 <li key={step.id} className="flex gap-3">
                   <span className="flex flex-col items-center">
-                    <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${step.done ? "bg-[#FF4B4B] text-[#04140C]" : current ? "border-2 border-[#F2CF6B] text-[#F2CF6B]" : "border border-[#262A36] text-[#9096A3]"}`}>{step.done ? "✓" : index + 1}</span>
-                    {index < certification.steps.length - 1 ? <span className={`mt-1 h-8 w-0.5 ${step.done ? "bg-[#FF4B4B]" : "bg-[#262A36]"}`} /> : null}
+                    <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${step.done ? "bg-[#7C83FF] text-[#070b1f]" : current ? "border-2 border-[#F2CF6B] text-[#F2CF6B]" : "border border-[#262A36] text-[#9096A3]"}`}>{step.done ? "✓" : index + 1}</span>
+                    {index < certification.steps.length - 1 ? <span className={`mt-1 h-8 w-0.5 ${step.done ? "bg-[#7C83FF]" : "bg-[#262A36]"}`} /> : null}
                   </span>
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
                     <span>
@@ -112,7 +112,7 @@ export function CertifiedView({
         <section className="rounded-[28px] bg-[#12141A] p-5">
           <h2 className="mb-4 text-base font-extrabold">Ce que le badge vous apporte</h2>
           <ul className="space-y-4 text-sm">
-            <li><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#FF4B4B]" />Badge vérifiable. Authentifié sur une page publique.</li>
+            <li><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#7C83FF]" />Badge vérifiable. Authentifié sur une page publique.</li>
             <li><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-[#8DB8FF]" />Visible sur LinkedIn, dans la signature et sur le lien du badge.</li>
           </ul>
         </section>
@@ -120,7 +120,7 @@ export function CertifiedView({
       <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-base font-extrabold">Formations</h2>
-          <a href="/dashboard/expert/formations" className="text-sm font-bold text-[#FFB4B8]">Tout voir</a>
+          <a href="/dashboard/expert/formations" className="text-sm font-bold text-[#A9AEFF]">Tout voir</a>
         </div>
         {formations.length === 0 ? (
           <p className="text-sm text-[#B5BAC6]">Aucune formation en vente pour le moment.</p>
@@ -136,9 +136,9 @@ export function CertifiedView({
                 <div className="p-4">
                 <p className="font-extrabold text-[#F4F5F7]">{course.title}</p>
                 {course.subtitle ? <p className="mt-1 text-sm text-[#B5BAC6]">{course.subtitle}</p> : null}
-                <p className="mt-3 text-2xl font-extrabold tracking-[-0.03em] text-[#FF4B4B]">{course.price}</p>
+                <p className="mt-3 text-2xl font-extrabold tracking-[-0.03em] text-[#7C83FF]">{course.price}</p>
                 {course.href ? (
-                  <a href={course.href} className="mt-4 inline-flex h-11 items-center rounded-full bg-[#FF4B4B] px-5 text-sm font-extrabold text-[#04140C]">
+                  <a href={course.href} className="mt-4 inline-flex h-11 items-center rounded-full bg-[#7C83FF] px-5 text-sm font-extrabold text-[#070b1f]">
                     Voir la formation
                   </a>
                 ) : null}
@@ -153,5 +153,5 @@ export function CertifiedView({
 }
 
 function StatusPillLike({ children }: { children: string }) {
-  return <span className="inline-flex rounded-full bg-[#3A1418] px-3 py-1 text-xs font-bold text-[#FFB4B8]">{children}</span>;
+  return <span className="inline-flex rounded-full bg-[#1A2150] px-3 py-1 text-xs font-bold text-[#A9AEFF]">{children}</span>;
 }

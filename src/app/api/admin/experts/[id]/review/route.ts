@@ -13,6 +13,7 @@ import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
 import { EXPERT_NEXT_PATH } from "@/lib/expert/signup-redirect";
 import { publicAppUrl } from "@/lib/env";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { nextExpertSlug, slugifyExpertName } from "@/lib/expert/public-slug";
 
 type ReviewAction = "approve" | "reject" | "needs_info";
 
@@ -50,11 +51,18 @@ export async function POST(
     return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
   }
 
-  const { data: expert, error: fetchError } = await supabase
+  let { data: expert, error: fetchError } = await supabase
     .from("experts")
-    .select("id,email,first_name,last_name,references,review_status")
+    .select("id,email,first_name,last_name,references,review_status,public_slug")
     .eq("id", id)
     .maybeSingle();
+  if (fetchError && /public_slug/i.test(fetchError.message)) {
+    ({ data: expert, error: fetchError } = await supabase
+      .from("experts")
+      .select("id,email,first_name,last_name,references,review_status")
+      .eq("id", id)
+      .maybeSingle());
+  }
 
   if (fetchError || !expert) {
     return NextResponse.json({ error: "Expert introuvable." }, { status: 404 });
@@ -109,20 +117,43 @@ export async function POST(
     emailed = true;
   }
 
-  const { error: updateError } = await supabase
-    .from("experts")
-    .update({ review_status, is_active, references })
-    .eq("id", id);
+  const patch: Record<string, unknown> = { review_status, is_active, references };
+  if (action === "approve") {
+    patch.verified_at = new Date().toISOString();
+    patch.verified_by = auth.userId;
+    if (!String(expert.public_slug ?? "").trim()) {
+      const takenRows = await supabase.from("experts").select("public_slug").not("public_slug", "is", null);
+      const taken = new Set((takenRows.data ?? []).map((row) => String(row.public_slug ?? "")).filter(Boolean));
+      patch.public_slug = nextExpertSlug(
+        slugifyExpertName(String(expert.first_name ?? ""), String(expert.last_name ?? "")),
+        taken,
+      );
+    }
+  } else {
+    patch.verified_at = null;
+    patch.verified_by = null;
+  }
+
+  let { error: updateError } = await supabase.from("experts").update(patch).eq("id", id);
+  if (updateError && /verified_at|verified_by|public_slug/i.test(updateError.message)) {
+    ({ error: updateError } = await supabase
+      .from("experts")
+      .update({ review_status, is_active, references })
+      .eq("id", id));
+  }
 
   if (updateError) {
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
 
+  const slug = String(patch.public_slug || expert.public_slug || "").trim();
   revalidatePath("/admin/experts");
   revalidatePath(`/admin/experts/${id}`);
   revalidatePath("/super/experts");
   revalidatePath(`/super/experts/${id}`);
   revalidatePath("/dashboard/expert");
+  revalidatePath(`/experts/${slug || id}`);
+  revalidatePath("/sitemap.xml");
 
   return NextResponse.json({ success: true, review_status, is_active, emailed });
 }

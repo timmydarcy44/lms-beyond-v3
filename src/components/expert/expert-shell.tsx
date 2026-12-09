@@ -43,7 +43,7 @@ type NavItem = {
   children?: NavChild[];
 };
 
-const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB4B8]";
+const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9AEFF]";
 
 function initialsOf(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -82,7 +82,7 @@ function NavLinks({
         );
         const badge =
           item.badge && item.badge > 0 ? (
-            <span className="ml-auto rounded-full bg-[#FF4B4B] px-2 py-0.5 text-[11px] font-extrabold text-[#04140C]">
+            <span className="ml-auto rounded-full bg-[#7C83FF] px-2 py-0.5 text-[11px] font-extrabold text-[#070b1f]">
               {item.badge}
             </span>
           ) : null;
@@ -269,7 +269,7 @@ export function ExpertShell({
       {photoUrl ? (
         <Image src={photoUrl} alt="" width={44} height={44} unoptimized className="h-11 w-11 rounded-full object-cover" />
       ) : (
-        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FF4B4B] text-sm font-extrabold text-[#04140C]">
+        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#7C83FF] text-sm font-extrabold text-[#070b1f]">
           {initialsOf(name)}
         </span>
       )}
@@ -308,17 +308,17 @@ export function ExpertShell({
   );
 
   return (
-    <div className={cn(manrope.className, "expert-canvas min-h-screen bg-[#07080B] text-[#F4F5F7]")}>
+    <div className={cn(manrope.className, "expert-canvas min-h-screen bg-[#070b1f] text-[#F4F5F7]")}>
       <ExpertAppleInbox />
       <div className="flex min-h-screen">
-        <aside className="expert-canvas hidden w-[248px] shrink-0 flex-col border-r border-[#1E2130] bg-[#07080B] px-3 py-6 md:flex">
+        <aside className="expert-canvas hidden w-[248px] shrink-0 flex-col border-r border-[#1E2130] bg-[#070b1f] px-3 py-6 md:flex">
           {brand}
           <div className="mb-4 px-2">
             <SurfaceButton light={surface.light} onClick={surface.toggle} />
           </div>
           {identity}
           {managerPoles.length > 0 ? (
-            <Link href="/dashboard/expert/appartenances" className={cn("mb-3 block rounded-full px-4 py-2 text-sm font-semibold text-[#FFB4B8]", focusRing)}>
+            <Link href="/dashboard/expert/appartenances" className={cn("mb-3 block rounded-full px-4 py-2 text-sm font-semibold text-[#A9AEFF]", focusRing)}>
               Appartenances
             </Link>
           ) : null}
@@ -328,7 +328,7 @@ export function ExpertShell({
           {help}
         </aside>
         <div className="min-w-0 flex-1">
-          <header className="expert-canvas sticky top-0 z-30 flex items-center justify-between border-b border-[#1E2130] bg-[#07080B] px-4 py-3 md:hidden">
+          <header className="expert-canvas sticky top-0 z-30 flex items-center justify-between border-b border-[#1E2130] bg-[#070b1f] px-4 py-3 md:hidden">
             <Link href="/dashboard/expert" className="flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4F5F7] text-xs font-extrabold text-[#07080B]">
                 BY
@@ -354,7 +354,7 @@ export function ExpertShell({
       {open ? (
         <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setOpen(false)}>
           <aside
-            className="expert-canvas flex h-full w-[min(88vw,320px)] flex-col bg-[#07080B] px-3 py-5"
+            className="expert-canvas flex h-full w-[min(88vw,320px)] flex-col bg-[#070b1f] px-3 py-5"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between px-2">
@@ -370,7 +370,7 @@ export function ExpertShell({
             </div>
             {identity}
             {managerPoles.length > 0 ? (
-              <Link href="/dashboard/expert/appartenances" className={cn("mb-3 block rounded-full px-4 py-2 text-sm font-semibold text-[#FFB4B8]", focusRing)} onClick={() => setOpen(false)}>
+              <Link href="/dashboard/expert/appartenances" className={cn("mb-3 block rounded-full px-4 py-2 text-sm font-semibold text-[#A9AEFF]", focusRing)} onClick={() => setOpen(false)}>
                 Appartenances
               </Link>
             ) : null}

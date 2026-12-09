@@ -34,8 +34,8 @@ describe("public expert gate", () => {
     expect(isPublicExpertPublishable({ ...complete, photoUrl: "" })).toBe(false);
   });
 
-  it("exige l’accroche une fois la colonne activée", () => {
-    expect(isPublicExpertPublishable({ ...complete, tagline: "" })).toBe(false);
-    expect(isPublicExpertPublishable(complete)).toBe(true);
+  it("n’empêche pas la publication si l’accroche manque encore", () => {
+    expect(isPublicExpertPublishable({ ...complete, tagline: "" })).toBe(true);
+    expect(missingPublicExpertFields({ ...complete, tagline: "" }).includes("accroche")).toBe(true);
   });
 });

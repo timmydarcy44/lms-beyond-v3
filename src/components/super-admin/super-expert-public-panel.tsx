@@ -54,7 +54,11 @@ export function SuperExpertPublicPanel({
     <section className="rounded-[28px] border border-[#1A2340] bg-[#111831] p-6">
       <h2 className="text-[18px] font-extrabold text-white">Page publique</h2>
       <p className="mt-2 text-sm text-[#9AA3BD]">
-        {live ? "En ligne" : expert.verified_at ? "Vérifié, champs incomplets" : "Non vérifié — 404 public"}
+        {live
+          ? "En ligne"
+          : expert.verified_at
+            ? "Vérifié, champs incomplets"
+            : "Valider le compte (bouton Valider) ouvre aussi la page publique si le profil est complet."}
       </p>
       {missing.length ? (
         <ul className="mt-3 list-disc pl-5 text-sm text-[#F2CF6B]">

@@ -35,11 +35,11 @@ export function RevenusView({
       />
       <section className="relative overflow-hidden rounded-[32px] bg-[#12141A] px-5 py-8 text-center">
         <span
-          className="pointer-events-none absolute left-1/2 top-[46%] h-[340px] w-[min(92%,640px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FF4B4B]/[0.28] blur-3xl"
+          className="pointer-events-none absolute left-1/2 top-[46%] h-[340px] w-[min(92%,640px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#7C83FF]/[0.28] blur-3xl"
           aria-hidden
         />
         <span
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_80%_at_50%_48%,rgba(255,75,75,0.28),rgba(255,75,75,0.08)_38%,transparent_72%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_80%_at_50%_48%,rgba(124,131,255,0.28),rgba(124,131,255,0.08)_38%,transparent_72%)]"
           aria-hidden
         />
         <div className="relative">
@@ -49,7 +49,7 @@ export function RevenusView({
               const short = new Date(year, (monthIndex || 1) - 1, 1).toLocaleDateString("fr-FR", { month: "short" }).replace(".", "");
               const label = short.charAt(0).toUpperCase() + short.slice(1);
               return (
-              <button key={key} type="button" aria-pressed={key === selected} onClick={() => router.push(`/dashboard/expert/revenus?m=${key}`)} className={`h-9 rounded-full px-4 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB4B8] ${key === selected ? "bg-[#F4F5F7] text-[#07080B]" : "bg-[#1E2130] text-[#DADDE4]"}`}>
+              <button key={key} type="button" aria-pressed={key === selected} onClick={() => router.push(`/dashboard/expert/revenus?m=${key}`)} className={`h-9 rounded-full px-4 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9AEFF] ${key === selected ? "bg-[#F4F5F7] text-[#07080B]" : "bg-[#1E2130] text-[#DADDE4]"}`}>
                 {label}
               </button>
               );
@@ -62,10 +62,10 @@ export function RevenusView({
           <p className="mt-6 text-sm text-[#B5BAC6]">Gagné en {monthLabel(selected).toLowerCase()}</p>
           <p className="mt-2 text-[72px] font-extrabold leading-none tracking-[-0.05em] sm:text-[84px]">{formatEuros(report.totalCents)}</p>
           <div className="mx-auto mt-5 h-2 max-w-md overflow-hidden rounded-full bg-white/80">
-            <div className="h-full bg-[#FF4B4B]" style={{ width: `${paidShare}%` }} />
+            <div className="h-full bg-[#7C83FF]" style={{ width: `${paidShare}%` }} />
           </div>
           <p className="mt-3 text-sm text-[#B5BAC6]">
-            <span className="mr-3 inline-block h-2 w-2 rounded-full bg-[#FF4B4B]" />
+            <span className="mr-3 inline-block h-2 w-2 rounded-full bg-[#7C83FF]" />
             {formatEuros(report.paidCents)} versés
             <span className="ml-4 mr-3 inline-block h-2 w-2 rounded-full bg-white" />
             {formatEuros(report.upcomingCents)} à venir
@@ -85,17 +85,17 @@ export function RevenusView({
           <p className="text-sm text-[#B5BAC6]">Facture préremplie</p>
           <h2 className="mt-1 text-2xl font-extrabold">{invoice.title}</h2>
           <p className="mt-1 text-sm text-[#DADDE4]">{invoice.client} · {formatEuros(invoice.amountCents)}</p>
-          <a className="mt-4 inline-flex h-11 items-center rounded-full bg-[#FF4B4B] px-5 text-sm font-extrabold text-[#04140C]" href={`/api/expert/revenus/export?m=${selected}`}>Exporter cette ligne</a>
+          <a className="mt-4 inline-flex h-11 items-center rounded-full bg-[#7C83FF] px-5 text-sm font-extrabold text-[#070b1f]" href={`/api/expert/revenus/export?m=${selected}`}>Exporter cette ligne</a>
         </article>
       ) : null}
       {report.toInvoice.length ? (
-        <article className="mt-4 flex flex-col gap-3 rounded-[24px] bg-[#3A1418] px-4 py-4 sm:flex-row sm:items-center">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FF4B4B] text-sm font-extrabold text-[#04140C]">€</span>
+        <article className="mt-4 flex flex-col gap-3 rounded-[24px] bg-[#1A2150] px-4 py-4 sm:flex-row sm:items-center">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#7C83FF] text-sm font-extrabold text-[#070b1f]">€</span>
           <div className="min-w-0 flex-1">
-            <p className="font-extrabold text-[#FFB4B8]">
+            <p className="font-extrabold text-[#A9AEFF]">
               {`${report.toInvoice.length} honoraire${report.toInvoice.length > 1 ? "s" : ""} à verser par Byound · ${formatEuros(report.toInvoice.reduce((sum, line) => sum + line.amountCents, 0))}`}
             </p>
-            {latest ? <p className="text-sm text-[#FFB4B8]">{latest.title} · {latest.client} · aujourd'hui</p> : null}
+            {latest ? <p className="text-sm text-[#A9AEFF]">{latest.title} · {latest.client} · aujourd'hui</p> : null}
           </div>
         </article>
       ) : null}
@@ -116,13 +116,13 @@ export function RevenusView({
 }
 
 function Dot({ soft = false }: { soft?: boolean }) {
-  return <span className={`flex h-11 w-11 items-center justify-center rounded-full text-xs font-extrabold ${soft ? "bg-[#3A1418] text-[#FFB4B8]" : "bg-[#1E2130] text-[#DADDE4]"}`}>€</span>;
+  return <span className={`flex h-11 w-11 items-center justify-center rounded-full text-xs font-extrabold ${soft ? "bg-[#1A2150] text-[#A9AEFF]" : "bg-[#1E2130] text-[#DADDE4]"}`}>€</span>;
 }
 
 function Amount({ line }: { line: { amountCents: number; pill: "paid" | "upcoming" | "to_invoice"; title: string } }) {
   return (
     <span className="flex flex-col items-end gap-1">
-      <span className={`text-sm font-extrabold ${line.pill === "paid" ? "text-[#FFB4B8]" : "text-[#F4F5F7]"}`}>{formatSignedEuros(line.amountCents)}</span>
+      <span className={`text-sm font-extrabold ${line.pill === "paid" ? "text-[#A9AEFF]" : "text-[#F4F5F7]"}`}>{formatSignedEuros(line.amountCents)}</span>
       <StatusPill tone={line.pill === "paid" ? "green" : line.pill === "to_invoice" ? "solid" : "grey"}>
         {line.pill === "paid" ? "Versé" : line.pill === "to_invoice" ? "À facturer" : "À venir"}
       </StatusPill>

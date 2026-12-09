@@ -27,7 +27,7 @@ export default async function ExpertFormationsPage() {
               <div className="flex flex-1 flex-col p-6">
               <p className="text-2xl font-extrabold tracking-[-0.03em] text-[#F4F5F7]">{course.title}</p>
               {course.subtitle ? <p className="mt-2 text-sm text-[#B5BAC6]">{course.subtitle}</p> : null}
-              <p className="mt-5 text-4xl font-extrabold tracking-[-0.04em] text-[#FF4B4B]">{course.price}</p>
+              <p className="mt-5 text-4xl font-extrabold tracking-[-0.04em] text-[#7C83FF]">{course.price}</p>
               {course.href ? (
                 <div className="mt-6">
                   <ExpertPrimaryButton href={course.href}>Voir la formation</ExpertPrimaryButton>

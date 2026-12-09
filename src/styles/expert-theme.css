@@ -1,6 +1,6 @@
 .expert-theme {
   min-height: 100vh;
-  background: #07080b;
+  background: #070b1f;
   color: #f4f5f7;
   color-scheme: dark;
 }
@@ -50,7 +50,7 @@
   background-color: #f4f2ee !important;
 }
 
-.expert-theme.expert-light .text-\[\#F4F5F7\]:not(.bg-\[\#07080B\]):not(.bg-\[\#07080b\]):not(.bg-\[\#132A4D\]):not(.bg-\[\#FF4B4B\]) {
+.expert-theme.expert-light .text-\[\#F4F5F7\]:not(.bg-\[\#07080B\]):not(.bg-\[\#07080b\]):not(.bg-\[\#132A4D\]):not(.bg-\[\#7C83FF\]) {
   color: #12141c !important;
 }
 
@@ -125,7 +125,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  background: #ff4b4b;
+  background: #7C83FF;
   color: #04140c;
   font-size: 14px;
   font-weight: 800;

@@ -398,10 +398,10 @@ export function ExpertCockpitDashboard({ restricted = false, formations = [], po
               <span
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
-                  restricted ? "bg-amber-400/15 text-amber-200" : "bg-[#FF4B4B]/15 text-[#FFB4B8]",
+                  restricted ? "bg-amber-400/15 text-amber-200" : "bg-[#7C83FF]/15 text-[#A9AEFF]",
                 )}
               >
-                <span className={cn("h-1.5 w-1.5 rounded-full", restricted ? "bg-amber-400" : "bg-[#FF4B4B]")} />
+                <span className={cn("h-1.5 w-1.5 rounded-full", restricted ? "bg-amber-400" : "bg-[#7C83FF]")} />
                 {expertReviewStatusLabel(expert.review_status)}
               </span>
               <span className="rounded-full bg-white/[0.08] px-3 py-1 text-xs font-medium text-white/70">{certLabel}</span>
@@ -607,7 +607,7 @@ export function ExpertCockpitDashboard({ restricted = false, formations = [], po
                         <p className="text-sm font-semibold">{course.title}</p>
                         {course.subtitle ? <p className="mt-0.5 truncate text-xs text-white/45">{course.subtitle}</p> : null}
                       </div>
-                      <p className="shrink-0 text-sm font-semibold text-[#FFB4B8]">{course.price}</p>
+                      <p className="shrink-0 text-sm font-semibold text-[#A9AEFF]">{course.price}</p>
                     </>
                   );
                   const className = "flex items-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3 transition hover:bg-white/[0.07]";

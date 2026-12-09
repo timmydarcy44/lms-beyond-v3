@@ -644,7 +644,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                     onChange={(e) => setDailyRate(e.target.value)}
                     inputMode="decimal"
                     placeholder="Ex. 650"
-                    className="mt-2 w-full max-w-xs rounded-2xl border border-white/15 bg-[#1E2130] px-4 py-3 text-sm text-white outline-none placeholder:text-white/40 focus:border-[#FF4B4B]"
+                    className="mt-2 w-full max-w-xs rounded-2xl border border-white/15 bg-[#1E2130] px-4 py-3 text-sm text-white outline-none placeholder:text-white/40 focus:border-[#7C83FF]"
                   />
                 </label>
               </section>

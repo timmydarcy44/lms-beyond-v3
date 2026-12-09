@@ -19,6 +19,7 @@ import {
   emptyProposalPedagogy,
   emptyProposalSkill,
   pedagogyError,
+  pedagogyFromAiDraft,
   PROPOSAL_ATTESTATION_LABEL,
   PROPOSAL_BADGE_SETUP_EUR,
   PROPOSAL_OUTCOME_LEVELS,
@@ -120,7 +121,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
   const [coverUrl, setCoverUrl] = useState("");
   const [coverBusy, setCoverBusy] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [ai, setAi] = useState<"presentation" | "content" | "objectifs" | "prerequis" | null>(null);
+  const [ai, setAi] = useState<"presentation" | "content" | "objectifs" | "prerequis" | "tagline" | "pedagogy" | null>(null);
   const [sent, setSent] = useState(false);
   const locked = consultOnly;
 
@@ -194,12 +195,12 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     }
   };
 
-  const draft = async (kind: "presentation" | "content") => {
+  const draft = async (kind: "presentation" | "content" | "tagline" | "pedagogy") => {
     if (title.trim().length < 3) {
       toast.error("Indiquez d'abord le nom de la formation.");
       return;
     }
-    if (kind === "content" && presentation.trim().length < 40) {
+    if ((kind === "content" || kind === "tagline" || kind === "pedagogy") && presentation.trim().length < 40) {
       toast.error("Décrivez d'abord la formation.");
       return;
     }
@@ -207,6 +208,13 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
       kind === "content" &&
       programIsFilled(program) &&
       !window.confirm("Byound AI remplace le programme actuel. Continuer ?")
+    ) {
+      return;
+    }
+    if (
+      kind === "pedagogy" &&
+      pedagogy.skills.some((row) => row.skill.trim()) &&
+      !window.confirm("Byound AI remplace le niveau, les compétences et les modalités. Continuer ?")
     ) {
       return;
     }
@@ -221,14 +229,25 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           presentation,
           objectives: objectives.filter((line) => line.trim()).join("\n"),
           audiences,
+          formats,
           days,
+          recognition: pedagogy.recognition,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || "Byound AI n'a pas répondu.");
-      if (kind === "presentation") {
+      if (kind === "presentation" || kind === "tagline") {
         if (!json?.text) throw new Error(json?.error || "Byound AI n'a pas répondu.");
-        setPresentation(stripMarkdownCopy(json.text));
+        const clean = stripMarkdownCopy(json.text);
+        if (kind === "tagline") setTagline(clean.slice(0, 160));
+        else setPresentation(clean);
+        return;
+      }
+      if (kind === "pedagogy") {
+        const nextPedagogy = pedagogyFromAiDraft(json.pedagogy, pedagogy.recognition);
+        if (!nextPedagogy) throw new Error(json?.error || "Byound AI n’a pas structuré le bloc pédagogique.");
+        setPedagogy(nextPedagogy);
+        toast.success("Bloc pédagogique proposé. Vous pouvez encore ajuster.");
         return;
       }
       if (!Array.isArray(json?.program) || !programIsFilled(json.program)) {
@@ -365,8 +384,13 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           <textarea className={`${field} min-h-32`} value={presentation} onChange={(event) => setPresentation(event.target.value)} maxLength={4000} placeholder="À la main, ou avec Byound AI" />
         </div>
 
-        <label className="block space-y-2">
-          <span className="text-sm font-semibold text-white">Accroche (une phrase)</span>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-white">Accroche (une phrase)</p>
+            <button type="button" className={aiButton} disabled={ai === "tagline"} onClick={() => void draft("tagline")}>
+              {ai === "tagline" ? "Byound AI…" : "Byound AI"}
+            </button>
+          </div>
           <input
             className={field}
             value={tagline}
@@ -374,7 +398,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
             maxLength={160}
             placeholder="Ce que les équipes sauront faire après la session"
           />
-        </label>
+        </div>
 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -463,6 +487,18 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
             }}
           />
           {coverBusy ? <p className="text-xs text-white/45">Envoi de l’image…</p> : null}
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-white">Niveau, compétences et modalités</p>
+            <button type="button" className={aiButton} disabled={ai === "pedagogy"} onClick={() => void draft("pedagogy")}>
+              {ai === "pedagogy" ? "Byound AI…" : "Byound AI"}
+            </button>
+          </div>
+          <p className="text-xs text-white/45">
+            Byound AI propose le niveau visé, les compétences, la modalité Qualiopi et les méthodes à partir de la description. L’Open Badge reste un choix à part.
+          </p>
         </div>
 
         <div className="space-y-3">

@@ -123,6 +123,39 @@ export function pedagogyError(pedagogy: ProposalPedagogy) {
   return null;
 }
 
+const DETAIL_BY_MODALITY: Record<string, string> = {
+  presentiel: "standard_atelier",
+  distanciel_synchrone: "standard_coaching",
+  elearning_asynchrone: "elearning_asynchrone",
+  mixte: "standard_mixte",
+};
+
+function detailTextFromId(id: string) {
+  return QUALIOPI_MODALITY_DETAIL_OPTIONS.find((item) => item.id === id)?.text ?? "";
+}
+
+/** Normalise une réponse Byound AI (sans toucher à la reconnaissance payante). */
+export function pedagogyFromAiDraft(
+  value: unknown,
+  recognition: ProposalPedagogy["recognition"],
+): ProposalPedagogy | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const parsed = parseProposalPedagogy({
+    ...row,
+    recognition,
+    pedagogicalModalityDetail:
+      typeof row.pedagogicalModalityDetail === "string" && row.pedagogicalModalityDetail.trim()
+        ? row.pedagogicalModalityDetail
+        : detailTextFromId(String(row.pedagogicalModalityDetailId ?? "")),
+  });
+  if (!parsed.pedagogicalModalityDetail && parsed.pedagogicalModality) {
+    parsed.pedagogicalModalityDetail = detailTextFromId(DETAIL_BY_MODALITY[parsed.pedagogicalModality] ?? "");
+  }
+  if (pedagogyError(parsed)) return null;
+  return parsed;
+}
+
 export function outcomeLevelLabel(id: string | null | undefined) {
   return PROPOSAL_OUTCOME_LEVELS.find((item) => item.id === id)?.label ?? "";
 }

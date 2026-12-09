@@ -1,10 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generateJSON, generateText } from "@/lib/ai/openai-client";
 import { requireExpertWriter } from "@/lib/expert/formation-proposals";
+import { programIsFilled } from "@/lib/expert/proposal-program";
+import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
 
 export const dynamic = "force-dynamic";
 
 const KINDS = new Set(["presentation", "content"]);
+
+const PROGRAM_SCHEMA = {
+  type: "object",
+  properties: {
+    program: {
+      type: "array",
+      minItems: 2,
+      maxItems: 8,
+      items: {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          description: { type: "string" },
+          chapters: {
+            type: "array",
+            minItems: 2,
+            maxItems: 5,
+            items: {
+              type: "object",
+              properties: {
+                title: { type: "string" },
+                subchapters: { type: "array", minItems: 2, maxItems: 6, items: { type: "string" } },
+              },
+              required: ["title", "subchapters"],
+            },
+          },
+        },
+        required: ["title", "description", "chapters"],
+      },
+    },
+  },
+  required: ["program"],
+};
 
 function clip(value: unknown, max: number) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -26,24 +61,37 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Décrivez d'abord la formation." }, { status: 400 });
   }
 
-  const prompt =
-    kind === "presentation"
-      ? `Titre : ${title}. Rédige la présentation d'une formation professionnelle pour le catalogue Byound. Deux paragraphes courts, en français, concrets. N'invente aucun chiffre, aucun client, aucun pourcentage.`
-      : `Titre : ${title}. Présentation : ${presentation}. Objectifs : ${objectives || "non précisés"}. Propose le contenu en 4 à 6 modules. Chaque module commence par son titre, suivi d'une phrase. Français, concret. N'invente aucun chiffre.`;
-
   if (kind === "presentation") {
-    const text = await generateText(prompt, { maxTokens: 500 });
+    const text = await generateText(
+      `Titre : ${title}. Rédige la présentation d'une formation professionnelle pour le catalogue Byound. Deux paragraphes courts, en français, concrets. N'invente aucun chiffre, aucun client, aucun pourcentage.`,
+      { maxTokens: 500 },
+    );
     const clean = String(text ?? "").trim();
     if (clean.length < 40) return NextResponse.json({ error: "Byound AI n'a pas répondu." }, { status: 502 });
     return NextResponse.json({ text: clean });
   }
 
+  const audiences = Array.isArray(body?.audiences)
+    ? body.audiences.map((item: unknown) => clip(item, 80)).filter(Boolean).join(", ")
+    : "";
   const result = await generateJSON(
-    prompt,
-    { type: "object", properties: { text: { type: "string" } }, required: ["text"] },
-    "Tu réponds uniquement avec un JSON {\"text\": string}.",
+    `Titre : ${title}
+Présentation : ${presentation}
+Objectifs : ${objectives || "non précisés"}
+Publics : ${audiences || "non précisés"}
+
+Génère un programme pédagogique Byound (formation inter-entreprises) :
+SECTION (titre + objectif) → CHAPITRES → SOUS-CHAPITRES (titres d’activités).
+2 à 8 sections, assez dense pour 1 à 5 journées. Titres concrets, progressifs, opérationnels.
+Pas de contenu LMS, pas de slides, aucun chiffre inventé, aucun client nommé.
+Retourne { "program": [ ... ] }.`,
+    PROGRAM_SCHEMA,
+    "Tu es architecte pédagogique Byound. Réponds uniquement en JSON français. program = sections → chapitres → sous-chapitres (tableau de titres).",
   );
-  const text = String(result?.text ?? "").trim();
-  if (text.length < 40) return NextResponse.json({ error: "Byound AI n'a pas répondu." }, { status: 502 });
-  return NextResponse.json({ text });
+  if (!result) return NextResponse.json({ error: "Byound AI n'a pas répondu." }, { status: 502 });
+  const program = normalizeAiProgramStructure(result.program ?? result.program_structure);
+  if (!programIsFilled(program)) {
+    return NextResponse.json({ error: "Byound AI n’a pas structuré le programme. Réessayez." }, { status: 422 });
+  }
+  return NextResponse.json({ program });
 }

@@ -89,7 +89,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
   const [formats, setFormats] = useState<string[]>([]);
   const [program, setProgram] = useState<TrainingProgramSection[]>(emptyProposalProgram);
   const [busy, setBusy] = useState(false);
-  const [ai, setAi] = useState<"presentation" | "objectifs" | "prerequis" | null>(null);
+  const [ai, setAi] = useState<"presentation" | "content" | "objectifs" | "prerequis" | null>(null);
   const [sent, setSent] = useState(false);
 
   const draftLines = async (kind: "objectifs" | "prerequis") => {
@@ -122,9 +122,20 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     }
   };
 
-  const draft = async (kind: "presentation") => {
+  const draft = async (kind: "presentation" | "content") => {
     if (title.trim().length < 3) {
       toast.error("Indiquez d'abord le nom de la formation.");
+      return;
+    }
+    if (kind === "content" && presentation.trim().length < 40) {
+      toast.error("Décrivez d'abord la formation.");
+      return;
+    }
+    if (
+      kind === "content" &&
+      programIsFilled(program) &&
+      !window.confirm("Byound AI remplace le programme actuel. Continuer ?")
+    ) {
       return;
     }
     setAi(kind);
@@ -137,11 +148,21 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           title,
           presentation,
           objectives: objectives.filter((line) => line.trim()).join("\n"),
+          audiences,
         }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json?.text) throw new Error(json?.error || "Byound AI n'a pas répondu.");
-      setPresentation(String(json.text));
+      if (!res.ok) throw new Error(json?.error || "Byound AI n'a pas répondu.");
+      if (kind === "presentation") {
+        if (!json?.text) throw new Error(json?.error || "Byound AI n'a pas répondu.");
+        setPresentation(String(json.text));
+        return;
+      }
+      if (!Array.isArray(json?.program) || !programIsFilled(json.program)) {
+        throw new Error(json?.error || "Byound AI n’a pas structuré le programme.");
+      }
+      setProgram(json.program);
+      toast.success("Programme structuré. Vous pouvez encore modifier, enlever ou ajouter des contenus.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Byound AI n'a pas répondu.");
     } finally {
@@ -275,9 +296,14 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
         </div>
 
         <div className="space-y-2">
-          <p className="text-sm font-semibold text-white">Contenu</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-white">Contenu</p>
+            <button type="button" className={aiButton} disabled={ai === "content"} onClick={() => void draft("content")}>
+              {ai === "content" ? "Byound AI…" : "Byound AI"}
+            </button>
+          </div>
           <p className="text-xs text-white/45">
-            Sections, chapitres et sous-chapitres, comme une formation sur-mesure. La durée (1 à 5 jours) et le tarif (2 000 € HT / jour) se calculent tout seuls.
+            Byound AI structure sections, chapitres et sous-chapitres à partir de la description. Vous pouvez ensuite modifier ou supprimer. Durée 1 à 5 jours · 2 000 € HT / jour.
           </p>
           <ProposalProgramEditor sections={program} onChange={setProgram} />
         </div>

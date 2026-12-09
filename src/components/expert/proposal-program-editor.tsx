@@ -22,13 +22,15 @@ export function ProposalProgramEditor({
   sections,
   onChange,
   days,
+  dayRate = EXPERT_DAY_RATE_EUR,
 }: {
   sections: TrainingProgramSection[];
   onChange: (next: TrainingProgramSection[]) => void;
   days: number;
+  dayRate?: number;
 }) {
   const counts = countProgram(sections);
-  const price = priceFromDays(days);
+  const price = priceFromDays(days, dayRate);
 
   return (
     <div className="space-y-4">
@@ -37,7 +39,7 @@ export function ProposalProgramEditor({
           {durationLabelFromDays(days)} · {price.toLocaleString("fr-FR")} € HT
         </p>
         <p className="mt-1 text-xs text-white/50">
-          {EXPERT_DAY_RATE_EUR.toLocaleString("fr-FR")} € HT / jour · durée choisie ci-dessus
+          {dayRate.toLocaleString("fr-FR")} € HT / jour · durée choisie ci-dessus
           ({counts.sections} sections · {counts.chapters} chapitres · {counts.subchapters} sous-chapitres)
         </p>
       </div>

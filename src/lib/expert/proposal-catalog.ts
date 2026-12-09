@@ -39,7 +39,7 @@ export async function addProposalToCatalog(proposalId: string): Promise<{ ok: tr
     slug,
   });
   let inserted = await db.from("training_courses").insert(insertRow).select("id,slug").maybeSingle();
-  if (inserted.error && /catalog_surfaces|source|organization_id|recognition_type|pedagogical_modality|methodology|column|schema cache|PGRST/i.test(inserted.error.message)) {
+  if (inserted.error && /catalog_surfaces|source|organization_id|recognition_type|pedagogical_modality|methodology|price_on_quote|financing_modalities|contact_referent|handicap_referent|accroche_courte|column|schema cache|PGRST/i.test(inserted.error.message)) {
     const fallback = { ...insertRow } as Record<string, unknown>;
     delete fallback.catalog_surfaces;
     delete fallback.source;
@@ -49,6 +49,11 @@ export async function addProposalToCatalog(proposalId: string): Promise<{ ok: tr
     delete fallback.pedagogical_modality;
     delete fallback.pedagogical_modality_detail;
     delete fallback.methodology;
+    delete fallback.price_on_quote;
+    delete fallback.financing_modalities;
+    delete fallback.contact_referent;
+    delete fallback.handicap_referent;
+    delete fallback.accroche_courte;
     inserted = await db.from("training_courses").insert(fallback).select("id,slug").maybeSingle();
   }
   if (inserted.error || !inserted.data) {

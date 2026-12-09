@@ -6,12 +6,13 @@ import { toast } from "sonner";
 import { SelectChip } from "@/components/expert/register/expert-register-ui";
 import type { FormationProposal } from "@/lib/expert/formation-proposals";
 import { ProposalProgramEditor } from "@/components/expert/proposal-program-editor";
+import { ProposalDayRateSlider } from "@/components/expert/proposal-day-rate-slider";
 import {
   EXPERT_DAY_RATE_EUR,
   EXPERT_MAX_DAYS,
   EXPERT_RECOMMENDED_DAYS,
+  dayRateFromTotal,
   emptyProposalProgram,
-  priceFromDays,
   programIsFilled,
 } from "@/lib/expert/proposal-program";
 import { stripLineList, stripMarkdownCopy } from "@/lib/expert/plain-copy";
@@ -117,6 +118,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
   const [formats, setFormats] = useState<string[]>([]);
   const [program, setProgram] = useState<TrainingProgramSection[]>(emptyProposalProgram);
   const [days, setDays] = useState(EXPERT_RECOMMENDED_DAYS);
+  const [dayRate, setDayRate] = useState(EXPERT_DAY_RATE_EUR);
   const [pedagogy, setPedagogy] = useState<ProposalPedagogy>(emptyProposalPedagogy());
   const [coverUrl, setCoverUrl] = useState("");
   const [coverBusy, setCoverBusy] = useState(false);
@@ -138,6 +140,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     setPedagogy(emptyProposalPedagogy());
     setProgram(emptyProposalProgram());
     setDays(EXPERT_RECOMMENDED_DAYS);
+    setDayRate(EXPERT_DAY_RATE_EUR);
     setCoverUrl("");
     setSent(false);
   };
@@ -159,7 +162,9 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     setFormats(proposal.formats);
     setPedagogy(proposal.pedagogy ?? emptyProposalPedagogy());
     setProgram(proposal.program.length ? proposal.program : emptyProposalProgram());
-    setDays(proposal.durationDays || EXPERT_RECOMMENDED_DAYS);
+    const nextDays = proposal.durationDays || EXPERT_RECOMMENDED_DAYS;
+    setDays(nextDays);
+    setDayRate(dayRateFromTotal(proposal.priceEur, nextDays));
     setCoverUrl(proposal.coverUrl ?? "");
     setSent(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -231,6 +236,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           audiences,
           formats,
           days,
+          dayRate,
           recognition: pedagogy.recognition,
         }),
       });
@@ -305,6 +311,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           days,
           coverUrl,
           tagline,
+          dayRate,
           pedagogy,
         }),
       });
@@ -441,9 +448,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
 
         <div className="space-y-2">
           <p className="text-sm font-semibold text-white">Nombre de journées</p>
-          <p className="text-xs text-white/45">
-            Byound préconise 2 jours. Tarif interne : {EXPERT_DAY_RATE_EUR.toLocaleString("fr-FR")} € HT / jour.
-          </p>
+          <p className="text-xs text-white/45">Byound préconise 2 jours.</p>
           <div className="flex flex-wrap gap-2">
             {Array.from({ length: EXPERT_MAX_DAYS }, (_, index) => index + 1).map((value) => (
               <SelectChip
@@ -454,10 +459,9 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
               />
             ))}
           </div>
-          <p className="text-sm font-semibold text-white">
-            {priceFromDays(days).toLocaleString("fr-FR")} € HT pour {days} jour{days > 1 ? "s" : ""}
-          </p>
         </div>
+
+        <ProposalDayRateSlider days={days} dayRate={dayRate} onChange={setDayRate} disabled={locked} />
 
         <div className="space-y-2">
           <p className="text-sm font-semibold text-white">Image de couverture</p>
@@ -684,7 +688,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           <p className="text-xs text-white/45">
             Byound AI structure sections, chapitres et sous-chapitres à partir de la description. Vous pouvez ensuite modifier ou supprimer. La durée et le tarif viennent du nombre de jours choisi plus haut.
           </p>
-          <ProposalProgramEditor sections={program} onChange={setProgram} days={days} />
+          <ProposalProgramEditor sections={program} onChange={setProgram} days={days} dayRate={dayRate} />
         </div>
 
         </fieldset>

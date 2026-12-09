@@ -1,4 +1,5 @@
 import {
+  clampProposalDayRate,
   clampProposalDays,
   durationLabelFromDays,
   parseProposalProgram,
@@ -37,7 +38,8 @@ export function parseProposalInput(body: Record<string, unknown> | null) {
     : lines(body?.audience, 2000);
   const program = parseProposalProgram(body?.program);
   const days = clampProposalDays(body?.days);
-  const priceEur = priceFromDays(days);
+  const dayRate = clampProposalDayRate(body?.dayRate);
+  const priceEur = priceFromDays(days, dayRate);
   const durationLabel = durationLabelFromDays(days);
   const content = programToContent(program).slice(0, 6000);
   const coverUrl = clean(body?.coverUrl, 2000);
@@ -73,6 +75,7 @@ export function parseProposalInput(body: Record<string, unknown> | null) {
     audiences,
     program,
     days,
+    dayRate,
     priceEur,
     durationLabel,
     content,

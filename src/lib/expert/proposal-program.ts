@@ -10,6 +10,9 @@ function countProgram(sections: TrainingProgramSection[]) {
 }
 
 export const EXPERT_DAY_RATE_EUR = 2000;
+export const EXPERT_MIN_DAY_RATE_EUR = 1500;
+export const EXPERT_MAX_DAY_RATE_EUR = 2500;
+export const EXPERT_DAY_RATE_STEP_EUR = 50;
 export const EXPERT_MAX_DAYS = 5;
 export const EXPERT_RECOMMENDED_DAYS = 2;
 
@@ -79,8 +82,26 @@ export function durationLabelFromDays(days: number) {
   return days <= 1 ? "1 journée" : `${days} journées`;
 }
 
-export function priceFromDays(days: number) {
-  return days * EXPERT_DAY_RATE_EUR;
+/** Libellé catalogue Byound (`1 jour` / `N jours`). */
+export function catalogDurationFromDays(days: number) {
+  const n = clampProposalDays(days);
+  return n <= 1 ? "1 jour" : `${n} jours`;
+}
+
+export function clampProposalDayRate(value: unknown): number {
+  const n = Math.round(Number(value) / EXPERT_DAY_RATE_STEP_EUR) * EXPERT_DAY_RATE_STEP_EUR;
+  if (!Number.isFinite(n)) return EXPERT_DAY_RATE_EUR;
+  return Math.min(EXPERT_MAX_DAY_RATE_EUR, Math.max(EXPERT_MIN_DAY_RATE_EUR, n));
+}
+
+export function priceFromDays(days: number, dayRate: number = EXPERT_DAY_RATE_EUR) {
+  return clampProposalDays(days) * clampProposalDayRate(dayRate);
+}
+
+export function dayRateFromTotal(price: number | null | undefined, days: number) {
+  const n = clampProposalDays(days);
+  if (price == null || !Number.isFinite(Number(price)) || n <= 0) return EXPERT_DAY_RATE_EUR;
+  return clampProposalDayRate(Number(price) / n);
 }
 
 export function programToContent(sections: TrainingProgramSection[]): string {

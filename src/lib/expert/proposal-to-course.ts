@@ -5,9 +5,35 @@ import {
   PROPOSAL_ATTESTATION_LABEL,
   skillRowsForPublic,
 } from "@/lib/expert/proposal-pedagogy";
-import { durationLabelFromDays, priceFromDays } from "@/lib/expert/proposal-program";
+import {
+  catalogDurationFromDays,
+  durationLabelFromDays,
+  EXPERT_RECOMMENDED_DAYS,
+  priceFromDays,
+} from "@/lib/expert/proposal-program";
+import {
+  QUALIOPI_FINANCING_DEFAULT,
+  QUALIOPI_HANDICAP_REFERENT_LINE,
+  QUALIOPI_PUBLIC_CONTACT_LINE,
+} from "@/lib/qualiopi/public-copy";
+import { formatQualiopiTariff, pedagogicalModalityLabel } from "@/lib/training-courses/qualiopi-fiche";
 import type { TrainingCoursePublic } from "@/lib/training-courses/types";
-import { pedagogicalModalityLabel } from "@/lib/training-courses/qualiopi-fiche";
+
+const CATALOG_FORMAT_FROM_PROPOSAL: Record<string, string> = {
+  "En entreprise": "Présentiel",
+  "Au sein de Byound (Caen)": "Présentiel",
+  Visio: "Distanciel synchrone",
+  "E-learning": "E-learning",
+};
+
+export function catalogFormatsFromProposal(formats: string[]) {
+  const next: string[] = [];
+  for (const item of formats) {
+    const mapped = CATALOG_FORMAT_FROM_PROPOSAL[item] ?? item.trim();
+    if (mapped && !next.includes(mapped)) next.push(mapped);
+  }
+  return next;
+}
 
 export function expertFormationPublicPath(expertSlug: string, proposal: Pick<FormationProposal, "publicSlug" | "id">) {
   return `/experts/${expertSlug}/formations/${proposal.publicSlug || proposal.id}`;
@@ -33,19 +59,26 @@ export function proposalCatalogRow(params: {
     long_description: course.long_description,
     domain: course.domain,
     cover_url: course.cover_url,
-    duration: course.duration,
-    formats: course.formats,
+    duration: catalogDurationFromDays(params.proposal.durationDays || EXPERT_RECOMMENDED_DAYS),
+    formats: catalogFormatsFromProposal(params.proposal.formats),
     objectives: course.objectives,
     skills: course.skills,
     prerequisites: course.prerequisites,
     audience: course.audience,
     intra_price: course.intra_price,
-    max_intra_participants: 12,
+    inter_price: null,
+    max_intra_participants: course.max_intra_participants,
+    price_on_quote: false,
+    financing_modalities: QUALIOPI_FINANCING_DEFAULT,
+    contact_referent: QUALIOPI_PUBLIC_CONTACT_LINE,
+    handicap_referent: QUALIOPI_HANDICAP_REFERENT_LINE,
+    badge_name: null,
+    badge_class_id: null,
     meta_description: course.meta_description,
+    accroche_courte: course.short_description,
     instructors: course.instructors,
     program_structure: course.program_structure,
     level: course.level,
-    skills: course.skills,
     methodology: course.methodology,
     recognition_type: course.recognition_type,
     recognition_detail: course.recognition_detail,
@@ -75,8 +108,8 @@ export function proposalToTrainingCourse(params: {
   };
 }): TrainingCoursePublic {
   const { proposal, expert } = params;
-  const days = proposal.durationDays || (proposal.priceEur && proposal.priceEur % 2000 === 0 ? proposal.priceEur / 2000 : 2);
-  const intra = proposal.indicativePriceHt ?? proposal.priceEur ?? priceFromDays(days);
+  const days = proposal.durationDays || EXPERT_RECOMMENDED_DAYS;
+  const intra = proposal.priceEur ?? priceFromDays(days);
   const presentation = stripMarkdownCopy(proposal.presentation);
   const tagline = proposal.tagline || firstSentence(presentation);
   const objectives = proposal.objectives
@@ -110,6 +143,8 @@ export function proposalToTrainingCourse(params: {
     intra_price: intra,
     inter_price: null,
     max_intra_participants: 12,
+    price_on_quote: false,
+    financing_modalities: QUALIOPI_FINANCING_DEFAULT,
     badge_name: null,
     meta_description: tagline || presentation.slice(0, 160) || null,
     seo_tags: null,
@@ -152,6 +187,10 @@ export function proposalToTrainingCourse(params: {
     updated_at: proposal.reviewedAt || proposal.createdAt || null,
     rating: 0,
     companies_count: 0,
-    price_label: `${intra.toLocaleString("fr-FR")} € HT / groupe`,
+    price_label: formatQualiopiTariff({
+      price_on_quote: false,
+      intra_price: intra,
+      max_intra_participants: 12,
+    }),
   };
 }

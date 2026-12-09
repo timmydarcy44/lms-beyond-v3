@@ -1,5 +1,13 @@
 import { createId, type TrainingProgramSection } from "@/lib/training-courses/cms-types";
-import { countProgram } from "@/lib/training-courses/program-mutations";
+
+function countProgram(sections: TrainingProgramSection[]) {
+  const chapters = sections.reduce((n, s) => n + s.chapters.length, 0);
+  const subchapters = sections.reduce(
+    (n, s) => n + s.chapters.reduce((m, c) => m + c.subchapters.length, 0),
+    0,
+  );
+  return { sections: sections.length, chapters, subchapters };
+}
 
 export const EXPERT_DAY_RATE_EUR = 2000;
 export const EXPERT_MAX_DAYS = 5;

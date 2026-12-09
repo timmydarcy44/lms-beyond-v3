@@ -141,6 +141,15 @@ export function buildSkillLevelRows(
   detail: TrainingCourseDetail,
   recognitionLabel?: string | null,
 ): SkillLevelRow[] {
+  const fromCourse = (detail.course.skill_rows ?? []).filter((row) => String(row.skill ?? "").trim());
+  if (fromCourse.length) {
+    return fromCourse.map((row) => ({
+      skill: String(row.skill).trim(),
+      level: Math.max(1, Math.min(5, Number(row.level) || 3)),
+      evaluation: String(row.evaluation ?? "").trim() || "Mise en situation",
+      recognition: String(row.recognition ?? "").trim() || "Attestation de fin de formation",
+    }));
+  }
   const recognition =
     String(recognitionLabel ?? "").trim() ||
     (detail.badgeLabel ? detail.badgeLabel : "Attestation de fin de formation");

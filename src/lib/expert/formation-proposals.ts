@@ -1,6 +1,8 @@
 import { getSession } from "@/lib/auth/session";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { missingRelation } from "@/lib/expert/care-auth";
+import { parseProposalAiReview, type ProposalAiReview } from "@/lib/expert/proposal-ai-review";
+import { parseProposalPedagogy, type ProposalPedagogy } from "@/lib/expert/proposal-pedagogy";
 import { clampProposalDays, parseProposalProgram } from "@/lib/expert/proposal-program";
 import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import { getServiceRoleClient } from "@/lib/supabase/server";
@@ -36,6 +38,8 @@ export type FormationProposal = {
   catalogCourseId: string | null;
   tagline: string | null;
   themeExperience: string | null;
+  aiReview: ProposalAiReview | null;
+  pedagogy: ProposalPedagogy;
 };
 
 const STATUSES = new Set<FormationProposalStatus>(["pending", "approved", "rejected"]);
@@ -89,10 +93,12 @@ function mapRow(row: Record<string, unknown>, expertName = ""): FormationProposa
     catalogCourseId: String(row.catalog_course_id ?? "").trim() || null,
     tagline: String(row.tagline ?? "").trim() || null,
     themeExperience: String(row.theme_experience ?? "").trim() || null,
+    aiReview: parseProposalAiReview(row.ai_review),
+    pedagogy: parseProposalPedagogy(row.pedagogy),
   };
 }
 
-const EXPERT_WRITER_SELECT = "id, first_name, last_name";
+const EXPERT_WRITER_SELECT = "id, first_name, last_name, email";
 
 async function expertByEmail(
   db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
@@ -136,7 +142,14 @@ export async function requireExpertWriter() {
   }
   if (!expert) return { ok: false as const, status: 403, error: "Réservé aux experts Byound" };
   const name = [expert.first_name, expert.last_name].filter(Boolean).join(" ").trim();
-  return { ok: true as const, db, expertId: String(expert.id), expertName: name || "Jade Martin" };
+  const expertEmail = String(expert.email ?? session.email ?? "").trim().toLowerCase();
+  return {
+    ok: true as const,
+    db,
+    expertId: String(expert.id),
+    expertName: name || "Jade Martin",
+    expertEmail,
+  };
 }
 
 export async function listExpertFormationProposals(expertId: string): Promise<FormationProposal[]> {

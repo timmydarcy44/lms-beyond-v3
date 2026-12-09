@@ -15,18 +15,31 @@ export function FormationProposalsReview({ proposals }: { proposals: FormationPr
   const router = useRouter();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [catalogPick, setCatalogPick] = useState<Record<string, boolean>>({});
 
-  const decide = async (id: string, action: "approve" | "reject") => {
+  const decide = async (id: string, action: "approve" | "reject" | "catalog" | "ai") => {
     setBusy(id);
     try {
       const res = await fetch(`/api/super/formation-proposals/${id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, note: notes[id] ?? "" }),
+        body: JSON.stringify({
+          action,
+          note: notes[id] ?? "",
+          addToCatalog: action === "approve" ? catalogPick[id] ?? Boolean(proposals.find((item) => item.id === id)?.aiReview?.catalogFit) : undefined,
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || "Décision impossible.");
-      toast.success(action === "approve" ? "Proposition validée." : "Proposition refusée.");
+      toast.success(
+        action === "ai"
+          ? "Analyse IA à jour."
+          : action === "catalog"
+            ? "Ajoutée au catalogue."
+            : action === "approve"
+              ? "Proposition validée."
+              : "Proposition refusée.",
+      );
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Décision impossible.");
@@ -79,6 +92,37 @@ export function FormationProposalsReview({ proposals }: { proposals: FormationPr
               <dd className="mt-1 whitespace-pre-wrap">{item.audience}</dd>
             </div>
           </dl>
+          <div className="mt-4 rounded-2xl bg-violet-50 px-4 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-extrabold text-slate-900">Avis Byound AI</p>
+              <button type="button" disabled={busy === item.id} onClick={() => void decide(item.id, "ai")} className="text-xs font-bold text-violet-700 disabled:opacity-60">
+                {item.aiReview ? "Relancer" : "Analyser"}
+              </button>
+            </div>
+            {item.aiReview ? (
+              <>
+                <p className="mt-1 text-sm font-semibold text-slate-800">
+                  {item.aiReview.interesting ? "Intéressante" : "Peu prioritaire"} · {item.aiReview.score}/5
+                  {item.aiReview.catalogFit ? " · catalogue possible" : ""}
+                </p>
+                <p className="mt-1 text-sm text-slate-600">{item.aiReview.verdict}</p>
+                <ul className="mt-2 list-disc pl-4 text-sm text-slate-600">
+                  {item.aiReview.remarks.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                {item.aiReview.improvements.length ? (
+                  <ul className="mt-2 list-disc pl-4 text-sm text-slate-600">
+                    {item.aiReview.improvements.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-slate-500">Pas encore d’analyse.</p>
+            )}
+          </div>
           {item.status === "pending" ? (
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
               <label className="block flex-1 text-sm">
@@ -88,6 +132,14 @@ export function FormationProposalsReview({ proposals }: { proposals: FormationPr
                   value={notes[item.id] ?? ""}
                   onChange={(event) => setNotes((current) => ({ ...current, [item.id]: event.target.value }))}
                 />
+              </label>
+              <label className="flex items-center gap-2 pb-2 text-sm font-semibold text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={catalogPick[item.id] ?? Boolean(item.aiReview?.catalogFit)}
+                  onChange={(event) => setCatalogPick((current) => ({ ...current, [item.id]: event.target.checked }))}
+                />
+                Intégrer dans notre catalogue
               </label>
               <button
                 type="button"

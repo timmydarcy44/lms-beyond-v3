@@ -15,7 +15,22 @@ import {
   programIsFilled,
 } from "@/lib/expert/proposal-program";
 import { stripLineList, stripMarkdownCopy } from "@/lib/expert/plain-copy";
+import {
+  emptyProposalPedagogy,
+  emptyProposalSkill,
+  pedagogyError,
+  PROPOSAL_ATTESTATION_LABEL,
+  PROPOSAL_BADGE_SETUP_EUR,
+  PROPOSAL_OUTCOME_LEVELS,
+  PROPOSAL_PEDAGOGY_METHODS,
+  PROPOSAL_SKILL_EVALUATIONS,
+  type ProposalPedagogy,
+} from "@/lib/expert/proposal-pedagogy";
 import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
+import {
+  QUALIOPI_MODALITY_DETAIL_OPTIONS,
+  QUALIOPI_PEDAGOGICAL_MODALITIES,
+} from "@/lib/training-courses/qualiopi-fiche";
 
 const field =
   "w-full rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3.5 text-[15px] font-medium text-white outline-none placeholder:text-white/35 focus:border-[#7C83FF]";
@@ -101,6 +116,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
   const [formats, setFormats] = useState<string[]>([]);
   const [program, setProgram] = useState<TrainingProgramSection[]>(emptyProposalProgram);
   const [days, setDays] = useState(EXPERT_RECOMMENDED_DAYS);
+  const [pedagogy, setPedagogy] = useState<ProposalPedagogy>(emptyProposalPedagogy());
   const [coverUrl, setCoverUrl] = useState("");
   const [coverBusy, setCoverBusy] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -118,6 +134,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     setPrerequisites([""]);
     setAudiences([]);
     setFormats([]);
+    setPedagogy(emptyProposalPedagogy());
     setProgram(emptyProposalProgram());
     setDays(EXPERT_RECOMMENDED_DAYS);
     setCoverUrl("");
@@ -139,6 +156,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
     }
     setAudiences(selected);
     setFormats(proposal.formats);
+    setPedagogy(proposal.pedagogy ?? emptyProposalPedagogy());
     setProgram(proposal.program.length ? proposal.program : emptyProposalProgram());
     setDays(proposal.durationDays || EXPERT_RECOMMENDED_DAYS);
     setCoverUrl(proposal.coverUrl ?? "");
@@ -246,7 +264,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
                     ? "Ajoutez au moins une section, un chapitre et un sous-chapitre."
                     : !coverUrl
                       ? "Ajoutez une image de couverture."
-                    : null;
+                    : pedagogyError(pedagogy);
     if (missing) {
       toast.error(missing);
       return;
@@ -268,6 +286,7 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
           days,
           coverUrl,
           tagline,
+          pedagogy,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -444,6 +463,179 @@ export function ProposeFormationForm({ proposals }: { proposals: FormationPropos
             }}
           />
           {coverBusy ? <p className="text-xs text-white/45">Envoi de l’image…</p> : null}
+        </div>
+
+        <div className="space-y-3">
+          <p className="text-sm font-semibold text-white">Niveau attendu en fin de formation</p>
+          <p className="text-xs text-white/45">Ce que les participants doivent maîtriser à l’issue des journées.</p>
+          <div className="flex flex-wrap gap-2">
+            {PROPOSAL_OUTCOME_LEVELS.map((item) => (
+              <SelectChip
+                key={item.id}
+                label={item.label}
+                selected={pedagogy.outcomeLevel === item.id}
+                onToggle={() => setPedagogy((current) => ({ ...current, outcomeLevel: item.id }))}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <p className="text-sm font-semibold text-white">Compétences développées</p>
+          <p className="text-xs text-white/45">Tableau public : compétence, niveau attendu, évaluation, reconnaissance.</p>
+          <div className="space-y-3">
+            {pedagogy.skills.map((row, index) => (
+              <div key={`skill-${index}`} className="space-y-2 rounded-2xl border border-white/10 p-4">
+                <input
+                  className={field}
+                  value={row.skill}
+                  placeholder={`Compétence ${index + 1}`}
+                  onChange={(event) =>
+                    setPedagogy((current) => ({
+                      ...current,
+                      skills: current.skills.map((item, j) => (j === index ? { ...item, skill: event.target.value } : item)),
+                    }))
+                  }
+                />
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label className="text-xs text-white/45">
+                    Niveau attendu
+                    <select
+                      className={`${field} mt-1`}
+                      value={row.level}
+                      onChange={(event) =>
+                        setPedagogy((current) => ({
+                          ...current,
+                          skills: current.skills.map((item, j) =>
+                            j === index ? { ...item, level: Number(event.target.value) } : item,
+                          ),
+                        }))
+                      }
+                    >
+                      {[1, 2, 3, 4, 5].map((value) => (
+                        <option key={value} value={value}>
+                          {value} / 5
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-xs text-white/45">
+                    Évaluation
+                    <select
+                      className={`${field} mt-1`}
+                      value={row.evaluation}
+                      onChange={(event) =>
+                        setPedagogy((current) => ({
+                          ...current,
+                          skills: current.skills.map((item, j) =>
+                            j === index ? { ...item, evaluation: event.target.value } : item,
+                          ),
+                        }))
+                      }
+                    >
+                      {PROPOSAL_SKILL_EVALUATIONS.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <p className="text-xs text-white/40">Reconnaissance : {PROPOSAL_ATTESTATION_LABEL}</p>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => setPedagogy((current) => ({ ...current, skills: [...current.skills, emptyProposalSkill()] }))}
+              className="rounded-full bg-white px-4 py-2 text-sm font-bold text-[#07080B]"
+            >
+              Ajouter une compétence
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <p className="text-sm font-semibold text-white">Modalités pédagogiques</p>
+          <p className="text-xs text-white/45">Mêmes choix que pour une formation du catalogue Byound.</p>
+          <label className="block space-y-2">
+            <span className="text-xs text-white/45">Modalité</span>
+            <select
+              className={field}
+              value={pedagogy.pedagogicalModality}
+              onChange={(event) => setPedagogy((current) => ({ ...current, pedagogicalModality: event.target.value }))}
+            >
+              <option value="">— Choisir —</option>
+              {QUALIOPI_PEDAGOGICAL_MODALITIES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-2">
+            <span className="text-xs text-white/45">Description des modalités</span>
+            <select
+              className={field}
+              value={QUALIOPI_MODALITY_DETAIL_OPTIONS.find((item) => item.text === pedagogy.pedagogicalModalityDetail)?.id ?? ""}
+              onChange={(event) => {
+                const opt = QUALIOPI_MODALITY_DETAIL_OPTIONS.find((item) => item.id === event.target.value);
+                setPedagogy((current) => ({ ...current, pedagogicalModalityDetail: opt?.text ?? "" }));
+              }}
+            >
+              <option value="">— Choisir —</option>
+              {QUALIOPI_MODALITY_DETAIL_OPTIONS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+            {pedagogy.pedagogicalModalityDetail ? (
+              <p className="text-xs leading-relaxed text-white/50">{pedagogy.pedagogicalModalityDetail}</p>
+            ) : null}
+          </label>
+          <p className="text-xs text-white/45">Méthodes pédagogiques</p>
+          <div className="flex flex-wrap gap-2">
+            {PROPOSAL_PEDAGOGY_METHODS.map((item) => (
+              <SelectChip
+                key={item}
+                label={item}
+                selected={pedagogy.methods.includes(item)}
+                onToggle={() => setPedagogy((current) => ({ ...current, methods: toggle(current.methods, item) }))}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <p className="text-sm font-semibold text-white">Type de reconnaissance</p>
+          <label className="flex items-start gap-3 rounded-2xl border border-white/10 p-4 text-sm text-white">
+            <input
+              type="radio"
+              name="recognition"
+              checked={pedagogy.recognition === "attestation"}
+              onChange={() => setPedagogy((current) => ({ ...current, recognition: "attestation" }))}
+              className="mt-1"
+            />
+            <span>
+              <span className="font-semibold">{PROPOSAL_ATTESTATION_LABEL}</span>
+              <span className="mt-1 block text-xs text-white/45">Remise à chaque participant. Pas d’Open Badge.</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 rounded-2xl border border-white/10 p-4 text-sm text-white">
+            <input
+              type="radio"
+              name="recognition"
+              checked={pedagogy.recognition === "badge_request"}
+              onChange={() => setPedagogy((current) => ({ ...current, recognition: "badge_request" }))}
+              className="mt-1"
+            />
+            <span>
+              <span className="font-semibold">Créer un Open Badge Byound — {PROPOSAL_BADGE_SETUP_EUR} € HT</span>
+              <span className="mt-1 block text-xs text-white/45">
+                Byound met en place un badge dédié. Tant qu’il n’est pas créé, la fiche affiche uniquement l’attestation.
+              </span>
+            </span>
+          </label>
         </div>
 
         <div className="space-y-2">

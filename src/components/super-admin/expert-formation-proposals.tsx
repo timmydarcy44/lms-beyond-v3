@@ -5,6 +5,12 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { FormationProposal } from "@/lib/expert/formation-proposals";
+import {
+  outcomeLevelLabel,
+  PROPOSAL_ATTESTATION_LABEL,
+  PROPOSAL_BADGE_SETUP_EUR,
+} from "@/lib/expert/proposal-pedagogy";
+import { pedagogicalModalityLabel } from "@/lib/training-courses/qualiopi-fiche";
 
 const STATUS: Record<FormationProposal["status"], string> = {
   pending: "En attente",
@@ -88,16 +94,64 @@ function chips(value: string) {
     .filter(Boolean);
 }
 
+function AiBlock({ proposal, busy, onRefresh }: { proposal: FormationProposal; busy: boolean; onRefresh: () => void }) {
+  const review = proposal.aiReview;
+  return (
+    <section className="rounded-2xl border border-[#DDD6FF] bg-[#F4F1FF] px-4 py-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h4 className="text-sm font-semibold text-[#10233F]">Avis Byound AI</h4>
+        <button type="button" disabled={busy} onClick={onRefresh} className="text-xs font-semibold text-[#4B3BD1] disabled:opacity-60">
+          {busy ? "Analyse…" : review ? "Relancer" : "Analyser"}
+        </button>
+      </div>
+      {review ? (
+        <>
+          <p className="mt-2 text-sm font-extrabold text-[#10233F]">
+            {review.interesting ? "Intéressante pour Byound" : "Peu prioritaire"} · {review.score}/5
+            {review.catalogFit ? " · catalogue possible" : ""}
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-[#3C4C68]">{review.verdict}</p>
+          {review.remarks.length ? (
+            <ul className="mt-3 list-disc space-y-1 pl-4 text-sm text-[#3C4C68]">
+              {review.remarks.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          ) : null}
+          {review.improvements.length ? (
+            <>
+              <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-[#4B3BD1]">Améliorations</p>
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-sm text-[#3C4C68]">
+                {review.improvements.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-[#3C4C68]">Pas encore d’analyse. Lancez-la pour aider la décision.</p>
+      )}
+    </section>
+  );
+}
+
 function FormationSheet({
   proposal,
   busy,
+  addToCatalog,
+  onAddToCatalog,
   onClose,
   onDecide,
+  onAi,
 }: {
   proposal: FormationProposal;
   busy: boolean;
+  addToCatalog: boolean;
+  onAddToCatalog: (value: boolean) => void;
   onClose: () => void;
   onDecide: (action: "approve" | "reject" | "catalog") => void;
+  onAi: () => void;
 }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -161,6 +215,44 @@ function FormationSheet({
           </button>
         </header>
         <div className="space-y-4 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+          <AiBlock proposal={proposal} busy={busy} onRefresh={onAi} />
+          {proposal.pedagogy.recognition === "badge_request" ? (
+            <Section label="Open Badge demandé">
+              <p>
+                L’expert demande un Open Badge Byound ({PROPOSAL_BADGE_SETUP_EUR} € HT). La fiche publique reste sur «{" "}
+                {PROPOSAL_ATTESTATION_LABEL} » tant que le badge n’est pas créé.
+              </p>
+            </Section>
+          ) : null}
+          {proposal.pedagogy.outcomeLevel || proposal.pedagogy.skills.some((row) => row.skill) ? (
+            <Section label="Compétences et niveau">
+              {proposal.pedagogy.outcomeLevel ? (
+                <p className="mb-3">Niveau en fin de formation : {outcomeLevelLabel(proposal.pedagogy.outcomeLevel)}</p>
+              ) : null}
+              <ul className="space-y-2">
+                {proposal.pedagogy.skills
+                  .filter((row) => row.skill)
+                  .map((row) => (
+                    <li key={row.skill}>
+                      {row.skill} · {row.level}/5 · {row.evaluation}
+                    </li>
+                  ))}
+              </ul>
+            </Section>
+          ) : null}
+          {proposal.pedagogy.pedagogicalModality || proposal.pedagogy.methods.length ? (
+            <Section label="Modalités pédagogiques">
+              {proposal.pedagogy.pedagogicalModality ? (
+                <p>{pedagogicalModalityLabel(proposal.pedagogy.pedagogicalModality)}</p>
+              ) : null}
+              {proposal.pedagogy.pedagogicalModalityDetail ? (
+                <p className="mt-2">{proposal.pedagogy.pedagogicalModalityDetail}</p>
+              ) : null}
+              {proposal.pedagogy.methods.length ? (
+                <p className="mt-2">{proposal.pedagogy.methods.join(" · ")}</p>
+              ) : null}
+            </Section>
+          ) : null}
           {proposal.presentation.trim() ? (
             <Section label="Description">
               <Prose value={proposal.presentation} />
@@ -216,7 +308,14 @@ function FormationSheet({
           ) : null}
         </div>
         {proposal.status === "pending" || (proposal.status === "approved" && !proposal.catalogCourseId) ? (
-          <footer className="flex flex-wrap justify-end gap-2 border-t border-[#E6EAF2] px-5 py-4 sm:px-7">
+          <footer className="flex flex-col gap-3 border-t border-[#E6EAF2] px-5 py-4 sm:px-7">
+            {proposal.status === "pending" || (proposal.status === "approved" && !proposal.catalogCourseId) ? (
+              <label className="flex items-center gap-2 text-sm font-semibold text-[#10233F]">
+                <input type="checkbox" checked={addToCatalog} onChange={(event) => onAddToCatalog(event.target.checked)} />
+                Intégrer dans notre catalogue
+              </label>
+            ) : null}
+            <div className="flex flex-wrap justify-end gap-2">
             {proposal.status === "pending" ? (
               <button
                 type="button"
@@ -246,6 +345,7 @@ function FormationSheet({
                 {busy ? "…" : "Ajouter au catalogue"}
               </button>
             )}
+            </div>
           </footer>
         ) : null}
       </article>
@@ -258,20 +358,25 @@ export function ExpertFormationProposals({ proposals }: { proposals: FormationPr
   const router = useRouter();
   const [open, setOpen] = useState<FormationProposal | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [addToCatalog, setAddToCatalog] = useState(false);
 
-  const decide = async (id: string, action: "approve" | "reject" | "catalog") => {
+  const [catalogPick, setCatalogPick] = useState<Record<string, boolean>>({});
+
+  const decide = async (id: string, action: "approve" | "reject" | "catalog", catalog = addToCatalog) => {
     setBusy(id);
     try {
       const res = await fetch(`/api/super/formation-proposals/${id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({ action, addToCatalog: action === "approve" ? catalog : undefined }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || "Décision impossible.");
       toast.success(
         action === "approve"
-          ? "Formation validée."
+          ? catalog
+            ? "Formation validée et ajoutée au catalogue."
+            : "Formation validée."
           : action === "catalog"
             ? "Ajoutée au catalogue entreprises."
             : "Proposition refusée.",
@@ -280,6 +385,26 @@ export function ExpertFormationProposals({ proposals }: { proposals: FormationPr
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Décision impossible.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const runAi = async (id: string) => {
+    setBusy(id);
+    try {
+      const res = await fetch(`/api/super/formation-proposals/${id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "ai" }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || "Analyse impossible.");
+      setOpen((current) => (current && current.id === id ? { ...current, aiReview: json.aiReview ?? current.aiReview } : current));
+      if (json.aiReview?.catalogFit) setAddToCatalog(true);
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Analyse impossible.");
     } finally {
       setBusy(null);
     }
@@ -303,18 +428,33 @@ export function ExpertFormationProposals({ proposals }: { proposals: FormationPr
                     {STATUS[item.status]}
                     {item.durationLabel ? ` · ${item.durationLabel}` : ""}
                     {item.priceEur != null ? ` · ${item.priceEur.toLocaleString("fr-FR")} €` : ""}
+                    {item.aiReview
+                      ? ` · IA ${item.aiReview.score}/5${item.aiReview.interesting ? " · intéressant" : ""}`
+                      : ""}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {item.status === "pending" ? (
-                    <button
-                      type="button"
-                      disabled={busy === item.id}
-                      onClick={() => void decide(item.id, "approve")}
-                      className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#07080B] disabled:opacity-60"
-                    >
-                      {busy === item.id ? "…" : "Valider"}
-                    </button>
+                    <>
+                      <label className="flex items-center gap-2 text-xs font-semibold text-white">
+                        <input
+                          type="checkbox"
+                          checked={catalogPick[item.id] ?? Boolean(item.aiReview?.catalogFit)}
+                          onChange={(event) => setCatalogPick((current) => ({ ...current, [item.id]: event.target.checked }))}
+                        />
+                        Catalogue
+                      </label>
+                      <button
+                        type="button"
+                        disabled={busy === item.id}
+                        onClick={() =>
+                          void decide(item.id, "approve", catalogPick[item.id] ?? Boolean(item.aiReview?.catalogFit))
+                        }
+                        className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#07080B] disabled:opacity-60"
+                      >
+                        {busy === item.id ? "…" : "Valider"}
+                      </button>
+                    </>
                   ) : null}
                   {item.status === "approved" ? (
                     item.catalogCourseId ? (
@@ -332,7 +472,10 @@ export function ExpertFormationProposals({ proposals }: { proposals: FormationPr
                   ) : null}
                   <button
                     type="button"
-                    onClick={() => setOpen(item)}
+                    onClick={() => {
+                      setAddToCatalog(Boolean(item.aiReview?.catalogFit) && !item.catalogCourseId);
+                      setOpen(item);
+                    }}
                     className="rounded-full bg-[#07080B] px-4 py-2 text-sm font-semibold text-white"
                   >
                     Voir la formation
@@ -347,8 +490,11 @@ export function ExpertFormationProposals({ proposals }: { proposals: FormationPr
         <FormationSheet
           proposal={open}
           busy={busy === open.id}
+          addToCatalog={addToCatalog}
+          onAddToCatalog={setAddToCatalog}
           onClose={() => setOpen(null)}
           onDecide={(action) => void decide(open.id, action)}
+          onAi={() => void runAi(open.id)}
         />
       ) : null}
     </section>

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { notifyFormationProposal } from "@/lib/email/formation-proposal-notice";
+import { sendExpertProposalPendingEmail } from "@/lib/emails/templates/expert-formation-proposal-emails";
+import { persistProposalAiReview } from "@/lib/expert/proposal-ai-review";
 import { FORMATION_PROPOSAL_SQL_HINT, requireExpertWriter } from "@/lib/expert/formation-proposals";
 import { missingRelation } from "@/lib/expert/care-auth";
 import { missingProposalColumn, parseProposalInput, proposalWritePayload } from "@/lib/expert/proposal-write";
@@ -19,8 +21,8 @@ export async function POST(request: NextRequest) {
   const payload: Record<string, unknown> = {
     ...proposalWritePayload(parsed, { expert_id: gate.expertId, public_slug: publicSlug, status: "pending" }),
   };
-  let { error } = await gate.db.from("expert_formation_proposals").insert(payload);
-  if (error && /program_structure|duration_label|duration_days|cover_url|public_slug|tagline|theme_experience/i.test(error.message)) {
+  let inserted = await gate.db.from("expert_formation_proposals").insert(payload).select("id").maybeSingle();
+  if (inserted.error && /program_structure|duration_label|duration_days|cover_url|public_slug|tagline|theme_experience|ai_review|pedagogy/i.test(inserted.error.message)) {
     const fallback = { ...payload };
     delete fallback.program_structure;
     delete fallback.duration_label;
@@ -29,17 +31,39 @@ export async function POST(request: NextRequest) {
     delete fallback.public_slug;
     delete fallback.tagline;
     delete fallback.theme_experience;
-    ({ error } = await gate.db.from("expert_formation_proposals").insert(fallback));
+    delete fallback.ai_review;
+    delete fallback.pedagogy;
+    inserted = await gate.db.from("expert_formation_proposals").insert(fallback).select("id").maybeSingle();
   }
-  if (error) {
-    const hint = missingRelation(error) || missingProposalColumn(error);
+  if (inserted.error || !inserted.data) {
+    const hint = missingRelation(inserted.error) || missingProposalColumn(inserted.error);
     return NextResponse.json(
       { error: hint ? FORMATION_PROPOSAL_SQL_HINT : "La proposition n'a pas pu être enregistrée." },
       { status: 500 },
     );
   }
 
-  const mailed = await notifyFormationProposal({
+  const aiInput = {
+    title: parsed.title,
+    tagline: parsed.tagline,
+    presentation: parsed.presentation,
+    objectives: parsed.objectives.join("\n"),
+    prerequisites: parsed.prerequisites.join("\n"),
+    audience: parsed.audiences.join("\n"),
+    content: parsed.content,
+    program: parsed.program,
+    durationLabel: parsed.durationLabel,
+    formats: parsed.formats,
+  };
+  await persistProposalAiReview(String(inserted.data.id), aiInput).catch(() => null);
+  const mailed = await sendExpertProposalPendingEmail({
+    to: gate.expertEmail,
+    expertName: gate.expertName,
+    title: parsed.title,
+    durationLabel: parsed.durationLabel,
+    formats: parsed.formats,
+  });
+  await notifyFormationProposal({
     expertName: gate.expertName,
     expertId: gate.expertId,
     title: parsed.title,

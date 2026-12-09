@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ExpertFileUpload } from "@/components/expert/expert-file-upload";
 import { ExpertProfilePreview } from "@/components/expert/register/expert-profile-preview";
 import { DomainCard, RevolutField, SelectChip } from "@/components/expert/register/expert-register-ui";
 import {
@@ -341,13 +342,27 @@ export default function ExpertRegisterPage() {
                     value={linkedinUrl}
                     onChange={(e) => setLinkedinUrl(e.target.value)}
                   />
-                  <RevolutField
-                    label="Photo professionnelle (URL)"
-                    type="url"
-                    inputMode="url"
-                    value={photoUrl}
-                    onChange={(e) => setPhotoUrl(e.target.value)}
-                  />
+                  <div className="rounded-2xl border border-white/[0.08] bg-white/[0.05] px-4 py-4">
+                    <p className="text-[11px] font-medium text-white/45">Photo professionnelle</p>
+                    <div className="mt-3 flex items-center gap-4">
+                      {photoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={photoUrl} alt="" className="h-16 w-16 rounded-2xl object-cover" />
+                      ) : (
+                        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 text-sm font-semibold text-white/50">
+                          {(firstName[0] || "P").toUpperCase()}
+                        </span>
+                      )}
+                      <div>
+                        <ExpertFileUpload
+                          folder="expert-photos"
+                          label={photoUrl ? "Changer la photo" : "Téléverser une photo"}
+                          onUploaded={setPhotoUrl}
+                        />
+                        <p className="mt-1 text-xs text-white/40">JPEG, PNG ou WebP. Portrait de face, fond simple.</p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             ) : null}

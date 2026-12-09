@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
-import { FORMATION_PROPOSAL_SQL_HINT, getApprovedFormationProposal } from "@/lib/expert/formation-proposals";
+import { sendExpertProposalApprovedEmail } from "@/lib/emails/templates/expert-formation-proposal-emails";
+import { FORMATION_PROPOSAL_SQL_HINT } from "@/lib/expert/formation-proposals";
+import { persistProposalAiReview, mapProposalForAi } from "@/lib/expert/proposal-ai-review";
+import { addProposalToCatalog } from "@/lib/expert/proposal-catalog";
 import { missingRelation } from "@/lib/expert/care-auth";
-import { nextExpertSlug, slugifyExpertName } from "@/lib/expert/public-slug";
-import { proposalCatalogRow } from "@/lib/expert/proposal-to-course";
+import { expertFormationPublicPath } from "@/lib/expert/proposal-to-course";
+import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 function revalidateProposal(expertId: string, formationKey: string) {
@@ -24,80 +27,49 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const { id } = await context.params;
   const body = await request.json().catch(() => null);
   const action =
-    body?.action === "approve" || body?.action === "reject" || body?.action === "catalog" ? body.action : null;
+    body?.action === "approve" || body?.action === "reject" || body?.action === "catalog" || body?.action === "ai"
+      ? body.action
+      : null;
   if (!action) return NextResponse.json({ error: "Action invalide." }, { status: 400 });
   const db = getServiceRoleClient();
   if (!db) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
 
-  if (action === "catalog") {
-    const { data: row, error: fetchError } = await db.from("expert_formation_proposals").select("*").eq("id", id).maybeSingle();
-    if (fetchError || !row) return NextResponse.json({ error: "Proposition introuvable." }, { status: 404 });
-    if (String(row.status) !== "approved") {
-      return NextResponse.json({ error: "Validez d’abord la formation." }, { status: 400 });
-    }
-    if (row.catalog_course_id) {
-      const existing = await db.from("training_courses").select("slug").eq("id", row.catalog_course_id).maybeSingle();
-      return NextResponse.json({ ok: true, slug: existing.data?.slug ?? null });
-    }
-    const { data: expert } = await db
-      .from("experts")
-      .select("id,first_name,last_name,headline,photo_url,avatar_url")
-      .eq("id", row.expert_id)
-      .maybeSingle();
-    const proposal = await getApprovedFormationProposal(String(row.expert_id), String(row.public_slug || row.id));
-    if (!proposal) return NextResponse.json({ error: "Proposition introuvable." }, { status: 404 });
-    const takenRows = await db.from("training_courses").select("slug");
-    const taken = new Set((takenRows.data ?? []).map((item) => String(item.slug ?? "")).filter(Boolean));
-    const slug = nextExpertSlug(slugifyExpertName(proposal.title, ""), taken);
-    const name = [expert?.first_name, expert?.last_name].filter(Boolean).join(" ").trim() || proposal.expertName;
-    const insertRow = proposalCatalogRow({
-      proposal,
-      expert: {
-        id: String(row.expert_id),
-        name,
-        firstName: String(expert?.first_name ?? ""),
-        lastName: String(expert?.last_name ?? ""),
-        headline: String(expert?.headline ?? ""),
-        photoUrl: String(expert?.photo_url || expert?.avatar_url || "").trim() || null,
-      },
-      slug,
-    });
-    let inserted = await db.from("training_courses").insert(insertRow).select("id,slug").maybeSingle();
-    if (inserted.error && /catalog_surfaces|source|organization_id|column|schema cache|PGRST/i.test(inserted.error.message)) {
-      const fallback = { ...insertRow } as Record<string, unknown>;
-      delete fallback.catalog_surfaces;
-      delete fallback.source;
-      delete fallback.organization_id;
-      inserted = await db.from("training_courses").insert(fallback).select("id,slug").maybeSingle();
-    }
-    if (inserted.error || !inserted.data) {
-      return NextResponse.json({ error: inserted.error?.message || "Ajout au catalogue impossible." }, { status: 500 });
-    }
-    const linked = await db
-      .from("expert_formation_proposals")
-      .update({ catalog_course_id: inserted.data.id })
-      .eq("id", id);
-    if (linked.error && !/catalog_course_id|column/i.test(linked.error.message)) {
-      return NextResponse.json({ error: linked.error.message }, { status: 500 });
-    }
-    revalidateProposal(String(row.expert_id), String(row.public_slug || row.id));
-    revalidatePath(`/business/formations/${slug}`);
-    return NextResponse.json({ ok: true, slug });
+  if (action === "ai") {
+    const { data: row } = await db.from("expert_formation_proposals").select("*").eq("id", id).maybeSingle();
+    if (!row) return NextResponse.json({ error: "Proposition introuvable." }, { status: 404 });
+    const mapped = mapProposalForAi(row as Record<string, unknown>);
+    const review = await persistProposalAiReview(id, mapped);
+    return NextResponse.json({ ok: true, aiReview: review });
   }
 
+  if (action === "catalog") {
+    const result = await addProposalToCatalog(id);
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+    const { data: row } = await db.from("expert_formation_proposals").select("expert_id,public_slug").eq("id", id).maybeSingle();
+    if (row) revalidateProposal(String(row.expert_id), String(row.public_slug || id));
+    if (result.slug) revalidatePath(`/business/formations/${result.slug}`);
+    return NextResponse.json({ ok: true, slug: result.slug });
+  }
+
+  const addToCatalog = body?.addToCatalog === true;
   const note = typeof body?.note === "string" ? body.note.trim().slice(0, 2000) : "";
   const patch = {
     status: action === "approve" ? "approved" : "rejected",
     review_note: note || null,
     reviewed_at: new Date().toISOString(),
   };
-  let { data, error } = await db.from("expert_formation_proposals").update(patch).eq("id", id).select("id,expert_id,public_slug").maybeSingle();
+  let { data, error } = await db
+    .from("expert_formation_proposals")
+    .update(patch)
+    .eq("id", id)
+    .select("id,expert_id,public_slug,title")
+    .maybeSingle();
   if (error && /reviewed_at|review_note|public_slug|column/i.test(error.message)) {
     ({ data, error } = await db
       .from("expert_formation_proposals")
       .update({ status: patch.status })
       .eq("id", id)
-      .select("id,expert_id")
+      .select("id,expert_id,title")
       .maybeSingle());
   }
   if (error) {
@@ -110,6 +82,29 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: "Proposition introuvable." }, { status: 404 });
   }
   const publicSlug = "public_slug" in data ? String(data.public_slug || "") : "";
+  let catalogSlug: string | null = null;
+  if (action === "approve" && addToCatalog) {
+    const catalog = await addProposalToCatalog(id);
+    if (catalog.ok) catalogSlug = catalog.slug;
+  }
+  if (action === "approve") {
+    const { data: expert } = await db
+      .from("experts")
+      .select("email,first_name,last_name,public_slug")
+      .eq("id", data.expert_id)
+      .maybeSingle();
+    const expertName = [expert?.first_name, expert?.last_name].filter(Boolean).join(" ").trim();
+    const expertPublic = String(expert?.public_slug || data.expert_id);
+    const formationKey = publicSlug || data.id;
+    await sendExpertProposalApprovedEmail({
+      to: String(expert?.email ?? "").trim(),
+      expertName,
+      title: String(data.title ?? ""),
+      publicHref: `${BYOUND_PUBLIC_ORIGIN}${expertFormationPublicPath(expertPublic, { publicSlug: formationKey, id: data.id })}`,
+      addedToCatalog: Boolean(catalogSlug),
+    });
+  }
   revalidateProposal(String(data.expert_id), publicSlug || data.id);
-  return NextResponse.json({ ok: true });
+  if (catalogSlug) revalidatePath(`/business/formations/${catalogSlug}`);
+  return NextResponse.json({ ok: true, catalogSlug });
 }

@@ -1,7 +1,13 @@
 import type { FormationProposal } from "@/lib/expert/formation-proposals";
 import { firstSentence, stripMarkdownCopy } from "@/lib/expert/plain-copy";
+import {
+  outcomeLevelLabel,
+  PROPOSAL_ATTESTATION_LABEL,
+  skillRowsForPublic,
+} from "@/lib/expert/proposal-pedagogy";
 import { durationLabelFromDays, priceFromDays } from "@/lib/expert/proposal-program";
 import type { TrainingCoursePublic } from "@/lib/training-courses/types";
+import { pedagogicalModalityLabel } from "@/lib/training-courses/qualiopi-fiche";
 
 export function expertFormationPublicPath(expertSlug: string, proposal: Pick<FormationProposal, "publicSlug" | "id">) {
   return `/experts/${expertSlug}/formations/${proposal.publicSlug || proposal.id}`;
@@ -38,6 +44,13 @@ export function proposalCatalogRow(params: {
     meta_description: course.meta_description,
     instructors: course.instructors,
     program_structure: course.program_structure,
+    level: course.level,
+    skills: course.skills,
+    methodology: course.methodology,
+    recognition_type: course.recognition_type,
+    recognition_detail: course.recognition_detail,
+    pedagogical_modality: course.pedagogical_modality,
+    pedagogical_modality_detail: course.pedagogical_modality_detail,
     trainer_id: course.trainer_id,
     trainer_name: course.trainer_name,
     trainer_headline: course.trainer_headline,
@@ -76,6 +89,8 @@ export function proposalToTrainingCourse(params: {
     .map((item) => item.trim())
     .filter(Boolean);
   const slug = proposal.publicSlug || proposal.id;
+  const pedagogy = proposal.pedagogy;
+  const skillRows = skillRowsForPublic(pedagogy);
   return {
     id: proposal.id,
     slug,
@@ -85,10 +100,10 @@ export function proposalToTrainingCourse(params: {
     domain: proposal.domain || null,
     cover_url: proposal.coverUrl,
     duration: proposal.durationLabel || durationLabelFromDays(days),
-    level: null,
+    level: outcomeLevelLabel(pedagogy.outcomeLevel) || null,
     formats: proposal.formats,
     objectives,
-    skills: objectives,
+    skills: skillRows.length ? skillRows.map((row) => row.skill) : objectives,
     program: null,
     prerequisites: proposal.prerequisites || null,
     audience,
@@ -118,7 +133,15 @@ export function proposalToTrainingCourse(params: {
     benefits: null,
     case_studies: null,
     deliverables: null,
-    methodology: null,
+    methodology: [
+      pedagogicalModalityLabel(pedagogy.pedagogicalModality),
+      ...pedagogy.methods,
+    ].filter((item): item is string => Boolean(item)),
+    recognition_type: "attestation_fin",
+    recognition_detail: `${PROPOSAL_ATTESTATION_LABEL} remise à chaque participant.`,
+    pedagogical_modality: pedagogy.pedagogicalModality || null,
+    pedagogical_modality_detail: pedagogy.pedagogicalModalityDetail || null,
+    skill_rows: skillRows,
     illustrations: null,
     trainer_id: expert.id,
     trainer_name: expert.name,

@@ -104,10 +104,18 @@ export type TrainingCourseRow = {
   updated_at: string | null;
 };
 
+export type TrainingSkillRow = {
+  skill: string;
+  level: number;
+  evaluation: string;
+  recognition: string;
+};
+
 export type TrainingCoursePublic = TrainingCourseRow & {
   rating: number;
   companies_count: number;
   price_label: string;
+  skill_rows?: TrainingSkillRow[] | null;
 };
 
 export const EDGE_ONLINE_EXTERNAL_URL = "https://www.byound.fr/edgeonline";

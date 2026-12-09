@@ -7,6 +7,7 @@ import {
   programToContent,
 } from "@/lib/expert/proposal-program";
 import { firstSentence, stripLineList, stripMarkdownCopy } from "@/lib/expert/plain-copy";
+import { pedagogyError, parseProposalPedagogy } from "@/lib/expert/proposal-pedagogy";
 
 const FORMATS = ["En entreprise", "Au sein de Byound (Caen)", "E-learning", "Visio"];
 
@@ -43,6 +44,7 @@ export function parseProposalInput(body: Record<string, unknown> | null) {
   const formats = Array.isArray(body?.formats)
     ? FORMATS.filter((format) => body.formats.map(String).includes(format))
     : [];
+  const pedagogy = parseProposalPedagogy(body?.pedagogy ?? body);
   const error =
     title.length < 3
       ? "Indiquez le nom de la formation."
@@ -60,7 +62,7 @@ export function parseProposalInput(body: Record<string, unknown> | null) {
                   ? "Ajoutez au moins une section, un chapitre et un sous-chapitre."
                   : !coverUrl
                     ? "Ajoutez une image de couverture."
-                    : null;
+                    : pedagogyError(pedagogy);
   return {
     error,
     title,
@@ -76,6 +78,7 @@ export function parseProposalInput(body: Record<string, unknown> | null) {
     content,
     coverUrl,
     formats,
+    pedagogy,
   };
 }
 
@@ -97,6 +100,7 @@ export function proposalWritePayload(
     cover_url: parsed.coverUrl,
     tagline: parsed.tagline,
     formats: parsed.formats,
+    pedagogy: parsed.pedagogy,
     ...extra,
   };
 }

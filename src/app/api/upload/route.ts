@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
 const BUCKETS = ["Public", "public", "avatars"] as const;
+const GUEST_FOLDERS = new Set(["expert-photos"]);
+const IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,28 +18,38 @@ export async function POST(request: NextRequest) {
 
     const {
       data: { user },
-      error: authError,
     } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
-    }
 
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
-    const folder = (formData.get("folder") as string) || "uploads";
+    const folderRaw = String(formData.get("folder") ?? "uploads");
+    const folder = folderRaw.replace(/[^a-z0-9-]/gi, "").slice(0, 40) || "uploads";
 
     if (!file || !(file instanceof File) || file.size <= 0) {
       return NextResponse.json({ error: "Aucun fichier fourni" }, { status: 400 });
     }
-    if (file.size > 25 * 1024 * 1024) {
+
+    const guest = !user;
+    if (guest && !GUEST_FOLDERS.has(folder)) {
+      return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
+    }
+    if (guest || folder === "expert-photos") {
+      if (!IMAGE_TYPES[file.type]) {
+        return NextResponse.json({ error: "JPEG, PNG ou WebP uniquement." }, { status: 400 });
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        return NextResponse.json({ error: "Fichier trop volumineux (max 5 Mo)" }, { status: 400 });
+      }
+    } else if (file.size > 25 * 1024 * 1024) {
       return NextResponse.json({ error: "Fichier trop volumineux (max 25 Mo)" }, { status: 400 });
     }
 
     const storage = getServiceRoleClient() ?? supabase;
     const timestamp = Date.now();
     const randomString = Math.random().toString(36).substring(2, 15);
-    const fileExtension = file.name.split(".").pop() || "bin";
-    const fileName = `${folder}/${user.id}/${timestamp}-${randomString}.${fileExtension}`;
+    const fileExtension = IMAGE_TYPES[file.type] || file.name.split(".").pop() || "bin";
+    const owner = user?.id ?? "register";
+    const fileName = `${folder}/${owner}/${timestamp}-${randomString}.${fileExtension}`;
     const buffer = Buffer.from(await file.arrayBuffer());
 
     let bucketName: string | null = null;

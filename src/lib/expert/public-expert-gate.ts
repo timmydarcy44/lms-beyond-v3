@@ -22,6 +22,7 @@ export type PublicExpertGateInput = {
   formats?: string[] | null;
   regions?: string[] | null;
   verifiedAt?: string | null;
+  reviewStatus?: string | null;
   requireTagline?: boolean;
 };
 
@@ -59,9 +60,12 @@ export function publicExpertFieldLabel(field: PublicExpertRequiredField) {
   return LABELS[field];
 }
 
+export function isPubliclyVerified(input: Pick<PublicExpertGateInput, "verifiedAt" | "reviewStatus">) {
+  return Boolean(input.verifiedAt) || input.reviewStatus === "approved";
+}
+
 export function isPublicExpertPublishable(input: PublicExpertGateInput) {
-  const missing = missingPublicExpertFields({ ...input, requireTagline: false });
-  return Boolean(input.verifiedAt) && missing.length === 0;
+  return isPubliclyVerified(input);
 }
 
 export function looksLikeEmail(value: string) {
@@ -69,5 +73,5 @@ export function looksLikeEmail(value: string) {
 }
 
 export function looksLikeUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.trim());
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.trim());
 }

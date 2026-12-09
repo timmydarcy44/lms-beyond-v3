@@ -167,6 +167,7 @@ function PublicPageCard({
     languages: expert.languages?.length ? expert.languages : meta?.languages,
     approachPoints: expert.approach_points,
     verifiedAt: expert.verified_at,
+    reviewStatus: expert.review_status,
     publicSlug: expert.public_slug,
   });
   return (

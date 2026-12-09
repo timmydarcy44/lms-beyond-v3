@@ -60,7 +60,7 @@ export default async function PublicExpertPage({ params }: Params) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  const months = await loadPublicAvailability(profile.id);
+  const months = await loadPublicAvailability(profile.id).catch(() => []);
   const jsonLd = profile.published
     ? {
         "@context": "https://schema.org",

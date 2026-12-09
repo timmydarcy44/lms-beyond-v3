@@ -34,7 +34,8 @@ export function ProfileView({
   const average = profile.reviews.length
     ? profile.reviews.reduce((sum, review) => sum + review.rating, 0) / profile.reviews.length
     : null;
-  const publicUrl = `${BYOUND_PUBLIC_ORIGIN}/experts/${profile.id}`;
+  const publicPath = `/experts/${profile.id}`;
+  const publicUrl = `${BYOUND_PUBLIC_ORIGIN}${publicPath}`;
   const initials = profile.name
     .split(" ")
     .map((part) => part[0])
@@ -80,7 +81,7 @@ export function ProfileView({
             ))}
           </div>
           <div className="mt-6 flex flex-wrap gap-4">
-            <Round href={`/experts/${profile.id}`} icon={Globe} label="Profil public" tone="green" />
+            <Round href={publicPath} icon={Globe} label="Profil public" tone="green" />
             <Round href="/dashboard/expert/profile?edit=1" icon={Pencil} label="Modifier" />
             <Round
               icon={Share2}

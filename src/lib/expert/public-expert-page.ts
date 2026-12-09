@@ -9,7 +9,8 @@ import {
   missingPublicExpertFields,
   type PublicExpertRequiredField,
 } from "@/lib/expert/public-expert-gate";
-import { getServiceRoleClient } from "@/lib/supabase/server";
+import { slugifyExpertName } from "@/lib/expert/public-slug";
+import { getServiceRoleClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
 export type PublicExpertFormation = {
   id: string;
@@ -69,10 +70,12 @@ export type PublicExpertProfile = {
 const UUID_SELECT =
   "id,first_name,last_name,headline,bio,bio_long,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status,verified_at,public_slug,tagline,languages,approach_points";
 const UUID_SELECT_FALLBACK =
-  "id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status";
+  "id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,is_certified_beyond,certification_status,verified_at,public_slug";
 
 function text(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
+  if (typeof value === "string") return value.trim();
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
+  return "";
 }
 
 function asStringList(value: unknown): string[] {
@@ -88,23 +91,51 @@ function asStringList(value: unknown): string[] {
   return [];
 }
 
-async function selectExpert(
-  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
-  column: "id" | "public_slug",
-  value: string,
-) {
+type ExpertDb = NonNullable<Awaited<ReturnType<typeof getServiceRoleClientOrFallback>>>;
+
+async function selectBy(db: ExpertDb, column: "id" | "public_slug", value: string) {
   let { data, error } = await db.from("experts").select(UUID_SELECT).eq(column, value).maybeSingle();
-  if (error && /verified_at|public_slug|tagline|bio_long|languages|approach_points|column/i.test(error.message)) {
+  if (error && /verified_at|public_slug|tagline|bio_long|languages|approach_points|column|schema cache|PGRST/i.test(error.message)) {
     ({ data, error } = await db.from("experts").select(UUID_SELECT_FALLBACK).eq(column, value).maybeSingle());
   }
   if (error) return null;
-  return data;
+  return data as Record<string, unknown> | null;
 }
 
-async function loadLinkedCourses(
-  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
-  expertId: string,
-): Promise<PublicExpertFormation[]> {
+async function findExpert(
+  db: ExpertDb,
+  rawKey: string,
+): Promise<{ data: Record<string, unknown>; redirectSlug?: string } | null> {
+  let key = rawKey.trim();
+  try {
+    key = decodeURIComponent(key).trim();
+  } catch {
+    /* keep raw */
+  }
+  if (!key || looksLikeEmail(key)) return null;
+  if (looksLikeUuid(key)) {
+    const data = await selectBy(db, "id", key);
+    if (!data) return null;
+    const slug = text(data.public_slug);
+    if (slug) {
+      const bySlug = await selectBy(db, "public_slug", slug);
+      if (bySlug) return { data: bySlug, redirectSlug: slug };
+    }
+    return { data };
+  }
+  const exact = await selectBy(db, "public_slug", key) || await selectBy(db, "public_slug", key.toLowerCase());
+  if (exact) return { data: exact };
+  const loose = await db.from("experts").select(UUID_SELECT).ilike("public_slug", key).limit(1);
+  if (!loose.error && loose.data?.[0]) return { data: loose.data[0] as Record<string, unknown> };
+  const named = await db.from("experts").select(UUID_SELECT_FALLBACK).eq("review_status", "approved").limit(400);
+  const match = (named.data ?? []).find((row) => {
+    const slug = text(row.public_slug) || slugifyExpertName(text(row.first_name), text(row.last_name));
+    return slug.toLowerCase() === key.toLowerCase();
+  });
+  return match ? { data: match as Record<string, unknown> } : null;
+}
+
+async function loadLinkedCourses(db: ExpertDb, expertId: string): Promise<PublicExpertFormation[]> {
   const { data, error } = await db
     .from("courses")
     .select("id, title, slug, status, builder_snapshot")
@@ -140,10 +171,17 @@ function mapProfile(data: Record<string, unknown>): PublicExpertProfile {
   const lastName = text(data.last_name);
   const bio = text(data.bio) || text(data.bio_long) || text(meta?.bio_long);
   const photoUrl = text(data.photo_url) || text(data.avatar_url) || text(meta?.photo_url) || null;
-  const specialties = asStringList(data.specialties);
-  const formats = asStringList(data.formats_supported);
+  const specialties = asStringList(data.specialties).length ? asStringList(data.specialties) : asStringList(meta?.domains);
+  const formats = asStringList(data.formats_supported).length
+    ? asStringList(data.formats_supported)
+    : text(meta?.agenda_format) === "visio"
+      ? ["Distanciel"]
+      : text(meta?.agenda_format) === "presentiel"
+        ? ["Présentiel"]
+        : [];
   const regions = asStringList(data.regions).length ? asStringList(data.regions) : asStringList(meta?.geographic_zones);
   const tagline = text(data.tagline);
+  const verifiedAt = text(data.verified_at) || (String(data.review_status ?? "") === "approved" ? "approved" : "");
   const languages = asStringList(data.languages).length ? asStringList(data.languages) : asStringList(meta?.languages);
   const missing = missingPublicExpertFields({
     firstName,
@@ -155,10 +193,11 @@ function mapProfile(data: Record<string, unknown>): PublicExpertProfile {
     specialties,
     formats,
     regions,
-    verifiedAt: text(data.verified_at) || null,
+    verifiedAt,
+    reviewStatus: text(data.review_status) || null,
     requireTagline: true,
   });
-  const verified = Boolean(text(data.verified_at));
+  const verified = Boolean(verifiedAt);
   return {
     id: String(data.id),
     publicSlug: text(data.public_slug) || null,
@@ -187,7 +226,8 @@ function mapProfile(data: Record<string, unknown>): PublicExpertProfile {
       specialties,
       formats,
       regions,
-      verifiedAt: text(data.verified_at) || null,
+      verifiedAt,
+      reviewStatus: text(data.review_status) || null,
       requireTagline: true,
     }),
     missing,
@@ -203,21 +243,14 @@ export async function loadPublicExpertRecord(key: string): Promise<{
   redirectSlug?: string;
 } | null> {
   if (looksLikeEmail(key)) return null;
-  const db = getServiceRoleClient();
+  const db = await getServiceRoleClientOrFallback();
   if (!db) return null;
-  let data: Record<string, unknown> | null = null;
-  if (looksLikeUuid(key)) {
-    data = (await selectExpert(db, "id", key)) as Record<string, unknown> | null;
-    if (data) {
-      const slug = text(data.public_slug);
-      if (slug) return { profile: mapProfile(data), redirectSlug: slug };
-    }
-  } else {
-    data = (await selectExpert(db, "public_slug", key)) as Record<string, unknown> | null;
-  }
-  if (!data) return null;
+  const found = await findExpert(db, key);
+  if (!found) return null;
+  if (found.redirectSlug) return { profile: mapProfile(found.data), redirectSlug: found.redirectSlug };
+  const data = found.data;
   const profile = mapProfile(data);
-  const proposals = (await listExpertFormationProposals(profile.id))
+  const proposals = (await listExpertFormationProposals(profile.id).catch(() => []))
     .filter((item) => item.status === "approved")
     .map((item) => ({
       id: item.id,
@@ -234,19 +267,22 @@ export async function loadPublicExpertRecord(key: string): Promise<{
       formats: item.formats,
       audience: item.audience,
     }));
-  const courses = await loadLinkedCourses(db, profile.id);
+  const courses = await loadLinkedCourses(db, profile.id).catch(() => [] as PublicExpertFormation[]);
   const formations = [...courses];
   for (const proposal of proposals) {
     if (!formations.some((item) => item.title.toLowerCase() === proposal.title.toLowerCase())) {
       formations.push(proposal);
     }
   }
-  const extras = await loadPublicExtras(db, profile.id, profile.specialties);
+  const extras = await loadPublicExtras(db, profile.id, profile.specialties).catch(() => ({
+    reviews: [] as PublicExpertReview[],
+    catalog: [] as PublicCatalogCard[],
+    stats: { sessions: null as number | null, rating: null as number | null },
+  }));
   return { profile: { ...profile, formations, ...extras } };
 }
 
-async function loadPublicExtras(
-  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
+async function loadPublicExtras(db: ExpertDb,
   expertId: string,
   specialties: string[],
 ) {
@@ -305,7 +341,7 @@ async function loadPublicExtras(
 }
 
 export async function loadPublishedPublicExpertPaths(): Promise<string[]> {
-  const db = getServiceRoleClient();
+  const db = (await getServiceRoleClientOrFallback()) ?? getServiceRoleClient();
   if (!db) return [];
   const view = await db.from("public_expert_profiles").select("public_slug").not("public_slug", "is", null);
   if (!view.error) {

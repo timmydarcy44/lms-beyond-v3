@@ -36,6 +36,7 @@ export function buildPublicPageCompletion(input: {
   approachPoints?: unknown;
   hasApprovedFormation?: boolean;
   verifiedAt?: string | null;
+  reviewStatus?: string | null;
   publicSlug?: string | null;
   expertId: string;
 }): PublicPageCompletion {
@@ -62,7 +63,7 @@ export function buildPublicPageCompletion(input: {
   }
   const extraFilled = [recommended.length < 3, points.length >= 3, Boolean(input.hasApprovedFormation)].filter(Boolean).length;
   const percent = Math.round(((filledRequired + extraFilled * 0.2) / (requiredTotal + 0.6)) * 100);
-  const publishable = missingFields.length === 0 && Boolean(input.verifiedAt);
+  const publishable = Boolean(input.verifiedAt) || input.reviewStatus === "approved";
   const status: PublicPageStatus = publishable ? "live" : missingFields.length ? "incomplete" : "pending_review";
   const statusLabel =
     status === "live" ? "En ligne" : status === "pending_review" ? "En attente de validation Byound" : "Incomplète";

@@ -28,10 +28,12 @@ describe("public expert gate", () => {
     expect(missingPublicExpertFields({ ...complete, tagline: "", requireTagline: false })).toEqual([]);
   });
 
-  it("n’est publiable que si verified_at et les champs obligatoires sont là", () => {
+  it("est publiable dès que le compte est validé, même si la fiche est encore incomplète", () => {
     expect(isPublicExpertPublishable(complete)).toBe(true);
-    expect(isPublicExpertPublishable({ ...complete, verifiedAt: null })).toBe(false);
-    expect(isPublicExpertPublishable({ ...complete, photoUrl: "" })).toBe(false);
+    expect(isPublicExpertPublishable({ ...complete, verifiedAt: null, reviewStatus: "approved" })).toBe(true);
+    expect(isPublicExpertPublishable({ ...complete, verifiedAt: null, photoUrl: "" })).toBe(false);
+    expect(isPublicExpertPublishable({ firstName: "", lastName: "", reviewStatus: "approved" })).toBe(true);
+    expect(isPublicExpertPublishable({ ...complete, verifiedAt: null, reviewStatus: "pending_review" })).toBe(false);
   });
 
   it("n’empêche pas la publication si l’accroche manque encore", () => {

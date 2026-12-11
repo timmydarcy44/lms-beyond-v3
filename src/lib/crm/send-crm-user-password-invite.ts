@@ -4,13 +4,16 @@ import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
 import { sendEmail } from "@/lib/email/resend-client";
 import { getCrmUserPasswordInviteEmail } from "@/lib/emails/templates/crm-user-password-invite";
 import { publicAppUrl } from "@/lib/env";
+import { ENTREPRISE_NEXT_PATH } from "@/lib/entreprise/signup-redirect";
 
 export const CRM_INVITE_FLOW = "crm" as const;
+export type CrmPasswordInviteFlow = "crm" | "entreprise" | "particulier" | "expert";
 
 const ROLE_DASHBOARD_FALLBACKS: Record<string, string> = {
   tutor: "/dashboard/tuteur",
   tuteur: "/dashboard/tuteur",
-  admin: "/dashboard/ecole",
+  admin: ENTREPRISE_NEXT_PATH,
+  admin_hr: ENTREPRISE_NEXT_PATH,
   ecole: "/dashboard/ecole",
   demo: "/dashboard/apprenant",
 };
@@ -23,10 +26,15 @@ export function crmUserDashboardPath(role: string): string {
   );
 }
 
-export function buildCrmSetPasswordUrl(origin: string, role: string): string {
+export function buildCrmSetPasswordUrl(
+  origin: string,
+  role: string,
+  options?: { nextPath?: string; flow?: CrmPasswordInviteFlow },
+): string {
   const base = origin.replace(/\/$/, "");
-  const next = encodeURIComponent(crmUserDashboardPath(role));
-  return `${base}/auth/set-password?next=${next}&flow=${CRM_INVITE_FLOW}`;
+  const next = encodeURIComponent(options?.nextPath ?? crmUserDashboardPath(role));
+  const flow = options?.flow ?? CRM_INVITE_FLOW;
+  return `${base}/auth/set-password?next=${next}&flow=${flow}`;
 }
 
 async function generatePasswordSetupLink(
@@ -60,11 +68,20 @@ export type SendCrmUserPasswordInviteResult =
  */
 export async function sendCrmUserPasswordInvite(
   supabase: SupabaseClient,
-  params: { email: string; firstName: string; role: string },
+  params: {
+    email: string;
+    firstName: string;
+    role: string;
+    nextPath?: string;
+    flow?: CrmPasswordInviteFlow;
+  },
 ): Promise<SendCrmUserPasswordInviteResult> {
   const email = params.email.trim().toLowerCase();
   const origin = publicAppUrl();
-  const redirectTo = buildCrmSetPasswordUrl(origin, params.role);
+  const redirectTo = buildCrmSetPasswordUrl(origin, params.role, {
+    nextPath: params.nextPath,
+    flow: params.flow,
+  });
 
   const passwordSetupLink = await generatePasswordSetupLink(supabase, email, redirectTo);
   if (!passwordSetupLink) {

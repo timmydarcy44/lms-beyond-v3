@@ -191,7 +191,12 @@ export function spacesFromRoleKeys(roleKeys: string[], profile: ProfileRoutingIn
     addSpace(spaces, seen, "ecole");
   }
 
+  const isB2bHr = roleKeys.some((k) => ["admin_hr", "entreprise", "rh", "client"].includes(k));
   for (const rk of roleKeys) {
+    if (rk === "admin" && isB2bHr) {
+      addSpace(spaces, seen, "entreprise");
+      continue;
+    }
     const spaceKey = ROLE_TO_SPACE_KEY[rk];
     if (spaceKey) addSpace(spaces, seen, spaceKey);
   }

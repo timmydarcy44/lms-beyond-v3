@@ -76,6 +76,10 @@ export function resolveDestinationFromProfile(
 
   const roleDest = resolveDestinationFromProfileRole(profile.role);
   const roleTypeDest = resolveDestinationFromProfileRole(profile.role_type);
+  const isB2bHr =
+    ["admin_hr", "entreprise", "rh", "client"].includes(normalize(profile.role_type)) ||
+    Boolean(profile.company_id && normalize(profile.role) === "admin" && !["ecole", "gestionnaire_ecole"].includes(normalize(profile.role_type)));
+  if (isB2bHr) return "/dashboard/entreprise";
   const genericLearnerRole =
     (roleDest === "/dashboard/apprenant" ||
       roleDest === "/dashboard/apprenant/profil-comportemental") &&

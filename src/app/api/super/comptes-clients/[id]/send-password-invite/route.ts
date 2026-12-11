@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { sendCrmUserPasswordInvite } from "@/lib/crm/send-crm-user-password-invite";
+import { ENTREPRISE_NEXT_PATH } from "@/lib/entreprise/signup-redirect";
 import { buildActivityRow } from "@/lib/control/policy";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -36,7 +37,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
 
   const { data: profile } = await service
     .from("profiles")
-    .select("id, email, first_name, full_name, role")
+    .select("id, email, first_name, full_name, role, role_type")
     .eq("id", userId)
     .maybeSingle();
 
@@ -51,10 +52,23 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     email.split("@")[0] ||
     "Bonjour";
 
+  await service.auth.admin.updateUserById(userId, {
+    user_metadata: {
+      account_type: "entreprise",
+      role_type: "admin_hr",
+      organization_id: orgId,
+      needs_password_setup: true,
+      onboarding_pending: true,
+      signup_source: "comptes_clients",
+    },
+  });
+
   const invite = await sendCrmUserPasswordInvite(service, {
     email,
     firstName,
-    role: String(profile?.role ?? "admin"),
+    role: String(profile?.role_type ?? "admin_hr"),
+    nextPath: ENTREPRISE_NEXT_PATH,
+    flow: "entreprise",
   });
 
   if (!invite.ok) {

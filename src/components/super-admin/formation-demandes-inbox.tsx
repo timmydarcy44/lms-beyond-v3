@@ -12,16 +12,22 @@ import {
 import type { FormationDossierBoardCard } from "@/lib/formation-dossier/board";
 import { FormationDossierSheet } from "@/components/super-admin/formation-dossier-sheet";
 
-export function FormationDemandesInbox() {
+export function FormationDemandesInbox({
+  kind = "formation",
+}: {
+  kind?: "formation" | "surmesure";
+}) {
   const searchParams = useSearchParams();
   const [cards, setCards] = useState<FormationDossierBoardCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const surmesure = kind === "surmesure";
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/super-admin/crm/formation-dossiers?enriched=1&inbox=1");
+      const inbox = surmesure ? "surmesure" : "formation";
+      const res = await fetch(`/api/super-admin/crm/formation-dossiers?enriched=1&inbox=${inbox}`);
       const json = await parseFetchJson<{ dossiers?: FormationDossierBoardCard[]; error?: string }>(
         res,
       );
@@ -35,7 +41,7 @@ export function FormationDemandesInbox() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [surmesure]);
 
   useEffect(() => {
     void load();
@@ -49,10 +55,13 @@ export function FormationDemandesInbox() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[#F3F4FA] sm:text-3xl">Demandes entrantes</h1>
+        <h1 className="text-2xl font-bold text-[#F3F4FA] sm:text-3xl">
+          {surmesure ? "Demandes sur-mesure" : "Demandes de formation"}
+        </h1>
         <p className="mt-1 max-w-2xl text-sm text-[#A3A8C7]">
-          Demandes envoyées depuis le dashboard entreprise ou le site. Traitez-les ici (devis),
-          puis elles passent dans Programmation.
+          {surmesure
+            ? "Fiches rédigées par l’entreprise. Ouvrez le dossier, retravaillez le sur-mesure, puis proposez un devis."
+            : "Demandes catalogue / session depuis le dashboard ou le site. Traitez-les ici (devis), puis elles passent dans Programmation."}
         </p>
       </div>
 
@@ -63,7 +72,9 @@ export function FormationDemandesInbox() {
           <Inbox className="mb-3 h-8 w-8 text-[#6C5CF5]" />
           <p className="font-semibold text-[#F3F4FA]">Aucune demande en attente</p>
           <p className="mt-1 text-sm text-[#A3A8C7]">
-            Les nouvelles demandes dashboard / site apparaîtront ici.
+            {surmesure
+              ? "Les formations rédigées par l’entreprise apparaîtront ici."
+              : "Les nouvelles demandes catalogue / session apparaîtront ici."}
           </p>
         </div>
       ) : (

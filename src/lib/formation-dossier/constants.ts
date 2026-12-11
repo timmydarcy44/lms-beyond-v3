@@ -37,31 +37,54 @@ export const FORMATION_DOSSIER_SOURCES = [
   "manual",
   "site_request",
   "dashboard_request",
+  "surmesure_request",
 ] as const;
 
 export type FormationDossierSource = (typeof FORMATION_DOSSIER_SOURCES)[number];
 
-/** Demandes clients (dashboard / site) encore en qualification → inbox « Demandes entrantes ». */
+/** Demandes catalogue / session (dashboard / site) → inbox « Demandes de formation ». */
 export const INCOMING_DOSSIER_SOURCES: FormationDossierSource[] = [
   "dashboard_request",
   "site_request",
 ];
+
+export const SURMESURE_REQUEST_MARK = "[demande_surmesure]";
 
 export const FORMATION_DOSSIER_SOURCE_LABELS: Record<FormationDossierSource, string> = {
   deal_won: "Deal gagné",
   manual: "Création manuelle",
   site_request: "Site web",
   dashboard_request: "Dashboard entreprise",
+  surmesure_request: "Demande sur-mesure",
 };
+
+export function isSurmesureClientRequest(row: {
+  source?: string | null;
+  notes?: string | null;
+}): boolean {
+  if (String(row.source ?? "") === "surmesure_request") return true;
+  const notes = String(row.notes ?? "");
+  return notes.includes(SURMESURE_REQUEST_MARK) || /demande sur-mesure rédigée par l['’]entreprise/i.test(notes);
+}
 
 export function isIncomingInboxDossier(row: {
   source?: string | null;
   status?: string | null;
+  notes?: string | null;
 }): boolean {
   return (
     INCOMING_DOSSIER_SOURCES.includes(String(row.source ?? "") as FormationDossierSource) &&
-    String(row.status ?? "") === "qualification"
+    String(row.status ?? "") === "qualification" &&
+    !isSurmesureClientRequest(row)
   );
+}
+
+export function isIncomingSurmesureInboxDossier(row: {
+  source?: string | null;
+  status?: string | null;
+  notes?: string | null;
+}): boolean {
+  return String(row.status ?? "") === "qualification" && isSurmesureClientRequest(row);
 }
 
 export const BPF_FUNDER_TYPES = [

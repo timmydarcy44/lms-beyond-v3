@@ -1,4 +1,6 @@
 import { generateJSON } from "@/lib/ai/openai-client";
+import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
+import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import {
   formatOrgContextForPrompt,
   type SurMesureOrgContext,
@@ -20,6 +22,32 @@ const SCHEMA = {
     formats: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 4 },
     intra_price: { type: "number" },
     inter_price: { type: "number" },
+    program: {
+      type: "array",
+      minItems: 1,
+      maxItems: 8,
+      items: {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          description: { type: "string" },
+          chapters: {
+            type: "array",
+            minItems: 1,
+            maxItems: 6,
+            items: {
+              type: "object",
+              properties: {
+                title: { type: "string" },
+                subchapters: { type: "array", minItems: 1, maxItems: 8, items: { type: "string" } },
+              },
+              required: ["title", "subchapters"],
+            },
+          },
+        },
+        required: ["title", "chapters"],
+      },
+    },
   },
   required: [
     "title",
@@ -49,6 +77,7 @@ export type SurMesureAutofillDraft = {
   formats: string[];
   intra_price: number | null;
   inter_price: number | null;
+  program: TrainingProgramSection[];
 };
 
 export async function generateSurMesureAutofill(params: {
@@ -64,6 +93,7 @@ export async function generateSurMesureAutofill(params: {
     "Réponds UNIQUEMENT en JSON valide, en français. " +
     "objectifs = objectifs pédagogiques mesurables (verbes d'action). " +
     "prerequisites = prérequis concrets. skills = compétences visées. audience = publics cibles. " +
+    "program = nomenclature pédagogique Byound : SECTION (titre + objectif) → CHAPITRES → SOUS-CHAPITRES (titres d’activités). " +
     "formats inclut souvent « Sur mesure ». " +
     (includePrices
       ? "Prix en euros HT (intra = forfait groupe, inter = /participant). "
@@ -78,7 +108,7 @@ Brief pour une formation Sur-mesure Byound :
 
 ${params.prompt}
 
-Remplis la fiche Qualiopi (titre, description, durée, niveau, domaine, prérequis, besoins spécifiques, objectifs, public, compétences, formats${includePrices ? ", prix" : ""}).`;
+Remplis la fiche Qualiopi (titre, description, durée, niveau, domaine, prérequis, besoins spécifiques, objectifs, public, compétences, formats, programme${includePrices ? ", prix" : ""}).`;
 
   const result = await generateJSON(userPrompt, SCHEMA, systemPrompt);
   if (!result) return null;
@@ -106,5 +136,6 @@ Remplis la fiche Qualiopi (titre, description, durée, niveau, domaine, prérequ
       includePrices && result.inter_price != null && Number.isFinite(Number(result.inter_price))
         ? Number(result.inter_price)
         : null,
+    program: normalizeAiProgramStructure(result.program).slice(0, 8),
   };
 }

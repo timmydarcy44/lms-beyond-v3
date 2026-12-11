@@ -5,6 +5,7 @@ import { createFormationDossier } from "@/lib/formation-dossier/create-dossier";
 import {
   FORMATION_DOSSIER_SOURCES,
   isIncomingInboxDossier,
+  isIncomingSurmesureInboxDossier,
   type FormationDossierSource,
   type FormationDossierStatus,
 } from "@/lib/formation-dossier/constants";
@@ -27,7 +28,9 @@ export async function GET(req: NextRequest) {
   const dealId = req.nextUrl.searchParams.get("deal_id")?.trim() || "";
   const enriched = req.nextUrl.searchParams.get("enriched") === "1";
   const accountView = req.nextUrl.searchParams.get("account_view") === "1";
-  const inbox = req.nextUrl.searchParams.get("inbox") === "1";
+  const inboxParam = req.nextUrl.searchParams.get("inbox");
+  const inbox = inboxParam === "1" || inboxParam === "formation";
+  const inboxSurmesure = inboxParam === "surmesure";
   const countOnly = req.nextUrl.searchParams.get("count") === "1";
 
   let query = service
@@ -44,10 +47,14 @@ export async function GET(req: NextRequest) {
   let dossiers = data ?? [];
   if (inbox) {
     dossiers = dossiers.filter((d) => isIncomingInboxDossier(d));
+  } else if (inboxSurmesure) {
+    dossiers = dossiers.filter((d) => isIncomingSurmesureInboxDossier(d));
   }
   if (countOnly) {
     return NextResponse.json({
-      count: dossiers.filter((d) => isIncomingInboxDossier(d)).length,
+      count: dossiers.filter((d) =>
+        inboxSurmesure ? isIncomingSurmesureInboxDossier(d) : isIncomingInboxDossier(d),
+      ).length,
     });
   }
   if (!enriched) {

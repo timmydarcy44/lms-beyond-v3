@@ -494,6 +494,7 @@ export function AccountFile({
           detail={detail}
           onNewRequest={() => setRequestWizardOpen(true)}
           onOpenDossiers={() => openTab("dossiers")}
+          onOpenSurmesure={() => openTab("surmesure")}
           onOpenLms={() => openTab("courses")}
           onOpenSaas={() => openTab("modules")}
           onInvite={() => openInvite()}

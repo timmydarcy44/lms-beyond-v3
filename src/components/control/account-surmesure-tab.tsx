@@ -64,8 +64,8 @@ export function AccountSurMesureTab({
         <div>
           <h2 className="text-lg font-extrabold">Sur-mesure</h2>
           <p className="mt-1 max-w-2xl text-sm text-[#8A93AE]">
-            Co-construisez en direct avec {organizationName} : cadrage Qualiopi, puis structure
-            Byound AI — sans contenu de chapitre.
+            Demandes de {organizationName} et fiches Byound : cadrage Qualiopi et contenu pédagogique
+            (sections, chapitres, sous-chapitres).
           </p>
         </div>
         <Link

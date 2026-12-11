@@ -25,8 +25,10 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
       query: { param: "type", absent: true },
       excludePrefix: ["/super/crm/pipeline/prescripteurs"],
     }),
-    item("demandes", "Demandes entrantes", "/super/crm/demandes", { countKey: "incomingDemandes" }),
-    item("propositions", "Propositions sur-mesure", "/super/crm/demandes"),
+    item("demandes", "Demandes de formation", "/super/crm/demandes", { countKey: "incomingDemandes" }),
+    item("demandes-surmesure", "Demandes sur-mesure", "/super/crm/demandes-surmesure", {
+      countKey: "incomingSurmesure",
+    }),
     item("devis", "Devis et factures", "/super/facturation/a-rattacher"),
     item("programmation", "Programmation", "/super/crm/programmation"),
   ];

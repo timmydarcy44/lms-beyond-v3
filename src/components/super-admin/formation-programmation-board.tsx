@@ -10,6 +10,7 @@ import {
   FORMATION_DOSSIER_STATUSES,
   FORMATION_DOSSIER_STATUS_LABELS,
   isIncomingInboxDossier,
+  isIncomingSurmesureInboxDossier,
   type FormationDossierStatus,
 } from "@/lib/formation-dossier/constants";
 import type { FormationDossierBoardCard } from "@/lib/formation-dossier/board";
@@ -38,8 +39,12 @@ export function FormationProgrammationBoard() {
         res,
       );
       if (!res.ok) throw new Error(json.error);
-      // Les demandes dashboard/site en qualification vivent dans « Demandes entrantes ».
-      setCards((json.dossiers ?? []).filter((d) => !isIncomingInboxDossier(d)));
+      // Qualification : Demandes de formation / Demandes sur-mesure, pas la programmation.
+      setCards(
+        (json.dossiers ?? []).filter(
+          (d) => !isIncomingInboxDossier(d) && !isIncomingSurmesureInboxDossier(d),
+        ),
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Chargement impossible");
     } finally {

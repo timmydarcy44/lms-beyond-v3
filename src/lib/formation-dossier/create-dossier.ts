@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ASSIGNMENT_KEYS,
   DEFAULT_DOCUMENT_KINDS,
+  SURMESURE_REQUEST_MARK,
   type FormationDossierSource,
   isDossierDealTriggerStage,
 } from "@/lib/formation-dossier/constants";
@@ -136,6 +137,16 @@ export async function createFormationDossier(
       .insert(insertRow)
       .select("*")
       .single());
+  }
+
+  if (
+    error &&
+    input.source === "surmesure_request" &&
+    (error.code === "23514" || /source|check|23514/i.test(error.message))
+  ) {
+    insertRow.source = "dashboard_request";
+    insertRow.notes = `${SURMESURE_REQUEST_MARK}\n${String(insertRow.notes ?? "").trim()}`.trim();
+    ({ data, error } = await service.from("formation_dossiers").insert(insertRow).select("*").single());
   }
 
   if (error || !data) {

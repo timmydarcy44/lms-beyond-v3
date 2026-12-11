@@ -186,7 +186,7 @@ export async function POST(request: NextRequest) {
           ${notes ? row("Message", notes) : ""}
           ${row("Dossier", dossier.id)}
         </table>`,
-      footerNote: "Visible dans /super → Demandes entrantes",
+      footerNote: "Visible dans /super → Demandes de formation",
     }),
     tags: { type: "site-formation-request", dossier_id: dossier.id },
   });

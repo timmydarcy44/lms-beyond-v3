@@ -4,6 +4,10 @@ import { classifyOrganization } from "@/lib/control/policy";
 import { findDuplicatePairs, loadCompanyDirectory } from "@/lib/control/companies";
 import { looksLikeTestAccount, looksLikeTestDeal } from "@/lib/control/test-account";
 import {
+  isIncomingInboxDossier,
+  isIncomingSurmesureInboxDossier,
+} from "@/lib/formation-dossier/constants";
+import {
   addCalendarDaysKey,
   canonicalStaffOwnerEmail,
   loadStaffDatedActions,
@@ -62,6 +66,7 @@ export type TodayHome = {
   stages: TodayStage[];
   alerts: TodayAlert[];
   incomingDemandes: TodayIncomingDemande[];
+  incomingSurmesure: TodayIncomingDemande[];
   acceptedProposals: TodayAcceptedProposal[];
   cfa: {
     candidates: number;
@@ -133,6 +138,7 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
     })),
     alerts: [],
     incomingDemandes: [],
+    incomingSurmesure: [],
     acceptedProposals: [],
     cfa: { candidates: 0, active: 0, review: 0, withoutCompany: 0 },
   };
@@ -149,12 +155,12 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
     db
       .from("formation_dossiers")
       .select(
-        "id, organization_id, course_title, contact_name, amount_ht_cents, source, status, updated_at",
+        "id, organization_id, course_title, contact_name, amount_ht_cents, source, status, notes, updated_at",
       )
-      .in("source", ["dashboard_request", "site_request"])
+      .in("source", ["dashboard_request", "site_request", "surmesure_request"])
       .eq("status", "qualification")
       .order("updated_at", { ascending: false })
-      .limit(12),
+      .limit(40),
   ]);
 
   let orgRows = (orgsQuery.error ? [] : orgsQuery.data ?? []) as Array<Record<string, unknown>>;
@@ -293,7 +299,7 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
       incomingOrgNames.set(text(org.id), text(org.name) || "Entreprise");
     }
   }
-  const incomingDemandes: TodayIncomingDemande[] = incomingRows.map((row) => ({
+  const mapIncoming = (row: Record<string, unknown>): TodayIncomingDemande => ({
     id: text(row.id),
     organizationName: incomingOrgNames.get(text(row.organization_id)) || "Entreprise",
     courseTitle: text(row.course_title) || "Formation",
@@ -301,7 +307,11 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
     amountHtCents: row.amount_ht_cents != null ? Number(row.amount_ht_cents) : null,
     source: text(row.source),
     updatedAt: text(row.updated_at),
-  }));
+  });
+  const incomingDemandes = incomingRows.filter((row) => isIncomingInboxDossier(row)).map(mapIncoming);
+  const incomingSurmesure = incomingRows
+    .filter((row) => isIncomingSurmesureInboxDossier(row))
+    .map(mapIncoming);
 
   const since = new Date();
   since.setDate(since.getDate() - 30);
@@ -343,9 +353,15 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
   const alerts: TodayAlert[] = [
     {
       id: "incoming",
-      label: "demandes entrantes",
+      label: "demandes de formation",
       href: "/super/crm/demandes",
       count: incomingDemandes.length,
+    },
+    {
+      id: "incoming-surmesure",
+      label: "demandes sur-mesure",
+      href: "/super/crm/demandes-surmesure",
+      count: incomingSurmesure.length,
     },
     {
       id: "accepted",
@@ -374,6 +390,7 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
     stages,
     alerts,
     incomingDemandes,
+    incomingSurmesure,
     acceptedProposals,
     cfa,
   };

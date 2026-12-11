@@ -3,6 +3,8 @@ import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
 import { sendEmail } from "@/lib/email/resend-client";
 import { buildEdgeEmailShell, escapeEdgeEmailHtml } from "@/lib/emails/edge-email-shell";
 import { resolveEntrepriseOverviewAccess } from "@/lib/entreprise/overview-route";
+import { SURMESURE_REQUEST_MARK } from "@/lib/formation-dossier/constants";
+import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
 import { SURMESURE_SELECT, SURMESURE_SELECT_CORE, slugifySurMesure } from "@/lib/training-courses/surmesure";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -18,6 +20,21 @@ function asList(value: unknown, max: number) {
 
 function clip(value: unknown, max: number) {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+}
+
+function formatProgramPlain(sections: ReturnType<typeof normalizeAiProgramStructure>) {
+  return sections
+    .map((section) => {
+      const chapters = section.chapters
+        .map((chapter) => {
+          const subs = chapter.subchapters.map((sub) => `    · ${sub.title}`).join("\n");
+          return `  • ${chapter.title}${subs ? `\n${subs}` : ""}`;
+        })
+        .join("\n");
+      const desc = section.description ? `\n  ${section.description}` : "";
+      return `${section.title}${desc}${chapters ? `\n${chapters}` : ""}`;
+    })
+    .join("\n\n");
 }
 
 function row(label: string, value: string) {
@@ -50,6 +67,7 @@ export async function POST(request: NextRequest) {
   const skills = asList(body.skills, 12);
   const audience = asList(body.audience, 12);
   const formats = asList(body.formats, 6);
+  const program = normalizeAiProgramStructure(body.program).slice(0, 12);
 
   if (title.length < 3) {
     return NextResponse.json({ error: "Indiquez le nom de la formation." }, { status: 400 });
@@ -91,7 +109,7 @@ export async function POST(request: NextRequest) {
     inter_price: null,
     max_intra_participants: 12,
     badge_name: null,
-    program_structure: [],
+    program_structure: program,
     instructors: [],
     sessions: [],
     organization_id: access.organizationId,
@@ -127,6 +145,7 @@ export async function POST(request: NextRequest) {
     audience.length ? `Public :\n${audience.map((item) => `- ${item}`).join("\n")}` : null,
     specificNeeds ? `Besoins spécifiques : ${specificNeeds}` : null,
     brief ? `Brief : ${brief}` : null,
+    program.length ? `Programme proposé :\n${formatProgramPlain(program)}` : null,
   ].filter(Boolean);
 
   let dossierId: string | null = null;
@@ -134,12 +153,16 @@ export async function POST(request: NextRequest) {
     const { createFormationDossier } = await import("@/lib/formation-dossier/create-dossier");
     const dossier = await createFormationDossier(service, {
       organizationId: access.organizationId,
-      source: "dashboard_request",
+      source: "surmesure_request",
       trainingCourseId: courseId,
       courseTitle: title,
       contactName,
       contactEmail: contactEmail || null,
-      notes: ["Demande sur-mesure rédigée par l’entreprise (hors catalogue).", ...ficheLines].join("\n\n"),
+      notes: [
+        SURMESURE_REQUEST_MARK,
+        "Demande sur-mesure rédigée par l’entreprise (hors catalogue).",
+        ...ficheLines,
+      ].join("\n\n"),
       createdBy: access.userId ?? null,
       ownerUserId: access.userId ?? null,
     });
@@ -167,6 +190,7 @@ export async function POST(request: NextRequest) {
         ${audience.length ? row("Public", audience.map((item) => `• ${item}`).join("\n")) : ""}
         ${specificNeeds ? row("Besoins spécifiques", specificNeeds) : ""}
         ${brief ? row("Brief", brief) : ""}
+        ${program.length ? row("Programme proposé", formatProgramPlain(program)) : ""}
         ${row("Contact", `${contactName}${contactEmail ? ` · ${contactEmail}` : ""}`)}
         ${row("Org ID", access.organizationId)}
         ${row("Fiche Sur-mesure", courseId)}

@@ -1,6 +1,10 @@
 import { unstable_cache } from "next/cache";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import type { ControlNavCounts } from "@/lib/control/nav";
+import {
+  isIncomingInboxDossier,
+  isIncomingSurmesureInboxDossier,
+} from "@/lib/formation-dossier/constants";
 import { looksLikeTestAccount, looksLikeTestDeal } from "@/lib/control/test-account";
 
 const EMPTY: ControlNavCounts = {
@@ -10,6 +14,7 @@ const EMPTY: ControlNavCounts = {
   expertsPending: 0,
   opcoToFile: 0,
   incomingDemandes: 0,
+  incomingSurmesure: 0,
 };
 
 async function loadControlNavCounts(): Promise<ControlNavCounts> {
@@ -31,9 +36,9 @@ async function loadControlNavCounts(): Promise<ControlNavCounts> {
       .or("review_status.eq.pending_review,review_status.is.null"),
     db
       .from("formation_dossiers")
-      .select("id, source, status")
+      .select("id, source, status, notes")
       .eq("status", "qualification")
-      .in("source", ["dashboard_request", "site_request"]),
+      .in("source", ["dashboard_request", "site_request", "surmesure_request"]),
     db
       .from("cfa_applications")
       .select("email, first_name, last_name, is_test")
@@ -52,7 +57,9 @@ async function loadControlNavCounts(): Promise<ControlNavCounts> {
   }
   const admissionRows = admissions.error ? [] : admissions.data ?? [];
   const expertRows = experts.error ? [] : experts.data ?? [];
-  const incomingCount = incoming.error ? 0 : (incoming.data ?? []).length;
+  const incomingRows = incoming.error ? [] : incoming.data ?? [];
+  const incomingCount = incomingRows.filter((row) => isIncomingInboxDossier(row)).length;
+  const incomingSurmesureCount = incomingRows.filter((row) => isIncomingSurmesureInboxDossier(row)).length;
   let prospectRows = prospects.error ? [] : prospects.data ?? [];
   if (prospects.error && /prospect_status|is_test|schema cache/i.test(prospects.error.message)) {
     prospectRows = [];
@@ -73,6 +80,7 @@ async function loadControlNavCounts(): Promise<ControlNavCounts> {
       : expertRows.filter((row) => !looksLikeTestAccount({ email: row.email })).length,
     opcoToFile: 0,
     incomingDemandes: incomingCount,
+    incomingSurmesure: incomingSurmesureCount,
   };
   } catch {
     return EMPTY;

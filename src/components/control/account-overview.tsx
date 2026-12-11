@@ -65,6 +65,7 @@ export function AccountOverview({
   detail,
   onNewRequest,
   onOpenDossiers,
+  onOpenSurmesure,
   onOpenLms,
   onOpenSaas,
   onInvite,
@@ -73,6 +74,7 @@ export function AccountOverview({
   detail: Detail;
   onNewRequest: () => void;
   onOpenDossiers: () => void;
+  onOpenSurmesure: () => void;
   onOpenLms: () => void;
   onOpenSaas: () => void;
   onInvite: () => void;
@@ -94,6 +96,11 @@ export function AccountOverview({
   return (
     <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-5">
+        <IncomingInboxCard
+          detail={detail}
+          onOpenDossiers={onOpenDossiers}
+          onOpenSurmesure={onOpenSurmesure}
+        />
         {setup.doneCount < 6 ? <SetupCard steps={setup.steps} doneCount={setup.doneCount} /> : null}
         <ServicesCard
           detail={detail}
@@ -220,6 +227,75 @@ function buildSetupSteps(
   ];
 
   return { steps, doneCount: steps.filter((step) => step.done).length };
+}
+
+function IncomingInboxCard({
+  detail,
+  onOpenDossiers,
+  onOpenSurmesure,
+}: {
+  detail: Detail;
+  onOpenDossiers: () => void;
+  onOpenSurmesure: () => void;
+}) {
+  const demandes = detail.inbox?.demandes ?? [];
+  const followups = detail.inbox?.followups ?? [];
+  const empty = demandes.length === 0 && followups.length === 0;
+
+  return (
+    <section
+      className="overflow-hidden rounded-[24px] border border-[#1A2340] bg-[#111831]"
+      style={{ boxShadow: "inset 0 3px 0 #6E5BFF" }}
+    >
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold text-[#F2F4FA]">À traiter sur ce compte</h2>
+            <p className="mt-1 text-sm text-[#9AA3BD]">
+              Nouvelles demandes, questions et suivis — visibles dès l’ouverture du dossier.
+            </p>
+          </div>
+          <span className="rounded-full bg-[#6E5BFF] px-2.5 py-1 text-xs font-bold text-white">
+            {demandes.length + followups.length}
+          </span>
+        </div>
+        {empty ? (
+          <p className="mt-4 text-sm text-[#6C7593]">Rien en attente pour le moment.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-[#1A2340]">
+            {demandes.map((item) => (
+              <li key={`d-${item.id}`} className="flex items-center gap-3 py-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-[#F2F4FA]">{item.title}</span>
+                  <span className="block text-[12px] text-[#9AA3BD]">
+                    {item.kind === "surmesure" ? "Demande sur-mesure" : "Demande de formation"}
+                    {item.contactName ? ` · ${item.contactName}` : ""}
+                    {item.createdAt ? ` · ${shortDate(item.createdAt)}` : ""}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={item.kind === "surmesure" ? onOpenSurmesure : onOpenDossiers}
+                  className="shrink-0 rounded-full bg-[#1A2340] px-3 py-1.5 text-xs font-semibold text-[#C4BAFF]"
+                >
+                  Ouvrir
+                </button>
+              </li>
+            ))}
+            {followups.map((item) => (
+              <li key={`f-${item.id}`} className="py-3">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-[#9AA3BD]">
+                  {item.kind === "action" ? "Action / question" : "Note de suivi"}
+                  {item.dueDate ? ` · ${shortDate(item.dueDate)}` : ""}
+                </span>
+                <p className="mt-1 text-sm text-[#F2F4FA]">{item.body}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
 }
 
 function SetupCard({ steps, doneCount }: { steps: SetupStep[]; doneCount: number }) {

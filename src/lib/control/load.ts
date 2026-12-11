@@ -1,6 +1,23 @@
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { isSurmesureClientRequest } from "@/lib/formation-dossier/constants";
 import { normalizePlaceName } from "./address-format";
 import { classifyOrganization, normalizeOrgName, pickSignal, summarizeRevenue, type BillingDoc, type OrgKind, type OrgStatus } from "./policy";
+
+export type AccountInboxDemande = {
+  id: string;
+  kind: "formation" | "surmesure";
+  title: string;
+  contactName: string | null;
+  createdAt: string | null;
+};
+
+export type AccountInboxFollowup = {
+  id: string;
+  kind: "note" | "action";
+  body: string;
+  dueDate: string | null;
+  createdAt: string | null;
+};
 
 type OrgRow = {
   id: string;
@@ -284,10 +301,11 @@ export async function loadAccountDetail(orgId: string) {
       badges: [],
       assertions: [],
       dossiers: { total: 0, inProgress: 0, nextSessionDate: null as string | null },
+      inbox: { demandes: [] as AccountInboxDemande[], followups: [] as AccountInboxFollowup[] },
     };
   }
 
-  const [memberships, employees, activity, outboundEmails, notes, documents, orgCourses, lmsPool, staffAdmins, lmsGrants, dossiersQuery] = await Promise.all([
+  const [memberships, employees, activity, outboundEmails, notes, documents, orgCourses, lmsPool, staffAdmins, lmsGrants, dossiersQuery, followupsQuery] = await Promise.all([
     db.from("org_memberships").select("user_id, role, created_at").eq("org_id", orgId),
     db.from("employees").select("id, first_name, last_name, email, phone, job_title, status, created_at").eq("company_id", orgId),
     db.from("org_activity").select("id, actor_type, action, payload, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(40),
@@ -315,9 +333,15 @@ export async function loadAccountDetail(orgId: string) {
     db.from("organization_lms_courses").select("course_id, granted_at").eq("organization_id", orgId).limit(200),
     db
       .from("formation_dossiers")
-      .select("id, status, session_id")
+      .select("id, status, session_id, source, notes, course_title, contact_name, created_at, updated_at")
       .eq("organization_id", orgId)
       .limit(200),
+    db
+      .from("org_followups")
+      .select("id, entry_kind, body, due_date, done_at, created_at")
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+      .limit(40),
   ]);
 
   const userIds = ((memberships.data ?? []) as Array<{ user_id: string }>).map((item) => item.user_id);
@@ -617,6 +641,12 @@ export async function loadAccountDetail(orgId: string) {
     id: string;
     status: string | null;
     session_id: string | null;
+    source?: string | null;
+    notes?: string | null;
+    course_title?: string | null;
+    contact_name?: string | null;
+    created_at?: string | null;
+    updated_at?: string | null;
   }>;
   const closedStatuses = new Set(["fin", "cloture"]);
   const dossiersInProgress = dossierRows.filter((row) => !closedStatuses.has(String(row.status ?? ""))).length;
@@ -653,6 +683,34 @@ export async function loadAccountDetail(orgId: string) {
       total: dossierRows.length,
       inProgress: dossiersInProgress,
       nextSessionDate,
+    },
+    inbox: {
+      demandes: dossierRows
+        .filter((row) => String(row.status ?? "") === "qualification")
+        .map((row) => ({
+          id: String(row.id),
+          kind: isSurmesureClientRequest(row) ? ("surmesure" as const) : ("formation" as const),
+          title: String(row.course_title ?? "").trim() || "Demande de formation",
+          contactName: row.contact_name ? String(row.contact_name) : null,
+          createdAt: row.created_at ? String(row.created_at) : row.updated_at ? String(row.updated_at) : null,
+        }))
+        .sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))),
+      followups: ((followupsQuery.error ? [] : followupsQuery.data ?? []) as Array<{
+        id: string;
+        entry_kind: string | null;
+        body: string | null;
+        due_date: string | null;
+        done_at: string | null;
+        created_at: string | null;
+      }>)
+        .filter((row) => !row.done_at)
+        .map((row) => ({
+          id: String(row.id),
+          kind: row.entry_kind === "action" ? ("action" as const) : ("note" as const),
+          body: String(row.body ?? "").trim() || "Suivi",
+          dueDate: row.due_date ? String(row.due_date) : null,
+          createdAt: row.created_at ? String(row.created_at) : null,
+        })),
     },
     badges: badgeCards,
     assertions: assertionRows

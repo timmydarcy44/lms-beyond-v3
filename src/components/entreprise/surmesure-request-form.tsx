@@ -7,6 +7,8 @@ import {
   EMPTY_SURMESURE_DRAFT,
   type SurMesureDraft,
 } from "@/lib/training-courses/surmesure-ui";
+import { EntrepriseProgramEditor } from "@/components/entreprise/entreprise-program-editor";
+import { createId, type TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import type { SurMesureOrgContext } from "@/lib/training-courses/surmesure-org-context";
 
 const field =
@@ -66,6 +68,44 @@ function ListField({
   );
 }
 
+const PLACEHOLDER_TITLES = new Set([
+  "",
+  "Nouvelle section",
+  "Section 1",
+  "Nouveau chapitre",
+  "Nouveau sous-chapitre",
+]);
+
+function emptyEntrepriseProgram(): TrainingProgramSection[] {
+  return [
+    {
+      id: createId(),
+      title: "Section 1",
+      description: "",
+      chapters: [
+        {
+          id: createId(),
+          title: "Nouveau chapitre",
+          subchapters: [{ id: createId(), title: "Nouveau sous-chapitre" }],
+        },
+      ],
+    },
+  ];
+}
+
+function programHasContent(sections: TrainingProgramSection[]) {
+  return sections.some(
+    (section) =>
+      !PLACEHOLDER_TITLES.has(section.title.trim()) ||
+      Boolean(section.description?.trim()) ||
+      section.chapters.some(
+        (chapter) =>
+          !PLACEHOLDER_TITLES.has(chapter.title.trim()) ||
+          chapter.subchapters.some((sub) => !PLACEHOLDER_TITLES.has(sub.title.trim())),
+      ),
+  );
+}
+
 export function EntrepriseSurmesureRequestForm({
   company,
   initialTitle,
@@ -77,6 +117,7 @@ export function EntrepriseSurmesureRequestForm({
     ...EMPTY_SURMESURE_DRAFT,
     title: initialTitle?.trim() || "",
   });
+  const [program, setProgram] = useState<TrainingProgramSection[]>(emptyEntrepriseProgram);
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState<"autofill" | "submit" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +136,10 @@ export function EntrepriseSurmesureRequestForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: prompt.trim() }),
       });
-      const json = (await res.json()) as { draft?: SurMesureDraft; error?: string };
+      const json = (await res.json()) as {
+        draft?: SurMesureDraft & { program?: TrainingProgramSection[] };
+        error?: string;
+      };
       if (!res.ok || !json.draft) throw new Error(json.error || "Byound AI n'a pas répondu.");
       setDraft({
         ...EMPTY_SURMESURE_DRAFT,
@@ -110,6 +154,9 @@ export function EntrepriseSurmesureRequestForm({
         audience: json.draft.audience?.length ? json.draft.audience : [""],
         formats: json.draft.formats?.length ? json.draft.formats : ["Sur mesure"],
       });
+      if (json.draft.program?.length) {
+        setProgram(json.draft.program);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Byound AI n'a pas répondu.");
     } finally {
@@ -145,6 +192,7 @@ export function EntrepriseSurmesureRequestForm({
           skills: draft.skills,
           formats: draft.formats,
           brief: prompt.trim() || draft.brief,
+          program: programHasContent(program) ? program : [],
         }),
       });
       const json = (await res.json()) as { error?: string };
@@ -297,6 +345,16 @@ export function EntrepriseSurmesureRequestForm({
             onChange={(event) => setDraft((current) => ({ ...current, specific_needs: event.target.value }))}
             placeholder="Accessibilité, rythme, contraintes métier…"
           />
+        </div>
+        <div className="space-y-3 rounded-2xl border border-dashed border-violet-200 bg-violet-50/40 p-4">
+          <div>
+            <p className="text-sm font-semibold text-gray-900">Contenu pédagogique</p>
+            <p className="mt-1 text-sm text-gray-500">
+              Nomenclature Byound : section, chapitre, sous-chapitre. Optionnel pour envoyer, Byound retravaille
+              le déroulé avec vous.
+            </p>
+          </div>
+          <EntrepriseProgramEditor sections={program} onChange={setProgram} />
         </div>
       </section>
 

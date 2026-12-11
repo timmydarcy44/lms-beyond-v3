@@ -128,7 +128,7 @@ export function TodayHome({ data }: { data: TodayHome }) {
         </div>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         <KpiCard
           label="CA du mois"
           value={data.revenueCents == null ? "—" : euros(data.revenueCents)}
@@ -136,10 +136,17 @@ export function TodayHome({ data }: { data: TodayHome }) {
           tone="#6E5BFF"
         />
         <KpiCard
-          label="Demandes entrantes"
+          label="Demandes de formation"
           value={String(data.incomingDemandes.length)}
-          hint="Site + dashboard · à chiffrer / devis"
+          hint="Catalogue / session · à chiffrer"
           tone="#F2CF6B"
+          icon={<Inbox className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Demandes sur-mesure"
+          value={String(data.incomingSurmesure.length)}
+          hint="Fiches rédigées par l’entreprise"
+          tone="#8B7BFF"
           icon={<Inbox className="h-4 w-4" />}
         />
         <KpiCard
@@ -157,8 +164,8 @@ export function TodayHome({ data }: { data: TodayHome }) {
         <div className="space-y-4">
           <SectionCard
             color="#F2CF6B"
-            title="Demandes entrantes"
-            subtitle="Nouvelles demandes site / dashboard entreprise"
+            title="Demandes de formation"
+            subtitle="Catalogue ou session — site / dashboard"
             action={<Link href="/super/crm/demandes" className="text-sm text-[#C4BAFF]">Tout voir</Link>}
           >
             <ul className="divide-y divide-[#1A2340]">
@@ -187,6 +194,35 @@ export function TodayHome({ data }: { data: TodayHome }) {
                       Ouvrir
                     </Link>
                   </div>
+                </li>
+              ))}
+            </ul>
+          </SectionCard>
+
+          <SectionCard
+            color="#8B7BFF"
+            title="Demandes sur-mesure"
+            subtitle="Fiches rédigées par l’entreprise, hors catalogue"
+            action={<Link href="/super/crm/demandes-surmesure" className="text-sm text-[#C4BAFF]">Tout voir</Link>}
+          >
+            <ul className="divide-y divide-[#1A2340]">
+              {data.incomingSurmesure.length === 0 ? (
+                <li className="py-6 text-sm text-[#9AA3BD]">Aucune demande sur-mesure en attente.</li>
+              ) : null}
+              {data.incomingSurmesure.slice(0, 6).map((demande) => (
+                <li key={demande.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{demande.courseTitle}</span>
+                    <span className="block truncate text-[12px] text-[#9AA3BD]">
+                      {[demande.organizationName, demande.contactName].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  <Link
+                    href={`/super/crm/demandes-surmesure?dossier=${demande.id}`}
+                    className="rounded-full border border-[#26304F] px-3 py-1 text-sm"
+                  >
+                    Ouvrir
+                  </Link>
                 </li>
               ))}
             </ul>

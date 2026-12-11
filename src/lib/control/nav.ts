@@ -5,6 +5,7 @@ export type ControlNavCounts = {
   expertsPending: number;
   opcoToFile: number;
   incomingDemandes: number;
+  incomingSurmesure: number;
 };
 
 export type ControlNavTone = "late" | "queue";
@@ -56,10 +57,18 @@ export const CONTROL_NAV_SECTIONS: ControlNavSection[] = [
       },
       {
         id: "demandes",
-        label: "Demandes entrantes",
+        label: "Demandes de formation",
         href: "/super/crm/demandes",
-        match: under("/super/crm/demandes"),
+        match: (pathname) => pathname === "/super/crm/demandes" || pathname.startsWith("/super/crm/demandes?"),
         countKey: "incomingDemandes",
+        countTone: "queue",
+      },
+      {
+        id: "demandes-surmesure",
+        label: "Demandes sur-mesure",
+        href: "/super/crm/demandes-surmesure",
+        match: under("/super/crm/demandes-surmesure"),
+        countKey: "incomingSurmesure",
         countTone: "queue",
       },
       {

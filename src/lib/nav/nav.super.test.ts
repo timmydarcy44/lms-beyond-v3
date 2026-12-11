@@ -18,6 +18,11 @@ describe("buildSuperNav", () => {
     expect(hidden.some((item) => item.href.startsWith("/super/care"))).toBe(false);
   });
 
+  it("ouvre Open Badges sur la liste des badge classes", () => {
+    const items = flattenNavItems(buildSuperNav({ showHandicap: false, showCare: false }).entries);
+    expect(items.find((item) => item.id === "badges")?.href).toBe("/super/open-badges/badgeclasses");
+  });
+
   it("place Comptes clients hors du thème Business, après Accueil et Agenda", () => {
     const nav = buildSuperNav({ showHandicap: false, showCare: false });
     const top = nav.entries.filter((entry) => entry.type === "link").map((entry) => entry.id);

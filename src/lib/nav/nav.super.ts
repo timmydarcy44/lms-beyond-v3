@@ -73,7 +73,9 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
     item("lms", "LMS", "/super/lms/formations"),
     item("cursus", "Cursus LMS", "/super/crm/cfa/cursus"),
     item("admission-questions", "Questions candidature", "/super/admissions/questions"),
-    item("badges", "Open Badges", "/super/open-badges"),
+    item("badges", "Open Badges", "/super/open-badges/badgeclasses", {
+      alsoPrefix: ["/super/open-badges"],
+    }),
     item("tests", "Tests", "/super/studio/tests"),
   ];
 

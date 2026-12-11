@@ -350,8 +350,8 @@ export function EntrepriseSurmesureRequestForm({
           <div>
             <p className="text-sm font-semibold text-gray-900">Contenu pédagogique</p>
             <p className="mt-1 text-sm text-gray-500">
-              Nomenclature Byound : section, chapitre, sous-chapitre. Optionnel pour envoyer, Byound retravaille
-              le déroulé avec vous.
+              Nomenclature Byound : section → chapitres → sous-chapitres (activités). Byound AI vise un déroulé
+              dense (plusieurs chapitres et activités par section). Vous pouvez tout modifier avant d’envoyer.
             </p>
           </div>
           <EntrepriseProgramEditor sections={program} onChange={setProgram} />

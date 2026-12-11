@@ -4,6 +4,7 @@ import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { createFormationDossier } from "@/lib/formation-dossier/create-dossier";
 import {
   FORMATION_DOSSIER_SOURCES,
+  isAccountIncomingDemande,
   isIncomingInboxDossier,
   isIncomingSurmesureInboxDossier,
   type FormationDossierSource,
@@ -31,6 +32,7 @@ export async function GET(req: NextRequest) {
   const inboxParam = req.nextUrl.searchParams.get("inbox");
   const inbox = inboxParam === "1" || inboxParam === "formation";
   const inboxSurmesure = inboxParam === "surmesure";
+  const inboxAccount = inboxParam === "account";
   const countOnly = req.nextUrl.searchParams.get("count") === "1";
 
   let query = service
@@ -49,11 +51,17 @@ export async function GET(req: NextRequest) {
     dossiers = dossiers.filter((d) => isIncomingInboxDossier(d));
   } else if (inboxSurmesure) {
     dossiers = dossiers.filter((d) => isIncomingSurmesureInboxDossier(d));
+  } else if (inboxAccount) {
+    dossiers = dossiers.filter((d) => isAccountIncomingDemande(d));
   }
   if (countOnly) {
     return NextResponse.json({
       count: dossiers.filter((d) =>
-        inboxSurmesure ? isIncomingSurmesureInboxDossier(d) : isIncomingInboxDossier(d),
+        inboxAccount
+          ? isAccountIncomingDemande(d)
+          : inboxSurmesure
+            ? isIncomingSurmesureInboxDossier(d)
+            : isIncomingInboxDossier(d),
       ).length,
     });
   }
@@ -133,6 +141,8 @@ export async function GET(req: NextRequest) {
       pending_confirm_count: pending,
       source: String(d.source),
       updated_at: String(d.updated_at),
+      training_course_id: d.training_course_id ? String(d.training_course_id) : null,
+      notes: d.notes ? String(d.notes) : null,
     };
   });
 

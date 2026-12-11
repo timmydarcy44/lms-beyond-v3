@@ -65,6 +65,7 @@ export function AccountOverview({
   detail,
   onNewRequest,
   onOpenDossiers,
+  onOpenDemandes,
   onOpenSurmesure,
   onOpenLms,
   onOpenSaas,
@@ -74,6 +75,7 @@ export function AccountOverview({
   detail: Detail;
   onNewRequest: () => void;
   onOpenDossiers: () => void;
+  onOpenDemandes: () => void;
   onOpenSurmesure: () => void;
   onOpenLms: () => void;
   onOpenSaas: () => void;
@@ -96,11 +98,7 @@ export function AccountOverview({
   return (
     <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-5">
-        <IncomingInboxCard
-          detail={detail}
-          onOpenDossiers={onOpenDossiers}
-          onOpenSurmesure={onOpenSurmesure}
-        />
+        <IncomingInboxCard detail={detail} onOpenDemandes={onOpenDemandes} />
         {setup.doneCount < 6 ? <SetupCard steps={setup.steps} doneCount={setup.doneCount} /> : null}
         <ServicesCard
           detail={detail}
@@ -231,12 +229,10 @@ function buildSetupSteps(
 
 function IncomingInboxCard({
   detail,
-  onOpenDossiers,
-  onOpenSurmesure,
+  onOpenDemandes,
 }: {
   detail: Detail;
-  onOpenDossiers: () => void;
-  onOpenSurmesure: () => void;
+  onOpenDemandes: () => void;
 }) {
   const demandes = detail.inbox?.demandes ?? [];
   const followups = detail.inbox?.followups ?? [];
@@ -252,7 +248,8 @@ function IncomingInboxCard({
           <div>
             <h2 className="text-lg font-extrabold text-[#F2F4FA]">À traiter sur ce compte</h2>
             <p className="mt-1 text-sm text-[#9AA3BD]">
-              Nouvelles demandes, questions et suivis — visibles dès l’ouverture du dossier.
+              Nouvelles demandes, questions et suivis. Les demandes se rangent dans Formations → Demandes
+              entrantes.
             </p>
           </div>
           <span className="rounded-full bg-[#6E5BFF] px-2.5 py-1 text-xs font-bold text-white">
@@ -275,7 +272,7 @@ function IncomingInboxCard({
                 </span>
                 <button
                   type="button"
-                  onClick={item.kind === "surmesure" ? onOpenSurmesure : onOpenDossiers}
+                  onClick={onOpenDemandes}
                   className="shrink-0 rounded-full bg-[#1A2340] px-3 py-1.5 text-xs font-semibold text-[#C4BAFF]"
                 >
                   Ouvrir

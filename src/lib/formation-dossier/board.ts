@@ -20,6 +20,8 @@ export type FormationDossierBoardCard = {
   pending_confirm_count: number;
   source: string;
   updated_at: string;
+  training_course_id?: string | null;
+  notes?: string | null;
 };
 
 /** Enrichissement pour la fiche compte client (onglet Formations). */

@@ -87,6 +87,15 @@ export function isIncomingSurmesureInboxDossier(row: {
   return String(row.status ?? "") === "qualification" && isSurmesureClientRequest(row);
 }
 
+/** Compte client → Formations → Demandes entrantes. */
+export function isAccountIncomingDemande(row: {
+  source?: string | null;
+  status?: string | null;
+  notes?: string | null;
+}): boolean {
+  return isIncomingInboxDossier(row) || isIncomingSurmesureInboxDossier(row);
+}
+
 export const BPF_FUNDER_TYPES = [
   "entreprises_salaries",
   "opco",

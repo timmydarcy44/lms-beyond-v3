@@ -12,6 +12,7 @@ import type { loadAccountDetail } from "@/lib/control/load";
 import { DisabledTip, EmptyState, Field, KpiCard, SegmentedFilter, SidePanel, fieldClass } from "./chrome";
 import { AccountFormationRequestWizard } from "./account-formation-request-wizard";
 import { AccountDossiersTab } from "./account-dossiers-tab";
+import { AccountIncomingDemandesTab } from "./account-incoming-demandes-tab";
 import { AccountOverview, accountHeaderMeta, useAccountKpis } from "./account-overview";
 import { AccountQualiopiCoffre } from "./account-qualiopi-coffre";
 import { AccountMembersTab } from "./account-members-tab";
@@ -46,6 +47,7 @@ type Tab =
   | "members"
   | "courses"
   | "dossiers"
+  | "demandes"
   | "surmesure"
   | "besoins"
   | "alternance"
@@ -81,6 +83,7 @@ const NAV_ITEMS: Array<{ id: NavId; label: string }> = [
 ];
 
 const FORMATIONS_SUB: Array<{ id: Tab; label: string }> = [
+  { id: "demandes", label: "Demandes entrantes" },
   { id: "dossiers", label: "Dossiers formation" },
   { id: "surmesure", label: "Sur-mesure" },
   { id: "courses", label: "Accès LMS" },
@@ -97,6 +100,7 @@ const LEGACY_TAB_IDS: Tab[] = [
   "members",
   "courses",
   "dossiers",
+  "demandes",
   "surmesure",
   "besoins",
   "alternance",
@@ -110,7 +114,8 @@ const LEGACY_TAB_IDS: Tab[] = [
 ];
 
 function navFromTab(tab: Tab): NavId {
-  if (tab === "dossiers" || tab === "surmesure" || tab === "courses" || tab === "badges") return "formations";
+  if (tab === "dossiers" || tab === "demandes" || tab === "surmesure" || tab === "courses" || tab === "badges")
+    return "formations";
   if (tab === "besoins") return "besoins";
   if (tab === "alternance") return "alternance";
   if (tab === "modules") return "saas";
@@ -122,7 +127,7 @@ function navFromTab(tab: Tab): NavId {
 }
 
 function defaultTabForNav(nav: NavId): Tab {
-  if (nav === "formations") return "dossiers";
+  if (nav === "formations") return "demandes";
   if (nav === "besoins") return "besoins";
   if (nav === "alternance") return "alternance";
   if (nav === "saas") return "modules";
@@ -494,6 +499,7 @@ export function AccountFile({
           detail={detail}
           onNewRequest={() => setRequestWizardOpen(true)}
           onOpenDossiers={() => openTab("dossiers")}
+          onOpenDemandes={() => openTab("demandes")}
           onOpenSurmesure={() => openTab("surmesure")}
           onOpenLms={() => openTab("courses")}
           onOpenSaas={() => openTab("modules")}
@@ -513,6 +519,7 @@ export function AccountFile({
         />
       ) : null}
       {tab === "courses" ? <CoursesTab detail={detail} onAssign={() => setPanel("course")} /> : null}
+      {tab === "demandes" ? <AccountIncomingDemandesTab organizationId={account.id} /> : null}
       {tab === "dossiers" ? (
         <AccountDossiersTab
           organizationId={account.id}
@@ -593,10 +600,11 @@ function tabCounts(detail: Detail): Partial<Record<Tab | NavId, number>> {
   return {
     members: detail.people.length,
     dossiers,
+    demandes: detail.inbox?.demandes.length ?? 0,
     courses: detail.courses.length,
     badges,
     surmesure: 0,
-    formations: dossiers + detail.courses.length + badges,
+    formations: dossiers + (detail.inbox?.demandes.length ?? 0) + detail.courses.length + badges,
   };
 }
 

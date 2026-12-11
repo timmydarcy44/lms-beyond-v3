@@ -5,6 +5,8 @@ import { SurMesureShell } from "@/components/control/account-surmesure-shell";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { loadAccountDetail } from "@/lib/control/load";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { listQuotesForInvoice } from "@/lib/billing/quotes-to-invoice";
+import { isIncomingCourseRequest } from "@/lib/training-courses/proposal-pipeline";
 import { SURMESURE_SELECT, SURMESURE_SELECT_CORE } from "@/lib/training-courses/surmesure";
 import type { SurMesureCourse } from "@/lib/training-courses/surmesure-ui";
 
@@ -47,6 +49,25 @@ export default async function SurMesureDetailPage({
 
   const admin = detail.members.find((m) => m.role === "admin" && m.email.includes("@"));
 
+  const dossiers = await service
+    .from("formation_dossiers")
+    .select("id, source, notes")
+    .eq("organization_id", id)
+    .eq("training_course_id", courseId)
+    .order("created_at", { ascending: false })
+    .limit(8);
+  const dossierRows = dossiers.error ? [] : (dossiers.data ?? []);
+  const incoming = dossierRows.some((row) =>
+    isIncomingCourseRequest({
+      dossierSource: String(row.source ?? ""),
+      dossierNotes: String(row.notes ?? ""),
+      longDescription: String((data as SurMesureCourse).long_description ?? ""),
+    }),
+  ) || isIncomingCourseRequest({
+    longDescription: String((data as SurMesureCourse).long_description ?? ""),
+  });
+  const quotes = await listQuotesForInvoice(service, id, courseId);
+
   return (
     <SurMesureShell orgId={id} orgName={detail.account.name} crumb={data.title}>
       <Suspense fallback={<p className="text-sm text-[#8F98B8]">Chargement…</p>}>
@@ -54,6 +75,9 @@ export default async function SurMesureDetailPage({
           organizationId={id}
           organizationName={detail.account.name}
           initialCourse={data as SurMesureCourse}
+          initialQuotes={quotes}
+          pipelineKind={incoming ? "incoming" : "cocreate"}
+          linkedDossierId={dossierRows[0] ? String(dossierRows[0].id) : null}
           people={detail.people.map((p) => ({
             userId: p.userId,
             name: p.name,

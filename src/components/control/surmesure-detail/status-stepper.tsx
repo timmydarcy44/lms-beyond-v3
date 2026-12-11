@@ -1,20 +1,25 @@
-import { PIPELINE_STEPS, type PipelineStepId } from "@/lib/training-courses/proposal-pipeline";
+import {
+  type PipelineStepId,
+  pipelineStepsFor,
+  type PipelineKind,
+} from "@/lib/training-courses/proposal-pipeline";
 import { CARD } from "./chrome";
-
-const ORDER = PIPELINE_STEPS.map((s) => s.id);
 
 export function StatusStepper({
   current,
   todo,
+  kind = "cocreate",
 }: {
   current: PipelineStepId;
   todo: string;
+  kind?: PipelineKind;
 }) {
-  const idx = Math.max(0, ORDER.indexOf(current));
+  const steps = pipelineStepsFor(kind);
+  const idx = Math.max(0, steps.findIndex((s) => s.id === current));
   return (
     <div className={`${CARD} flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between`}>
       <ol className="flex flex-wrap items-center gap-2">
-        {PIPELINE_STEPS.map((step, i) => {
+        {steps.map((step, i) => {
           const done = i < idx;
           const active = i === idx;
           return (

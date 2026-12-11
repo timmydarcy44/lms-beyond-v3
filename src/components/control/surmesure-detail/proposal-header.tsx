@@ -23,6 +23,8 @@ export function ProposalHeader({
   onPresentation,
   onDuplicate,
   regenerating,
+  kindLabel = "Sur-mesure",
+  hideProposalActions = false,
 }: {
   organizationName: string;
   course: SurMesureCourse;
@@ -39,6 +41,8 @@ export function ProposalHeader({
   onPresentation: () => void;
   onDuplicate: () => void;
   regenerating?: boolean;
+  kindLabel?: string;
+  hideProposalActions?: boolean;
 }) {
   const [menu, setMenu] = useState(false);
   const duration = course.duration ? parseFormationDuration(course.duration) : null;
@@ -59,7 +63,7 @@ export function ProposalHeader({
   return (
     <header className="space-y-4">
       <p className="text-[13px] text-[#8F98B8]">
-        {organizationName} · Sur-mesure · {shortTitle}
+        {organizationName} · {kindLabel} · {shortTitle}
       </p>
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="min-w-0">
@@ -68,7 +72,7 @@ export function ProposalHeader({
               {chip.label}
             </span>
             <span className="rounded-full bg-[#1A1448] px-3 py-1 text-[12.5px] font-semibold text-[#C9C2FF]">
-              Sur-mesure
+              {kindLabel}
             </span>
           </div>
           <h1 className="mt-3 max-w-4xl text-[30px] font-extrabold leading-[1.1] tracking-[-0.6px] text-[#EEF0F8]">
@@ -106,6 +110,7 @@ export function ProposalHeader({
             </button>
             {menu ? (
               <div className="absolute right-0 z-30 mt-2 w-64 rounded-2xl border border-[#1E2747] bg-[#0D1328] p-1 text-[13.5px] shadow-xl">
+                {hideProposalActions ? null : (
                 <MenuItem
                   label="Mettre à jour la proposition"
                   onClick={() => {
@@ -113,6 +118,7 @@ export function ProposalHeader({
                     onUpdateProposal();
                   }}
                 />
+                )}
                 <MenuItem
                   label="Modifier la fiche"
                   onClick={() => {

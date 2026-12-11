@@ -29,6 +29,7 @@ import {
   primaryActionForCourse,
   resolvePipelineStep,
   statusChip,
+  type PipelineKind,
 } from "@/lib/training-courses/proposal-pipeline";
 import { qualiopiCriteria, type QualiopiCriterion } from "@/lib/training-courses/qualiopi-completeness";
 import { sectionColor } from "@/lib/training-courses/section-colors";
@@ -89,6 +90,9 @@ export function AccountSurMesurePresentation({
   contactName = null,
   orgAddress = null,
   activity = [],
+  initialQuotes = [],
+  pipelineKind = "cocreate",
+  linkedDossierId = null,
 }: {
   organizationId: string;
   organizationName: string;
@@ -98,6 +102,9 @@ export function AccountSurMesurePresentation({
   contactName?: string | null;
   orgAddress?: OrgAddress | null;
   activity?: ActivityRow[];
+  initialQuotes?: QuoteToInvoice[];
+  pipelineKind?: PipelineKind;
+  linkedDossierId?: string | null;
 }) {
   const router = useRouter();
   const search = useSearchParams();
@@ -117,7 +124,8 @@ export function AccountSurMesurePresentation({
   const [foreignClients, setForeignClients] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [quotes, setQuotes] = useState<QuoteToInvoice[]>([]);
+  const [quotes, setQuotes] = useState<QuoteToInvoice[]>(initialQuotes);
+  const [docSending, setDocSending] = useState(false);
   const [editField, setEditField] = useState<string | null>(null);
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
     initialCourse.program_structure?.[0]?.id ?? null,
@@ -133,11 +141,13 @@ export function AccountSurMesurePresentation({
 
   useEffect(() => {
     void (async () => {
-      const res = await fetch(`/api/super/comptes-clients/${organizationId}/invoices`);
+      const res = await fetch(
+        `/api/super/comptes-clients/${organizationId}/invoices?training_course_id=${encodeURIComponent(course.id)}`,
+      );
       const json = (await res.json().catch(() => ({}))) as { quotes?: QuoteToInvoice[] };
       if (res.ok) setQuotes(json.quotes ?? []);
     })();
-  }, [organizationId]);
+  }, [organizationId, course.id]);
 
   const counts = countProgram(structure);
   const sessionPlan = useMemo(
@@ -145,9 +155,9 @@ export function AccountSurMesurePresentation({
     [structure, course.duration],
   );
   const duration = parseFormationDuration(course.duration);
-  const pipeline = resolvePipelineStep(course, quotes);
-  const chip = statusChip(course, organizationName);
-  const primary = primaryActionForCourse(course, pipeline);
+  const pipeline = resolvePipelineStep(course, quotes, pipelineKind);
+  const chip = statusChip(course, organizationName, pipelineKind, pipeline);
+  const primary = primaryActionForCourse(course, pipeline, pipelineKind, quotes);
   const stale =
     Boolean(course.proposed_at || course.proposal_status === "accepted") &&
     programChangedSinceSend(structure, course.proposal_program_hash);
@@ -285,9 +295,58 @@ export function AccountSurMesurePresentation({
     router.push(surmesureDetailHref(organizationId, json.course.id));
   }
 
+  async function reloadQuotes() {
+    const res = await fetch(
+      `/api/super/comptes-clients/${organizationId}/invoices?training_course_id=${encodeURIComponent(course.id)}`,
+    );
+    const json = (await res.json().catch(() => ({}))) as { quotes?: QuoteToInvoice[] };
+    if (res.ok) setQuotes(json.quotes ?? []);
+  }
+
+  function dossierIdForCourse() {
+    return (
+      quotes.find((q) => q.trainingCourseId === course.id)?.dossierId ?? linkedDossierId
+    );
+  }
+
+  async function sendLinkedDocument(kind: "devis" | "convention") {
+    const dossierId = dossierIdForCourse();
+    if (!dossierId) {
+      setError("Aucun dossier lié à cette demande. Créez d’abord le devis.");
+      return;
+    }
+    const label = kind === "devis" ? "le devis" : "la convention";
+    if (!window.confirm(`Envoyer ${label} au contact du dossier ?`)) return;
+    setDocSending(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/super-admin/crm/formation-dossiers/${dossierId}/documents/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind }),
+      });
+      const json = (await res.json()) as { error?: string; sent_to?: string[] };
+      if (!res.ok) throw new Error(json.error || "Envoi impossible");
+      setNotice(
+        json.sent_to?.length
+          ? `${kind === "devis" ? "Devis" : "Convention"} envoyé${kind === "devis" ? "" : "e"} à ${json.sent_to.join(", ")}.`
+          : `${kind === "devis" ? "Devis" : "Convention"} envoyé${kind === "devis" ? "" : "e"}.`,
+      );
+      await reloadQuotes();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Envoi impossible");
+    } finally {
+      setDocSending(false);
+    }
+  }
+
   function onPrimary() {
     if (primary.kind === "create_quote") {
       setQuoteOpen(true);
+      return;
+    }
+    if (primary.kind === "send_quote") {
+      void sendLinkedDocument("devis");
       return;
     }
     if (primary.kind === "view_request") {
@@ -295,6 +354,10 @@ export function AccountSurMesurePresentation({
       return;
     }
     if (primary.kind === "send_convention") {
+      void sendLinkedDocument("convention");
+      return;
+    }
+    if (primary.kind === "open_dossier") {
       router.push(`/super/organisations/${organizationId}?tab=dossiers`);
       return;
     }
@@ -320,7 +383,7 @@ export function AccountSurMesurePresentation({
         sectionsCount={counts.sections}
         chaptersCount={counts.chapters}
         chip={chip}
-        primaryLabel={proposing ? "Envoi…" : primary.label}
+        primaryLabel={proposing || docSending ? "Envoi…" : primary.label}
         onPrimary={onPrimary}
         onPreview={() => setPreviewOpen(true)}
         onPdf={() => {
@@ -332,9 +395,21 @@ export function AccountSurMesurePresentation({
         onPresentation={() => setDeckOpen(true)}
         onDuplicate={() => void duplicateCourse()}
         regenerating={generating}
+        kindLabel={pipelineKind === "incoming" ? "Demande entrante" : "Sur-mesure"}
+        hideProposalActions={pipelineKind === "incoming"}
       />
 
-      <StatusStepper current={pipeline} todo={pipelineTodo(pipeline, course.proposal_status === "change_requested")} />
+      <StatusStepper
+        current={pipeline}
+        kind={pipelineKind}
+        todo={pipelineTodo(
+          pipeline,
+          course.proposal_status === "change_requested",
+          pipelineKind,
+          quotes,
+          course,
+        )}
+      />
 
       {error ? <p className="text-sm text-[#FF8A80]">{error}</p> : null}
       {foreignClients.length ? (
@@ -717,13 +792,13 @@ export function AccountSurMesurePresentation({
                 Créer un devis
               </button>
             </div>
-            {quotes.filter((q) => !q.trainingCourseId || q.trainingCourseId === course.id).length ===
+            {quotes.filter((q) => q.trainingCourseId === course.id).length ===
             0 ? (
               <p className="mt-4 text-[#8F98B8]">Aucun devis pour cette formation.</p>
             ) : (
               <ul className="mt-4 space-y-2">
                 {quotes
-                  .filter((q) => !q.trainingCourseId || q.trainingCourseId === course.id)
+                  .filter((q) => q.trainingCourseId === course.id)
                   .map((q) => (
                     <li key={q.dossierId} className={`${INNER} px-3 py-2`}>
                       <p className="font-semibold">{q.quoteNumber || "Devis"} · {q.courseTitle}</p>
@@ -831,7 +906,7 @@ export function AccountSurMesurePresentation({
           onDone={(message) => {
             setNotice(message);
             setQuoteOpen(false);
-            router.push(`/super/organisations/${organizationId}?tab=dossiers`);
+            void reloadQuotes();
           }}
         />
       ) : null}
@@ -1013,7 +1088,7 @@ function buildHistory(
     });
   }
   quotes
-    .filter((q) => !q.trainingCourseId || q.trainingCourseId === course.id)
+    .filter((q) => q.trainingCourseId === course.id)
     .forEach((q) => {
       if (q.devisSentAt) {
         rows.push({

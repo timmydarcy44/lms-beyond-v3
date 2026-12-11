@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { EmptyState } from "./chrome";
+import { isIncomingCourseRequest } from "@/lib/training-courses/proposal-pipeline";
 import {
   type SurMesureCourse,
   surmesureDetailHref,
@@ -64,8 +65,8 @@ export function AccountSurMesureTab({
         <div>
           <h2 className="text-lg font-extrabold">Sur-mesure</h2>
           <p className="mt-1 max-w-2xl text-sm text-[#8A93AE]">
-            Demandes de {organizationName} et fiches Byound : cadrage Qualiopi et contenu pédagogique
-            (sections, chapitres, sous-chapitres).
+            Co-création Byound avec {organizationName} : cadrage Qualiopi et contenu pédagogique.
+            Les demandes « Créer et demander » sont dans Demandes entrantes.
           </p>
         </div>
         <Link
@@ -82,7 +83,7 @@ export function AccountSurMesureTab({
         <p className="flex items-center gap-2 text-sm text-[#8A93AE]">
           <Loader2 className="h-4 w-4 animate-spin" /> Chargement…
         </p>
-      ) : courses.length === 0 ? (
+      ) : courses.filter((course) => !isIncomingCourseRequest({ longDescription: course.long_description })).length === 0 ? (
         <EmptyState
           title="Aucune formation Sur-mesure pour ce compte."
           action={
@@ -96,7 +97,9 @@ export function AccountSurMesureTab({
         />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {courses.map((course) => {
+          {courses
+            .filter((course) => !isIncomingCourseRequest({ longDescription: course.long_description }))
+            .map((course) => {
             const sections = course.program_structure?.length ?? 0;
             const chapters =
               course.program_structure?.reduce((n, s) => n + s.chapters.length, 0) ?? 0;

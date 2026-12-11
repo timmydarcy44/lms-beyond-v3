@@ -10,7 +10,9 @@ export type QuoteToInvoice = {
   courseTitle: string;
   quoteNumber: string | null;
   devisSentAt: string | null;
+  devisSignedAt?: string | null;
   conventionSentAt: string | null;
+  conventionSignedAt?: string | null;
   contactEmail: string | null;
   contactName: string | null;
   amountHtCents: number;
@@ -94,11 +96,11 @@ async function assembleQuotes(
   const ids = dossiers.map((d) => String(d.id));
     const docsFull = await service
     .from("formation_documents")
-    .select("dossier_id, kind, sent_at, generated_at, storage_path, file_url, quote_number, status")
+    .select("dossier_id, kind, sent_at, signed_at, generated_at, storage_path, file_url, quote_number, status")
     .in("dossier_id", ids)
     .in("kind", ["devis", "convention"]);
   const docs =
-    docsFull.error && /quote_number|generated_at|storage_path/i.test(docsFull.error.message)
+    docsFull.error && /quote_number|generated_at|storage_path|signed_at/i.test(docsFull.error.message)
       ? await service
           .from("formation_documents")
           .select("dossier_id, kind, sent_at, status, file_url")
@@ -162,7 +164,9 @@ async function assembleQuotes(
       courseTitle: String(d.course_title || "Formation").trim() || "Formation",
       quoteNumber: devis?.quote_number ? String(devis.quote_number) : null,
       devisSentAt: devis?.sent_at ? String(devis.sent_at) : null,
+      devisSignedAt: devis?.signed_at ? String(devis.signed_at) : null,
       conventionSentAt,
+      conventionSignedAt: convention?.signed_at ? String(convention.signed_at) : null,
       contactEmail: d.contact_email ? String(d.contact_email) : null,
       contactName: d.contact_name ? String(d.contact_name) : null,
       amountHtCents: ht,

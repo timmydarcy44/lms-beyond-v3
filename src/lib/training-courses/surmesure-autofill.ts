@@ -1,11 +1,19 @@
 import { generateJSON } from "@/lib/ai/openai-client";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
 import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
-import { countProgram } from "@/lib/training-courses/program-mutations";
 import {
   formatOrgContextForPrompt,
   type SurMesureOrgContext,
 } from "@/lib/training-courses/surmesure-org-context";
+
+function countProgram(sections: TrainingProgramSection[]) {
+  const chapters = sections.reduce((n, s) => n + s.chapters.length, 0);
+  const subchapters = sections.reduce(
+    (n, s) => n + s.chapters.reduce((m, c) => m + c.subchapters.length, 0),
+    0,
+  );
+  return { sections: sections.length, chapters, subchapters };
+}
 
 const SCHEMA = {
   type: "object",

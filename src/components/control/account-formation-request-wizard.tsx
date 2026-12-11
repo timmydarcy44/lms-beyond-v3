@@ -42,6 +42,12 @@ type Props = {
   people: Person[];
   /** Pré-sélectionne une formation (ex. depuis la fiche Sur-mesure). */
   initialCourseId?: string | null;
+  /** Réutilise le dossier de la demande entrante au lieu d’en créer un second. */
+  existingDossierId?: string | null;
+  /** E-mails déjà choisis par l’entreprise, à cocher sur le devis. */
+  initialParticipantEmails?: string[];
+  /** Date indicative indiquée par la RH. */
+  initialStartDate?: string | null;
   /**
    * catalogue = devis envoyé tout de suite.
    * surmesure = dossier créé, devis finalisé plus tard (tarif formateur).
@@ -76,6 +82,9 @@ export function AccountFormationRequestWizard({
   orgAddress: orgAddressProp,
   people,
   initialCourseId = null,
+  existingDossierId = null,
+  initialParticipantEmails = [],
+  initialStartDate = null,
   quoteMode = "catalogue",
   onClose,
   onDone,
@@ -92,8 +101,10 @@ export function AccountFormationRequestWizard({
   const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
   const [deferParticipants, setDeferParticipants] = useState(false);
   const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
-  const [startDate, setStartDate] = useState(todayIso);
-  const [endDate, setEndDate] = useState(todayIso);
+  const hintedStart =
+    initialStartDate && /^\d{4}-\d{2}-\d{2}$/.test(initialStartDate) ? initialStartDate : todayIso;
+  const [startDate, setStartDate] = useState(hintedStart);
+  const [endDate, setEndDate] = useState(hintedStart);
   const initialHasAddress = Boolean(
     orgAddressProp?.addressLine?.trim() &&
       orgAddressProp?.addressZip?.trim() &&
@@ -124,6 +135,16 @@ export function AccountFormationRequestWizard({
       people.filter((p) => p.email?.includes("@")),
     [people],
   );
+
+  useEffect(() => {
+    const wanted = new Set(
+      initialParticipantEmails.map((email) => email.trim().toLowerCase()).filter((email) => email.includes("@")),
+    );
+    if (!wanted.size) return;
+    setSelectedPeople(
+      selectablePeople.filter((person) => wanted.has(person.email.trim().toLowerCase())).map((person) => person.userId),
+    );
+  }, [initialParticipantEmails, selectablePeople]);
 
   const clientAddressLabel = useMemo(
     () =>
@@ -363,45 +384,48 @@ export function AccountFormationRequestWizard({
         await saveClientAddress().catch(() => false);
       }
 
-      const createRes = await fetch("/api/super-admin/crm/formation-dossiers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          organization_id: orgId,
-          source: "manual",
-          training_course_id: selectedCourse.id,
-          course_title: selectedCourse.title,
-          amount_ht_cents: amounts.ht,
-          amount_tva_cents: amounts.tva,
-          amount_ttc_cents: amounts.ttc,
-          contact_name: devisName.trim(),
-          contact_email: devisEmail.trim().toLowerCase(),
-          modality_intra_inter: "intra",
-          modality_presence: modality,
-          funding_type: fundingType,
-          notes: [
-            isSurMesureQuote
-              ? "Demande Sur-mesure · devis à finaliser selon formateur(s) / compétences"
-              : `Demande créée depuis le compte client · ${amounts.qty} participant(s)`,
-            `Financement: ${fundingType === "opco" ? "OPCO" : "fonds propres"}`,
-            `Horaires: ${morningStart}-${morningEnd} / ${afternoonStart}-${afternoonEnd}`,
-            resolvedLocation ? `Lieu: ${resolvedLocation}` : null,
-            isSurMesureQuote && amounts.ht > 0
-              ? `Montant provisoire saisi: ${(amounts.ht / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} HT`
-              : null,
-            isSurMesureQuote && amounts.ht <= 0
-              ? "Montant HT non figé (dépend du formateur retenu)"
-              : null,
-          ]
-            .filter(Boolean)
-            .join("\n"),
-        }),
-      });
-      const createJson = (await createRes.json()) as { dossier?: { id: string }; error?: string };
-      if (!createRes.ok || !createJson.dossier?.id) {
-        throw new Error(createJson.error || "Création du dossier impossible");
+      let dossierId = existingDossierId?.trim() || "";
+      if (!dossierId) {
+        const createRes = await fetch("/api/super-admin/crm/formation-dossiers", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            organization_id: orgId,
+            source: "manual",
+            training_course_id: selectedCourse.id,
+            course_title: selectedCourse.title,
+            amount_ht_cents: amounts.ht,
+            amount_tva_cents: amounts.tva,
+            amount_ttc_cents: amounts.ttc,
+            contact_name: devisName.trim(),
+            contact_email: devisEmail.trim().toLowerCase(),
+            modality_intra_inter: "intra",
+            modality_presence: modality,
+            funding_type: fundingType,
+            notes: [
+              isSurMesureQuote
+                ? "Demande Sur-mesure · devis à finaliser selon formateur(s) / compétences"
+                : `Demande créée depuis le compte client · ${amounts.qty} participant(s)`,
+              `Financement: ${fundingType === "opco" ? "OPCO" : "fonds propres"}`,
+              `Horaires: ${morningStart}-${morningEnd} / ${afternoonStart}-${afternoonEnd}`,
+              resolvedLocation ? `Lieu: ${resolvedLocation}` : null,
+              isSurMesureQuote && amounts.ht > 0
+                ? `Montant provisoire saisi: ${(amounts.ht / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} HT`
+                : null,
+              isSurMesureQuote && amounts.ht <= 0
+                ? "Montant HT non figé (dépend du formateur retenu)"
+                : null,
+            ]
+              .filter(Boolean)
+              .join("\n"),
+          }),
+        });
+        const createJson = (await createRes.json()) as { dossier?: { id: string }; error?: string };
+        if (!createRes.ok || !createJson.dossier?.id) {
+          throw new Error(createJson.error || "Création du dossier impossible");
+        }
+        dossierId = createJson.dossier.id;
       }
-      const dossierId = createJson.dossier.id;
 
       const dates = eachDateInclusive(startDate, endDate);
       for (const slotDate of dates) {
@@ -603,6 +627,9 @@ export function AccountFormationRequestWizard({
             <>
               <p className="text-sm text-[#8A93AE]">
                 Collaborateurs &amp; invités du compte ({selectablePeople.length})
+                {initialParticipantEmails.length
+                  ? ` · ${initialParticipantEmails.length} déjà indiqués par l’entreprise`
+                  : ""}
               </p>
               <div className="max-h-56 space-y-1 overflow-auto">
                 {selectablePeople.length === 0 ? (

@@ -51,6 +51,7 @@ import { QualiopiChecklist } from "@/components/control/surmesure-detail/qualiop
 import { SectionEditor } from "@/components/control/surmesure-detail/section-editor";
 import { StatusStepper } from "@/components/control/surmesure-detail/status-stepper";
 import { CARD, FOCUS, INNER, LINK } from "@/components/control/surmesure-detail/chrome";
+import { formatPreferredDateFr } from "@/lib/formation-dossier/preferred-date";
 import { OrgSurMesureProposalFiche } from "@/components/org/org-surmesure-proposal-fiche";
 
 type WizardPerson = {
@@ -93,6 +94,8 @@ export function AccountSurMesurePresentation({
   initialQuotes = [],
   pipelineKind = "cocreate",
   linkedDossierId = null,
+  initialParticipantEmails = [],
+  preferredDate = null,
 }: {
   organizationId: string;
   organizationName: string;
@@ -105,6 +108,8 @@ export function AccountSurMesurePresentation({
   initialQuotes?: QuoteToInvoice[];
   pipelineKind?: PipelineKind;
   linkedDossierId?: string | null;
+  initialParticipantEmails?: string[];
+  preferredDate?: string | null;
 }) {
   const router = useRouter();
   const search = useSearchParams();
@@ -427,6 +432,15 @@ export function AccountSurMesurePresentation({
         </div>
       ) : null}
       {notice ? <p className="text-sm text-[#6BE39B]">{notice}</p> : null}
+      {preferredDate ? (
+        <p className={`${CARD} text-[13.5px] text-[#C9C2FF]`}>
+          Date souhaitée par la RH :{" "}
+          <span className="font-semibold text-[#EEF0F8]">{formatPreferredDateFr(preferredDate)}</span>
+          <span className="mt-1 block text-[#8F98B8]">
+            Indicative — à confirmer selon les formateurs Byound.
+          </span>
+        </p>
+      ) : null}
 
       <nav className="flex flex-wrap gap-1 border-b border-[#1E2747]" aria-label="Onglets formation">
         {(
@@ -901,6 +915,9 @@ export function AccountSurMesurePresentation({
           orgAddress={orgAddress}
           people={people}
           initialCourseId={course.id}
+          existingDossierId={linkedDossierId}
+          initialParticipantEmails={initialParticipantEmails}
+          initialStartDate={preferredDate}
           quoteMode="surmesure"
           onClose={() => setQuoteOpen(false)}
           onDone={(message) => {

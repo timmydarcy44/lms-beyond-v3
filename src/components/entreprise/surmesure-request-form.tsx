@@ -13,6 +13,19 @@ import type { SectorPlay } from "@/lib/training-courses/sector-plays";
 import { sentenceCaseTitle } from "@/lib/copy/sentence-case";
 import { createId, type TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import type { SurMesureOrgContext } from "@/lib/training-courses/surmesure-org-context";
+import { cn } from "@/lib/utils";
+
+export type SurmesureCollaborator = {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  job_title: string | null;
+};
+
+function collaboratorName(person: SurmesureCollaborator) {
+  return [person.first_name, person.last_name].filter(Boolean).join(" ").trim() || person.email || "Collaborateur";
+}
 
 const field =
   "w-full rounded-2xl border border-violet-100 bg-white px-4 py-3 text-[15px] font-medium text-gray-950 outline-none placeholder:text-gray-400 focus:border-violet-500";
@@ -112,9 +125,11 @@ function programHasContent(sections: TrainingProgramSection[]) {
 export function EntrepriseSurmesureRequestForm({
   company,
   initialTitle,
+  collaborators = [],
 }: {
   company: SurMesureOrgContext | null;
   initialTitle?: string;
+  collaborators?: SurmesureCollaborator[];
 }) {
   const [draft, setDraft] = useState<SurMesureDraft>({
     ...EMPTY_SURMESURE_DRAFT,
@@ -125,6 +140,8 @@ export function EntrepriseSurmesureRequestForm({
   const [busy, setBusy] = useState<"autofill" | "submit" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [participantIds, setParticipantIds] = useState<string[]>([]);
+  const [preferredDate, setPreferredDate] = useState("");
 
   const autofill = async () => {
     if (prompt.trim().length < 8) {
@@ -196,6 +213,8 @@ export function EntrepriseSurmesureRequestForm({
           formats: draft.formats,
           brief: prompt.trim() || draft.brief,
           program: programHasContent(program) ? program : [],
+          participant_ids: participantIds,
+          preferred_date: preferredDate,
         }),
       });
       const json = (await res.json()) as { error?: string };
@@ -369,6 +388,99 @@ export function EntrepriseSurmesureRequestForm({
           </div>
           <EntrepriseProgramEditor sections={program} onChange={setProgram} />
         </div>
+      </section>
+
+      <section className="space-y-3 rounded-[28px] border border-gray-100 bg-white p-6 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
+        <div>
+          <h2 className="text-lg font-extrabold text-gray-950">Collaborateurs concernés</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Ils seront repris sur le devis Byound. Ce n’est pas une inscription LMS.
+            {participantIds.length ? (
+              <span className="ml-1 font-semibold text-violet-700">
+                {participantIds.length} sélectionné{participantIds.length > 1 ? "s" : ""}
+              </span>
+            ) : null}
+          </p>
+        </div>
+        {collaborators.length === 0 ? (
+          <p className="text-sm leading-6 text-gray-600">
+            Aucun collaborateur dans l’annuaire pour l’instant.{" "}
+            <Link href="/dashboard/entreprise/salaries" className="font-semibold text-violet-700">
+              Ajoutez l’équipe
+            </Link>{" "}
+            ou envoyez la demande : Byound pourra les ajouter au devis ensuite.
+          </p>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="rounded-full border border-violet-200 bg-white px-3 py-1 text-xs font-semibold text-violet-700"
+              onClick={() =>
+                setParticipantIds((current) =>
+                  current.length === collaborators.length ? [] : collaborators.map((person) => person.id),
+                )
+              }
+            >
+              {participantIds.length === collaborators.length ? "Tout désélectionner" : "Tout sélectionner"}
+            </button>
+            <ul className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+              {collaborators.map((person) => {
+                const checked = participantIds.includes(person.id);
+                const mail = String(person.email ?? "").trim();
+                return (
+                  <li key={person.id}>
+                    <label
+                      className={cn(
+                        "flex cursor-pointer items-start gap-3 rounded-2xl border bg-white px-3 py-2.5 transition",
+                        checked
+                          ? "border-violet-400 shadow-[0_0_0_1px_rgba(124,58,237,0.15)]"
+                          : "border-gray-200 hover:border-violet-200",
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setParticipantIds((current) =>
+                            current.includes(person.id)
+                              ? current.filter((id) => id !== person.id)
+                              : [...current, person.id],
+                          )
+                        }
+                        className="mt-1 h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500"
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-gray-900">{collaboratorName(person)}</span>
+                        <span className="block truncate text-xs text-gray-500">
+                          {[mail || "E-mail manquant", person.job_title].filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className="space-y-3 rounded-[28px] border border-gray-100 bg-white p-6 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
+        <div>
+          <label htmlFor="preferred-date" className="text-lg font-extrabold text-gray-950">
+            Date souhaitée
+          </label>
+          <p className="mt-1 text-sm leading-6 text-gray-500">
+            À titre indicatif : la session sera calée ensuite selon les formateurs disponibles côté Byound.
+          </p>
+        </div>
+        <input
+          id="preferred-date"
+          type="date"
+          className={field}
+          value={preferredDate}
+          min={new Date().toISOString().slice(0, 10)}
+          onChange={(event) => setPreferredDate(event.target.value)}
+        />
       </section>
 
       <button

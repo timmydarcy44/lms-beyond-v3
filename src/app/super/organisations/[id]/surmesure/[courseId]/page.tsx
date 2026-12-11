@@ -6,6 +6,7 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { loadAccountDetail } from "@/lib/control/load";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { listQuotesForInvoice } from "@/lib/billing/quotes-to-invoice";
+import { parsePreferredDateIso } from "@/lib/formation-dossier/preferred-date";
 import { isIncomingCourseRequest } from "@/lib/training-courses/proposal-pipeline";
 import { SURMESURE_SELECT, SURMESURE_SELECT_CORE } from "@/lib/training-courses/surmesure";
 import type { SurMesureCourse } from "@/lib/training-courses/surmesure-ui";
@@ -67,6 +68,33 @@ export default async function SurMesureDetailPage({
     longDescription: String((data as SurMesureCourse).long_description ?? ""),
   });
   const quotes = await listQuotesForInvoice(service, id, courseId);
+  const preferredDate =
+    parsePreferredDateIso((data as SurMesureCourse).long_description) ||
+    parsePreferredDateIso(dossierRows.map((row) => String(row.notes ?? "")).join("\n"));
+
+  let initialParticipantEmails: string[] = [];
+  const firstDossierId = dossierRows[0] ? String(dossierRows[0].id) : "";
+  if (firstDossierId) {
+    const parts = await service
+      .from("formation_participants")
+      .select("profile_id")
+      .eq("dossier_id", firstDossierId);
+    const profileIds = [...new Set((parts.data ?? []).map((row) => String(row.profile_id ?? "")).filter(Boolean))];
+    if (profileIds.length) {
+      const profiles = await service
+        .from("profiles")
+        .select("email, reference_email")
+        .in("id", profileIds);
+      initialParticipantEmails = [
+        ...new Set(
+          (profiles.data ?? [])
+            .flatMap((row) => [String(row.reference_email ?? ""), String(row.email ?? "")])
+            .map((email) => email.trim().toLowerCase())
+            .filter((email) => email.includes("@")),
+        ),
+      ];
+    }
+  }
 
   return (
     <SurMesureShell orgId={id} orgName={detail.account.name} crumb={data.title}>
@@ -78,6 +106,8 @@ export default async function SurMesureDetailPage({
           initialQuotes={quotes}
           pipelineKind={incoming ? "incoming" : "cocreate"}
           linkedDossierId={dossierRows[0] ? String(dossierRows[0].id) : null}
+          initialParticipantEmails={initialParticipantEmails}
+          preferredDate={preferredDate}
           people={detail.people.map((p) => ({
             userId: p.userId,
             name: p.name,

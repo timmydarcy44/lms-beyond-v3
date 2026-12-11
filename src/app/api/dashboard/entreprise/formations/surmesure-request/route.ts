@@ -3,7 +3,13 @@ import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
 import { sendEmail } from "@/lib/email/resend-client";
 import { buildEdgeEmailShell, escapeEdgeEmailHtml } from "@/lib/emails/edge-email-shell";
 import { resolveEntrepriseOverviewAccess } from "@/lib/entreprise/overview-route";
+import {
+  attachEmployeesToDossier,
+  employeeDevisLabel,
+  type DossierEmployee,
+} from "@/lib/formation-dossier/attach-employees";
 import { SURMESURE_REQUEST_MARK } from "@/lib/formation-dossier/constants";
+import { isIsoDate, preferredDateNote } from "@/lib/formation-dossier/preferred-date";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
 import { SURMESURE_SELECT, SURMESURE_SELECT_CORE, slugifySurMesure } from "@/lib/training-courses/surmesure";
 import { getServiceRoleClient } from "@/lib/supabase/server";
@@ -68,6 +74,16 @@ export async function POST(request: NextRequest) {
   const audience = asList(body.audience, 12);
   const formats = asList(body.formats, 6);
   const program = normalizeAiProgramStructure(body.program).slice(0, 12);
+  const rawParticipantIds = Array.isArray(body.participant_ids) ? body.participant_ids : [];
+  const participantIds = [
+    ...new Set(
+      rawParticipantIds
+        .map((id) => String(id ?? "").trim())
+        .filter((id) => id && !id.startsWith("demo-") && !id.startsWith("demo_")),
+    ),
+  ].slice(0, 80);
+  const preferredDateRaw = clip(body.preferred_date, 10);
+  const preferredDate = isIsoDate(preferredDateRaw) ? preferredDateRaw : "";
 
   if (title.length < 3) {
     return NextResponse.json({ error: "Indiquez le nom de la formation." }, { status: 400 });
@@ -93,7 +109,11 @@ export async function POST(request: NextRequest) {
     slug: slugifySurMesure(title, access.organizationId),
     title,
     short_description: shortDescription || null,
-    long_description: [brief ? `Demande entreprise :\n${brief}` : null, shortDescription]
+    long_description: [
+      preferredDate ? preferredDateNote(preferredDate) : null,
+      brief ? `Demande entreprise :\n${brief}` : null,
+      shortDescription,
+    ]
       .filter(Boolean)
       .join("\n\n") || null,
     domain: domain || null,
@@ -135,6 +155,20 @@ export async function POST(request: NextRequest) {
   }
 
   const courseId = String(inserted.data.id);
+
+  let selectedEmployees: DossierEmployee[] = [];
+  if (participantIds.length) {
+    const { data: employees, error: empErr } = await service
+      .from("employees")
+      .select("id, first_name, last_name, email, job_title")
+      .eq("company_id", access.organizationId)
+      .in("id", participantIds);
+    if (empErr) {
+      return NextResponse.json({ error: empErr.message }, { status: 400 });
+    }
+    selectedEmployees = (employees ?? []) as DossierEmployee[];
+  }
+
   const ficheLines = [
     `Durée : ${duration}`,
     level ? `Niveau : ${level}` : null,
@@ -146,6 +180,12 @@ export async function POST(request: NextRequest) {
     specificNeeds ? `Besoins spécifiques : ${specificNeeds}` : null,
     brief ? `Brief : ${brief}` : null,
     program.length ? `Programme proposé :\n${formatProgramPlain(program)}` : null,
+    selectedEmployees.length
+      ? `Participants (${selectedEmployees.length}) :\n${selectedEmployees
+          .map((emp) => `- ${employeeDevisLabel(emp)}`)
+          .join("\n")}`
+      : null,
+    preferredDate ? preferredDateNote(preferredDate) : null,
   ].filter(Boolean);
 
   let dossierId: string | null = null;
@@ -167,6 +207,13 @@ export async function POST(request: NextRequest) {
       ownerUserId: access.userId ?? null,
     });
     dossierId = dossier.id;
+    if (selectedEmployees.length) {
+      await attachEmployeesToDossier(service, {
+        dossierId: dossier.id,
+        organizationId: access.organizationId,
+        employees: selectedEmployees,
+      });
+    }
   } catch (err) {
     console.warn("[entreprise/surmesure-request] dossier:", err instanceof Error ? err.message : err);
   }
@@ -182,6 +229,7 @@ export async function POST(request: NextRequest) {
         ${row("Entreprise", companyName)}
         ${row("Formation", title)}
         ${row("Durée", duration)}
+        ${preferredDate ? row("Date souhaitée", preferredDateNote(preferredDate)) : ""}
         ${level ? row("Niveau", level) : ""}
         ${shortDescription ? row("Accroche", shortDescription) : ""}
         ${objectives.length ? row("Objectifs", objectives.map((item) => `• ${item}`).join("\n")) : ""}
@@ -192,6 +240,14 @@ export async function POST(request: NextRequest) {
         ${brief ? row("Brief", brief) : ""}
         ${program.length ? row("Programme proposé", formatProgramPlain(program)) : ""}
         ${row("Contact", `${contactName}${contactEmail ? ` · ${contactEmail}` : ""}`)}
+        ${
+          selectedEmployees.length
+            ? row(
+                "Participants",
+                selectedEmployees.map((emp) => employeeDevisLabel(emp)).join("\n"),
+              )
+            : ""
+        }
         ${row("Org ID", access.organizationId)}
         ${row("Fiche Sur-mesure", courseId)}
         ${dossierId ? row("Dossier", dossierId) : ""}

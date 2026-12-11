@@ -159,7 +159,7 @@ export function ProposalHeader({
           <button
             type="button"
             onClick={onPrimary}
-            className={`${FOCUS} rounded-full bg-white px-4 py-2 text-[13.5px] font-extrabold text-[#0A0F1E]`}
+            className={`${FOCUS} rounded-full bg-[#6E5BFF] px-5 py-2.5 text-[14px] font-extrabold text-white shadow-[0_8px_24px_rgba(110,91,255,0.35)] hover:bg-[#7C6CFF]`}
           >
             {primaryLabel} →
           </button>

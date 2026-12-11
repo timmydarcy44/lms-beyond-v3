@@ -1,6 +1,7 @@
 import Link from "next/link";
 import EnterpriseSidebar from "@/components/EnterpriseSidebar";
 import { EntrepriseSurmesureRequestForm } from "@/components/entreprise/surmesure-request-form";
+import { filterRealEntrepriseEmployees } from "@/lib/entreprise/demo-employee-id";
 import { requireEntrepriseOrgId } from "@/lib/org/require-dashboard-org";
 import { loadSurMesureOrgContext } from "@/lib/training-courses/surmesure-org-context";
 import { getServiceRoleClient } from "@/lib/supabase/server";
@@ -16,6 +17,20 @@ export default async function EntrepriseDemanderSurmesurePage({
   const sp = (await searchParams) ?? {};
   const service = getServiceRoleClient();
   const company = service ? await loadSurMesureOrgContext(service, orgId) : null;
+  const employeesQuery = service
+    ? await service
+        .from("employees")
+        .select("id, first_name, last_name, email, job_title")
+        .eq("company_id", orgId)
+        .order("last_name", { ascending: true })
+    : { data: [] as Array<{
+        id: string;
+        first_name: string | null;
+        last_name: string | null;
+        email: string | null;
+        job_title: string | null;
+      }> };
+  const collaborators = filterRealEntrepriseEmployees(employeesQuery.data ?? []);
 
   return (
     <div className="flex min-h-screen bg-[#f6f3fb] text-gray-900">
@@ -37,7 +52,11 @@ export default async function EntrepriseDemanderSurmesurePage({
           </p>
         </header>
         <div className="mx-auto max-w-3xl">
-          <EntrepriseSurmesureRequestForm company={company} initialTitle={typeof sp.title === "string" ? sp.title : ""} />
+          <EntrepriseSurmesureRequestForm
+            company={company}
+            initialTitle={typeof sp.title === "string" ? sp.title : ""}
+            collaborators={collaborators}
+          />
         </div>
       </main>
     </div>

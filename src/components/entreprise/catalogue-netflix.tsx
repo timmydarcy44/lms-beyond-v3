@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   BUSINESS_TRAINING_CATEGORIES,
@@ -36,10 +36,12 @@ function initials(title: string) {
 export function NetflixPosterCard({
   item,
   featured = false,
+  coverUrl,
   onRequest,
 }: {
   item: BusinessTrainingItem;
   featured?: boolean;
+  coverUrl?: string | null;
   onRequest: (item: BusinessTrainingItem) => void;
 }) {
   return (
@@ -51,7 +53,12 @@ export function NetflixPosterCard({
         featured ? "aspect-[16/9] w-[min(92vw,560px)]" : "aspect-[2/3] w-[148px] sm:w-[168px]",
       )}
     >
-      <div className={cn("absolute inset-0 bg-gradient-to-br", posterClass(item.category))} />
+      {coverUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <div className={cn("absolute inset-0 bg-gradient-to-br", posterClass(item.category))} />
+      )}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,255,255,0.18),transparent_42%)]" />
       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent" />
       <span className="absolute left-3 top-3 rounded bg-black/55 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/80">
@@ -80,10 +87,12 @@ export function NetflixPosterCard({
 function Rail({
   title,
   items,
+  covers,
   onRequest,
 }: {
   title: string;
   items: BusinessTrainingItem[];
+  covers: Record<string, string>;
   onRequest: (item: BusinessTrainingItem) => void;
 }) {
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -120,7 +129,12 @@ function Rail({
           className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4 pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {items.map((item) => (
-            <NetflixPosterCard key={item.id} item={item} onRequest={onRequest} />
+            <NetflixPosterCard
+              key={item.id}
+              item={item}
+              coverUrl={covers[item.id]}
+              onRequest={onRequest}
+            />
           ))}
         </div>
       </div>
@@ -137,6 +151,24 @@ export function CatalogueNetflix({
   onCategory: (category: string) => void;
   onRequest: (item: BusinessTrainingItem) => void;
 }) {
+  const [covers, setCovers] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/dashboard/entreprise/formations/catalog-covers");
+        const json = (await res.json().catch(() => ({}))) as { covers?: Record<string, string> };
+        if (!cancelled) setCovers(json.covers ?? {});
+      } catch {
+        /* gradient fallback */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const counts = useMemo(() => {
     const map = new Map<string, number>();
     for (const item of BUSINESS_TRAINING_ITEMS) {
@@ -199,7 +231,12 @@ export function CatalogueNetflix({
 
       {featured ? (
         <div className="relative overflow-hidden rounded-2xl border border-white/10">
-          <div className={cn("absolute inset-0 bg-gradient-to-br", posterClass(featured.category))} />
+          {covers[featured.id] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={covers[featured.id]} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <div className={cn("absolute inset-0 bg-gradient-to-br", posterClass(featured.category))} />
+          )}
           <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent" />
           <div className="relative grid gap-6 px-6 py-10 sm:px-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
             <div>
@@ -222,16 +259,23 @@ export function CatalogueNetflix({
               </button>
             </div>
             <div className="hidden justify-end lg:flex">
-              <NetflixPosterCard item={featured} featured onRequest={onRequest} />
+              <NetflixPosterCard
+                item={featured}
+                featured
+                coverUrl={covers[featured.id]}
+                onRequest={onRequest}
+              />
             </div>
           </div>
         </div>
       ) : null}
 
-      {category === "Tous" ? <Rail title="Les plus demandées" items={popular} onRequest={onRequest} /> : null}
+      {category === "Tous" ? (
+        <Rail title="Les plus demandées" items={popular} covers={covers} onRequest={onRequest} />
+      ) : null}
 
       {rails.map((rail) => (
-        <Rail key={rail.title} title={rail.title} items={rail.items} onRequest={onRequest} />
+        <Rail key={rail.title} title={rail.title} items={rail.items} covers={covers} onRequest={onRequest} />
       ))}
     </div>
   );

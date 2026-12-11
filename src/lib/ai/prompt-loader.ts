@@ -96,9 +96,9 @@ La structure doit être :
     }
 
     case "transform-text-rephrase": {
-      const { text, style } = variables;
+      const { text, style, learnerPrompt } = variables;
       if (!text) throw new Error("text is required for transform-text-rephrase");
-      return buildRephrasePrompt(text, style);
+      return buildRephrasePrompt(text, style, learnerPrompt);
     }
 
     case "transform-text-mindmap": {
@@ -107,8 +107,8 @@ La structure doit être :
     }
 
     case "transform-text-schema": {
-      const { text, schemaType } = variables;
-      return buildSchemaPrompt(text, schemaType);
+      const { text, schemaType, style, learnerPrompt } = variables;
+      return buildSchemaPrompt(text, schemaType, style, learnerPrompt);
     }
 
     case "transform-text-translate": {

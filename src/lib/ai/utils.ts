@@ -8,7 +8,18 @@ export type AIAction =
   | "synthesis";
 
 export interface TextTransformationOptions {
-  style?: "simplify" | "enrich" | "formal" | "casual" | "theoretical" | "examples" | "structured";
+  style?:
+    | "simplify"
+    | "enrich"
+    | "formal"
+    | "casual"
+    | "theoretical"
+    | "examples"
+    | "structured"
+    | "child"
+    | "theme"
+    | "custom";
+  learnerPrompt?: string;
   targetLanguage?: string;
   voice?: string;
 }

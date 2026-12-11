@@ -119,7 +119,10 @@ function normalizeOptions(action: string, options?: TransformationOptions): Tran
   switch (action) {
     case "rephrase": {
       const style = typeof safeOptions["style"] === "string" ? safeOptions["style"] : undefined;
+      const learnerPrompt =
+        typeof safeOptions["learnerPrompt"] === "string" ? safeOptions["learnerPrompt"].trim() : "";
       normalized.style = style ?? "default";
+      if (learnerPrompt) normalized.learnerPrompt = learnerPrompt.slice(0, 280);
       normalized.promptVersion = SENTENCE_CASE_PROMPT_VERSION;
       break;
     }
@@ -141,7 +144,12 @@ function normalizeOptions(action: string, options?: TransformationOptions): Tran
       break;
     }
     case "schema": {
+      const style = typeof safeOptions["style"] === "string" ? safeOptions["style"] : undefined;
+      const learnerPrompt =
+        typeof safeOptions["learnerPrompt"] === "string" ? safeOptions["learnerPrompt"].trim() : "";
       normalized.schemaType = normalizeSchemaKind(safeOptions["schemaType"]);
+      if (style) normalized.style = style;
+      if (learnerPrompt) normalized.learnerPrompt = learnerPrompt.slice(0, 280);
       normalized.promptVersion = SCHEMA_PROMPT_VERSION;
       normalized.caseVersion = SENTENCE_CASE_PROMPT_VERSION;
       break;
@@ -323,7 +331,9 @@ export async function POST(request: NextRequest) {
     switch (action) {
       case "rephrase": {
           const style = normalizedOptions.style === "default" ? undefined : (normalizedOptions.style as string | undefined);
-          const prompt = buildRephrasePrompt(text, style as any);
+          const learnerPrompt =
+            typeof normalizedOptions.learnerPrompt === "string" ? normalizedOptions.learnerPrompt : undefined;
+          const prompt = buildRephrasePrompt(text, style as any, learnerPrompt);
         result = await generateText(prompt);
         format = "text";
         break;
@@ -335,7 +345,12 @@ export async function POST(request: NextRequest) {
         break;
       }
       case "schema": {
-        const prompt = buildSchemaPrompt(text, normalizedOptions.schemaType);
+        const prompt = buildSchemaPrompt(
+          text,
+          normalizedOptions.schemaType,
+          normalizedOptions.style as any,
+          typeof normalizedOptions.learnerPrompt === "string" ? normalizedOptions.learnerPrompt : undefined,
+        );
         result = await generateJSON(prompt);
         format = "json";
         break;

@@ -1,4 +1,6 @@
-export const SCHEMA_PROMPT_VERSION = "schema-kinds-v1";
+import { schemaStyleInstruction, type RephraseStyleId } from "@/lib/ai/rephrase-styles";
+
+export const SCHEMA_PROMPT_VERSION = "schema-kinds-v2-style";
 
 export const SCHEMA_KINDS = ["timeline", "flow", "cycle", "pyramid", "compare"] as const;
 export type SchemaKind = (typeof SCHEMA_KINDS)[number];
@@ -27,9 +29,16 @@ type RephraseStyle =
   | "examples"
   | "structured"
   | "scenario"
-  | "child";
+  | "child"
+  | "theme"
+  | "custom";
 
-export function buildRephrasePrompt(text: string, style?: RephraseStyle): string {
+export function buildRephrasePrompt(
+  text: string,
+  style?: RephraseStyle,
+  learnerPrompt?: string,
+): string {
+  const extra = String(learnerPrompt ?? "").trim();
   const styleInstructions: Record<RephraseStyle, string> = {
     simplify: "Simplifie le texte pour le rendre plus accessible et facile à comprendre, tout en gardant le sens original.",
     enrich: "Enrichis le texte avec des détails, des exemples et des explications supplémentaires pour approfondir la compréhension.",
@@ -39,7 +48,13 @@ export function buildRephrasePrompt(text: string, style?: RephraseStyle): string
     examples: "Réécris le texte en ajoutant des exemples concrets, des analogies parlantes et des cas d'usage pour illustrer chaque idée.",
     structured: "Réécris le texte de manière très structurée, en étapes ou en listes claires, pour faciliter la mémorisation progressive.",
     scenario: "Réécris le texte sous forme de mise en situation concrète, avec un scénario simple pour rendre les idées plus vivantes.",
-    child: "Explique le texte comme si tu parlais à un enfant de 5 ans, avec des phrases très simples et un vocabulaire accessible.",
+    child: "Explique le texte comme si tu parlais à un enfant de 5 ans : phrases très courtes, mots du quotidien, aucun jargon. Garde le sens.",
+    theme: extra
+      ? `Réécris le texte en transposant toutes les idées dans l'univers « ${extra} ». Les exemples, métaphores et mises en situation doivent venir uniquement de cet univers. Reste fidèle aux notions du texte.`
+      : "Réécris le texte avec une analogie thématique claire, tout en restant fidèle aux notions.",
+    custom: extra
+      ? `Réécris le texte en suivant exactement ces consignes de l'apprenant : ${extra}`
+      : "Réécris ce texte pour améliorer sa clarté et sa compréhension.",
   };
 
   const instruction = style ? styleInstructions[style] : "Réécris ce texte pour améliorer sa clarté et sa compréhension.";
@@ -86,10 +101,17 @@ La carte mentale doit :
 Réponds uniquement avec le JSON, sans texte additionnel.`;
 }
 
-export function buildSchemaPrompt(text: string, kind: unknown = "timeline"): string {
+export function buildSchemaPrompt(
+  text: string,
+  kind: unknown = "timeline",
+  style?: RephraseStyle,
+  learnerPrompt?: string,
+): string {
   const schemaKind = normalizeSchemaKind(kind);
+  const voice = schemaStyleInstruction(style as RephraseStyleId | undefined, learnerPrompt);
+  const voiceBlock = voice ? `\nVoix pédagogique : ${voice}\n` : "";
   const shared = `À partir du texte suivant, construis un schéma de type "${schemaKind}". Le dessin doit suivre le texte : interdiction de recycler un plan générique en quatre étapes identiques d'un texte à l'autre.
-
+${voiceBlock}
 "${text}"
 
 Règles communes :

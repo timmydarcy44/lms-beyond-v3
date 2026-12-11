@@ -6,7 +6,12 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { loadAccountDetail } from "@/lib/control/load";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { listQuotesForInvoice } from "@/lib/billing/quotes-to-invoice";
-import { parsePreferredDateIso } from "@/lib/formation-dossier/preferred-date";
+import {
+  mergeRequestCollaborators,
+  parseNotedParticipants,
+  parsePreferredDateIso,
+  type RequestCollaborator,
+} from "@/lib/formation-dossier/preferred-date";
 import { isIncomingCourseRequest } from "@/lib/training-courses/proposal-pipeline";
 import { SURMESURE_SELECT, SURMESURE_SELECT_CORE } from "@/lib/training-courses/surmesure";
 import type { SurMesureCourse } from "@/lib/training-courses/surmesure-ui";
@@ -72,29 +77,48 @@ export default async function SurMesureDetailPage({
     parsePreferredDateIso((data as SurMesureCourse).long_description) ||
     parsePreferredDateIso(dossierRows.map((row) => String(row.notes ?? "")).join("\n"));
 
-  let initialParticipantEmails: string[] = [];
+  const notesBlob = [
+    String((data as SurMesureCourse).long_description ?? ""),
+    ...dossierRows.map((row) => String(row.notes ?? "")),
+  ].join("\n");
+  let requestCollaborators: RequestCollaborator[] = parseNotedParticipants(notesBlob);
   const firstDossierId = dossierRows[0] ? String(dossierRows[0].id) : "";
   if (firstDossierId) {
     const parts = await service
       .from("formation_participants")
-      .select("profile_id")
+      .select("profile_id, job_title")
       .eq("dossier_id", firstDossierId);
     const profileIds = [...new Set((parts.data ?? []).map((row) => String(row.profile_id ?? "")).filter(Boolean))];
     if (profileIds.length) {
       const profiles = await service
         .from("profiles")
-        .select("email, reference_email")
+        .select("id, email, reference_email, first_name, last_name, full_name")
         .in("id", profileIds);
-      initialParticipantEmails = [
-        ...new Set(
-          (profiles.data ?? [])
-            .flatMap((row) => [String(row.reference_email ?? ""), String(row.email ?? "")])
-            .map((email) => email.trim().toLowerCase())
-            .filter((email) => email.includes("@")),
-        ),
-      ];
+      const jobByProfile = new Map(
+        (parts.data ?? []).map((row) => [String(row.profile_id), row.job_title ? String(row.job_title) : null]),
+      );
+      const fromDossier: RequestCollaborator[] = (profiles.data ?? []).map((row) => {
+        const email =
+          String(row.reference_email ?? "").trim().toLowerCase() ||
+          String(row.email ?? "").trim().toLowerCase() ||
+          null;
+        const name =
+          String(row.full_name ?? "").trim() ||
+          [row.first_name, row.last_name].filter(Boolean).join(" ").trim() ||
+          email ||
+          "Collaborateur";
+        return {
+          name,
+          email: email && email.includes("@") ? email : null,
+          jobTitle: jobByProfile.get(String(row.id)) ?? null,
+        };
+      });
+      requestCollaborators = mergeRequestCollaborators(fromDossier, requestCollaborators);
     }
   }
+  const initialParticipantEmails = requestCollaborators
+    .map((person) => person.email)
+    .filter((email): email is string => Boolean(email?.includes("@")));
 
   return (
     <SurMesureShell orgId={id} orgName={detail.account.name} crumb={data.title}>
@@ -108,6 +132,7 @@ export default async function SurMesureDetailPage({
           linkedDossierId={dossierRows[0] ? String(dossierRows[0].id) : null}
           initialParticipantEmails={initialParticipantEmails}
           preferredDate={preferredDate}
+          requestCollaborators={requestCollaborators}
           people={detail.people.map((p) => ({
             userId: p.userId,
             name: p.name,

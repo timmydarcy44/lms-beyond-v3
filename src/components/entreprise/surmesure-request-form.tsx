@@ -13,6 +13,7 @@ import type { SectorPlay } from "@/lib/training-courses/sector-plays";
 import { sentenceCaseTitle } from "@/lib/copy/sentence-case";
 import { createId, type TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import type { SurMesureOrgContext } from "@/lib/training-courses/surmesure-org-context";
+import { COLLABORATORS_SILENT_NOTICE } from "@/lib/formation-dossier/preferred-date";
 import { cn } from "@/lib/utils";
 
 export type SurmesureCollaborator = {
@@ -393,8 +394,8 @@ export function EntrepriseSurmesureRequestForm({
       <section className="space-y-3 rounded-[28px] border border-gray-100 bg-white p-6 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
         <div>
           <h2 className="text-lg font-extrabold text-gray-950">Collaborateurs concernés</h2>
-          <p className="mt-1 text-sm text-gray-500">
-            Ils seront repris sur le devis Byound. Ce n’est pas une inscription LMS.
+          <p className="mt-1 text-sm leading-6 text-gray-500">
+            Ils seront repris sur le devis Byound. {COLLABORATORS_SILENT_NOTICE}
             {participantIds.length ? (
               <span className="ml-1 font-semibold text-violet-700">
                 {participantIds.length} sélectionné{participantIds.length > 1 ? "s" : ""}

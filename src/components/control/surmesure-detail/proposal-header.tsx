@@ -25,6 +25,7 @@ export function ProposalHeader({
   regenerating,
   kindLabel = "Sur-mesure",
   hideProposalActions = false,
+  preferredDateLabel = null,
 }: {
   organizationName: string;
   course: SurMesureCourse;
@@ -43,6 +44,7 @@ export function ProposalHeader({
   regenerating?: boolean;
   kindLabel?: string;
   hideProposalActions?: boolean;
+  preferredDateLabel?: string | null;
 }) {
   const [menu, setMenu] = useState(false);
   const duration = course.duration ? parseFormationDuration(course.duration) : null;
@@ -177,6 +179,7 @@ export function ProposalHeader({
           label="Tarif intra"
           value={course.intra_price != null ? `${formatPriceHt(course.intra_price)} HT` : "—"}
         />
+        {preferredDateLabel ? <Fact label="Date RH (indicative)" value={preferredDateLabel} /> : null}
       </dl>
     </header>
   );

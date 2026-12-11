@@ -15,6 +15,11 @@ import type { FormationDossierBoardCard } from "@/lib/formation-dossier/board";
 import { countProgram } from "@/lib/training-courses/program-mutations";
 import type { SurMesureCourse } from "@/lib/training-courses/surmesure-ui";
 import { surmesureDetailHref } from "@/lib/training-courses/surmesure-ui";
+import {
+  formatPreferredDateFr,
+  parseNotedParticipants,
+  parsePreferredDateIso,
+} from "@/lib/formation-dossier/preferred-date";
 
 function shortWhen(value: string | null | undefined) {
   if (!value) return "";
@@ -77,6 +82,8 @@ export function AccountIncomingDemandesTab({ organizationId }: { organizationId:
             const counts = course?.program_structure ? countProgram(course.program_structure) : null;
             const sourceLabel =
               FORMATION_DOSSIER_SOURCE_LABELS[card.source as FormationDossierSource] ?? card.source;
+            const wished = parsePreferredDateIso(card.notes);
+            const collabCount = parseNotedParticipants(card.notes).length;
             return (
               <li key={card.id}>
                 <div className="flex flex-col gap-3 rounded-[24px] border border-[#1A2340] bg-[#111831] p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -96,6 +103,10 @@ export function AccountIncomingDemandesTab({ organizationId }: { organizationId:
                       {[
                         counts
                           ? `${counts.sections} sections · ${counts.chapters} chapitres · ${counts.subchapters} sous-chapitres`
+                          : null,
+                        wished ? `Date RH : ${formatPreferredDateFr(wished)}` : null,
+                        collabCount
+                          ? `${collabCount} collaborateur${collabCount > 1 ? "s" : ""}`
                           : null,
                         shortWhen(card.updated_at),
                       ]

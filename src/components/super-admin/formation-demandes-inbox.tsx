@@ -10,6 +10,11 @@ import {
   type FormationDossierSource,
 } from "@/lib/formation-dossier/constants";
 import type { FormationDossierBoardCard } from "@/lib/formation-dossier/board";
+import {
+  formatPreferredDateFr,
+  parseNotedParticipants,
+  parsePreferredDateIso,
+} from "@/lib/formation-dossier/preferred-date";
 import { FormationDossierSheet } from "@/components/super-admin/formation-dossier-sheet";
 
 export function FormationDemandesInbox({
@@ -83,6 +88,8 @@ export function FormationDemandesInbox({
             const sourceLabel =
               FORMATION_DOSSIER_SOURCE_LABELS[card.source as FormationDossierSource] ??
               card.source;
+            const wished = parsePreferredDateIso(card.notes);
+            const collabs = parseNotedParticipants(card.notes);
             return (
               <li key={card.id}>
                 <button
@@ -103,6 +110,18 @@ export function FormationDemandesInbox({
                       {card.course_title || "Formation à préciser"}
                     </p>
                     <p className="mt-0.5 text-sm text-[#A3A8C7]">{card.organization_name}</p>
+                    {wished || collabs.length ? (
+                        <p className="mt-1 text-xs text-[#C4BAFF]">
+                          {[
+                            wished ? `Date RH : ${formatPreferredDateFr(wished)}` : null,
+                            collabs.length
+                              ? `${collabs.length} collaborateur${collabs.length > 1 ? "s" : ""}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                    ) : null}
                   </div>
                   <div className="shrink-0 text-left text-xs text-[#A3A8C7] sm:text-right">
                     <p>

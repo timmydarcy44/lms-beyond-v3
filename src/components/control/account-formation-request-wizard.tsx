@@ -625,8 +625,10 @@ export function AccountFormationRequestWizard({
           </label>
           {!deferParticipants ? (
             <>
-              <p className="text-sm text-[#8A93AE]">
-                Collaborateurs &amp; invités du compte ({selectablePeople.length})
+              <p className="text-sm leading-5 text-[#8A93AE]">
+                Collaborateurs &amp; invités du compte ({selectablePeople.length}). Aucun e-mail
+                n’est envoyé aux collaborateurs ici : ils ne seront avertis qu’une fois le
+                formateur, la date, le lieu et la convention signés.
                 {initialParticipantEmails.length
                   ? ` · ${initialParticipantEmails.length} déjà indiqués par l’entreprise`
                   : ""}

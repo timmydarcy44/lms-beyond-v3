@@ -51,7 +51,11 @@ import { QualiopiChecklist } from "@/components/control/surmesure-detail/qualiop
 import { SectionEditor } from "@/components/control/surmesure-detail/section-editor";
 import { StatusStepper } from "@/components/control/surmesure-detail/status-stepper";
 import { CARD, FOCUS, INNER, LINK } from "@/components/control/surmesure-detail/chrome";
-import { formatPreferredDateFr } from "@/lib/formation-dossier/preferred-date";
+import {
+  COLLABORATORS_SILENT_NOTICE,
+  formatPreferredDateFr,
+  type RequestCollaborator,
+} from "@/lib/formation-dossier/preferred-date";
 import { OrgSurMesureProposalFiche } from "@/components/org/org-surmesure-proposal-fiche";
 
 type WizardPerson = {
@@ -96,6 +100,7 @@ export function AccountSurMesurePresentation({
   linkedDossierId = null,
   initialParticipantEmails = [],
   preferredDate = null,
+  requestCollaborators = [],
 }: {
   organizationId: string;
   organizationName: string;
@@ -110,6 +115,7 @@ export function AccountSurMesurePresentation({
   linkedDossierId?: string | null;
   initialParticipantEmails?: string[];
   preferredDate?: string | null;
+  requestCollaborators?: RequestCollaborator[];
 }) {
   const router = useRouter();
   const search = useSearchParams();
@@ -402,6 +408,7 @@ export function AccountSurMesurePresentation({
         regenerating={generating}
         kindLabel={pipelineKind === "incoming" ? "Demande entrante" : "Sur-mesure"}
         hideProposalActions={pipelineKind === "incoming"}
+        preferredDateLabel={preferredDate ? formatPreferredDateFr(preferredDate) : null}
       />
 
       <StatusStepper
@@ -432,14 +439,51 @@ export function AccountSurMesurePresentation({
         </div>
       ) : null}
       {notice ? <p className="text-sm text-[#6BE39B]">{notice}</p> : null}
-      {preferredDate ? (
-        <p className={`${CARD} text-[13.5px] text-[#C9C2FF]`}>
-          Date souhaitée par la RH :{" "}
-          <span className="font-semibold text-[#EEF0F8]">{formatPreferredDateFr(preferredDate)}</span>
-          <span className="mt-1 block text-[#8F98B8]">
-            Indicative — à confirmer selon les formateurs Byound.
-          </span>
-        </p>
+      {pipelineKind === "incoming" || preferredDate || requestCollaborators.length ? (
+        <section className={`${CARD} space-y-4`}>
+          <div>
+            <h2 className="text-[16px] font-extrabold text-[#EEF0F8]">Demande RH</h2>
+            <p className="mt-1 text-[13px] leading-5 text-[#8F98B8]">{COLLABORATORS_SILENT_NOTICE}</p>
+          </div>
+          <div>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#8F98B8]">
+              Date souhaitée
+            </p>
+            {preferredDate ? (
+              <>
+                <p className="mt-1 font-semibold text-[#EEF0F8]">{formatPreferredDateFr(preferredDate)}</p>
+                <p className="mt-0.5 text-[13px] text-[#8F98B8]">
+                  Indicative — à confirmer selon les formateurs Byound.
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-[#8F98B8]">Non indiquée.</p>
+            )}
+          </div>
+          <div>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#8F98B8]">
+              Collaborateurs concernés
+              {requestCollaborators.length ? ` · ${requestCollaborators.length}` : ""}
+            </p>
+            {requestCollaborators.length === 0 ? (
+              <p className="mt-1 text-[#8F98B8]">Aucun collaborateur listé sur la demande.</p>
+            ) : (
+              <ul className="mt-2 space-y-1.5">
+                {requestCollaborators.map((person) => (
+                  <li
+                    key={`${person.email ?? person.name}`}
+                    className={`${INNER} px-3 py-2`}
+                  >
+                    <p className="font-semibold text-[#EEF0F8]">{person.name}</p>
+                    <p className="text-[12.5px] text-[#8F98B8]">
+                      {[person.email, person.jobTitle].filter(Boolean).join(" · ") || "—"}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
       ) : null}
 
       <nav className="flex flex-wrap gap-1 border-b border-[#1E2747]" aria-label="Onglets formation">

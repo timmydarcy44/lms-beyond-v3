@@ -645,9 +645,13 @@ export default function EntrepriseFormationRequestPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-black text-white min-[900px]:-ml-[var(--app-sidebar-offset,280px)] min-[900px]:w-[calc(100%+var(--app-sidebar-offset,280px))]">
+    <div className="relative min-h-screen overflow-hidden text-white min-[900px]:-ml-[var(--app-sidebar-offset,280px)] min-[900px]:w-[calc(100%+var(--app-sidebar-offset,280px))]">
+      <div className="pointer-events-none absolute inset-0 bg-[#070b1a]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(110%_70%_at_18%_-10%,rgba(70,110,210,0.42),transparent_58%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_60%_at_90%_10%,rgba(40,70,160,0.28),transparent_50%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(8,12,28,0.15)_0%,rgba(4,8,20,0.72)_100%)]" />
       <EnterpriseSidebar />
-      <main className="flex-1 py-8 pl-4 pr-4 sm:pr-6 min-[900px]:pl-[calc(var(--app-sidebar-offset,280px)+16px)] lg:pr-10 lg:pt-10">
+      <main className="relative flex-1 py-8 pl-4 pr-4 sm:pr-6 min-[900px]:pl-[calc(var(--app-sidebar-offset,280px)+16px)] lg:pr-10 lg:pt-10">
         <header className="mb-2 max-w-none">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45">
             Avec Byound

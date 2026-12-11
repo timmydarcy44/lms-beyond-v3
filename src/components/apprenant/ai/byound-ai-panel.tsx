@@ -22,6 +22,7 @@ import ReactMarkdown from "react-markdown";
 import { MindmapViewer } from "@/components/apprenant/mindmap-viewer";
 import { SchemaBoard } from "@/components/apprenant/schema-board";
 import { ReformulateStyleModal } from "@/components/apprenant/ai/reformulate-style-modal";
+import { SchemaKindModal, type SchemaPickerKind } from "@/components/apprenant/ai/schema-kind-modal";
 import type { RephraseStyleId } from "@/lib/ai/rephrase-styles";
 import type { AIAction } from "@/lib/ai/utils";
 import "./byound-ai-panel.css";
@@ -39,13 +40,6 @@ export const BYOUND_AI_ACTIONS = [
 const PRIMARY = ["rephrase", "synthesis", "schema", "audio"] as const;
 const MORE = ["mindmap", "translate", "insights"] as const;
 const LANGUAGES = ["anglais", "espagnol", "allemand", "italien", "arabe"];
-const SCHEMAS = [
-  { id: "timeline", title: "Frise" },
-  { id: "flow", title: "Processus" },
-  { id: "cycle", title: "Cycle" },
-  { id: "pyramid", title: "Pyramide" },
-  { id: "compare", title: "Comparaison" },
-];
 const OPEN_KEY = "byound-ai-panel-open";
 const LAST_KEY = "byound-ai-last-action";
 
@@ -172,8 +166,8 @@ export function ByoundAiPanel(props: Props) {
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<"transform" | "history">("transform");
   const [selected, setSelected] = useState<AIAction>("synthesis");
-  const [stylePicker, setStylePicker] = useState<"rephrase" | "schema" | null>(null);
-  const [pendingSchema, setPendingSchema] = useState<string | null>(null);
+  const [stylePicker, setStylePicker] = useState(false);
+  const [schemaPicker, setSchemaPicker] = useState(false);
   const [more, setMore] = useState(false);
   const [resultOpen, setResultOpen] = useState(false);
   const [host, setHost] = useState<{ trigger: HTMLElement | null; dock: HTMLElement | null }>({ trigger: null, dock: null });
@@ -215,12 +209,11 @@ export function ByoundAiPanel(props: Props) {
       /* ignore */
     }
     if (action === "rephrase") {
-      setStylePicker("rephrase");
+      setStylePicker(true);
       return;
     }
     if (action === "schema") {
-      setPendingSchema(null);
-      setStylePicker("schema");
+      setSchemaPicker(true);
       return;
     }
     if (action === "translate") return;
@@ -229,20 +222,20 @@ export function ByoundAiPanel(props: Props) {
 
   const launchWithStyle = (style: RephraseStyleId, learnerPrompt?: string) => {
     const extra = learnerPrompt?.trim();
-    if (stylePicker === "schema") {
-      props.onLaunch("schema", {
-        schemaType: pendingSchema || "timeline",
-        style,
-        ...(extra ? { learnerPrompt: extra } : {}),
-      });
-    } else {
-      props.onLaunch("rephrase", {
-        style,
-        ...(extra ? { learnerPrompt: extra } : {}),
-      });
+    props.onLaunch("rephrase", {
+      style,
+      ...(extra ? { learnerPrompt: extra } : {}),
+    });
+    setStylePicker(false);
+  };
+
+  const launchSchema = (kind: SchemaPickerKind) => {
+    setSchemaPicker(false);
+    if (kind === "mindmap") {
+      props.onLaunch("mindmap");
+      return;
     }
-    setStylePicker(null);
-    setPendingSchema(null);
+    props.onLaunch("schema", { schemaType: kind });
   };
 
   useEffect(() => {
@@ -348,23 +341,6 @@ export function ByoundAiPanel(props: Props) {
                 ))}
               </div>
             ) : null}
-            {selected === "schema" ? (
-              <div className="byound-ai__choices">
-                <p className="px-1 text-xs text-[var(--ai-tertiary)]">Type de schéma, après le style</p>
-                {SCHEMAS.map((schema) => (
-                  <button
-                    key={schema.id}
-                    type="button"
-                    onClick={() => {
-                      setPendingSchema(schema.id);
-                      setStylePicker("schema");
-                    }}
-                  >
-                    {schema.title}
-                  </button>
-                ))}
-              </div>
-            ) : null}
             <ResultCard cardRef={cardRef} tone={tone} processing={props.processing} error={props.error} result={props.result} onSave={props.onSave} onCopy={props.onCopy} onRegenerate={props.onRegenerate} onRetry={props.onRetry} />
           </div>
         ) : (
@@ -421,19 +397,18 @@ export function ByoundAiPanel(props: Props) {
   return (
     <>
       <ReformulateStyleModal
-        open={Boolean(stylePicker)}
+        open={stylePicker}
         title="Choisissez un style"
-        lead={
-          stylePicker === "schema"
-            ? "Le schéma reprend la même voix : exemples, thématique, ou explication comme à un enfant de 5 ans."
-            : "Chaque mode applique une voix différente à votre texte. Sélectionnez une carte ou personnalisez avec vos propres consignes."
-        }
+        lead="Chaque mode applique une voix différente. Sur mesure, c’est vous qui écrivez le prompt."
         disabled={props.processing}
-        onClose={() => {
-          setStylePicker(null);
-          setPendingSchema(null);
-        }}
+        onClose={() => setStylePicker(false)}
         onSelect={launchWithStyle}
+      />
+      <SchemaKindModal
+        open={schemaPicker}
+        disabled={props.processing}
+        onClose={() => setSchemaPicker(false)}
+        onSelect={launchSchema}
       />
       {host.trigger ? createPortal(trigger, host.trigger) : <span className="byound-ai-trigger--fallback">{trigger}</span>}
       {!open ? (

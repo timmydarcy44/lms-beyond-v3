@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { AppSidebar } from "@/components/app-sidebar/app-sidebar";
 import { useOptionalEnterpriseOverviewContext } from "@/components/enterprise/enterprise-overview-provider";
@@ -189,6 +190,8 @@ function SidebarFrame({
   onNavigate?: () => void;
   lockExpanded?: boolean;
 }) {
+  const pathname = usePathname() || "";
+  const glass = pathname === "/dashboard/entreprise/formations/demander";
   const model = useEnterpriseNavModel();
   const { counts, ready } = useNavCounts();
   return (
@@ -204,6 +207,7 @@ function SidebarFrame({
       onSignOut={() => void model.signOut()}
       onNavigate={onNavigate}
       lockExpanded={lockExpanded}
+      appearance={glass ? "glass" : "solid"}
     />
   );
 }

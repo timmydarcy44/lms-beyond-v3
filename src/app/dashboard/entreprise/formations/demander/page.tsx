@@ -645,10 +645,10 @@ export default function EntrepriseFormationRequestPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#0b0a12] text-white">
+    <div className="relative min-h-screen bg-black text-white min-[900px]:-ml-[var(--app-sidebar-offset,280px)] min-[900px]:w-[calc(100%+var(--app-sidebar-offset,280px))]">
       <EnterpriseSidebar />
-      <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">
-        <header className="mx-auto mb-2 max-w-6xl">
+      <main className="flex-1 py-8 pl-4 pr-4 sm:pr-6 min-[900px]:pl-[calc(var(--app-sidebar-offset,280px)+16px)] lg:pr-10 lg:pt-10">
+        <header className="mb-2 max-w-none">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45">
             Avec Byound
           </p>
@@ -666,7 +666,7 @@ export default function EntrepriseFormationRequestPage() {
           ) : null}
         </header>
 
-        <section className="mx-auto max-w-6xl">
+        <section className="w-full">
           <AvecByoundTabs />
           <CatalogueNetflix category={category} onCategory={setCategory} onRequest={openRequest} />
         </section>

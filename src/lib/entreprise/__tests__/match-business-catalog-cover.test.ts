@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchBusinessCatalogCover } from "@/lib/entreprise/match-business-catalog-cover";
+import { businessCatalogCoverMap, matchBusinessCatalogCover } from "@/lib/entreprise/match-business-catalog-cover";
 
 describe("covers catalogue entreprise", () => {
   it("associe une formation à sa cover par slug", () => {
@@ -14,5 +14,12 @@ describe("covers catalogue entreprise", () => {
       ],
     );
     expect(cover).toBe("https://cdn.example/cover.jpg");
+  });
+
+  it("fournit une photo pour chaque formation du catalogue", () => {
+    const map = businessCatalogCoverMap([
+      { id: "ia-commerciale-processus", title: "Automatisation et IA Commerciale : Optimisez vos Processus" },
+    ]);
+    expect(map["ia-commerciale-processus"]).toMatch(/^https:\/\//);
   });
 });

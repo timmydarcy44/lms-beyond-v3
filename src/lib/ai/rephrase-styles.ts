@@ -1,4 +1,13 @@
-export const REPHRASE_STYLES = ["examples", "theme", "child", "custom", "simplify"] as const;
+export const REPHRASE_STYLES = [
+  "examples",
+  "custom",
+  "scientific",
+  "child",
+  "scenario",
+  "structured",
+  "theme",
+  "simplify",
+] as const;
 export type RephraseStyleId = (typeof REPHRASE_STYLES)[number];
 
 export function isRephraseStyleId(value: unknown): value is RephraseStyleId {
@@ -6,7 +15,7 @@ export function isRephraseStyleId(value: unknown): value is RephraseStyleId {
 }
 
 export function styleNeedsLearnerPrompt(style: RephraseStyleId): boolean {
-  return style === "theme" || style === "custom";
+  return style === "custom" || style === "theme";
 }
 
 export function rephraseStyleInstruction(style: RephraseStyleId, learnerPrompt?: string): string {
@@ -14,8 +23,17 @@ export function rephraseStyleInstruction(style: RephraseStyleId, learnerPrompt?:
   if (style === "examples") {
     return "Réécris le texte en ajoutant des exemples concrets, des analogies parlantes et des cas d'usage pour illustrer chaque idée.";
   }
+  if (style === "scientific") {
+    return "Réécris le texte avec un angle scientifique : mécanismes, raisonnements, exemples issus de la recherche ou de données de terrain. N'invente aucun chiffre, date ou statistique. Si le texte n'en contient pas, explique le principe sans quantifier.";
+  }
   if (style === "child") {
-    return "Explique le texte comme si tu parlais à un enfant de 5 ans : phrases très courtes, mots du quotidien, aucune jargon. Garde le sens.";
+    return "Explique le texte comme si tu parlais à un enfant de 5 ans : phrases très courtes, mots du quotidien, aucun jargon. Garde le sens.";
+  }
+  if (style === "scenario") {
+    return "Réécris le texte sous forme de mise en situation concrète, avec un scénario simple pour rendre les idées plus vivantes.";
+  }
+  if (style === "structured") {
+    return "Réécris le texte en cinq points maximum, clairs et mémorisables, avec des titres courts.";
   }
   if (style === "simplify") {
     return "Simplifie le texte au maximum sans perdre le sens : vocabulaire accessible, phrases courtes.";
@@ -37,8 +55,17 @@ export function schemaStyleInstruction(style: RephraseStyleId | undefined, learn
   if (style === "examples") {
     return "Chaque étape ou pôle doit porter un exemple concret tiré du texte, pas seulement un titre abstrait.";
   }
+  if (style === "scientific") {
+    return "Libellés précis, causals. Pas de chiffres inventés. Chaque case explique un mécanisme.";
+  }
   if (style === "child") {
     return "Titres et descriptions comme pour un enfant de 5 ans : mots simples, phrases très courtes. Le schéma reste fidèle au texte.";
+  }
+  if (style === "scenario") {
+    return "Le schéma raconte une situation : chaque étape est une action vécue.";
+  }
+  if (style === "structured") {
+    return "Cinq cases maximum, une idée par case, titres de 3 à 5 mots.";
   }
   if (style === "theme") {
     const universe = String(learnerPrompt ?? "").trim() || "l'univers demandé";

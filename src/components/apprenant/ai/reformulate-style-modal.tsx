@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { BookOpen, Palette, Sparkles, UserRound, X } from "lucide-react";
+import { BookOpen, FlaskConical, ListOrdered, Sparkles, Theater, UserRound, X } from "lucide-react";
 import {
   styleNeedsLearnerPrompt,
   type RephraseStyleId,
@@ -23,19 +23,17 @@ const CARDS: Card[] = [
     id: "examples",
     kicker: "Exemples",
     title: "Avec des exemples",
-    description: "Reformule en ajoutant des cas concrets pour ancrer chaque idée.",
+    description: "Cas concrets et analogies pour ancrer chaque idée.",
     gradient: "from-[#1e1b4b] via-[#4338ca] to-[#7c3aed]",
     icon: BookOpen,
   },
   {
-    id: "theme",
-    kicker: "Thématique",
-    title: "Avec une thématique",
-    description: "Football, art, cuisine… tu tapes l’univers, le texte parle avec.",
-    gradient: "from-[#134e4a] via-[#0d9488] to-[#5eead4]",
-    icon: Palette,
-    promptLabel: "Quelle thématique ?",
-    promptPlaceholder: "ex. le football, la peinture, la cuisine…",
+    id: "scientific",
+    kicker: "Recherche",
+    title: "Données et exemples scientifiques",
+    description: "Mécanismes, études, raisonnements. Sans inventer de chiffres.",
+    gradient: "from-[#0f172a] via-[#0e7490] to-[#67e8f9]",
+    icon: FlaskConical,
   },
   {
     id: "child",
@@ -48,19 +46,35 @@ const CARDS: Card[] = [
   {
     id: "custom",
     kicker: "Sur mesure",
-    title: "Personnaliser",
-    description: "Tes consignes : ton, public, longueur, angle pédagogique…",
+    title: "Sur mesure",
+    description: "Tu tapes tes consignes : ton, public, thématique, longueur…",
     gradient: "from-[#3b0764] via-[#7c3aed] to-[#c4b5fd]",
     icon: Sparkles,
     promptLabel: "Tes consignes",
-    promptPlaceholder: "ex. plus court, tuto, comme un coach sportif…",
+    promptPlaceholder: "ex. avec le football, plus court, comme un coach…",
+  },
+  {
+    id: "scenario",
+    kicker: "Concret",
+    title: "Mise en situation",
+    description: "Un scénario vécu pour rendre le passage actionnable.",
+    gradient: "from-[#134e4a] via-[#0d9488] to-[#5eead4]",
+    icon: Theater,
+  },
+  {
+    id: "structured",
+    kicker: "Mémo",
+    title: "En 5 points",
+    description: "L’essentiel en listes courtes, facile à retenir.",
+    gradient: "from-[#7c2d12] via-[#ea580c] to-[#fdba74]",
+    icon: ListOrdered,
   },
 ];
 
 export function ReformulateStyleModal({
   open,
   title = "Choisissez un style",
-  lead = "Chaque mode applique une voix différente à votre texte. Sélectionnez une carte ou personnalisez avec vos propres consignes.",
+  lead = "Chaque mode applique une voix différente. Sur mesure, c’est vous qui écrivez le prompt.",
   onClose,
   onSelect,
   disabled,
@@ -104,7 +118,7 @@ export function ReformulateStyleModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="reformulate-style-title"
-        className="relative z-[241] w-full max-w-2xl overflow-hidden rounded-[28px] border border-white/10 bg-[#0c0d16] p-5 shadow-2xl sm:p-7"
+        className="relative z-[241] max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-white/10 bg-[#0c0d16] p-5 shadow-2xl sm:p-7"
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
@@ -149,7 +163,7 @@ export function ReformulateStyleModal({
               disabled={disabled || !prompt.trim()}
               className="inline-flex rounded-full bg-white px-5 py-2.5 text-sm font-bold text-black disabled:opacity-40"
             >
-              Reformuler
+              Lancer
             </button>
           </form>
         ) : (
@@ -162,7 +176,7 @@ export function ReformulateStyleModal({
                   type="button"
                   disabled={disabled}
                   onClick={() => pick(card)}
-                  className={`min-h-[168px] rounded-2xl bg-gradient-to-br p-4 text-left shadow-lg transition hover:scale-[1.015] hover:brightness-110 disabled:opacity-50 ${card.gradient}`}
+                  className={`min-h-[158px] rounded-2xl bg-gradient-to-br p-4 text-left shadow-lg transition hover:scale-[1.015] hover:brightness-110 disabled:opacity-50 ${card.gradient}`}
                 >
                   <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-black/25 text-white">
                     <Icon className="h-4 w-4" />
@@ -172,13 +186,13 @@ export function ReformulateStyleModal({
                   </p>
                   <p className="mt-1 text-lg font-extrabold text-white">{card.title}</p>
                   <p className="mt-1 text-xs leading-5 text-white/75">{card.description}</p>
-                  <p className="mt-3 text-[11px] font-semibold text-white/80">Cliquer pour reformuler →</p>
+                  <p className="mt-3 text-[11px] font-semibold text-white/80">Cliquer pour lancer →</p>
                 </button>
               );
             })}
           </div>
         )}
-        <p className="mt-4 text-center text-[11px] text-white/35">Sélectionnez une carte ou Personnaliser.</p>
+        <p className="mt-4 text-center text-[11px] text-white/35">Sélectionnez une carte ou Sur mesure.</p>
       </div>
     </div>
   );

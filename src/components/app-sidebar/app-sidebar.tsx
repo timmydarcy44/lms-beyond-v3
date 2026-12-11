@@ -31,6 +31,7 @@ export function AppSidebar({
   onSignOut,
   onNavigate,
   lockExpanded = false,
+  appearance = "solid",
 }: {
   config: SidebarSpaceConfig;
   counts: NavCounts;
@@ -43,6 +44,7 @@ export function AppSidebar({
   onSignOut: () => void;
   onNavigate?: () => void;
   lockExpanded?: boolean;
+  appearance?: "solid" | "glass";
 }) {
   const pathname = usePathname() || "";
   const search = useSearchParams()?.toString() ?? "";
@@ -197,8 +199,16 @@ export function AppSidebar({
         )}
         style={{
           borderRadius: 26,
-          background: "linear-gradient(180deg, #151B3D, #0E1230)",
-          boxShadow: "inset 0 1px 0 #FFFFFF14, 0 30px 60px #00000066",
+          background:
+            appearance === "glass"
+              ? "rgba(10, 10, 16, 0.38)"
+              : "linear-gradient(180deg, #151B3D, #0E1230)",
+          backdropFilter: appearance === "glass" ? "blur(28px) saturate(1.35)" : undefined,
+          WebkitBackdropFilter: appearance === "glass" ? "blur(28px) saturate(1.35)" : undefined,
+          boxShadow:
+            appearance === "glass"
+              ? "inset 0 1px 0 rgba(255,255,255,0.18), 0 24px 48px rgba(0,0,0,0.28)"
+              : "inset 0 1px 0 #FFFFFF14, 0 30px 60px #00000066",
         }}
       >
         <SidebarHeader

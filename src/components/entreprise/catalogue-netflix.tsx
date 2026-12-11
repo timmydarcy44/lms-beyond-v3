@@ -7,6 +7,7 @@ import {
   BUSINESS_TRAINING_ITEMS,
   type BusinessTrainingItem,
 } from "@/lib/enterprise/business-training-catalog";
+import { businessCatalogCoverMap } from "@/lib/entreprise/match-business-catalog-cover";
 import { cn } from "@/lib/utils";
 
 const CATEGORY_GRADIENTS: Record<string, string> = {
@@ -151,7 +152,9 @@ export function CatalogueNetflix({
   onCategory: (category: string) => void;
   onRequest: (item: BusinessTrainingItem) => void;
 }) {
-  const [covers, setCovers] = useState<Record<string, string>>({});
+  const [covers, setCovers] = useState<Record<string, string>>(() =>
+    businessCatalogCoverMap(BUSINESS_TRAINING_ITEMS),
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -159,7 +162,9 @@ export function CatalogueNetflix({
       try {
         const res = await fetch("/api/dashboard/entreprise/formations/catalog-covers");
         const json = (await res.json().catch(() => ({}))) as { covers?: Record<string, string> };
-        if (!cancelled) setCovers(json.covers ?? {});
+        if (!cancelled && json.covers && Object.keys(json.covers).length > 0) {
+          setCovers((prev) => ({ ...prev, ...json.covers }));
+        }
       } catch {
         /* gradient fallback */
       }

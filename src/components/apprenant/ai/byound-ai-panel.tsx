@@ -218,7 +218,12 @@ export function ByoundAiPanel(props: Props) {
       setStylePicker("rephrase");
       return;
     }
-    if (action === "translate" || action === "schema") return;
+    if (action === "schema") {
+      setPendingSchema(null);
+      setStylePicker("schema");
+      return;
+    }
+    if (action === "translate") return;
     props.onLaunch(action, action === "audio" ? { voice: "alloy", ...options } : options);
   };
 
@@ -345,6 +350,7 @@ export function ByoundAiPanel(props: Props) {
             ) : null}
             {selected === "schema" ? (
               <div className="byound-ai__choices">
+                <p className="px-1 text-xs text-[var(--ai-tertiary)]">Type de schéma, après le style</p>
                 {SCHEMAS.map((schema) => (
                   <button
                     key={schema.id}

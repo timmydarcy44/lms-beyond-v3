@@ -18,7 +18,9 @@ export interface TextTransformationOptions {
     | "structured"
     | "child"
     | "theme"
-    | "custom";
+    | "custom"
+    | "scientific"
+    | "scenario";
   learnerPrompt?: string;
   targetLanguage?: string;
   voice?: string;

@@ -3,16 +3,16 @@ import { buildRephrasePrompt, buildSchemaPrompt } from "@/lib/ai/prompts/text-tr
 import { rephraseStyleInstruction, styleNeedsLearnerPrompt } from "@/lib/ai/rephrase-styles";
 
 describe("styles de reformulation LMS", () => {
-  it("demande un prompt pour la thématique et le sur-mesure", () => {
-    expect(styleNeedsLearnerPrompt("theme")).toBe(true);
+  it("n’ouvre un prompt que pour le sur-mesure", () => {
     expect(styleNeedsLearnerPrompt("custom")).toBe(true);
     expect(styleNeedsLearnerPrompt("child")).toBe(false);
     expect(styleNeedsLearnerPrompt("examples")).toBe(false);
+    expect(styleNeedsLearnerPrompt("scientific")).toBe(false);
   });
 
-  it("ancre la thématique dans le prompt texte", () => {
-    const prompt = buildRephrasePrompt("Le management d’équipe", "theme", "le football");
-    expect(prompt).toContain("le football");
+  it("garde les consignes sur-mesure", () => {
+    const prompt = buildRephrasePrompt("Le management d’équipe", "custom", "avec le football");
+    expect(prompt).toContain("avec le football");
     expect(prompt).toContain("Le management d’équipe");
   });
 
@@ -20,9 +20,13 @@ describe("styles de reformulation LMS", () => {
     expect(rephraseStyleInstruction("child")).toMatch(/enfant de 5 ans/);
   });
 
+  it("interdit d’inventer des chiffres en mode scientifique", () => {
+    expect(rephraseStyleInstruction("scientific")).toMatch(/chiffre/);
+  });
+
   it("applique la même voix au schéma", () => {
-    const prompt = buildSchemaPrompt("Un cycle de vente", "cycle", "theme", "l’art");
-    expect(prompt).toContain("l’art");
+    const prompt = buildSchemaPrompt("Un cycle de vente", "cycle", "child");
+    expect(prompt).toContain("enfant de 5 ans");
     expect(prompt).toContain("cycle");
   });
 });

@@ -14,7 +14,17 @@ export async function GET() {
   }
 
   const service = getServiceRoleClient();
-  const courses = await fetchPublicTrainingCourses(service, "entreprise");
+  const [entreprise, all] = await Promise.all([
+    fetchPublicTrainingCourses(service, "entreprise"),
+    fetchPublicTrainingCourses(service),
+  ]);
+  const seen = new Set<string>();
+  const courses = [...entreprise, ...all].filter((course) => {
+    const key = String(course.slug || course.id);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   const covers = businessCatalogCoverMap(BUSINESS_TRAINING_ITEMS, courses);
   return NextResponse.json({ covers });
 }

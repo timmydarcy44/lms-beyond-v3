@@ -31,7 +31,8 @@ type RephraseStyle =
   | "scenario"
   | "child"
   | "theme"
-  | "custom";
+  | "custom"
+  | "scientific";
 
 export function buildRephrasePrompt(
   text: string,
@@ -55,6 +56,8 @@ export function buildRephrasePrompt(
     custom: extra
       ? `Réécris le texte en suivant exactement ces consignes de l'apprenant : ${extra}`
       : "Réécris ce texte pour améliorer sa clarté et sa compréhension.",
+    scientific:
+      "Réécris le texte avec un angle scientifique : mécanismes, raisonnements, exemples issus de la recherche ou de données de terrain. N'invente aucun chiffre, date ou statistique. Si le texte n'en contient pas, explique le principe sans quantifier.",
   };
 
   const instruction = style ? styleInstructions[style] : "Réécris ce texte pour améliorer sa clarté et sa compréhension.";

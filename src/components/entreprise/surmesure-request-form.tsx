@@ -233,14 +233,15 @@ export function EntrepriseSurmesureRequestForm({
       <div className="rounded-[28px] border border-violet-100 bg-white p-8">
         <p className="text-lg font-extrabold text-gray-950">Demande envoyée à Byound.</p>
         <p className="mt-2 text-sm leading-6 text-gray-600">
-          Votre dossier n’est pas une formation publiée. Un conseiller revient avec une proposition et un devis.
+          Votre dossier n’est pas une formation publiée. Le suivi (demande, devis, convention) est dans l’onglet
+          dédié.
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           <Link
-            href="/dashboard/entreprise/formations/propositions"
+            href="/dashboard/entreprise/formations/suivi"
             className="inline-flex h-11 items-center rounded-full bg-[#0E1230] px-5 text-sm font-bold text-white"
           >
-            Voir les propositions
+            Suivre la demande
           </Link>
           <Link
             href="/dashboard/entreprise/formations/demander"

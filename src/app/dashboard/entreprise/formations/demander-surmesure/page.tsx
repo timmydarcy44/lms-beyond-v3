@@ -1,5 +1,5 @@
-import Link from "next/link";
 import EnterpriseSidebar from "@/components/EnterpriseSidebar";
+import { AvecByoundTabs } from "@/components/entreprise/avec-byound-tabs";
 import { EntrepriseSurmesureRequestForm } from "@/components/entreprise/surmesure-request-form";
 import { filterRealEntrepriseEmployees } from "@/lib/entreprise/demo-employee-id";
 import { requireEntrepriseOrgId } from "@/lib/org/require-dashboard-org";
@@ -36,22 +36,19 @@ export default async function EntrepriseDemanderSurmesurePage({
     <div className="flex min-h-screen bg-[#f6f3fb] text-gray-900">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
-        <header className="mx-auto mb-8 max-w-3xl">
+        <header className="mx-auto mb-2 max-w-3xl">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-violet-500">Avec Byound</p>
           <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-gray-950">
             Créer ma formation et en faire la demande à Byound
           </h1>
           <p className="mt-3 text-sm leading-6 text-gray-600">
             Pistes métier selon votre secteur, puis cadrage Qualiopi (objectifs, public, programme). Vous envoyez le
-            dossier à Byound : ce n’est pas une formation que vous publiez vous-même.
-          </p>
-          <p className="mt-3 text-sm">
-            <Link href="/dashboard/entreprise/formations/demander" className="font-semibold text-violet-700">
-              Demander une formation du catalogue →
-            </Link>
+            dossier à Byound : ce n’est pas une formation que vous publiez vous-même. Le suivi est dans l’onglet
+            dédié.
           </p>
         </header>
         <div className="mx-auto max-w-3xl">
+          <AvecByoundTabs variant="light" />
           <EntrepriseSurmesureRequestForm
             company={company}
             initialTitle={typeof sp.title === "string" ? sp.title : ""}

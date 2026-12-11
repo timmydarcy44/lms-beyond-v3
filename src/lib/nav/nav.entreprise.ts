@@ -49,12 +49,17 @@ const FULL_ENTRIES: NavEntryConfig[] = [
       label: "Avec Byound",
       icon: "sparkles",
       items: [
-        { id: "catalogue", label: "Catalogue Byound", href: "/dashboard/entreprise/formations/catalogue" },
+        { id: "catalogue", label: "Catalogue Byound", href: "/dashboard/entreprise/formations/demander" },
         {
           id: "demander-surmesure",
           label: "Créer et demander à Byound",
           href: "/dashboard/entreprise/formations/demander-surmesure",
           accent: "create",
+        },
+        {
+          id: "suivi",
+          label: "Suivi des formations",
+          href: "/dashboard/entreprise/formations/suivi",
         },
         {
           id: "propositions",
@@ -84,6 +89,11 @@ const FULL_ENTRIES: NavEntryConfig[] = [
           href: "/dashboard/entreprise/formations/creer",
           accent: "create",
         },
+        {
+          id: "catalogue-online",
+          label: "Byound Online",
+          href: "/dashboard/entreprise/formations/catalogue",
+        },
         { id: "gerer", label: "Gérer mes formations", href: "/dashboard/entreprise/formations/gerer" },
         { id: "parcours", label: "Parcours", href: "/dashboard/entreprise/formations/parcours" },
       ],
@@ -112,10 +122,20 @@ const FORMATION_ONLY_ENTRIES: NavEntryConfig[] = [
       icon: "sparkles",
       items: [
         {
+          id: "catalogue",
+          label: "Catalogue Byound",
+          href: "/dashboard/entreprise/formations/demander",
+        },
+        {
           id: "demander-surmesure",
           label: "Créer et demander à Byound",
           href: "/dashboard/entreprise/formations/demander-surmesure",
           accent: "create",
+        },
+        {
+          id: "suivi",
+          label: "Suivi des formations",
+          href: "/dashboard/entreprise/formations/suivi",
         },
         {
           id: "propositions",

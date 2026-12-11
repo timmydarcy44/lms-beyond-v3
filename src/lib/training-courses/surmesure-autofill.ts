@@ -1,10 +1,31 @@
 import { generateJSON } from "@/lib/ai/openai-client";
+import { sentenceCaseLines, sentenceCaseTitle } from "@/lib/copy/sentence-case";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
 import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
+import {
+  formatSectorPackForPrompt,
+  resolveSectorPack,
+} from "@/lib/training-courses/sector-plays";
 import {
   formatOrgContextForPrompt,
   type SurMesureOrgContext,
 } from "@/lib/training-courses/surmesure-org-context";
+
+function sentenceCaseProgram(sections: TrainingProgramSection[]): TrainingProgramSection[] {
+  return sections.map((section) => ({
+    ...section,
+    title: sentenceCaseTitle(section.title),
+    description: section.description ? sentenceCaseTitle(section.description) : section.description,
+    chapters: section.chapters.map((chapter) => ({
+      ...chapter,
+      title: sentenceCaseTitle(chapter.title),
+      subchapters: chapter.subchapters.map((sub) => ({
+        ...sub,
+        title: sentenceCaseTitle(sub.title),
+      })),
+    })),
+  }));
+}
 
 function countProgram(sections: TrainingProgramSection[]) {
   const chapters = sections.reduce((n, s) => n + s.chapters.length, 0);
@@ -113,7 +134,7 @@ async function generateDenseProgram(params: {
   objectives: string[];
   audience: string[];
 }): Promise<TrainingProgramSection[]> {
-  const context = formatOrgContextForPrompt(params.org);
+  const context = `${formatOrgContextForPrompt(params.org)}\n${formatSectorPackForPrompt(resolveSectorPack(params.org))}`;
   const systemPrompt =
     "Tu es architecte pédagogique senior Byound (Qualiopi). " +
     "Tu conçois un programme OPERATOIRE, dense, ancré dans le métier réel de l'entreprise. " +
@@ -122,6 +143,7 @@ async function generateDenseProgram(params: {
     "Minimum : 4 sections, 3 chapitres par section, 4 sous-chapitres par chapitre. " +
     "Chaque sous-chapitre est une ACTIVITÉ (cas, atelier, exercice, mise en situation, livrable), 8 à 16 mots, " +
     "jamais un mot isolé. Titres concrets, progressifs, utilisables en salle. " +
+    "TITRES EN PHRASE : une majuscule en tête seulement (« Le business sportif », jamais « Le Business Sportif »). " +
     "Aucun superlatif, aucun chiffre inventé, aucun client nommé hors le contexte fourni. JSON uniquement.";
 
   const userPrompt = `Entreprise :
@@ -167,8 +189,10 @@ export async function generateSurMesureAutofill(params: {
   const systemPrompt =
     "Tu es ingénieur pédagogique Qualiopi pour Byound Business (France). " +
     "À partir d'un brief client ET du contexte entreprise (SIRET, secteur, NAF), " +
-    "propose une fiche formation Sur-mesure complète, ancrée dans le métier. " +
+    "propose une fiche formation Sur-mesure complète, ancrée dans les problématiques RÉELLES du secteur (NAF). " +
     "Réponds UNIQUEMENT en JSON valide, en français. " +
+    "TITRES EN PHRASE : majuscule uniquement en début de titre (« Gérer les situations tendues avec les locataires », " +
+    "jamais « Le Business Sportif » ni Title Case anglais). " +
     "objectifs = objectifs pédagogiques mesurables (verbes d'action), 6 à 10. " +
     "prerequisites = prérequis concrets. skills = compétences visées, 6 à 12. audience = publics cibles. " +
     "formats inclut souvent « Sur mesure ». " +
@@ -180,6 +204,8 @@ export async function generateSurMesureAutofill(params: {
 
   const userPrompt = `Contexte entreprise :
 ${formatOrgContextForPrompt(params.org)}
+
+${formatSectorPackForPrompt(resolveSectorPack(params.org))}
 
 Brief pour une formation Sur-mesure Byound :
 
@@ -193,30 +219,32 @@ Remplis la fiche Qualiopi (titre, description, durée, niveau, domaine, prérequ
   const asList = (raw: unknown) =>
     Array.isArray(raw) ? raw.map(String).map((s) => s.trim()).filter(Boolean) : [];
 
-  const title = String(result.title ?? "").trim();
+  const title = sentenceCaseTitle(String(result.title ?? "").trim());
   const duration = String(result.duration ?? "2 jours").trim();
-  const objectives = asList(result.objectives);
-  const audience = asList(result.audience);
-  const program = await generateDenseProgram({
-    prompt: params.prompt,
-    org: params.org,
-    title,
-    duration,
-    objectives,
-    audience,
-  });
+  const objectives = sentenceCaseLines(asList(result.objectives));
+  const audience = sentenceCaseLines(asList(result.audience));
+  const program = sentenceCaseProgram(
+    await generateDenseProgram({
+      prompt: params.prompt,
+      org: params.org,
+      title,
+      duration,
+      objectives,
+      audience,
+    }),
+  );
 
   return {
     title,
     short_description: String(result.short_description ?? "").trim(),
     duration,
     level: String(result.level ?? "Intermédiaire").trim(),
-    domain: String(result.domain ?? "").trim(),
+    domain: sentenceCaseTitle(String(result.domain ?? "").trim()),
     prerequisites: asList(result.prerequisites),
     specific_needs: String(result.specific_needs ?? "").trim(),
     objectives,
     audience,
-    skills: asList(result.skills),
+    skills: sentenceCaseLines(asList(result.skills)),
     formats: asList(result.formats).length ? asList(result.formats) : ["Sur mesure"],
     intra_price:
       includePrices && result.intra_price != null && Number.isFinite(Number(result.intra_price))

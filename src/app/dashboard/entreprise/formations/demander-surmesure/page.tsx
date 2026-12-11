@@ -27,9 +27,8 @@ export default async function EntrepriseDemanderSurmesurePage({
             Créer ma formation et en faire la demande à Byound
           </h1>
           <p className="mt-3 text-sm leading-6 text-gray-600">
-            Même cadrage qu’une formation sur-mesure : objectifs, public, compétences, et le contenu pédagogique
-            (sections, chapitres, sous-chapitres). Vous envoyez le dossier à Byound. Ce n’est pas une formation que
-            vous publiez vous-même.
+            Pistes métier selon votre secteur, puis cadrage Qualiopi (objectifs, public, programme). Vous envoyez le
+            dossier à Byound : ce n’est pas une formation que vous publiez vous-même.
           </p>
           <p className="mt-3 text-sm">
             <Link href="/dashboard/entreprise/formations/demander" className="font-semibold text-violet-700">

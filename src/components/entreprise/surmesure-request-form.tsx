@@ -8,6 +8,9 @@ import {
   type SurMesureDraft,
 } from "@/lib/training-courses/surmesure-ui";
 import { EntrepriseProgramEditor } from "@/components/entreprise/entreprise-program-editor";
+import { SurmesurePreconCards } from "@/components/entreprise/surmesure-precon-cards";
+import type { SectorPlay } from "@/lib/training-courses/sector-plays";
+import { sentenceCaseTitle } from "@/lib/copy/sentence-case";
 import { createId, type TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import type { SurMesureOrgContext } from "@/lib/training-courses/surmesure-org-context";
 
@@ -144,7 +147,7 @@ export function EntrepriseSurmesureRequestForm({
       setDraft({
         ...EMPTY_SURMESURE_DRAFT,
         ...json.draft,
-        title: json.draft.title || draft.title,
+        title: sentenceCaseTitle(json.draft.title || draft.title),
         brief: prompt.trim(),
         intra_price: "",
         inter_price: "",
@@ -230,8 +233,18 @@ export function EntrepriseSurmesureRequestForm({
     );
   }
 
+  const pickPlay = (play: SectorPlay) => {
+    setDraft((current) => ({ ...current, title: play.title }));
+    setPrompt(play.brief);
+    setError(null);
+    requestAnimationFrame(() => {
+      document.getElementById("byound-ai-cadrage")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
   return (
     <div className="space-y-6">
+      <SurmesurePreconCards onPick={pickPlay} />
       {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
       {company ? (
         <p className="text-sm text-gray-500">
@@ -240,7 +253,7 @@ export function EntrepriseSurmesureRequestForm({
         </p>
       ) : null}
 
-      <section className="rounded-[28px] border border-violet-200 bg-violet-50/70 p-6">
+      <section id="byound-ai-cadrage" className="rounded-[28px] border border-violet-200 bg-violet-50/70 p-6">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600">Byound AI</p>
         <h2 className="mt-2 text-xl font-extrabold text-gray-950">Décrire le besoin</h2>
         <p className="mt-2 text-sm text-gray-600">

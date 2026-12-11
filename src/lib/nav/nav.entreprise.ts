@@ -51,6 +51,12 @@ const FULL_ENTRIES: NavEntryConfig[] = [
       items: [
         { id: "catalogue", label: "Catalogue Byound", href: "/dashboard/entreprise/formations/catalogue" },
         {
+          id: "demander-surmesure",
+          label: "Créer et demander à Byound",
+          href: "/dashboard/entreprise/formations/demander-surmesure",
+          accent: "create",
+        },
+        {
           id: "propositions",
           label: "Propositions",
           href: "/dashboard/entreprise/formations/propositions",
@@ -105,6 +111,12 @@ const FORMATION_ONLY_ENTRIES: NavEntryConfig[] = [
       label: "Avec Byound",
       icon: "sparkles",
       items: [
+        {
+          id: "demander-surmesure",
+          label: "Créer et demander à Byound",
+          href: "/dashboard/entreprise/formations/demander-surmesure",
+          accent: "create",
+        },
         {
           id: "propositions",
           label: "Propositions",

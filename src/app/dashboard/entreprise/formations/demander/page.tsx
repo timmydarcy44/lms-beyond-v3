@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import EnterpriseSidebar from "@/components/EnterpriseSidebar";
 import {
   BUSINESS_TRAINING_CATEGORIES,
@@ -460,6 +460,7 @@ function buildSurmesureItem(title: string): BusinessTrainingItem {
 }
 
 export default function EntrepriseFormationRequestPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const skillParam = (searchParams.get("skill") ?? "").trim();
   const metierParam = (searchParams.get("metier") ?? "").trim();
@@ -469,6 +470,15 @@ export default function EntrepriseFormationRequestPage() {
   const rationaleParam = (searchParams.get("rationale") ?? "").trim();
   const surmesureParam = searchParams.get("surmesure") === "1";
   const fromSignup = searchParams.get("from") === "signup";
+
+  useEffect(() => {
+    if (!surmesureParam) return;
+    const qs = new URLSearchParams();
+    if (titleParam) qs.set("title", titleParam);
+    else if (skillParam) qs.set("title", skillParam);
+    const query = qs.toString();
+    router.replace(`/dashboard/entreprise/formations/demander-surmesure${query ? `?${query}` : ""}`);
+  }, [surmesureParam, titleParam, skillParam, router]);
   const { loading: overviewLoading, data: overview } = useEntrepriseOverview();
 
   const [category, setCategory] = useState<string>("Tous");
@@ -710,6 +720,14 @@ export default function EntrepriseFormationRequestPage() {
             Catalogue business Byound ({BUSINESS_TRAINING_ITEMS.length} formations) — filtrer par
             thématique puis envoyer une demande : l’équipe Byound reçoit votre besoin par email.
             Collaborateurs optionnels.
+          </p>
+          <p className="mt-4">
+            <Link
+              href="/dashboard/entreprise/formations/demander-surmesure"
+              className="text-sm font-semibold text-violet-700"
+            >
+              Créer ma formation et en faire la demande à Byound →
+            </Link>
           </p>
           {intentBanner ? (
             <p className="mt-4 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">

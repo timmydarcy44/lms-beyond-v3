@@ -1,0 +1,313 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import {
+  EMPTY_SURMESURE_DRAFT,
+  type SurMesureDraft,
+} from "@/lib/training-courses/surmesure-ui";
+import type { SurMesureOrgContext } from "@/lib/training-courses/surmesure-org-context";
+
+const field =
+  "w-full rounded-2xl border border-violet-100 bg-white px-4 py-3 text-[15px] font-medium text-gray-950 outline-none placeholder:text-gray-400 focus:border-violet-500";
+
+function ListField({
+  label,
+  addLabel,
+  items,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  addLabel: string;
+  items: string[];
+  onChange: (next: string[]) => void;
+  placeholder?: string;
+}) {
+  const rows = items.length ? items : [""];
+  return (
+    <div className="space-y-2">
+      <span className="block text-sm font-semibold text-gray-900">{label}</span>
+      <div className="space-y-2">
+        {rows.map((item, index) => (
+          <div key={`${label}-${index}`} className="flex items-start gap-2">
+            <input
+              className={field}
+              value={item}
+              placeholder={placeholder}
+              onChange={(event) => {
+                const next = [...rows];
+                next[index] = event.target.value;
+                onChange(next);
+              }}
+            />
+            <button
+              type="button"
+              className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 disabled:opacity-30"
+              disabled={rows.length <= 1}
+              onClick={() => onChange(rows.filter((_, i) => i !== index))}
+              aria-label="Supprimer"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 px-3 py-1.5 text-xs font-semibold text-violet-800"
+        onClick={() => onChange([...rows, ""])}
+      >
+        <Plus className="h-3.5 w-3.5" />
+        {addLabel}
+      </button>
+    </div>
+  );
+}
+
+export function EntrepriseSurmesureRequestForm({
+  company,
+  initialTitle,
+}: {
+  company: SurMesureOrgContext | null;
+  initialTitle?: string;
+}) {
+  const [draft, setDraft] = useState<SurMesureDraft>({
+    ...EMPTY_SURMESURE_DRAFT,
+    title: initialTitle?.trim() || "",
+  });
+  const [prompt, setPrompt] = useState("");
+  const [busy, setBusy] = useState<"autofill" | "submit" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+
+  const autofill = async () => {
+    if (prompt.trim().length < 8) {
+      setError("Ajoutez au moins quelques mots pour décrire le besoin.");
+      return;
+    }
+    setBusy("autofill");
+    setError(null);
+    try {
+      const res = await fetch("/api/dashboard/entreprise/formations/surmesure-autofill", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: prompt.trim() }),
+      });
+      const json = (await res.json()) as { draft?: SurMesureDraft; error?: string };
+      if (!res.ok || !json.draft) throw new Error(json.error || "Byound AI n'a pas répondu.");
+      setDraft({
+        ...EMPTY_SURMESURE_DRAFT,
+        ...json.draft,
+        title: json.draft.title || draft.title,
+        brief: prompt.trim(),
+        intra_price: "",
+        inter_price: "",
+        prerequisites: json.draft.prerequisites?.length ? json.draft.prerequisites : [""],
+        objectives: json.draft.objectives?.length ? json.draft.objectives : [""],
+        skills: json.draft.skills?.length ? json.draft.skills : [""],
+        audience: json.draft.audience?.length ? json.draft.audience : [""],
+        formats: json.draft.formats?.length ? json.draft.formats : ["Sur mesure"],
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Byound AI n'a pas répondu.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const submit = async () => {
+    if (draft.title.trim().length < 3) {
+      setError("Indiquez le nom de la formation.");
+      return;
+    }
+    if (!draft.objectives.some((item) => item.trim())) {
+      setError("Ajoutez au moins un objectif pédagogique.");
+      return;
+    }
+    setBusy("submit");
+    setError(null);
+    try {
+      const res = await fetch("/api/dashboard/entreprise/formations/surmesure-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: draft.title,
+          short_description: draft.short_description,
+          duration: draft.duration,
+          level: draft.level,
+          domain: draft.domain,
+          prerequisites: draft.prerequisites,
+          specific_needs: draft.specific_needs,
+          objectives: draft.objectives,
+          audience: draft.audience,
+          skills: draft.skills,
+          formats: draft.formats,
+          brief: prompt.trim() || draft.brief,
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error || "Envoi impossible.");
+      setSent(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Envoi impossible.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (sent) {
+    return (
+      <div className="rounded-[28px] border border-violet-100 bg-white p-8">
+        <p className="text-lg font-extrabold text-gray-950">Demande envoyée à Byound.</p>
+        <p className="mt-2 text-sm leading-6 text-gray-600">
+          Votre dossier n’est pas une formation publiée. Un conseiller revient avec une proposition et un devis.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link
+            href="/dashboard/entreprise/formations/propositions"
+            className="inline-flex h-11 items-center rounded-full bg-[#0E1230] px-5 text-sm font-bold text-white"
+          >
+            Voir les propositions
+          </Link>
+          <Link
+            href="/dashboard/entreprise/formations/demander"
+            className="inline-flex h-11 items-center rounded-full border border-gray-200 px-5 text-sm font-bold text-gray-800"
+          >
+            Catalogue Byound
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
+      {company ? (
+        <p className="text-sm text-gray-500">
+          Dossier pour <span className="font-semibold text-gray-900">{company.name}</span>
+          {company.city ? ` · ${company.city}` : ""}
+        </p>
+      ) : null}
+
+      <section className="rounded-[28px] border border-violet-200 bg-violet-50/70 p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600">Byound AI</p>
+        <h2 className="mt-2 text-xl font-extrabold text-gray-950">Décrire le besoin</h2>
+        <p className="mt-2 text-sm text-gray-600">
+          Byound AI pré-remplit la fiche. Vous pouvez tout modifier avant d’envoyer la demande.
+        </p>
+        <textarea
+          className={`${field} mt-4 min-h-[120px]`}
+          value={prompt}
+          onChange={(event) => setPrompt(event.target.value)}
+          placeholder="Ex. Managers de proximité, besoin de mieux animer le feedback et les entretiens annuels, 2 jours en présentiel…"
+        />
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={() => void autofill()}
+          className="mt-3 inline-flex items-center gap-2 rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          {busy === "autofill" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {busy === "autofill" ? "Byound AI…" : "Byound AI"}
+        </button>
+      </section>
+
+      <section className="space-y-4 rounded-[28px] border border-gray-100 bg-white p-6 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
+        <div>
+          <label className="block text-sm font-semibold text-gray-900">Nom de la formation</label>
+          <input
+            className={`${field} mt-2`}
+            value={draft.title}
+            onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))}
+            placeholder="Ex. Leadership hybride pour managers"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-900">Description courte</label>
+          <textarea
+            className={`${field} mt-2`}
+            rows={3}
+            value={draft.short_description}
+            onChange={(event) => setDraft((current) => ({ ...current, short_description: event.target.value }))}
+          />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="block text-sm font-semibold text-gray-900">Durée</label>
+            <input
+              className={`${field} mt-2`}
+              value={draft.duration}
+              onChange={(event) => setDraft((current) => ({ ...current, duration: event.target.value }))}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-900">Niveau</label>
+            <input
+              className={`${field} mt-2`}
+              value={draft.level}
+              onChange={(event) => setDraft((current) => ({ ...current, level: event.target.value }))}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-900">Domaine</label>
+            <input
+              className={`${field} mt-2`}
+              value={draft.domain}
+              onChange={(event) => setDraft((current) => ({ ...current, domain: event.target.value }))}
+            />
+          </div>
+        </div>
+        <ListField
+          label="Objectifs pédagogiques"
+          addLabel="Ajouter un objectif"
+          items={draft.objectives}
+          placeholder="Ex. Formuler un feedback constructif en situation réelle"
+          onChange={(objectives) => setDraft((current) => ({ ...current, objectives }))}
+        />
+        <ListField
+          label="Prérequis"
+          addLabel="Ajouter un prérequis"
+          items={draft.prerequisites}
+          placeholder="Ex. Encadrer au moins une personne"
+          onChange={(prerequisites) => setDraft((current) => ({ ...current, prerequisites }))}
+        />
+        <ListField
+          label="Compétences visées"
+          addLabel="Ajouter une compétence"
+          items={draft.skills}
+          placeholder="Ex. Conduire un entretien annuel"
+          onChange={(skills) => setDraft((current) => ({ ...current, skills }))}
+        />
+        <ListField
+          label="Public cible"
+          addLabel="Ajouter un public"
+          items={draft.audience}
+          placeholder="Ex. Managers de proximité"
+          onChange={(audience) => setDraft((current) => ({ ...current, audience }))}
+        />
+        <div>
+          <label className="block text-sm font-semibold text-gray-900">Besoins spécifiques / adaptations</label>
+          <textarea
+            className={`${field} mt-2`}
+            rows={2}
+            value={draft.specific_needs}
+            onChange={(event) => setDraft((current) => ({ ...current, specific_needs: event.target.value }))}
+            placeholder="Accessibilité, rythme, contraintes métier…"
+          />
+        </div>
+      </section>
+
+      <button
+        type="button"
+        disabled={busy !== null}
+        onClick={() => void submit()}
+        className="flex h-14 w-full items-center justify-center rounded-full bg-[#0E1230] text-[15px] font-extrabold text-white disabled:opacity-60"
+      >
+        {busy === "submit" ? "Envoi…" : "Envoyer la demande à Byound"}
+      </button>
+    </div>
+  );
+}

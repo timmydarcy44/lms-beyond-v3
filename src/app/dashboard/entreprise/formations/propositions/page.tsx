@@ -33,12 +33,18 @@ export default async function EntrepriseFormationsPropositionsPage() {
           variant="light"
           hideTabs
         >
-          <div className="mb-5 flex justify-end">
+          <div className="mb-5 flex flex-wrap justify-end gap-2">
             <Link
-              href="/dashboard/entreprise/formations/demander"
+              href="/dashboard/entreprise/formations/demander-surmesure"
               className="inline-flex h-11 items-center rounded-full bg-[#0E1230] px-4 text-sm font-bold text-white"
             >
-              + Demander une formation
+              Créer et demander à Byound
+            </Link>
+            <Link
+              href="/dashboard/entreprise/formations/demander"
+              className="inline-flex h-11 items-center rounded-full border border-[#0E1230]/15 px-4 text-sm font-bold text-[#0E1230]"
+            >
+              Catalogue
             </Link>
           </div>
           {error ? <p className="mb-4 text-sm text-[#B42318]">{error}</p> : null}

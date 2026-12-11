@@ -228,6 +228,12 @@ export function EnterpriseDashboardV2() {
       detail: "Catalogue business pour vos équipes",
       href: "/dashboard/entreprise/formations/demander",
     });
+    fallback.push({
+      id: "surmesure",
+      title: "Créer ma formation et en faire la demande à Byound",
+      detail: "Rédigez le cadrage, Byound revient avec une proposition",
+      href: "/dashboard/entreprise/formations/demander-surmesure",
+    });
     return fallback;
   }, [overview, pendingDiagnostics.length]);
 

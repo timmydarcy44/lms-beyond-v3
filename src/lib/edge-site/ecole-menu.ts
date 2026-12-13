@@ -134,6 +134,26 @@ export function getEcoleMenuConfig(routes: EdgeMarketingRoutes): EcoleMenuConfig
               },
             ],
           },
+          {
+            name: "Médico-social",
+            credential: "Titres pro RPMS · SAMA",
+            credentialFull:
+              "Responsable de petite ou moyenne structure, niveau 5 · Secrétaire assistant médico-administratif, niveau 4",
+            specialties: [
+              {
+                name: "Pilotage médico-social",
+                description: "Diriger une structure médico-sociale",
+                href: routes.ecoleRpmsPilotageMedicoSocial,
+                active: true,
+              },
+              {
+                name: "Secrétariat médico-social",
+                description: "Le premier visage de l’accompagnement",
+                href: routes.ecoleSamaSecretariatMedicoSocial,
+                active: true,
+              },
+            ],
+          },
         ],
       },
       {

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Briefing pricing — Dashboard RH, LMS, Recrutement | Byound</title>
+  <style>
+    @page { size: A4; margin: 16mm 16mm 18mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      color: #0b1020;
+      font-size: 10.5pt;
+      line-height: 1.42;
+      background: #fff;
+    }
+    h1 { font-size: 22pt; letter-spacing: -0.03em; margin: 0 0 6px; line-height: 1.15; }
+    h2 {
+      font-size: 13pt;
+      margin: 22px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1.5px solid #0b1020;
+      page-break-after: avoid;
+    }
+    h3 { font-size: 11pt; margin: 14px 0 6px; page-break-after: avoid; }
+    p { margin: 0 0 8px; }
+    ul, ol { margin: 0 0 10px; padding-left: 18px; }
+    li { margin-bottom: 3px; }
+    .kicker { font-size: 8.5pt; letter-spacing: 0.18em; text-transform: uppercase; color: #4a5578; font-weight: 700; }
+    .meta { color: #4a5578; font-size: 9.5pt; margin-bottom: 16px; }
+    .box {
+      border: 1px solid #d7dbe8;
+      padding: 10px 12px;
+      margin: 10px 0 14px;
+      page-break-inside: avoid;
+    }
+    .box strong { display: block; margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 9.5pt; }
+    th, td { border: 1px solid #d7dbe8; padding: 6px 8px; vertical-align: top; text-align: left; }
+    th { background: #0b1020; color: #fff; font-weight: 600; }
+    .muted { color: #4a5578; }
+    .small { font-size: 9pt; }
+    .cover { margin-bottom: 18px; }
+    .grid2 { display: table; width: 100%; margin: 8px 0 12px; }
+    .col { display: table-cell; width: 50%; vertical-align: top; padding-right: 12px; }
+    .col + .col { padding-right: 0; padding-left: 12px; }
+    footer {
+      position: running(docfooter);
+      font-size: 8pt;
+      color: #4a5578;
+    }
+    .page-break { page-break-before: always; }
+    code { font-family: ui-monospace, Menlo, monospace; font-size: 8.5pt; }
+    .tag { display: inline-block; border: 1px solid #0b1020; padding: 1px 6px; font-size: 8pt; letter-spacing: 0.04em; margin-right: 4px; }
+  </style>
+</head>
+<body>
+
+  <div class="cover">
+    <p class="kicker">Document interne — briefing pour modèles d’IA</p>
+    <h1>Fixer le pricing Byound<br />Dashboard RH · LMS · Recrutement</h1>
+    <p class="meta">
+      Byound · 11 décembre 2026 · Usage : remettre ce PDF à Claude / GPT / un consultant pricing.<br />
+      Source : produit réel (code, navigation, page Tarifs). Aucun prix recommandé n’est formulé ici.
+    </p>
+  </div>
+
+  <div class="box">
+    <strong>Consigne aux modèles (à respecter)</strong>
+    Vous aidez Timmy Darcy, fondateur, à décider des tarifs catalogue des trois lignes ci-dessous.
+    Distinguez toujours : (1) faits issus de ce document, (2) hypothèses étiquetées, (3) fourchettes de marché à vérifier.
+    N’inventez pas de CA, de nombre de clients, de dates, ni de prix concurrents. Si un chiffre n’est pas dans ce briefing, dites-le et proposez comment le mesurer.
+    Tous les montants doivent être exprimés HT, en euros, France / B2B.
+    Ne confondez pas le SaaS (licences plateforme) et la vente de formations (organisme, Qualiopi, devis).
+  </div>
+
+  <h2>1. Pourquoi ce briefing</h2>
+  <p>
+    Les trois surfaces sont déjà en production dans le dashboard entreprise et l’espace apprenant.
+    Un packaging existe sur la page Tarifs (trois plans imbriqués, facturation par collaborateur).
+    Le recrutement est dans le produit, mais n’apparaît pas dans la liste d’inclusions des plans publiés.
+    L’objectif est de <em>fixer</em> un pricing vendable : métrique, grilles, clôtures (fences), add-ons, et articulation avec la vente de formations.
+  </p>
+  <p class="small muted">
+    Hors périmètre de ce briefing : école / CFA, Byound Care, Nevo / prise de notes, marketplace de praticiens, pages Super-admin, et tout tarif formateur / expert.
+  </p>
+
+  <h2>2. Qui est Byound (contexte utile au pricing)</h2>
+  <p>
+    Byound est à la fois un <strong>organisme de formation</strong> (catalogue intra, sur-mesure, documents devis / convention) et une <strong>plateforme de compétences</strong> pour les entreprises.
+    La promesse produit : diagnostiquer (tests), cartographier, former, certifier (Open Badges), puis recruter / matcher sur les compétences — pas seulement sur le CV.
+  </p>
+  <ul>
+    <li><strong>Acheteur type</strong> : RH, administrateur entreprise, parfois manager.</li>
+    <li><strong>Utilisateur type</strong> : collaborateur / apprenant (apps Profil, Skills, Learn, Planning, Recrutement, Care).</li>
+    <li><strong>Deux moteurs de revenu déjà distincts dans le produit</strong> : abonnement plateforme (sièges) et formations Byound (journée de formation, devis).</li>
+    <li><strong>Mode « formation only »</strong> : certaines organisations n’ont qu’un accès réduit (catalogue, demandes, collaborateurs) — sans le socle RH / LMS / recrutement complet.</li>
+  </ul>
+
+  <h2>3. Packaging publié aujourd’hui (fait produit)</h2>
+  <p>
+    Source : <code>src/lib/edge-site/beyond-pricing.ts</code>, page publique <code>/tarifs</code> et écran
+    <code>/dashboard/entreprise/abonnement</code>. Date de lecture : 11 décembre 2026.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Plan</th>
+        <th>Prix catalogue</th>
+        <th>Promesse</th>
+        <th>Inclus (libellés publiés)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Byound Skills</strong></td>
+        <td>9 € HT / collaborateur / mois</td>
+        <td>Cartographier, suivre et piloter les compétences.</td>
+        <td>3 tests collaborateurs ; cartographie automatisée ; bilans et recommandations automatisés ; dashboard collaborateur ; dashboard RH / entreprise ; suivi des compétences ; Skills Wallet ; Open Badges ; analytics de base.</td>
+      </tr>
+      <tr>
+        <td><strong>Byound Learning</strong><br /><span class="small">marqué « populaire »</span></td>
+        <td>15 € HT / collaborateur / mois</td>
+        <td>Tout Skills + un LMS.</td>
+        <td>Tout Skills ; LMS intégré ; création de formations ; import de contenus ; parcours personnalisés ; attribution par collaborateur, équipe, métier ou compétence ; suivi de progression ; quiz et évaluations ; analytics learning ; parcours internes.</td>
+      </tr>
+      <tr>
+        <td><strong>Byound Learning+</strong></td>
+        <td>20 € HT / collaborateur / mois</td>
+        <td>Tout Learning + bibliothèque Byound.</td>
+        <td>Tout Learning ; bibliothèque microlearning ; accès illimité aux micro-formations incluses ; contenus courts ; recommandations selon les tests ; parcours thématiques prêts à l’emploi ; mélange contenus entreprise + Byound ; nouveaux contenus réguliers.</td>
+      </tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>Remise annuelle : −20 % (facturation annuelle, prix mensuel équivalent).</li>
+    <li>Sièges : min 1, max 500, exemple d’affichage 25 collaborateurs.</li>
+    <li>Mensuel présenté comme « HT · sans engagement » ; annuel facturé à l’année.</li>
+    <li>Formations présentiel / catalogue Byound (hors microlearning Learning+) : <strong>1 500 € HT / jour</strong>, durée selon niveau de module (1 à 3 jours). Ce n’est pas le prix du LMS.</li>
+    <li>Le configurateur Tarifs additionne : (abonnement × sièges × 12) + formations sélectionnées.</li>
+    <li><strong>Recrutement n’est nommé dans aucun des trois blocs « includes ».</strong></li>
+  </ul>
+
+  <h2>4. Produit A — Dashboard RH / entreprise</h2>
+  <p>
+    Espace <code>/dashboard/entreprise</code>. C’est le cockpit acheteur. Navigation réelle (thèmes) :
+  </p>
+  <h3>Équipe</h3>
+  <ul>
+    <li>Mes équipes / salariés (annuaire, fiches individuelles).</li>
+    <li>Métiers.</li>
+    <li>Besoins en compétences (par métier / besoin).</li>
+    <li>Analyse d’équipe (insight).</li>
+    <li>Pulse · climat (affiché seulement si l’org a activé Pulse).</li>
+  </ul>
+  <h3>Avec Byound (vente organisme, pas SaaS)</h3>
+  <ul>
+    <li>Catalogue Byound (demande intra / inter).</li>
+    <li>Créer et demander à Byound (sur-mesure, devis plus tard selon formateurs).</li>
+    <li>Suivi des formations, propositions, devis et factures.</li>
+  </ul>
+  <h3>Mes formations (côté LMS entreprise)</h3>
+  <ul>
+    <li>Créer une formation, Byound Online, gérer, parcours.</li>
+  </ul>
+  <h3>Résultats</h3>
+  <ul>
+    <li>Statistiques, délivrance de badges.</li>
+  </ul>
+  <p>
+    Autres surfaces RH existantes mais non toutes au premier niveau de nav : talent radar (matching « complet » présenté comme à activer), marketplace praticiens, tuteurs d’alternance si l’org a des apprentis, messages, RGPD, réclamation, paramètres, page Tarifs interne.
+  </p>
+  <div class="box">
+    <strong>Valeur RH à monétiser (sans fixer le prix)</strong>
+    Vue unique équipe + métiers + gaps de compétences + diagnostics (DISC / test comportemental, IDMC, soft skills — les « 3 tests » du plan Skills) + analytics + Open Badges.
+    Le dashboard RH est aujourd’hui vendu <em>à l’intérieur</em> de Skills, pas comme SKU séparé.
+  </div>
+
+  <h2 class="page-break">5. Produit B — LMS (Learn)</h2>
+  <p>
+    Deux faces : RH (création / assignation) et apprenant (consommation).
+  </p>
+  <h3>Côté apprenant (app Learn)</h3>
+  <ul>
+    <li>Mes formations, mes parcours, mes résultats, mes jeux, statistiques, projet expert.</li>
+    <li>Lecture de sous-chapitres avec <strong>Byound AI</strong> : reformuler (exemples, scientifique, enfant 5 ans, sur mesure, mise en situation, structuré), fiche synthèse, schémas (pyramide, process, map, frise, cycle, comparaison), audio, carte mentale, traduction (EN, ES, DE, IT, AR), analyse de mots-clés.</li>
+    <li>Skills Wallet côté Skills : compétences, preuves, badges ; éventuellement entraînement si flag activé.</li>
+  </ul>
+  <h3>Côté entreprise</h3>
+  <ul>
+    <li>Création / import / gestion de formations internes.</li>
+    <li>Parcours ; attribution par personne, équipe, métier ou compétence.</li>
+    <li>Quiz, suivi de progression, analytics learning.</li>
+    <li>Learning+ : bibliothèque microlearning Byound + reco liées aux tests.</li>
+  </ul>
+  <div class="box">
+    <strong>Points de friction pricing LMS</strong>
+    1) Coût variable de l’IA (texte, schémas, audio) non tarifé aujourd’hui.<br />
+    2) Contenu Byound (Learning+) vs contenu client (Learning) : la clôture actuelle est +5 € / collab / mois entre Learning et Learning+.<br />
+    3) Ne pas mélanger le LMS SaaS et la journée de formation 1 500 € HT (présentiel / intra).
+  </div>
+
+  <h2>6. Produit C — Recrutement</h2>
+  <p>
+    Promesse marketing publiée : « Recrutez par les compétences. Évaluez le potentiel, pas seulement le CV. » Vivier + outils d’évaluation.
+  </p>
+  <h3>Côté RH</h3>
+  <ul>
+    <li>Mes offres : pipeline (brouillon / active / pause / clôturée).</li>
+    <li>Candidats par offre, tris matching / IDMC, scores soft skills + IDMC + test comportemental.</li>
+    <li>Étapes : nouveau / entretien / retenu.</li>
+    <li>Ajout de candidat ; création d’offre « from scratch » ou « avec Beyond AI » (titre de poste → soft skills suggérées).</li>
+    <li>Pages talents / matchs / talent-radar (radar présenté comme fonctionnalité à activer / démo).</li>
+  </ul>
+  <h3>Côté candidat / apprenant (app Recrutement)</h3>
+  <ul>
+    <li>Profil, offres, candidatures en attente.</li>
+    <li>Matching affiché à l’apprenant (améliorer le match en prouvant des compétences).</li>
+  </ul>
+  <div class="box">
+    <strong>État commercial</strong>
+    Le recrutement est un produit utilisable dans le dashboard, avec une logique ATS + matching compétences.
+    Il n’a pas de plan, pas de métrique publiée (ni siège, ni offre, ni hire), pas de ligne dans Skills / Learning / Learning+.
+    C’est le trou de packaging le plus net des trois lignes.
+  </div>
+
+  <h2>7. Ce qui est déjà séparé (ne pas tout fusionner)</h2>
+  <table>
+    <thead>
+      <tr><th>Flux</th><th>Unité actuelle</th><th>Rôle</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Licences plateforme</td>
+        <td>€ / collaborateur / mois (plans Skills → Learning+)</td>
+        <td>SaaS compétences + LMS (+ contenu Byound en +)</td>
+      </tr>
+      <tr>
+        <td>Formations Byound (catalogue / intra)</td>
+        <td>1 500 € HT / jour × durée module</td>
+        <td>Prestation organisme, devis, Qualiopi</td>
+      </tr>
+      <tr>
+        <td>Sur-mesure</td>
+        <td>Devis après formateurs (pas un prix unitaire fixe dans le configurateur)</td>
+        <td>Ingénierie pédagogique + formateurs</td>
+      </tr>
+      <tr>
+        <td>Recrutement</td>
+        <td>Aucune</td>
+        <td>À décider</td>
+      </tr>
+      <tr>
+        <td>Pulse, talent radar « matching complet », Care, notes</td>
+        <td>Non listés comme add-ons tarifés sur /tarifs</td>
+        <td>À décider s’ils restent inclus, gated, ou SKU</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>8. Unités de valeur possibles (à arbitrer, pas à chiffrer ici)</h2>
+  <ul>
+    <li><strong>Siège collaborateur</strong> (déjà en place) — simple, aligné Learning.</li>
+    <li><strong>Siège RH / admin</strong> — pertinent si beaucoup de collaborateurs inactifs.</li>
+    <li><strong>Offre d’emploi active</strong> ou volume de candidatures — métrique ATS classique.</li>
+    <li><strong>Hire / success fee</strong> — plus « cabinet », plus cher à vendre, friction légale / perception.</li>
+    <li><strong>Tests consommés</strong> au-delà des 3 tests du plan Skills.</li>
+    <li><strong>Usage IA</strong> (transformations LMS, génération d’offres) — crédits ou forfait.</li>
+    <li><strong>Bibliothèque de contenus</strong> — déjà la clôture Learning vs Learning+.</li>
+    <li><strong>Minimum de commande / palier sièges</strong> — le max actuel est 500 ; au-delà, sur devis (« contact conseiller » existe déjà).</li>
+  </ul>
+
+  <h2>9. Contraintes et risques (France B2B formation + RH)</h2>
+  <ul>
+    <li>Ne pas présenter le SaaS comme une action de formation financée OPCO, sauf si un produit pédagogique distinct le justifie.</li>
+    <li>Tests psycho / matching : communication prudente (outils d’aide à la décision, pas de « scoring magique »).</li>
+    <li>RGPD : profils candidats, tests, Pulse climat — le consentement et la finalité pèsent sur ce qu’on peut bundler.</li>
+    <li>Coût IA : audio + schémas + reformulations à l’échelle sièges × leçons.</li>
+    <li>Cannibalisation : si le recrutement est « offert » dans Skills à 9 €, il devient difficile de le vendre ensuite.</li>
+    <li>Double vente : un client peut acheter Learning+ et des journées de formation 1 500 € — le pricing SaaS ne doit pas casser le panier organisme.</li>
+    <li>Compte « formation only » : aujourd’hui un chemin d’entrée catalogue sans payer les trois plans — à traiter comme un funnel, pas comme un 4<sup>e</sup> plan caché, sauf décision contraire.</li>
+  </ul>
+
+  <h2>10. Questions que le modèle doit trancher (avec options, pas un seul chiffre)</h2>
+  <ol>
+    <li>Le dashboard RH reste-t-il le plan d’entrée (Skills), ou devient-il un socle obligatoire sous LMS et Recrutement ?</li>
+    <li>Le LMS se vend-il encore en deux étages (sans / avec bibliothèque Byound) ? L’écart 15 vs 20 € est-il le bon fence, ou faut-il un autre levier (sièges, contenus, IA) ?</li>
+    <li>Le recrutement est-il : (a) inclus dans un plan existant, (b) un 4<sup>e</sup> plan, (c) un add-on, (d) un ATS à la job, (e) un mix ?</li>
+    <li>Qui est l’unité facturable du matching : le collaborateur interne, le candidat externe, l’offre, ou l’organisation ?</li>
+    <li>L’IA LMS est-elle illimitée, créditée, ou réservée à Learning+ ?</li>
+    <li>Faut-il un prix liste PME (self-serve, 1–500 sièges) et un prix « conseiller » au-delà, déjà suggéré par le CTA sur mesure ?</li>
+    <li>Que faire des 9 / 15 / 20 € actuels : les garder comme ancre, les relever, les baisser, ou les remplacer par une autre métrique ?</li>
+    <li>Comment afficher clairement que 1 500 € / jour n’est pas le LMS ?</li>
+  </ol>
+
+  <h2>11. Travaux de marché demandés au modèle (sans inventer les prix)</h2>
+  <p>
+    Constituez une grille <em>à vérifier</em> (sources, date, devise, HT/TTC, ce qui est inclus). Ne remplissez pas de cellules « typiques » inventées.
+  </p>
+  <ul>
+    <li><strong>LMS FR / EU</strong> : 360Learning, Rise Up, Docebo, Teach on Mars, et LMS intégrés SIRH.</li>
+    <li><strong>Skills / people development</strong> : 365Talents, Elevo, Skillup, et modules compétences des SIRH.</li>
+    <li><strong>ATS PME FR</strong> : Flatchr, Beetween, Taleez, Welcome to the Jungle Recruiter, et ATS internat. (Greenhouse, Ashby) pour le haut de fourchette.</li>
+    <li><strong>Tests / assessment</strong> : AssessFirst, Central Test, PerformanSe, TestGorilla — utile pour valoriser les « 3 tests » déjà dans Skills.</li>
+    <li>Pour chaque concurrent : métrique (siège, offre, pack), entrée de gamme, médiane, enterprise, ce qui est add-on (ATS, contenus, IA).</li>
+  </ul>
+
+  <h2>12. Format de livrable attendu du modèle</h2>
+  <p>Répondez en français, structuré ainsi :</p>
+  <ol>
+    <li><strong>Diagnostic du packaging actuel</strong> (forces / faiblesses des 9 / 15 / 20, trou recrutement, mélange SaaS vs formation).</li>
+    <li><strong>Recommandation de structure</strong> (plans, add-ons, métriques) — plusieurs options classées.</li>
+    <li><strong>Grille de prix proposée</strong> : produit, métrique, prix HT, annuel vs mensuel, min. sièges, ce qui est inclus / exclu, fence vers le plan supérieur. Marquer chaque nombre comme <em>proposition</em>.</li>
+    <li><strong>Scénarios</strong> : 25, 80 et 250 collaborateurs — ARR SaaS uniquement, formations 1 500 € / j exclues, puis un scénario mixte.</li>
+    <li><strong>Risques</strong> : sous-tarification IA, cannibalisation organisme, lisibilité RH.</li>
+    <li><strong>Ce qu’il manque comme données Byound</strong> pour figer (coût IA unitaire, willingness-to-pay, mix PME vs ETI, taux d’usage tests / LMS / offres).</li>
+  </ol>
+  <div class="box">
+    <strong>Rappel</strong>
+    Ce PDF ne contient volontairement aucune recommandation de prix Byound autre que les tarifs déjà publiés (9 / 15 / 20 € HT collab / mois, −20 % annuel, 1 500 € HT / jour de formation catalogue). Toute nouvelle grille est à produire par le modèle, comme proposition.
+  </div>
+
+  <p class="small muted">
+    Document généré pour aide à la décision pricing. Non contractuel. Ne pas extraire de ce texte des SLA, des volumes clients ou des dates de lancement non écrits.
+  </p>
+</body>
+</html>

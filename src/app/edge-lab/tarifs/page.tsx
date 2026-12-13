@@ -1,16 +1,8 @@
-import { Inter } from "next/font/google";
 import { headers } from "next/headers";
 
-import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
-import { EdgePremiumTarifs } from "@/components/edge-site/premium/edge-premium-tarifs";
+import { ByoundTarifsPage } from "@/components/edge-site/tarifs/byound-tarifs-page";
 import { getEdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
 import { generatePathMetadata } from "@/lib/seo/byound-seo";
-import { cn } from "@/lib/utils";
-
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-});
 
 export function generateMetadata() {
   return generatePathMetadata("/tarifs");
@@ -20,15 +12,5 @@ export default async function TarifsPage() {
   const host = (await headers()).get("host");
   const routes = getEdgeMarketingRoutes(host);
 
-  return (
-    <EdgePremiumShell overlayNav={false} navChrome="light">
-      <div className={cn(inter.className, "font-edge-sf antialiased")}>
-        <EdgePremiumTarifs
-          demoHref={routes.businessDemo}
-          contactHref={routes.contact}
-          signupHref={routes.entrepriseSignup}
-        />
-      </div>
-    </EdgePremiumShell>
-  );
+  return <ByoundTarifsPage demoHref={routes.businessDemo} catalogHref={routes.businessCatalogue} />;
 }

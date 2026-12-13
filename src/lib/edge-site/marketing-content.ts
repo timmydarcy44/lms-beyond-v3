@@ -516,7 +516,11 @@ export const MARKETING_PAGES = {
   }),
 
   tarifs: page({
-    meta: { title: "Tarifs — Byound", description: "Tarifs et financement Byound." },
+    meta: {
+      title: "Tarifs Byound | RH, Learning, Recruitment",
+      description:
+        "Tarifs Byound : RH dès 69 € HT / mois, Learning 8 € HT / apprenant, Recruitment dès 149 € HT. Configurez votre abonnement. Tous les prix hors taxes.",
+    },
     label: "Tarifs",
     hero: { title: "Investissez dans vos compétences.", subtitle: "Des tarifs transparents et des solutions de financement adaptées.", tone: "light" },
     sections: [{ title: "Sur devis", body: "Contactez-nous pour un devis personnalisé selon votre parcours ou votre organisation." }],

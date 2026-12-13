@@ -1,5 +1,7 @@
 "use client";
 
+/** @deprecated Non branché. Page /tarifs : `ByoundTarifsPage`. */
+
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";

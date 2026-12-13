@@ -1,5 +1,7 @@
 "use client";
 
+/** @deprecated Page /tarifs : `ByoundTarifsPage` + `src/lib/edge-site/pricing`. */
+
 import { Check, ChevronDown, Minus, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";

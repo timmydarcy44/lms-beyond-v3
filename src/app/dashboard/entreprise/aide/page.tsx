@@ -38,7 +38,7 @@ const FAQ = [
   },
   {
     q: "Comment changer d’abonnement ?",
-    a: "Consultez Tarifs & abonnement, puis contactez contact@byound.fr pour un devis ou un changement de formule (Skills, Learning, Learning+).",
+    a: "Consultez Tarifs & abonnement ou la page Tarifs, puis contactez contact@byound.fr pour un devis ou un changement de module (RH, Learning, Recruitment).",
   },
   {
     q: "Qui peut accéder au dashboard entreprise ?",

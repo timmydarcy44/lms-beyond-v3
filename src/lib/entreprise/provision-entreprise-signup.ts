@@ -37,6 +37,7 @@ export async function provisionEntrepriseSignup(
       name: orgName,
       slug,
       onboarding_step: "account_activated",
+      saas_access: false,
     })
     .select("id")
     .single();

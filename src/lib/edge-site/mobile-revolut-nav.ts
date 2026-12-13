@@ -67,7 +67,7 @@ export function getMobileRevolutTabs(config: EdgePremiumConfig): MobileRevolutTa
         })),
         {
           title: "Abonnement",
-          links: [{ label: "Tarifs", href: routes.tarifs, description: "Les offres par collaborateur" }],
+          links: [{ label: "Tarifs", href: routes.tarifs, description: "RH, Learning, Recruitment" }],
         },
       ],
       editorialTitle: "",

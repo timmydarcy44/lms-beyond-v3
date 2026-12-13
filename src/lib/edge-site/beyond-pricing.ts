@@ -1,3 +1,8 @@
+/**
+ * Ancienne grille Skills / Learning / Learning+ (9 / 15 / 20 € / collab.).
+ * Catalogue public et calculs : `src/lib/edge-site/pricing`.
+ * Conservé pour `organizations.edge_offer` et le calcul journée formation 1 500 € HT.
+ */
 import type { TrainingLevel } from "@/lib/edge-site/training-catalog";
 
 export type EdgePlanId = "skills" | "learning" | "learning-plus";

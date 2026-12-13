@@ -461,10 +461,10 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
   ),
   page(
     "/tarifs",
-    "tarifs organisme de formation",
-    "Tarifs organisme de formation | Byound Learning",
-    "Tarifs Byound : Skills, Learning et Learning+. Organisme de formation Qualiopi, facturation par collaborateur. Demandez un échange pour votre équipe.",
-    { keywords: ["tarifs organisme de formation"] },
+    "tarifs Byound RH Learning Recruitment",
+    "Tarifs Byound | RH, Learning, Recruitment",
+    "Tarifs Byound : RH dès 69 € HT / mois, Learning 8 € HT / apprenant, Recruitment dès 149 € HT. Configurez votre abonnement. Tous les prix hors taxes.",
+    { keywords: ["tarifs Byound", "tarifs organisme de formation"] },
   ),
   page(
     "/contact",

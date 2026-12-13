@@ -1,129 +1,90 @@
 "use client";
 
 import Link from "next/link";
-import EnterpriseSidebar from "@/components/EnterpriseSidebar";
 import { ENTREPRISE_H1_CLASS } from "@/lib/entreprise/styles";
 import {
-  EDGE_ANNUAL_DISCOUNT,
-  EDGE_PLANS,
-  EDGE_SEATS_DEFAULT,
-  edgeUnitPrice,
-  type EdgeBilling,
-} from "@/lib/edge-site/beyond-pricing";
-import { cn } from "@/lib/utils";
-import { useState } from "react";
+  LIST_LEARNING_UNIT_CENTS,
+  RECRUITMENT_PLANS,
+  RH_BANDS,
+  formatEurHt,
+} from "@/lib/edge-site/pricing";
 import { Check } from "lucide-react";
 
-export default function EntrepriseAbonnementPage() {
-  const [billing, setBilling] = useState<EdgeBilling>("annual");
-  const seats = EDGE_SEATS_DEFAULT;
+const RH_FROM = RH_BANDS[0]!;
+const RECRUIT_FROM = RECRUITMENT_PLANS[0]!;
 
+const MODULES = [
+  {
+    name: "Byound RH",
+    tagline: "Pilotez les compétences.",
+    price: `À partir de ${formatEurHt(RH_FROM.monthlyCents!)} HT / mois`,
+    detail: "Forfait par tranche d’effectif, engagement 12 mois.",
+    items: ["Cartographie des compétences", "Évaluations collaborateurs", "Analytics RH", "Open Badges"],
+  },
+  {
+    name: "Byound Learning",
+    tagline: "Transformez l'apprentissage.",
+    price: `Tarif standard ${formatEurHt(LIST_LEARNING_UNIT_CENTS)} HT / apprenant / mois`,
+    detail: "Dégressivité selon le volume. Sans bibliothèque de contenus Byound.",
+    items: ["LMS intelligent", "Byound AI", "Gamification", "Learning Analytics"],
+  },
+  {
+    name: "Byound Recruitment",
+    tagline: "Recrutez au-delà du CV.",
+    price: `À partir de ${formatEurHt(RECRUIT_FROM.monthlyCents)} HT / mois`,
+    detail: "Forfait organisation. Essential, Pro ou Enterprise.",
+    items: ["ATS intégré", "Matching par compétences", "Évaluation des candidats", "Vivier de talents"],
+  },
+] as const;
+
+export default function EntrepriseAbonnementPage() {
   return (
-    <div className="flex min-h-screen bg-[#f7f5fb] text-gray-900">
-      <EnterpriseSidebar />
-      <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">
+    <div className="min-h-screen bg-[#f7f5fb] text-gray-900">
+      <main className="px-4 py-8 sm:px-6 lg:px-10">
         <header className="mb-8 max-w-4xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-500">
-            Abonnement
-          </p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-500">Abonnement</p>
           <h1 className={`mt-2 text-left ${ENTREPRISE_H1_CLASS}`}>Tarifs & abonnement</h1>
           <p className="mt-2 max-w-2xl text-sm text-gray-500">
-            Offres Byound pour piloter compétences, diagnostics et formations — facturation par
-            collaborateur.
+            RH, Learning et Recruitment s’achètent seuls ou ensemble. Configurez votre offre, puis un conseiller
+            finalise l’accès.
           </p>
         </header>
 
-        <div className="mb-8 flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-full border border-gray-200 bg-white p-1 shadow-sm">
-            {(
-              [
-                { id: "monthly" as const, label: "Mensuel" },
-                { id: "annual" as const, label: `Annuel (−${Math.round(EDGE_ANNUAL_DISCOUNT * 100)} %)` },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setBilling(opt.id)}
-                className={cn(
-                  "rounded-full px-4 py-2 text-sm font-semibold transition",
-                  billing === opt.id
-                    ? "bg-violet-600 text-white"
-                    : "text-gray-600 hover:bg-gray-50",
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          <p className="text-sm text-gray-500">Exemple pour {seats} collaborateurs</p>
-        </div>
-
         <div className="grid gap-5 lg:grid-cols-3">
-          {EDGE_PLANS.map((plan) => {
-            const unit = edgeUnitPrice(plan.unitMonthly, billing);
-            const monthlyTotal = unit * seats;
-            return (
-              <article
-                key={plan.id}
-                className={cn(
-                  "relative flex flex-col rounded-[28px] border bg-white p-6 shadow-sm",
-                  plan.popular ? "border-violet-300 ring-2 ring-violet-200" : "border-gray-100",
-                )}
-              >
-                {plan.popular ? (
-                  <span className="absolute -top-3 left-6 rounded-full bg-violet-600 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
-                    Populaire
-                  </span>
-                ) : null}
-                <h2 className="text-xl font-bold text-gray-950">{plan.name}</h2>
-                <p className="mt-2 text-sm text-gray-500">{plan.tagline}</p>
-                <p className="mt-6">
-                  <span className="text-4xl font-black tracking-tight text-gray-950">
-                    {unit.toFixed(0)} €
-                  </span>
-                  <span className="text-sm text-gray-400"> HT / collab. / mois</span>
-                </p>
-                <p className="mt-1 text-xs text-gray-400">
-                  ≈ {Math.round(monthlyTotal)} € HT / mois pour {seats} sièges
-                  {billing === "annual" ? " (équivalent annuel)" : ""}
-                </p>
-                <p className="mt-4 text-sm font-medium text-gray-700">{plan.promise}</p>
-                <ul className="mt-5 flex-1 space-y-2">
-                  {plan.includes.slice(0, 7).map((item) => (
-                    <li key={item} className="flex gap-2 text-sm text-gray-600">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                <a
-                  href="mailto:contact@byound.fr?subject=Abonnement%20EDGE%20Entreprise"
-                  className={cn(
-                    "mt-6 inline-flex items-center justify-center rounded-full px-4 py-3 text-sm font-semibold transition",
-                    plan.popular
-                      ? "bg-violet-600 text-white hover:bg-violet-500"
-                      : "border border-gray-200 bg-white text-gray-800 hover:bg-gray-50",
-                  )}
-                >
-                  Parler à un expert
-                </a>
-              </article>
-            );
-          })}
+          {MODULES.map((mod) => (
+            <article key={mod.name} className="flex flex-col rounded-[28px] border border-gray-100 bg-white p-6 shadow-sm">
+              <h2 className="text-xl font-bold text-gray-950">{mod.name}</h2>
+              <p className="mt-2 text-sm text-gray-500">{mod.tagline}</p>
+              <p className="mt-6 text-lg font-extrabold tracking-tight text-gray-950">{mod.price}</p>
+              <p className="mt-1 text-xs text-gray-400">{mod.detail}</p>
+              <ul className="mt-5 flex-1 space-y-2">
+                {mod.items.map((item) => (
+                  <li key={item} className="flex gap-2 text-sm text-gray-600">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
         </div>
 
-        <p className="mt-8 text-sm text-gray-500">
-          Besoin d’un devis sur mesure ?{" "}
-          <Link href="/dashboard/entreprise/aide" className="font-semibold text-violet-600">
-            Consulter l’aide
-          </Link>{" "}
-          ou écrire à{" "}
-          <a href="mailto:contact@byound.fr" className="font-semibold text-violet-600">
-            contact@byound.fr
+        <p className="mt-6 text-sm text-gray-500">Tarifs HT avec engagement annuel. Sans engagement : +20 %.</p>
+
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link
+            href="/tarifs#configurateur"
+            className="inline-flex h-11 items-center justify-center rounded-full bg-violet-600 px-5 text-sm font-semibold text-white"
+          >
+            Configurer mon abonnement
+          </Link>
+          <a
+            href="mailto:contact@byound.fr?subject=Abonnement%20Byound"
+            className="inline-flex h-11 items-center justify-center rounded-full border border-gray-200 bg-white px-5 text-sm font-semibold text-gray-800"
+          >
+            Parler à un expert
           </a>
-          .
-        </p>
+        </div>
       </main>
     </div>
   );

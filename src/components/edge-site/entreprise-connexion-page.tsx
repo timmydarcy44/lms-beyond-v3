@@ -19,9 +19,11 @@ const manrope = Manrope({
 });
 
 const PLAN_LABELS: Record<string, string> = {
-  skills: "Byound Skills",
+  rh: "Byound RH",
   learning: "Byound Learning",
-  "learning-plus": "Byound Learning+",
+  recruitment: "Byound Recruitment",
+  skills: "Byound RH",
+  "learning-plus": "Byound Learning",
 };
 
 type Mode = "signup" | "login";

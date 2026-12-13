@@ -29,6 +29,7 @@ export type NavItemConfig = {
   query?: NavItemQuery;
   soon?: boolean;
   hardNav?: boolean;
+  lock?: boolean;
 };
 
 export type NavThemeConfig = {
@@ -53,6 +54,7 @@ export type NavLinkEntry = {
   countKey?: string;
   query?: NavItemQuery;
   hardNav?: boolean;
+  lock?: boolean;
 };
 
 export type NavThemeEntry = { type: "theme"; theme: NavThemeConfig };

@@ -180,38 +180,7 @@ export function entrepriseProfileLinks(
   return links;
 }
 
-const SAAS_LOCKED_ENTRIES: NavEntryConfig[] = [
-  {
-    type: "theme",
-    theme: {
-      id: "avec-byound",
-      label: "Avec Byound",
-      icon: "sparkles",
-      items: [
-        { id: "catalogue", label: "Catalogue Byound", href: "/dashboard/entreprise/formations/demander" },
-        {
-          id: "demander-surmesure",
-          label: "Créer et demander à Byound",
-          href: "/dashboard/entreprise/formations/demander-surmesure",
-          accent: "create",
-        },
-        { id: "suivi", label: "Suivi des formations", href: "/dashboard/entreprise/formations/suivi" },
-        {
-          id: "propositions",
-          label: "Propositions",
-          href: "/dashboard/entreprise/formations/propositions",
-          countKey: "pendingProposals",
-        },
-        {
-          id: "documents",
-          label: "Devis et factures",
-          href: "/dashboard/entreprise/formations/documents",
-          countKey: "docsUrgent",
-        },
-      ],
-    },
-  },
-];
+const SAAS_LOCKED_THEME_IDS = new Set(["equipe", "recrutement", "mes-formations", "resultats", "alternance"]);
 
 export function buildEntrepriseNav(input: {
   formationOnly: boolean;
@@ -220,11 +189,7 @@ export function buildEntrepriseNav(input: {
   tutors?: Array<{ id: string; firstName: string; lastName: string }>;
   pulseEnabled?: boolean;
 }): SidebarSpaceConfig {
-  const source = input.formationOnly
-    ? FORMATION_ONLY_ENTRIES
-    : input.saasLocked
-      ? SAAS_LOCKED_ENTRIES
-      : FULL_ENTRIES;
+  const source = input.formationOnly ? FORMATION_ONLY_ENTRIES : FULL_ENTRIES;
   const entries: NavEntryConfig[] = source.map((entry) =>
     entry.type === "theme"
       ? { type: "theme", theme: { ...entry.theme, items: [...entry.theme.items] } }
@@ -236,7 +201,7 @@ export function buildEntrepriseNav(input: {
       entry.theme.items = entry.theme.items.filter((item) => item.id !== "pulse");
     }
   }
-  if (!input.formationOnly && !input.saasLocked && input.hasApprentices) {
+  if (!input.formationOnly && input.hasApprentices) {
     const tutorItems =
       input.tutors && input.tutors.length > 0
         ? input.tutors.map((tutor) => ({
@@ -247,8 +212,23 @@ export function buildEntrepriseNav(input: {
         : [{ id: "tuteurs", label: "Espaces tuteurs", href: "/dashboard/entreprise/tuteurs" }];
     entries.splice(2, 0, {
       type: "theme",
-      theme: { id: "alternance", label: "Alternance", icon: "graduation-cap", items: tutorItems },
+      theme: {
+        id: "alternance",
+        label: "Alternance",
+        icon: "graduation-cap",
+        items: tutorItems,
+        lock: Boolean(input.saasLocked),
+      },
     });
+  }
+  if (input.saasLocked) {
+    for (const entry of entries) {
+      if (entry.type === "link" && entry.id === "home") entry.lock = true;
+      if (entry.type === "theme" && SAAS_LOCKED_THEME_IDS.has(entry.theme.id)) {
+        entry.theme.lock = true;
+        entry.theme.items = entry.theme.items.map((item) => ({ ...item, lock: true }));
+      }
+    }
   }
 
   return {

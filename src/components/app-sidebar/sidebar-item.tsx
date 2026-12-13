@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { NavIcon } from "@/components/app-sidebar/nav-icons";
 import { SidebarTooltip } from "@/components/app-sidebar/sidebar-tooltip";
 import { isItemActive as matchActive } from "@/lib/nav/match";
@@ -78,6 +78,8 @@ export function SidebarItem({
       ? `${item.label} · ${count.value} ${count.context}`
       : count && count.value > 0
         ? `${item.label} · ${count.value}`
+        : item.lock
+        ? `${item.label} · inclus dans l’abonnement`
         : item.label;
 
   const className = cn(
@@ -107,7 +109,13 @@ export function SidebarItem({
         <NavIcon name={item.icon} className={cn("h-5 w-5 shrink-0", active ? "text-[#C9C2FF]" : "text-current")} />
       ) : null}
       {!collapsed ? <span className="min-w-0 flex-1 truncate">{item.label}</span> : null}
+      {!collapsed && item.lock ? (
+        <Lock className="h-3.5 w-3.5 shrink-0 text-white/50" aria-label="Inclus dans l’abonnement" />
+      ) : null}
       {!collapsed ? <CountPill count={count} reserved={!countsReady && Boolean(item.countKey)} /> : null}
+      {collapsed && item.lock ? (
+        <Lock className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 text-white/70" aria-hidden />
+      ) : null}
       {collapsed && count && count.value > 0 && count.tone !== "volume" ? (
         <span
           className="absolute right-1 top-1 h-2 w-2 rounded-full"

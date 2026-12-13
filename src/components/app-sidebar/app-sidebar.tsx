@@ -150,6 +150,7 @@ export function AppSidebar({
             alsoPrefix: entry.alsoPrefix,
             excludePrefix: entry.excludePrefix,
             hardNav: entry.hardNav,
+            lock: entry.lock,
           }}
           pathname={pathname}
           collapsed={collapsed}

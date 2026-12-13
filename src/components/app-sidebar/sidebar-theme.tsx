@@ -92,7 +92,9 @@ export function SidebarTheme({
       >
         {mark}
         <span className="min-w-0 flex-1 truncate">{theme.label}</span>
-        {theme.lock ? <Lock className="h-3.5 w-3.5 text-white/55" aria-hidden /> : null}
+        {theme.lock ? (
+          <Lock className="h-3.5 w-3.5 text-white/55" aria-label="Inclus dans l’abonnement" />
+        ) : null}
         {!open && urgentSum > 0 ? <CountPill count={{ value: urgentSum, tone: "urgent" }} /> : null}
         <ChevronDown
           className={cn(

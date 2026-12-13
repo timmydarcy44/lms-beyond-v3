@@ -36,6 +36,7 @@ export async function GET() {
         sport_business: ["Recherche de sponsors", "Dossier de partenariat", "Activation des partenaires", "Prospection à froid"],
         ai_business: ["Utiliser l'IA au quotidien", "Rédiger des prompts", "Automatiser des tâches", "Prospection à froid"],
         real_estate: ["Prise de mandat", "Visites et négociation immobilière", "Estimation d'un bien", "Prospection à froid"],
+        product_builder: ["Entretiens de découverte", "Prototype no-code", "Pitch produit", "Tableau de bord SaaS"],
       };
       const wanted = hints[specialization] ?? ["Prospection à froid", "Découverte des besoins", "Utilisation d'un CRM", "Fixer des objectifs"];
       frequent = wanted

@@ -12,6 +12,7 @@ import { formatDiscProfileSentence } from "@/lib/disc/disc-profile-label";
 import { parseStoredDiscScores } from "@/lib/disc/disc-scoring";
 import { AXES_LABELS, type AxisKey } from "@/lib/idmc/idmc-display";
 import type { DiscScores } from "@/components/apprenant/apprenant-assessment-results";
+import { SoftSkillHoverTip } from "@/components/soft-skills/soft-skill-hover-tip";
 
 const C = {
   card: "#0F1428",
@@ -256,6 +257,12 @@ export function LearnerTestsV2() {
         <p className="mt-1 text-sm" style={{ color: C.secondary }}>
           Ce qu’ils disent de toi, pour mieux choisir et mieux apprendre
         </p>
+        <Link
+          href="/dashboard/apprenant/referentiel-soft-skills"
+          className="mt-2 inline-block text-sm font-semibold text-[#A99BFF]"
+        >
+          Référentiel des 20 soft skills →
+        </Link>
       </header>
 
       {error ? <p className="text-sm text-[#FF8A9B]">{error}</p> : null}
@@ -313,7 +320,11 @@ export function LearnerTestsV2() {
                     className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
                     style={{ background: "#151C3A", color: card.pillColor }}
                   >
-                    {p}
+                    {card.id === "soft" ? (
+                      <SoftSkillHoverTip skill={p}>{p}</SoftSkillHoverTip>
+                    ) : (
+                      p
+                    )}
                   </span>
                 ))}
               </div>

@@ -8,6 +8,7 @@ describe("byoundSeoCatalog", () => {
     expect(paths).toContain("/ecole");
     expect(paths).toContain("/ecole/candidater");
     expect(paths).toContain("/ecole/ntc/ai-business");
+    expect(paths).toContain("/ecole/ntc/product-builder");
     expect(paths).toContain("/business");
     expect(paths).toContain("/business/former-vos-equipes");
     expect(paths).toContain("/contact");

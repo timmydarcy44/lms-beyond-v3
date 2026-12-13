@@ -316,6 +316,13 @@ export function ApprenantAssessmentResults({
               variant={cockpit ? "cockpit" : "light"}
               synthesisHref={publicMode ? null : softResultsHref}
               synthesisLabel="Détail du test et synthèse IA"
+              referentialHref={
+                publicMode
+                  ? null
+                  : testSurface === "salarie"
+                    ? "/dashboard/salarie/referentiel-soft-skills"
+                    : "/dashboard/apprenant/referentiel-soft-skills"
+              }
             />
             <Observation cockpit={cockpit}>
               {buildSoftSkillsObservation(softSorted, firstName)}

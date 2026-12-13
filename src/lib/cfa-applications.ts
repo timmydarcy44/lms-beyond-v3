@@ -2,6 +2,7 @@ export const CFA_SPECIALIZATIONS = [
   { value: "ai_business", label: "AI Business", group: "NTC · Business & Sales" },
   { value: "sport_business", label: "Business Sport", group: "NTC · Business & Sales" },
   { value: "real_estate", label: "Real Estate", group: "NTC · Business & Sales" },
+  { value: "product_builder", label: "Product Builder", group: "NTC · Business & Sales" },
   { value: "retail_experience", label: "Retail Experience", group: "MEM · Retail & Luxury" },
   { value: "merchandising", label: "Merchandising", group: "MEM · Retail & Luxury" },
   { value: "luxury_premium", label: "Luxury & Premium", group: "MEM · Retail & Luxury" },

@@ -132,6 +132,12 @@ export default function SoftSkillsIntroPage() {
             Commencer le test
           </button>
           <Link
+            href="/dashboard/apprenant/referentiel-soft-skills"
+            className="text-xs uppercase tracking-[0.2em] text-white/40 hover:text-white/70"
+          >
+            Référentiel des 20 compétences
+          </Link>
+          <Link
             href="/dashboard/apprenant"
             className="text-xs uppercase tracking-[0.2em] text-white/40 hover:text-white/70"
           >

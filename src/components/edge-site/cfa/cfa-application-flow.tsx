@@ -18,7 +18,7 @@ import { AdmissionShell } from "@/components/edge-site/cfa/admission-shell";
 import { CfaChallengeParcoursFlow } from "@/components/edge-site/cfa/cfa-challenge-parcours-flow";
 
 const TOKEN_KEY = "byound_cfa_application_token";
-const NTC_SPECIALIZATIONS = new Set(["ai_business", "sport_business", "real_estate"]);
+const NTC_SPECIALIZATIONS = new Set(["ai_business", "sport_business", "real_estate", "product_builder"]);
 const MEM_SPECIALIZATIONS = new Set([
   "retail_experience",
   "merchandising",

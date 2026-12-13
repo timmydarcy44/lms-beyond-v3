@@ -124,11 +124,11 @@ export const SCHOOL_UNIVERSES: SchoolUniverseConfig[] = [
     textColor: "#1D63C4",
     question: "Curieux des outils ?",
     visualTitle: "Faites de l’IA votre métier",
-    description: "Vendre ou manager avec l’intelligence artificielle, à Bac+2 ou Bac+3.",
+    description: "Vendre, prototyper ou manager avec l’intelligence artificielle, à Bac+2 ou Bac+3.",
     photoUrl: null,
     photoAlt: "Équipe utilisant des outils d’intelligence artificielle au travail",
     order: 4,
-    specialtyIds: ["ai-business", "ai-management"],
+    specialtyIds: ["ai-business", "product-builder", "ai-management"],
   },
   {
     id: "management",
@@ -232,6 +232,26 @@ export const SCHOOL_SPECIALTIES: SchoolSpecialty[] = [
     color: "#C9A227",
     gradient: "linear-gradient(180deg, #C9A227 0%, #070C1C 100%)",
     heroOrder: 4,
+    showInHero: true,
+    videoUrl: null,
+    posterUrl: null,
+    droitImageOk: false,
+  },
+  {
+    id: "product-builder",
+    name: "Product Builder",
+    titleCode: "NTC",
+    levelLabel: "Bac+2",
+    duration: "1 an · alternance",
+    univers: ["ia"],
+    badge: "Bac+2 · NTC · Product Builder",
+    accroche: "Le commercial qui sait construire.",
+    description:
+      "Négociation technico-commerciale avec une spécialisation Product Builder : discovery, prototypage no-code et IA, pitch et passage à l’échelle.",
+    hrefKey: "ecoleNtcProductBuilder",
+    color: "#7B2FFF",
+    gradient: "linear-gradient(180deg, #7B2FFF 0%, #070C1C 100%)",
+    heroOrder: 17,
     showInHero: true,
     videoUrl: null,
     posterUrl: null,
@@ -496,6 +516,8 @@ export const SCHOOL_SPECIALTY_OPEN_BADGE: Record<string, string> = {
     "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/App/Badges/Business%20Sport/business-sport-dore.png",
   "real-estate":
     "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/App/Badges/Real%20Estate/real-estate.png",
+  "product-builder":
+    "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/App/Badges/Product%20Building/Badge%2005-Product-Builder.png",
   "retail-experience":
     "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/App/Badges/Retail%20experience/retail-experience-gold-shine.png",
   merchandising:
@@ -528,6 +550,7 @@ export const SCHOOL_CFA_KEY: Record<string, CfaSpecialization> = {
   "ai-business": "ai_business",
   "business-sport": "sport_business",
   "real-estate": "real_estate",
+  "product-builder": "product_builder",
   "retail-experience": "retail_experience",
   merchandising: "merchandising",
   "luxury-premium": "luxury_premium",
@@ -550,6 +573,8 @@ export const SCHOOL_COVER_FALLBACKS: Record<string, string> = {
     "https://images.unsplash.com/photo-1461896836934-ffe607ba6851?auto=format&fit=crop&w=1200&q=80",
   "real-estate":
     "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80",
+  "product-builder":
+    "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1200&q=80",
   "retail-experience": EDGE_PREMIUM_IMAGES.recruter,
   merchandising: EDGE_PREMIUM_IMAGES.former,
   "luxury-premium": EDGE_PREMIUM_IMAGES.developper,

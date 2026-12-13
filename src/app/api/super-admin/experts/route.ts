@@ -156,8 +156,10 @@ export async function POST(request: NextRequest) {
   revalidatePath("/ecole/ntc/ai-business");
   revalidatePath("/ecole/ntc/business-sport");
   revalidatePath("/ecole/ntc/real-estate");
+  revalidatePath("/ecole/ntc/product-builder");
   revalidatePath("/edge-lab/ecole/ntc/ai-business");
   revalidatePath("/edge-lab/ecole/ntc/business-sport");
   revalidatePath("/edge-lab/ecole/ntc/real-estate");
+  revalidatePath("/edge-lab/ecole/ntc/product-builder");
   return NextResponse.json({ id: auth.userId });
 }

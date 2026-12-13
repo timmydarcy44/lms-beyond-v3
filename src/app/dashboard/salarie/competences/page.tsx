@@ -78,13 +78,22 @@ export default function SalarieCompetencesPage() {
       <section className="mb-8 rounded-[28px] bg-white p-6 shadow-[0_12px_40px_rgba(15,23,42,0.06)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Soft skills</h2>
-          <Link href="/dashboard/salarie/test-soft-skills" className="text-sm font-semibold text-[#C9C2FF]">
-            Passer le test
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/dashboard/salarie/referentiel-soft-skills" className="text-sm font-semibold text-[#8B909A]">
+              Référentiel
+            </Link>
+            <Link href="/dashboard/salarie/test-soft-skills" className="text-sm font-semibold text-[#C9C2FF]">
+              Passer le test
+            </Link>
+          </div>
         </div>
         <div className="mt-4">
           {softSkills.length ? (
-            <SoftSkillsRankingList items={softSkills} variant="light" />
+            <SoftSkillsRankingList
+              items={softSkills}
+              variant="light"
+              referentialHref="/dashboard/salarie/referentiel-soft-skills"
+            />
           ) : (
             <p className="text-sm text-[#5C6370]">Aucun résultat de test pour le moment.</p>
           )}

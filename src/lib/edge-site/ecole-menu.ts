@@ -100,6 +100,12 @@ export function getEcoleMenuConfig(routes: EdgeMarketingRoutes): EcoleMenuConfig
                 href: routes.ecoleNtcRealEstate,
                 active: true,
               },
+              {
+                name: "Product Builder",
+                description: "Le commercial qui sait construire",
+                href: routes.ecoleNtcProductBuilder,
+                active: true,
+              },
             ],
           },
           {

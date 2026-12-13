@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { SoftSkillHoverTip } from "@/components/soft-skills/soft-skill-hover-tip";
 import {
   SOFT_SKILL_SCORE_PER_COMPETENCE,
   softSkillMasteryPercent,
@@ -15,6 +16,7 @@ type Props = {
   variant?: "revolut" | "cockpit" | "light";
   synthesisHref?: string | null;
   synthesisLabel?: string;
+  referentialHref?: string | null;
   className?: string;
 };
 
@@ -23,6 +25,7 @@ export function SoftSkillsRankingList({
   variant = "revolut",
   synthesisHref,
   synthesisLabel = "Détail du test et synthèse IA",
+  referentialHref,
   className,
 }: Props) {
   const sorted = sortSoftSkillsDescending(items);
@@ -75,7 +78,7 @@ export function SoftSkillsRankingList({
                     isRevolut || isCockpit ? "text-white/90" : "text-black/85",
                   )}
                 >
-                  {item.skill}
+                  <SoftSkillHoverTip skill={item.skill}>{item.skill}</SoftSkillHoverTip>
                 </p>
                 <div
                   className={cn(
@@ -116,6 +119,7 @@ export function SoftSkillsRankingList({
         })}
       </ul>
 
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
       {synthesisHref ? (
         <Link
           href={synthesisHref}
@@ -129,6 +133,20 @@ export function SoftSkillsRankingList({
           {synthesisLabel}
         </Link>
       ) : null}
+      {referentialHref ? (
+        <Link
+          href={referentialHref}
+          className={cn(
+            "inline-flex text-[12px] font-medium",
+            isRevolut || isCockpit
+              ? "text-white/45 hover:text-white/70"
+              : "text-black/45 hover:text-black/70",
+          )}
+        >
+          Référentiel des 20 compétences
+        </Link>
+      ) : null}
+      </div>
     </div>
   );
 }

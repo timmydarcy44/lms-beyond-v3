@@ -79,7 +79,7 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
     group: "École",
     title: "Byound School — École en alternance",
     meta_description:
-      "École en alternance à Caen et au Havre : titres Bac, Bac+2 et Bac+3, 16 spécialités, candidature en ligne.",
+      "École en alternance à Caen et au Havre : titres Bac, Bac+2 et Bac+3, 17 spécialités, candidature en ligne.",
   },
   {
     path: "/ecole/candidater",
@@ -112,6 +112,14 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
     title: "Real Estate — Byound School",
     meta_description:
       "Préparez le titre professionnel Négociateur technico-commercial et développez le business de l’écosystème immobilier.",
+  },
+  {
+    path: "/ecole/ntc/product-builder",
+    label: "NTC · Product Builder",
+    group: "École",
+    title: "Product Builder — Byound School",
+    meta_description:
+      "Préparez le titre professionnel Négociateur technico-commercial et apprenez à comprendre un besoin client, prototyper une solution et la faire grandir.",
   },
   {
     path: "/ecole/mem/retail-experience",

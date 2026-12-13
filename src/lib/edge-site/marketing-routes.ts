@@ -14,6 +14,7 @@ export const EDGE_MARKETING_PATHS = {
   ecoleNtcAiBusiness: "/ecole/ntc/ai-business",
   ecoleNtcBusinessSport: "/ecole/ntc/business-sport",
   ecoleNtcRealEstate: "/ecole/ntc/real-estate",
+  ecoleNtcProductBuilder: "/ecole/ntc/product-builder",
   ecoleMemRetailExperience: "/ecole/mem/retail-experience",
   ecoleMemMerchandising: "/ecole/mem/merchandising",
   ecoleMemLuxuryPremium: "/ecole/mem/luxury-premium",

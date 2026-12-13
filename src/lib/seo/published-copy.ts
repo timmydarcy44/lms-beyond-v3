@@ -165,7 +165,7 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "/ecole",
     "école en alternance Caen Le Havre",
     "École en alternance Caen Le Havre | Byound School",
-    "École en alternance à Caen et au Havre : titres Bac, Bac+2 et Bac+3 en 1 an, 16 spécialités, candidature en ligne, sans BTS.",
+    "École en alternance à Caen et au Havre : titres Bac, Bac+2 et Bac+3 en 1 an, 17 spécialités, candidature en ligne, sans BTS.",
     {
       h1: "Apprends un métier. Prouve-le. Dès la première année.",
       h2: ["Choisissez votre univers.", "4 étapes, sans concours"],
@@ -214,6 +214,20 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "Formation commerciale immobilier Caen Havre | NTC",
     "Formation commerciale immobilier à Caen, aussi au Havre : titre RNCP Négociateur technico-commercial, pas un BTS professions immobilières.",
     { h1: "Real Estate", keywords: ["formation commerciale immobilier Caen", "formation commerciale immobilier Le Havre"] },
+  ),
+  page(
+    "/ecole/ntc/product-builder",
+    "formation commercial product builder Caen",
+    "Product Builder Caen Le Havre | NTC",
+    "Formation Product Builder à Caen, aussi au Havre : titre RNCP Négociateur technico-commercial, spécialisation discovery, prototypage no-code et IA.",
+    {
+      h1: "Product Builder",
+      keywords: [
+        "formation commercial product builder Caen",
+        "formation commercial product builder Le Havre",
+        "négociateur technico-commercial product builder",
+      ],
+    },
   ),
   page(
     "/ecole/mem/retail-experience",

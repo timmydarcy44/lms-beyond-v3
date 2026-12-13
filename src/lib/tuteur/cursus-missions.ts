@@ -66,6 +66,7 @@ const SPECIALIZATION_SKILLS: Record<string, string[]> = {
   ai_business: ["Utiliser l'IA au quotidien", "Rédiger des prompts", "Automatiser des tâches", "Prospection à froid"],
   sport_business: ["Recherche de sponsors", "Dossier de partenariat", "Activation des partenaires", "Prospection à froid"],
   real_estate: ["Prise de mandat", "Visites et négociation immobilière", "Estimation d'un bien", "Prospection à froid"],
+  product_builder: ["Entretiens de découverte", "Prototype no-code", "Pitch produit", "Tableau de bord SaaS"],
   retail_experience: ["Parcours client en magasin", "Merchandising de rayon", "Accueil et conseil", "Prospection à froid"],
   merchandising: ["Implantation de rayon", "Analyse des ventes", "Planogrammes", "Prospection à froid"],
   luxury_premium: ["Expérience client premium", "Storytelling de marque", "Relation VIP", "Prospection à froid"],

@@ -428,6 +428,7 @@ export function EdgeTestsRevolutSnapshot({
               variant="revolut"
               synthesisHref="/soft-skills/resultats?from=apprenant"
               synthesisLabel="Détail du test et synthèse IA"
+              referentialHref="/dashboard/apprenant/referentiel-soft-skills"
             />
             <p className="text-[13px] leading-relaxed text-white/50">
               {buildSoftSkillsObservation(softSorted, firstName)}

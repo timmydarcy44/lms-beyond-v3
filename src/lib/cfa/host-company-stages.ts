@@ -99,6 +99,7 @@ const TRACK_COLORS: Record<string, string> = {
   ai_business: "#A99BFF",
   sport_business: "#5EDCC3",
   real_estate: "#8DB8FF",
+  product_builder: "#7B2FFF",
   retail_experience: "#6BE39B",
   merchandising: "#F2CF6B",
   luxury_premium: "#C9C2FF",

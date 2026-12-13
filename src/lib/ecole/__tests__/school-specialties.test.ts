@@ -11,9 +11,9 @@ import {
 } from "../school-specialties";
 
 describe("SCHOOL_SPECIALTIES", () => {
-  it("expose 16 spécialités distinctes sans Bachelor", () => {
-    expect(SCHOOL_SPECIALTIES).toHaveLength(16);
-    expect(new Set(SCHOOL_SPECIALTIES.map((item) => item.id)).size).toBe(16);
+  it("expose 17 spécialités distinctes sans Bachelor", () => {
+    expect(SCHOOL_SPECIALTIES).toHaveLength(17);
+    expect(new Set(SCHOOL_SPECIALTIES.map((item) => item.id)).size).toBe(17);
     for (const item of SCHOOL_SPECIALTIES) {
       expect(`${item.badge} ${item.name} ${item.description}`.toLowerCase()).not.toContain("bachelor");
     }
@@ -72,8 +72,8 @@ describe("SCHOOL_SPECIALTIES", () => {
       expect(item.univers).toHaveLength(1);
     }
     const ids = tiles.flatMap((tile) => tile.specialties.map((item) => item.id));
-    expect(ids).toHaveLength(16);
-    expect(new Set(ids).size).toBe(16);
+    expect(ids).toHaveLength(17);
+    expect(new Set(ids).size).toBe(17);
     expect(unassignedSchoolSpecialties()).toEqual([]);
   });
 

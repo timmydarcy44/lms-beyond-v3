@@ -36,6 +36,7 @@ export type HomeFormation = { label: string; href: string; featured?: boolean };
 export function getHomeFormations(routes: EdgeMarketingRoutes): HomeFormation[] {
   return [
     { label: "AI Business", href: routes.ecoleNtcAiBusiness, featured: true },
+    { label: "Product Builder", href: routes.ecoleNtcProductBuilder },
     { label: "Business Sport", href: routes.ecoleNtcBusinessSport },
     { label: "Real Estate", href: routes.ecoleNtcRealEstate },
     { label: "Luxury & Premium", href: routes.ecoleMemLuxuryPremium },

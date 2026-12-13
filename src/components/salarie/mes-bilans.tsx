@@ -6,6 +6,7 @@ import { Manrope } from "next/font/google";
 import { Lock, X } from "lucide-react";
 import type { MesBilansViewModel } from "@/lib/salarie/build-mes-bilans";
 import type { SalarieHomePayload } from "@/lib/salarie/load-employee-home";
+import { SoftSkillHoverTip } from "@/components/soft-skills/soft-skill-hover-tip";
 import { cn } from "@/lib/utils";
 
 const manrope = Manrope({ subsets: ["latin"] });
@@ -364,6 +365,12 @@ export function MesBilans() {
                 Soft skills · {view.soft.evaluatedCount} évaluées
               </p>
               <p className="mt-2 text-sm text-white/50">{view.soft.scaleLegend}</p>
+              <Link
+                href="/dashboard/salarie/referentiel-soft-skills"
+                className="mt-2 inline-block text-xs font-semibold text-white/45 hover:text-white/70"
+              >
+                Référentiel des 20 compétences
+              </Link>
 
               <p className="mt-6 text-xs font-bold uppercase tracking-wide text-[#6BE39B]">
                 Tes points forts
@@ -371,7 +378,9 @@ export function MesBilans() {
               <ul className="mt-3 space-y-3">
                 {view.soft.top.map((row) => (
                   <li key={row.skill} className="flex items-center gap-3">
-                    <span className="w-36 shrink-0 text-sm text-white/80">{row.skill}</span>
+                    <span className="w-36 shrink-0 text-sm text-white/80">
+                      <SoftSkillHoverTip skill={row.skill}>{row.skill}</SoftSkillHoverTip>
+                    </span>
                     <ScoreBar value={row.percent} color="#6BE39B" showMid={false} />
                     <span className="w-10 text-right text-sm font-bold tabular-nums">{row.percent}</span>
                   </li>
@@ -384,7 +393,9 @@ export function MesBilans() {
               <ul className="mt-3 space-y-3">
                 {view.soft.develop.map((row) => (
                   <li key={row.skill} className="flex items-center gap-3">
-                    <span className="w-36 shrink-0 text-sm text-white/80">{row.skill}</span>
+                    <span className="w-36 shrink-0 text-sm text-white/80">
+                      <SoftSkillHoverTip skill={row.skill}>{row.skill}</SoftSkillHoverTip>
+                    </span>
                     <ScoreBar value={row.percent} color="#F2CF6B" showMid={false} />
                     <span className="w-10 text-right text-sm font-bold tabular-nums">{row.percent}</span>
                   </li>
@@ -395,7 +406,9 @@ export function MesBilans() {
                 <ul className="mt-6 space-y-2 border-t border-white/10 pt-4">
                   {view.soft.all.map((row) => (
                     <li key={row.skill} className="flex items-center gap-3 text-sm">
-                      <span className="flex-1 text-white/75">{row.skill}</span>
+                      <span className="flex-1 text-white/75">
+                        <SoftSkillHoverTip skill={row.skill}>{row.skill}</SoftSkillHoverTip>
+                      </span>
                       <span className="font-bold tabular-nums text-white">{row.percent}</span>
                     </li>
                   ))}

@@ -55,6 +55,20 @@ const RULES: SeoKeywordStrategy[] = [
     brief: "NTC immobilier, pas un BTS PI.",
   },
   {
+    prefix: "/ecole/ntc/product-builder",
+    cluster: "cursus",
+    primary: "formation commercial product builder Caen",
+    secondary: [
+      "formation commercial product builder Le Havre",
+      "négociateur technico-commercial product builder",
+      "BTS NDRC Caen",
+      "BTS NDRC Le Havre",
+    ],
+    avoid: ["se présenter comme un BTS"],
+    titlePattern: "[mot-clé] | Byound School",
+    brief: "Fiche NTC × Product Builder. L’IA sert à construire et tester une solution, pas seulement à vendre.",
+  },
+  {
     prefix: "/ecole/mem/retail-experience",
     cluster: "cursus",
     primary: "manager magasin alternance Caen",

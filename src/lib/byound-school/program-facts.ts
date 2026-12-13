@@ -29,7 +29,7 @@ export type ByoundProgramFacts = {
   candidaterHref: string;
 };
 
-const NTC = new Set(["ai_business", "sport_business", "real_estate"]);
+const NTC = new Set(["ai_business", "sport_business", "real_estate", "product_builder"]);
 const MEM = new Set(["retail_experience", "merchandising", "luxury_premium", "sport_retail"]);
 const REM = new Set(["ai_management", "business_performance", "transition_innovation"]);
 const RDC = new Set([
@@ -65,6 +65,7 @@ export const BYOUND_PROGRAM_PUBLIC_PATHS: Partial<Record<CfaSpecialization, stri
   ai_business: "/ecole/ntc/ai-business",
   sport_business: "/ecole/ntc/business-sport",
   real_estate: "/ecole/ntc/real-estate",
+  product_builder: "/ecole/ntc/product-builder",
   retail_experience: "/ecole/mem/retail-experience",
   merchandising: "/ecole/mem/merchandising",
   luxury_premium: "/ecole/mem/luxury-premium",

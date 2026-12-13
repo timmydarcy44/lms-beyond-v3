@@ -87,6 +87,7 @@ export function getNeoMegaMenus(routes: EdgeMarketingRoutes): NeoMegaMenuConfig[
               { label: "AI Business", href: routes.ecoleNtcAiBusiness },
               { label: "Business Sport", href: routes.ecoleNtcBusinessSport },
               { label: "Real Estate", href: routes.ecoleNtcRealEstate },
+              { label: "Product Builder", href: routes.ecoleNtcProductBuilder },
             ],
           },
           {

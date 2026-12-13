@@ -12,6 +12,7 @@ import { SOFT_SKILLS } from "@/lib/soft-skills";
 import { EDGE_COLORS, EDGE_GRADIENTS } from "@/lib/edge/edge-brand";
 import { SimpleMarkdownAnalysis } from "@/lib/markdown/render-simple-markdown";
 import { APPRENANT_CARD_BODY } from "@/lib/apprenant/connect-nav";
+import { SoftSkillHoverTip } from "@/components/soft-skills/soft-skill-hover-tip";
 
 type ResultPayload = {
   exists: boolean;
@@ -39,7 +40,17 @@ export default function SoftSkillsResultsPage() {
   const [scores, setScores] = useState<Record<string, number>>({});
   const [aiLoading, setAiLoading] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<string | null>(null);
+  const [fromSurface, setFromSurface] = useState<string | null>(null);
   const aiFetchedRef = useRef(false);
+
+  useEffect(() => {
+    setFromSurface(new URLSearchParams(window.location.search).get("from"));
+  }, []);
+
+  const referentialHref =
+    fromSurface === "salarie"
+      ? "/dashboard/salarie/referentiel-soft-skills"
+      : "/dashboard/apprenant/referentiel-soft-skills";
 
   useEffect(() => {
     const load = async () => {
@@ -256,7 +267,9 @@ export default function SoftSkillsResultsPage() {
                   key={skill.label}
                   className="flex flex-col gap-2 text-xs sm:flex-row sm:items-center sm:gap-4 sm:text-sm"
                 >
-                  <span className="min-w-0 shrink-0 text-white/55 sm:w-44">{skill.label}</span>
+                  <span className="min-w-0 shrink-0 text-white/55 sm:w-44">
+                    <SoftSkillHoverTip skill={skill.label}>{skill.label}</SoftSkillHoverTip>
+                  </span>
                   <div className="min-w-0 flex-1">
                     <div className="h-1.5 rounded-full bg-white/10">
                       <motion.div
@@ -324,6 +337,12 @@ export default function SoftSkillsResultsPage() {
           </div>
 
           <div className="text-center">
+            <Link
+              href={referentialHref}
+              className="mb-4 block text-xs uppercase tracking-[0.2em] text-white/45 hover:text-white/70"
+            >
+              Référentiel des 20 compétences
+            </Link>
             <Link
               href="/dashboard/apprenant"
               className="text-xs uppercase tracking-[0.2em] text-white/45 hover:text-white/70"

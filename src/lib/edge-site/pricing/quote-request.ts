@@ -1,5 +1,5 @@
 import { buildQuote } from "@/lib/edge-site/pricing/quote";
-import type { Commitment, Quote, QuoteInput, RecruitmentPlan } from "@/lib/edge-site/pricing/types";
+import type { Commitment, PricingModule, Quote, QuoteInput, RecruitmentPlan } from "@/lib/edge-site/pricing/types";
 
 export const SAAS_QUOTE_NOTIFY = ["jerome.picot@byound.fr", "timmy.darcy@byound.fr"] as const;
 export const SAAS_QUOTE_SOURCE = "tarifs";
@@ -12,9 +12,20 @@ export type SaasQuoteContact = {
   phone: string;
 };
 
+/** Montants HT / mois après négociation. `null` = sur devis. Clé absente = grille. */
+export type SaasPriceOverrides = Partial<Record<PricingModule, number | null>>;
+
+export type SaasQuoteClientExtras = {
+  addressLines?: string[];
+  siren?: string | null;
+  siret?: string | null;
+};
+
 export type SaasQuoteSnapshot = {
   input: QuoteInput;
-  quote: Pick<Quote, "monthlyCents" | "yearlyCents" | "needsQuote" | "lines">;
+  quote: Pick<Quote, "monthlyCents" | "yearlyCents" | "needsQuote" | "lines" | "learning">;
+  overrides?: SaasPriceOverrides;
+  client?: SaasQuoteClientExtras;
 };
 
 const COMMITMENTS = new Set<Commitment>(["annual", "prepaid", "flexible"]);
@@ -54,15 +65,76 @@ export function parseQuoteInputFromUnknown(raw: unknown): QuoteInput | null {
   };
 }
 
-export function snapshotFromInput(input: QuoteInput): SaasQuoteSnapshot {
-  const quote = buildQuote(input);
+export function parseSaasPriceOverrides(raw: unknown): SaasPriceOverrides | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const body = raw as Record<string, unknown>;
+  const overrides: SaasPriceOverrides = {};
+  for (const key of ["rh", "learning", "recruitment"] as const) {
+    if (!(key in body)) continue;
+    const value = body[key];
+    if (value === null) {
+      overrides[key] = null;
+      continue;
+    }
+    const n = typeof value === "number" ? value : Number.parseInt(String(value ?? ""), 10);
+    if (!Number.isFinite(n)) continue;
+    overrides[key] = Math.max(0, Math.round(n));
+  }
+  return Object.keys(overrides).length ? overrides : undefined;
+}
+
+export function parseSaasClientExtras(raw: unknown): SaasQuoteClientExtras | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const body = raw as Record<string, unknown>;
+  const addressLines = Array.isArray(body.addressLines)
+    ? body.addressLines.map((line) => String(line ?? "").trim()).filter(Boolean)
+    : String(body.address ?? "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+  const siren = String(body.siren ?? "").replace(/\D/g, "") || null;
+  const siret = String(body.siret ?? "").replace(/\D/g, "") || null;
+  if (!addressLines.length && !siren && !siret) return undefined;
+  return { addressLines, siren, siret };
+}
+
+function extractJsonObject(text: string): unknown {
+  const start = text.indexOf("{");
+  if (start < 0) throw new SyntaxError("JSON absent");
+  let depth = 0;
+  for (let i = start; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return JSON.parse(text.slice(start, i + 1));
+    }
+  }
+  return JSON.parse(text.slice(start));
+}
+
+export function snapshotFromInput(
+  input: QuoteInput,
+  extras?: { overrides?: SaasPriceOverrides; client?: SaasQuoteClientExtras },
+): SaasQuoteSnapshot {
+  const catalog = buildQuote(input);
+  const overrides = extras?.overrides;
+  const lines = catalog.lines.map((line) => {
+    if (!overrides || !(line.module in overrides)) return line;
+    return { ...line, monthlyCents: overrides[line.module] ?? null };
+  });
+  const priced = lines.filter((line) => line.monthlyCents != null).map((line) => line.monthlyCents as number);
+  const monthlyCents = priced.reduce((sum, value) => sum + value, 0);
   return {
     input,
+    overrides,
+    client: extras?.client,
     quote: {
-      monthlyCents: quote.monthlyCents,
-      yearlyCents: quote.yearlyCents,
-      needsQuote: quote.needsQuote,
-      lines: quote.lines,
+      monthlyCents,
+      yearlyCents: monthlyCents * 12,
+      needsQuote: lines.length === 0 || lines.some((line) => line.monthlyCents == null),
+      lines,
+      learning: catalog.learning,
     },
   };
 }
@@ -90,10 +162,13 @@ export function parseQuoteSnapshotFromNotes(notes: string | null | undefined): S
   const index = text.lastIndexOf(SAAS_QUOTE_NOTE_MARKER);
   if (index < 0) return null;
   try {
-    const parsed = JSON.parse(text.slice(index + SAAS_QUOTE_NOTE_MARKER.length)) as SaasQuoteSnapshot;
+    const parsed = extractJsonObject(text.slice(index + SAAS_QUOTE_NOTE_MARKER.length)) as SaasQuoteSnapshot;
     const input = parseQuoteInputFromUnknown(parsed?.input);
     if (!input) return null;
-    return snapshotFromInput(input);
+    return snapshotFromInput(input, {
+      overrides: parseSaasPriceOverrides(parsed?.overrides),
+      client: parseSaasClientExtras(parsed?.client),
+    });
   } catch {
     return null;
   }

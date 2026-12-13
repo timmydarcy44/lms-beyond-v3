@@ -6,17 +6,14 @@ import { buildEdgeEmailShell, escapeEdgeEmailHtml } from "@/lib/emails/edge-emai
 import { addCalendarDaysKey } from "@/lib/control/staff-action-owner";
 import { parisTodayKey } from "@/lib/control/staff-action-reminders";
 import { formatEurHt } from "@/lib/edge-site/pricing/format";
-import {
-  SAAS_QUOTE_NOTIFY,
-  commitmentLabel,
-  parseQuoteSnapshotFromNotes,
-} from "@/lib/edge-site/pricing/quote-request";
+import { SAAS_QUOTE_NOTIFY, commitmentLabel } from "@/lib/edge-site/pricing/quote-request";
+import { issueSaasQuotePdf, type SaasQuoteDraftBody } from "@/lib/edge-site/pricing/saas-quote-issue";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   if (!(await isSuperAdmin())) {
@@ -26,22 +23,12 @@ export async function POST(
   const service = getServiceRoleClient();
   if (!service) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
 
-  const { data: deal, error } = await service
-    .from("crm_pipeline_deals")
-    .select("id, company_name, contact_first_name, contact_last_name, email, notes, stage_slug")
-    .eq("id", id)
-    .maybeSingle();
-  if (error || !deal?.id) return NextResponse.json({ error: "Demande introuvable." }, { status: 404 });
+  const body = (await request.json().catch(() => null)) as SaasQuoteDraftBody | null;
+  const issued = await issueSaasQuotePdf(service, id, new Date(), body);
+  if (!issued.ok) return NextResponse.json({ error: issued.error }, { status: issued.status });
+  const { quote } = issued;
 
-  const snapshot = parseQuoteSnapshotFromNotes(deal.notes ? String(deal.notes) : "");
-  if (!snapshot) {
-    return NextResponse.json({ error: "Configuration tarifaire absente sur cette fiche." }, { status: 400 });
-  }
-
-  const contactEmail = String(deal.email ?? "").trim().toLowerCase();
-  const company = String(deal.company_name ?? "Entreprise");
-  const contact = [deal.contact_first_name, deal.contact_last_name].filter(Boolean).join(" ").trim() || company;
-  const lineHtml = snapshot.quote.lines
+  const lineHtml = quote.snapshot.quote.lines
     .map((line) => {
       const amount = line.monthlyCents == null ? "Sur devis" : formatEurHt(line.monthlyCents);
       const detail = line.detail ? ` · ${escapeEdgeEmailHtml(line.detail)}` : "";
@@ -49,25 +36,26 @@ export async function POST(
     })
     .join("");
 
-  if (contactEmail.includes("@")) {
+  if (quote.email.includes("@")) {
     const sent = await sendEmail({
-      to: contactEmail,
+      to: quote.email,
       from: EDGE_COCKPIT_FROM,
       replyTo: SAAS_QUOTE_NOTIFY[0],
       skipBcc: true,
       bcc: [...SAAS_QUOTE_NOTIFY],
-      subject: `Votre devis Byound — ${company}`,
+      subject: `Votre devis Byound ${quote.quoteNumber} — ${quote.company}`,
       html: buildEdgeEmailShell({
         title: "Votre devis Byound",
-        preheader: `${formatEurHt(snapshot.quote.monthlyCents)} HT / mois`,
-        bodyHtml: `<p>Bonjour ${escapeEdgeEmailHtml(contact)},</p>
-<p>Voici le devis correspondant à la configuration demandée sur byound.fr.</p>
-<p><strong>${escapeEdgeEmailHtml(commitmentLabel(snapshot.input.commitment))}</strong></p>
+        preheader: `${quote.quoteNumber} · ${formatEurHt(quote.snapshot.quote.monthlyCents)} HT / mois`,
+        bodyHtml: `<p>Bonjour ${escapeEdgeEmailHtml(quote.contact)},</p>
+<p>Voici le devis <strong>${escapeEdgeEmailHtml(quote.quoteNumber)}</strong> correspondant à la configuration demandée sur byound.fr. Le PDF est joint à ce message.</p>
+<p><strong>${escapeEdgeEmailHtml(commitmentLabel(quote.snapshot.input.commitment))}</strong></p>
 ${lineHtml}
-<p style="font-size:22px;font-weight:700;">${escapeEdgeEmailHtml(formatEurHt(snapshot.quote.monthlyCents))} HT / mois</p>
-<p>soit ${escapeEdgeEmailHtml(formatEurHt(snapshot.quote.yearlyCents))} HT / an.</p>
+<p style="font-size:22px;font-weight:700;">${escapeEdgeEmailHtml(formatEurHt(quote.snapshot.quote.monthlyCents))} HT / mois</p>
+<p>soit ${escapeEdgeEmailHtml(formatEurHt(quote.snapshot.quote.yearlyCents))} HT / an, TVA 20 % applicable.</p>
 <p>Nous vous appelons pour le parcourir ensemble.</p>`,
       }),
+      attachments: [{ filename: quote.filename, content: quote.pdf }],
     });
     if (!sent.success && process.env.RESEND_API_KEY) {
       return NextResponse.json({ error: sent.error || "Envoi du devis impossible." }, { status: 502 });
@@ -75,15 +63,21 @@ ${lineHtml}
   }
 
   const tomorrow = addCalendarDaysKey(parisTodayKey(), 1);
-  const patch = {
-    stage_slug: "proposition_envoyee",
-    next_action: "Appeler pour présenter le devis",
-    next_action_date: tomorrow,
-  };
-  const updated = await service.from("crm_pipeline_deals").update(patch).eq("id", id);
+  const updated = await service
+    .from("crm_pipeline_deals")
+    .update({
+      stage_slug: "proposition_envoyee",
+      next_action: "Appeler pour présenter le devis",
+      next_action_date: tomorrow,
+    })
+    .eq("id", id);
   if (updated.error) {
     console.warn("[saas-quote-issue]", updated.error.message);
   }
 
-  return NextResponse.json({ ok: true, emailed: contactEmail.includes("@") });
+  return NextResponse.json({
+    ok: true,
+    emailed: quote.email.includes("@"),
+    quoteNumber: quote.quoteNumber,
+  });
 }

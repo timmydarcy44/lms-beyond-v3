@@ -8,6 +8,7 @@ import { KpiCard, SegmentedFilter } from "@/components/control/chrome";
 import { SectionCard } from "@/components/control/ui";
 import { surmesureDetailHref } from "@/lib/training-courses/surmesure-ui";
 import { staffOwnerMatches } from "@/lib/control/staff-action-owner";
+import { SaasQuoteEditor } from "@/components/control/saas-quote-editor";
 import type { TodayAction, TodayChannel, TodayHome, TodaySaasQuote } from "@/lib/control/today";
 
 function formatDay(date: string) {
@@ -33,12 +34,10 @@ function channelIcon(channel: TodayChannel) {
 
 function SaasQuoteRow({
   item,
-  busy,
-  onIssue,
+  onOpen,
 }: {
   item: TodaySaasQuote;
-  busy: boolean;
-  onIssue: () => void;
+  onOpen: () => void;
 }) {
   const callHref = `/super/agenda?new=1&deal=${encodeURIComponent(item.id)}&company=${encodeURIComponent(item.companyName)}&contact=${encodeURIComponent(item.contactName)}&email=${encodeURIComponent(item.email)}&title=${encodeURIComponent(`Appel devis SaaS — ${item.companyName}`)}`;
   return (
@@ -56,11 +55,10 @@ function SaasQuoteRow({
         </span>
         <button
           type="button"
-          disabled={busy}
-          onClick={onIssue}
+          onClick={onOpen}
           className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#0B1220]"
         >
-          {busy ? "Envoi…" : "Créer le devis"}
+          Ouvrir le devis
         </button>
         <Link href={callHref} className="rounded-full border border-[#26304F] px-3 py-1 text-sm">
           Prévoir un appel
@@ -79,7 +77,7 @@ function actionLink(action: TodayAction) {
   return { label: "Ouvrir", href: `/super/crm/pipeline-btob/${action.id}` };
 }
 
-export function TodayHome({ data }: { data: TodayHome }) {
+export function TodayHome({ data, openSaasId }: { data: TodayHome; openSaasId?: string }) {
   const router = useRouter();
   const [scope, setScope] = useState<"me" | "team">(
     data.prospects.some((owner) => staffOwnerMatches(data.email, owner)) ||
@@ -88,6 +86,7 @@ export function TodayHome({ data }: { data: TodayHome }) {
       : "team",
   );
   const [busy, setBusy] = useState("");
+  const [editingSaasId, setEditingSaasId] = useState(openSaasId ?? "");
   const today = new Date();
   const todayKey = data.todayKey;
   const tomorrowKey = data.tomorrowKey;
@@ -122,18 +121,6 @@ export function TodayHome({ data }: { data: TodayHome }) {
       body: JSON.stringify({ id }),
     });
     setBusy("");
-    router.refresh();
-  }
-
-  async function issueSaasQuote(id: string) {
-    setBusy(id);
-    const response = await fetch(`/api/super/saas-quote-requests/${id}/issue`, { method: "POST" });
-    setBusy("");
-    if (!response.ok) {
-      const payload = (await response.json().catch(() => ({}))) as { error?: string };
-      window.alert(payload.error || "Impossible de créer le devis.");
-      return;
-    }
     router.refresh();
   }
 
@@ -172,7 +159,7 @@ export function TodayHome({ data }: { data: TodayHome }) {
               {data.saasQuotes.length} devis SaaS à créer
             </span>
             {" "}
-            — un clic envoie le devis, puis prévoyez l’appel.
+            — ouvrez, ajustez si besoin, puis envoyez.
           </p>
         </div>
       ) : null}
@@ -231,7 +218,7 @@ export function TodayHome({ data }: { data: TodayHome }) {
           <SectionCard
             color="#3E63E6"
             title="Devis SaaS"
-            subtitle="Configurateur /tarifs — créer le devis en un clic, puis l’appel"
+            subtitle="Configurateur /tarifs — aperçu, négociation, puis envoi"
           >
             <ul className="divide-y divide-[#1A2340]">
               {data.saasQuotes.length === 0 ? (
@@ -241,8 +228,7 @@ export function TodayHome({ data }: { data: TodayHome }) {
                 <SaasQuoteRow
                   key={item.id}
                   item={item}
-                  busy={busy === item.id}
-                  onIssue={() => void issueSaasQuote(item.id)}
+                  onOpen={() => setEditingSaasId(item.id)}
                 />
               ))}
             </ul>
@@ -449,6 +435,16 @@ export function TodayHome({ data }: { data: TodayHome }) {
           </SectionCard>
         </div>
       </div>
+      {editingSaasId ? (
+        <SaasQuoteEditor
+          dealId={editingSaasId}
+          onClose={() => setEditingSaasId("")}
+          onSent={() => {
+            setEditingSaasId("");
+            router.refresh();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

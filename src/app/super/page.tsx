@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function SuperDashboard({
   searchParams,
 }: {
-  searchParams: Promise<{ space?: string }>;
+  searchParams: Promise<{ space?: string; saas?: string }>;
 }) {
   const supabase = await getServerClient();
   if (!supabase) redirect("/login");
@@ -27,5 +27,5 @@ export default async function SuperDashboard({
     email: user?.email,
     user_metadata: (user?.user_metadata ?? {}) as Record<string, unknown>,
   });
-  return <TodayHome data={data} />;
+  return <TodayHome data={data} openSaasId={sp.saas} />;
 }

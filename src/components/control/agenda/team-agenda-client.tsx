@@ -45,6 +45,23 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
     if (window.localStorage.getItem("byound-agenda-actions-open") === "0") setActionsOpen(false);
   }, []);
 
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setEventModal({
+      title: searchParams.get("title") || "Appel devis SaaS",
+      type: "rdv_prospect",
+      locationType: "telephone",
+      organizationName: searchParams.get("company") || "",
+      pipelineDealId: searchParams.get("deal") || "",
+      contactName: searchParams.get("contact") || "",
+      contactEmail: searchParams.get("email") || "",
+    });
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("new");
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function toggleActionsPanel() {
     setActionsOpen((open) => {
       const next = !open;

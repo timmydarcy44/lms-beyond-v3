@@ -8,7 +8,7 @@ import { KpiCard, SegmentedFilter } from "@/components/control/chrome";
 import { SectionCard } from "@/components/control/ui";
 import { surmesureDetailHref } from "@/lib/training-courses/surmesure-ui";
 import { staffOwnerMatches } from "@/lib/control/staff-action-owner";
-import type { TodayAction, TodayChannel, TodayHome } from "@/lib/control/today";
+import type { TodayAction, TodayChannel, TodayHome, TodaySaasQuote } from "@/lib/control/today";
 
 function formatDay(date: string) {
   return new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
@@ -29,6 +29,45 @@ function channelIcon(channel: TodayChannel) {
   if (channel === "call") return <Phone className="h-4 w-4" />;
   if (channel === "email") return <Mail className="h-4 w-4" />;
   return <Mail className="h-4 w-4" />;
+}
+
+function SaasQuoteRow({
+  item,
+  busy,
+  onIssue,
+}: {
+  item: TodaySaasQuote;
+  busy: boolean;
+  onIssue: () => void;
+}) {
+  const callHref = `/super/agenda?new=1&deal=${encodeURIComponent(item.id)}&company=${encodeURIComponent(item.companyName)}&contact=${encodeURIComponent(item.contactName)}&email=${encodeURIComponent(item.email)}&title=${encodeURIComponent(`Appel devis SaaS — ${item.companyName}`)}`;
+  return (
+    <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{item.companyName}</span>
+        <span className="block truncate text-[12px] text-[#9AA3BD]">
+          {[item.contactName, item.email, item.commitment].filter(Boolean).join(" · ")}
+        </span>
+      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-[#C4BAFF]">
+          {item.monthlyCents > 0 ? euros(item.monthlyCents) : "Sur devis"}
+          {item.monthlyCents > 0 ? " HT / mois" : ""}
+        </span>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onIssue}
+          className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#0B1220]"
+        >
+          {busy ? "Envoi…" : "Créer le devis"}
+        </button>
+        <Link href={callHref} className="rounded-full border border-[#26304F] px-3 py-1 text-sm">
+          Prévoir un appel
+        </Link>
+      </div>
+    </li>
+  );
 }
 
 function actionLink(action: TodayAction) {
@@ -86,6 +125,18 @@ export function TodayHome({ data }: { data: TodayHome }) {
     router.refresh();
   }
 
+  async function issueSaasQuote(id: string) {
+    setBusy(id);
+    const response = await fetch(`/api/super/saas-quote-requests/${id}/issue`, { method: "POST" });
+    setBusy("");
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      window.alert(payload.error || "Impossible de créer le devis.");
+      return;
+    }
+    router.refresh();
+  }
+
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -110,6 +161,21 @@ export function TodayHome({ data }: { data: TodayHome }) {
           ))}
         </div>
       </div>
+
+      {data.saasQuotes.length > 0 ? (
+        <div
+          id="saas-quotes"
+          className="rounded-2xl border border-[#3E63E6]/50 bg-[#151A33] px-4 py-3 text-sm text-[#C9D2E8]"
+        >
+          <p>
+            <span className="font-semibold text-white">
+              {data.saasQuotes.length} devis SaaS à créer
+            </span>
+            {" "}
+            — un clic envoie le devis, puis prévoyez l’appel.
+          </p>
+        </div>
+      ) : null}
 
       {dueToday.length + dueTomorrow.length > 0 ? (
         <div className="rounded-2xl border border-[#6E5BFF]/40 bg-[#151A33] px-4 py-3 text-sm text-[#C9D2E8]">
@@ -162,6 +228,26 @@ export function TodayHome({ data }: { data: TodayHome }) {
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)]">
         <div className="space-y-4">
+          <SectionCard
+            color="#3E63E6"
+            title="Devis SaaS"
+            subtitle="Configurateur /tarifs — créer le devis en un clic, puis l’appel"
+          >
+            <ul className="divide-y divide-[#1A2340]">
+              {data.saasQuotes.length === 0 ? (
+                <li className="py-6 text-sm text-[#9AA3BD]">Aucune demande de devis SaaS en attente.</li>
+              ) : null}
+              {data.saasQuotes.map((item) => (
+                <SaasQuoteRow
+                  key={item.id}
+                  item={item}
+                  busy={busy === item.id}
+                  onIssue={() => void issueSaasQuote(item.id)}
+                />
+              ))}
+            </ul>
+          </SectionCard>
+
           <SectionCard
             color="#F2CF6B"
             title="Demandes de formation"

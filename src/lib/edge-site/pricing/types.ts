@@ -1,4 +1,4 @@
-export type Commitment = "annual" | "flexible";
+export type Commitment = "annual" | "prepaid" | "flexible";
 export type RecruitmentPlan = "essential" | "pro" | "enterprise";
 export type PricingModule = "rh" | "learning" | "recruitment";
 

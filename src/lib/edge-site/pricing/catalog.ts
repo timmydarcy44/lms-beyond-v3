@@ -1,7 +1,9 @@
-import type { RecruitmentPlan } from "@/lib/edge-site/pricing/types";
+import type { Commitment, RecruitmentPlan } from "@/lib/edge-site/pricing/types";
 
-/** Prix de référence (engagement 12 mois). Sans engagement : +20 %. */
+/** Prix de référence (engagement 12 mois, paiement mensuel). */
 export const FLEXIBLE_UPLIFT_BPS = 20;
+/** Remise si paiement de l’année en une fois (déjà utilisée sur la grille EDGE). */
+export const ANNUAL_PAYMENT_DISCOUNT_BPS = 20;
 export const LIST_LEARNING_UNIT_CENTS = 800;
 
 export type RhBand = {
@@ -66,7 +68,12 @@ export function recruitmentPlan(id: RecruitmentPlan): RecruitmentOffer {
   return RECRUITMENT_PLANS.find((plan) => plan.id === id) ?? RECRUITMENT_PLANS[1];
 }
 
-export function applyCommitment(cents: number, flexible: boolean): number {
-  if (!flexible) return cents;
-  return Math.round((cents * (100 + FLEXIBLE_UPLIFT_BPS)) / 100);
+export function applyCommitment(cents: number, commitment: Commitment): number {
+  if (commitment === "flexible") {
+    return Math.round((cents * (100 + FLEXIBLE_UPLIFT_BPS)) / 100);
+  }
+  if (commitment === "prepaid") {
+    return Math.round((cents * (100 - ANNUAL_PAYMENT_DISCOUNT_BPS)) / 100);
+  }
+  return cents;
 }

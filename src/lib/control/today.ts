@@ -14,6 +14,7 @@ import {
   parisTodayKey,
   type StaffDatedAction,
 } from "@/lib/control/staff-action-reminders";
+import { commitmentLabel, parseQuoteSnapshotFromNotes } from "@/lib/edge-site/pricing/quote-request";
 
 export type TodayChannel = "linkedin" | "call" | "email" | "other";
 
@@ -54,6 +55,17 @@ export type TodayAcceptedProposal = {
   acceptedAt: string;
 };
 
+export type TodaySaasQuote = {
+  id: string;
+  companyName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  monthlyCents: number;
+  yearlyCents: number;
+  commitment: string;
+};
+
 export type TodayHome = {
   firstName: string;
   email: string;
@@ -68,6 +80,7 @@ export type TodayHome = {
   incomingDemandes: TodayIncomingDemande[];
   incomingSurmesure: TodayIncomingDemande[];
   acceptedProposals: TodayAcceptedProposal[];
+  saasQuotes: TodaySaasQuote[];
   cfa: {
     candidates: number;
     active: number;
@@ -140,6 +153,7 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
     incomingDemandes: [],
     incomingSurmesure: [],
     acceptedProposals: [],
+    saasQuotes: [],
     cfa: { candidates: 0, active: 0, review: 0, withoutCompany: 0 },
   };
   if (!db) return empty;
@@ -350,7 +364,33 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
       acceptedAt: text(row.proposal_accepted_at),
     }));
 
+  const saasQuery = await db
+    .from("crm_pipeline_deals")
+    .select("id, company_name, contact_first_name, contact_last_name, email, phone, notes, stage_slug, source")
+    .eq("source", "tarifs")
+    .eq("stage_slug", "proposition_a_faire")
+    .limit(20);
+  const saasQuotes: TodaySaasQuote[] = ((saasQuery.error ? [] : saasQuery.data) ?? []).map((row) => {
+    const snapshot = parseQuoteSnapshotFromNotes(text(row.notes));
+    return {
+      id: text(row.id),
+      companyName: text(row.company_name) || "Entreprise",
+      contactName: `${text(row.contact_first_name)} ${text(row.contact_last_name)}`.trim(),
+      email: text(row.email),
+      phone: text(row.phone),
+      monthlyCents: snapshot?.quote.monthlyCents ?? 0,
+      yearlyCents: snapshot?.quote.yearlyCents ?? 0,
+      commitment: snapshot ? commitmentLabel(snapshot.input.commitment) : "",
+    };
+  });
+
   const alerts: TodayAlert[] = [
+    {
+      id: "saas-quotes",
+      label: "devis SaaS à créer",
+      href: "/super#saas-quotes",
+      count: saasQuotes.length,
+    },
     {
       id: "incoming",
       label: "demandes de formation",
@@ -392,6 +432,7 @@ export async function loadTodayHome(user: { email?: string | null; user_metadata
     incomingDemandes,
     incomingSurmesure,
     acceptedProposals,
+    saasQuotes,
     cfa,
   };
   } catch {

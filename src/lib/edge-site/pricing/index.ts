@@ -8,6 +8,7 @@ export type {
   RecruitmentPlan,
 } from "@/lib/edge-site/pricing/types";
 export {
+  ANNUAL_PAYMENT_DISCOUNT_BPS,
   FLEXIBLE_UPLIFT_BPS,
   LEARNING_BANDS,
   LIST_LEARNING_UNIT_CENTS,

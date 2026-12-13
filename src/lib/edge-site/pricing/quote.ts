@@ -61,13 +61,12 @@ export function computeLearning(requestedRaw: number): LearningComputation {
 
 export function buildQuote(input: QuoteInput): Quote {
   const employees = clampCount(input.employees);
-  const flexible = input.commitment === "flexible";
   const lines: QuoteLine[] = [];
   let learningMeta: LearningQuoteMeta | undefined;
 
   if (input.rh) {
     const band = rhBandFor(employees);
-    const monthly = band.monthlyCents == null ? null : applyCommitment(band.monthlyCents, flexible);
+    const monthly = band.monthlyCents == null ? null : applyCommitment(band.monthlyCents, input.commitment);
     lines.push({
       module: "rh",
       label: "Byound RH",
@@ -96,14 +95,14 @@ export function buildQuote(input: QuoteInput): Quote {
       lines.push({
         module: "learning",
         label: "Byound Learning",
-        monthlyCents: applyCommitment(computed.monthlyCents, flexible),
+        monthlyCents: applyCommitment(computed.monthlyCents, input.commitment),
         detail: `${computed.billedLicences} licence${computed.billedLicences > 1 ? "s" : ""}`,
       });
       learningMeta = {
         requested: computed.requested,
         billedLicences: computed.billedLicences,
         spareLicences: computed.spareLicences,
-        unitCents: applyCommitment(computed.unitCents, flexible),
+        unitCents: applyCommitment(computed.unitCents, input.commitment),
         volumeDiscountPct: computed.volumeDiscountPct,
       };
     }
@@ -114,7 +113,7 @@ export function buildQuote(input: QuoteInput): Quote {
     lines.push({
       module: "recruitment",
       label: `Byound Recruitment ${plan.label}`,
-      monthlyCents: applyCommitment(plan.monthlyCents, flexible),
+      monthlyCents: applyCommitment(plan.monthlyCents, input.commitment),
       detail: `${plan.simultaneousOffers} offres simultanées · ${plan.evaluationsPerMonth} évaluations / mois`,
     });
   }

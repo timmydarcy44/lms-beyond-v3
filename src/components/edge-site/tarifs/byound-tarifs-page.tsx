@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { cn } from "@/lib/utils";
 import {
   RECRUITMENT_PLANS,
@@ -26,8 +26,8 @@ const FAQ = [
     a: "Oui. RH, Learning et Recruitment s'utilisent séparément ou ensemble. Vous pouvez ajouter un module à tout moment.",
   },
   {
-    q: "Quelle différence entre engagement annuel et sans engagement ?",
-    a: "Les tarifs affichés correspondent à un engagement de 12 mois, payable mensuellement ou annuellement. Sans engagement, les tarifs sont majorés de 20 % et facturés chaque mois.",
+    q: "Quelle différence entre engagement annuel, paiement annuel et sans engagement ?",
+    a: "Les tarifs affichés correspondent à un engagement de 12 mois, payé chaque mois. Le paiement annuel règle les 12 mois en une fois, avec 20 % de remise. Sans engagement, les tarifs sont majorés de 20 % et facturés chaque mois.",
   },
   {
     q: "Comment est calculé le prix de Learning ?",
@@ -101,6 +101,152 @@ function Switch({
   );
 }
 
+function QuoteLeadModal({
+  amountLabel,
+  quoteInput,
+  onClose,
+}: {
+  amountLabel: string;
+  quoteInput: {
+    employees: number;
+    rh: boolean;
+    learning: { enabled: boolean; learners: number };
+    recruitment: { enabled: boolean; plan: RecruitmentPlan };
+    commitment: Commitment;
+  };
+  onClose: () => void;
+}) {
+  const [companyName, setCompanyName] = useState("");
+  const [contactName, setContactName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [website, setWebsite] = useState("");
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/public/saas-quote-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          companyName,
+          contactName,
+          email,
+          phone,
+          website,
+          quote: quoteInput,
+        }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setError(payload.error || "Envoi impossible pour le moment.");
+        return;
+      }
+      setSent(true);
+    } catch {
+      setError("Envoi impossible pour le moment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0B1220]/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="quote-lead-title">
+      <div className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-[0_24px_80px_rgba(15,30,80,0.28)]">
+        {sent ? (
+          <div>
+            <h2 id="quote-lead-title" className="text-xl font-extrabold tracking-[-0.03em]">
+              Demande envoyée
+            </h2>
+            <p className="mt-2 text-sm text-[#4A5468]">
+              Nous préparons votre devis {amountLabel} HT / mois et nous vous appelons pour le parcourir.
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-full bg-[#1E40AF] text-sm font-semibold text-white"
+            >
+              Fermer
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={(event) => void submit(event)} className="space-y-3">
+            <h2 id="quote-lead-title" className="text-xl font-extrabold tracking-[-0.03em]">
+              Obtenir mon devis
+            </h2>
+            <p className="text-sm text-[#4A5468]">
+              Configuration : {amountLabel} HT / mois. Un conseiller vous envoie le devis et planifie l’appel.
+            </p>
+            <label className="block text-sm font-semibold">
+              Entreprise
+              <input
+                required
+                value={companyName}
+                onChange={(event) => setCompanyName(event.target.value)}
+                className="mt-1 h-11 w-full rounded-2xl border border-[#E3E8F2] px-4 font-normal"
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              Nom et prénom
+              <input
+                required
+                value={contactName}
+                onChange={(event) => setContactName(event.target.value)}
+                className="mt-1 h-11 w-full rounded-2xl border border-[#E3E8F2] px-4 font-normal"
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              E-mail professionnel
+              <input
+                required
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="mt-1 h-11 w-full rounded-2xl border border-[#E3E8F2] px-4 font-normal"
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              Téléphone
+              <input
+                required
+                type="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                className="mt-1 h-11 w-full rounded-2xl border border-[#E3E8F2] px-4 font-normal"
+              />
+            </label>
+            <div className="hidden" aria-hidden>
+              <input tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
+            </div>
+            {error ? <p className="text-sm text-[#B42318]">{error}</p> : null}
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-[#E3E8F2] text-sm font-semibold"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-[#1E40AF] text-sm font-semibold text-white"
+              >
+                {busy ? "Envoi…" : "Envoyer"}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function quoteAmountLabel(
   quote: ReturnType<typeof buildQuote>,
   active: boolean,
@@ -122,6 +268,7 @@ export function ByoundTarifsPage({ demoHref, catalogHref, className }: Props) {
   const [cardInView, setCardInView] = useState(true);
   const [ctaInView, setCtaInView] = useState(false);
   const [liveAmount, setLiveAmount] = useState("");
+  const [quoteLeadOpen, setQuoteLeadOpen] = useState(false);
   const quoteCardRef = useRef<HTMLElement | null>(null);
   const ctaRef = useRef<HTMLElement | null>(null);
 
@@ -197,37 +344,36 @@ export function ByoundTarifsPage({ demoHref, catalogHref, className }: Props) {
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/70">
           Votre abonnement personnalisé
         </p>
-        <div className="mt-3 inline-flex rounded-full bg-white/10 p-1 text-[13px]">
-          <button
-            type="button"
-            className={cn(
-              "h-9 rounded-full px-3 font-semibold",
-              commitment === "annual" ? "bg-white text-[#16307E]" : "text-white",
-            )}
-            onClick={() => setCommitment("annual")}
-          >
-            Engagement annuel
-          </button>
-          <button
-            type="button"
-            className={cn(
-              "h-9 rounded-full px-3 font-semibold",
-              commitment === "flexible" ? "bg-white text-[#16307E]" : "text-white",
-            )}
-            onClick={() => setCommitment("flexible")}
-          >
-            Sans engagement
-          </button>
+        <div className="mt-3 flex flex-wrap gap-1 rounded-[22px] bg-white/10 p-1 text-[12px]">
+          {(
+            [
+              { id: "annual" as const, label: "Engagement annuel" },
+              { id: "prepaid" as const, label: "Paiement annuel" },
+              { id: "flexible" as const, label: "Sans engagement" },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={cn(
+                "h-9 flex-1 rounded-full px-2 font-semibold",
+                commitment === option.id ? "bg-white text-[#16307E]" : "text-white",
+              )}
+              onClick={() => setCommitment(option.id)}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
         <p className="mt-5 text-[46px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">
           {amountLabel}
         </p>
         {active ? (
           <p className="mt-2 text-sm text-white/80">
-            HT / mois · soit{" "}
+            {commitment === "prepaid" ? "HT / mois équivalent · " : "HT / mois · soit "}
             {quote.needsQuote && quote.monthlyCents === 0
               ? "devis"
-              : `${formatEurHt(quote.yearlyCents)} HT / an`}
+              : `${formatEurHt(quote.yearlyCents)} HT / an${commitment === "prepaid" ? " (−20 %)" : ""}`}
           </p>
         ) : (
           <p className="mt-2 text-sm text-white/80">Activez au moins une solution</p>
@@ -247,16 +393,20 @@ export function ByoundTarifsPage({ demoHref, catalogHref, className }: Props) {
               ))
             : null}
         </div>
-        <a
-          href={quoteHref}
-          className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-[#16307E]"
+        <button
+          type="button"
+          disabled={!active}
+          onClick={() => setQuoteLeadOpen(true)}
+          className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-[#16307E] disabled:opacity-50"
         >
           Obtenir mon devis
-        </a>
+        </button>
         <p className="mt-3 text-xs text-white/70">
           {commitment === "annual"
-            ? "Engagement 12 mois, paiement mensuel ou annuel."
-            : "Sans engagement : tarifs majorés de 20 %, paiement mensuel."}
+            ? "Engagement 12 mois, paiement mensuel."
+            : commitment === "prepaid"
+              ? "Paiement annuel en une fois : 20 % de remise."
+              : "Sans engagement : tarifs majorés de 20 %, paiement mensuel."}
         </p>
       </div>
     </aside>
@@ -692,15 +842,19 @@ export function ByoundTarifsPage({ demoHref, catalogHref, className }: Props) {
               {liveAmount} hors taxes par mois
             </span>
           </div>
-          <a
-            href={quoteHref}
+          <button
+            type="button"
             tabIndex={showFloatingBar ? 0 : -1}
+            onClick={() => setQuoteLeadOpen(true)}
             className="inline-flex h-10 shrink-0 items-center rounded-full bg-white px-4 text-sm font-semibold text-[#16307E]"
           >
             Obtenir mon devis
-          </a>
+          </button>
         </div>
       </div>
+      {quoteLeadOpen ? (
+        <QuoteLeadModal amountLabel={amountLabel} quoteInput={input} onClose={() => setQuoteLeadOpen(false)} />
+      ) : null}
     </div>
   );
 }

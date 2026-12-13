@@ -28,6 +28,21 @@ describe("Byound pricing quote", () => {
     expect(quote.lines.map((line) => line.monthlyCents)).toEqual([99_000, 90_000, 29_900]);
   });
 
+  it("même cas, paiement annuel (−20 %)", () => {
+    const quote = buildQuote(
+      input({
+        employees: 120,
+        rh: true,
+        learning: { enabled: true, learners: 120 },
+        recruitment: { enabled: true, plan: "pro" },
+        commitment: "prepaid",
+      }),
+    );
+    expect(quote.monthlyCents).toBe(175_120);
+    expect(quote.yearlyCents).toBe(2_101_440);
+    expect(quote.lines.map((line) => line.monthlyCents)).toEqual([79_200, 72_000, 23_920]);
+  });
+
   it("même cas, sans engagement", () => {
     const quote = buildQuote(
       input({

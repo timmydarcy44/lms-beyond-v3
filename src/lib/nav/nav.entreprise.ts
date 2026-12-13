@@ -163,11 +163,16 @@ const FORMATION_ONLY_ENTRIES: NavEntryConfig[] = [
   },
 ];
 
-export function entrepriseProfileLinks(formationOnly: boolean) {
+export function entrepriseProfileLinks(
+  formationOnly: boolean,
+  options?: { saasLocked?: boolean },
+) {
   const links = [
     { label: "Mon compte", href: "/dashboard/entreprise/compte" },
     { label: "Messages", href: "/dashboard/entreprise/messages" },
-    ...(!formationOnly ? [{ label: "Tarifs", href: "/dashboard/entreprise/abonnement" }] : []),
+    ...(!formationOnly || options?.saasLocked
+      ? [{ label: "Tarifs", href: "/dashboard/entreprise/abonnement" }]
+      : []),
     { label: "Aide", href: "/dashboard/entreprise/aide" },
     { label: "Réclamation", href: "/dashboard/entreprise/reclamation" },
     { label: "Paramètres", href: "/dashboard/entreprise/parametres" },
@@ -175,13 +180,51 @@ export function entrepriseProfileLinks(formationOnly: boolean) {
   return links;
 }
 
+const SAAS_LOCKED_ENTRIES: NavEntryConfig[] = [
+  {
+    type: "theme",
+    theme: {
+      id: "avec-byound",
+      label: "Avec Byound",
+      icon: "sparkles",
+      items: [
+        { id: "catalogue", label: "Catalogue Byound", href: "/dashboard/entreprise/formations/demander" },
+        {
+          id: "demander-surmesure",
+          label: "Créer et demander à Byound",
+          href: "/dashboard/entreprise/formations/demander-surmesure",
+          accent: "create",
+        },
+        { id: "suivi", label: "Suivi des formations", href: "/dashboard/entreprise/formations/suivi" },
+        {
+          id: "propositions",
+          label: "Propositions",
+          href: "/dashboard/entreprise/formations/propositions",
+          countKey: "pendingProposals",
+        },
+        {
+          id: "documents",
+          label: "Devis et factures",
+          href: "/dashboard/entreprise/formations/documents",
+          countKey: "docsUrgent",
+        },
+      ],
+    },
+  },
+];
+
 export function buildEntrepriseNav(input: {
   formationOnly: boolean;
+  saasLocked?: boolean;
   hasApprentices?: boolean;
   tutors?: Array<{ id: string; firstName: string; lastName: string }>;
   pulseEnabled?: boolean;
 }): SidebarSpaceConfig {
-  const source = input.formationOnly ? FORMATION_ONLY_ENTRIES : FULL_ENTRIES;
+  const source = input.formationOnly
+    ? FORMATION_ONLY_ENTRIES
+    : input.saasLocked
+      ? SAAS_LOCKED_ENTRIES
+      : FULL_ENTRIES;
   const entries: NavEntryConfig[] = source.map((entry) =>
     entry.type === "theme"
       ? { type: "theme", theme: { ...entry.theme, items: [...entry.theme.items] } }
@@ -193,7 +236,7 @@ export function buildEntrepriseNav(input: {
       entry.theme.items = entry.theme.items.filter((item) => item.id !== "pulse");
     }
   }
-  if (!input.formationOnly && input.hasApprentices) {
+  if (!input.formationOnly && !input.saasLocked && input.hasApprentices) {
     const tutorItems =
       input.tutors && input.tutors.length > 0
         ? input.tutors.map((tutor) => ({
@@ -216,7 +259,7 @@ export function buildEntrepriseNav(input: {
       linkLabel: "Faire une demande →",
       href: "/dashboard/entreprise/formations/demander",
     },
-    profileLinks: entrepriseProfileLinks(input.formationOnly),
+    profileLinks: entrepriseProfileLinks(input.formationOnly, { saasLocked: input.saasLocked }),
     entries,
   };
 }

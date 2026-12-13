@@ -1,16 +1,38 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useOptionalEnterpriseOverviewContext } from "@/components/enterprise/enterprise-overview-provider";
-import { isSaasLockedAllowedPath, orgHasSaasAccess } from "@/lib/entreprise/saas-access";
+import {
+  isSaasLockedAllowedPath,
+  orgHasSaasAccess,
+  SAAS_LOCK_HOME,
+} from "@/lib/entreprise/saas-access";
 
 export function SaasLockGate({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "";
+  const router = useRouter();
   const overview = useOptionalEnterpriseOverviewContext();
   const org = overview?.data?.organisation;
   const ready = Boolean(overview?.data);
+
+  const unlocked =
+    !ready ||
+    orgHasSaasAccess({
+      saas_access: org?.saas_access,
+      edge_offer: org?.edge_offer,
+      created_at: org?.created_at,
+      super_admin_preview: overview?.data?.super_admin_preview,
+    });
+
+  useEffect(() => {
+    if (!ready || unlocked) return;
+    if (pathname === "/dashboard/entreprise") {
+      router.replace(SAAS_LOCK_HOME);
+    }
+  }, [pathname, ready, router, unlocked]);
 
   if (isSaasLockedAllowedPath(pathname)) {
     return <>{children}</>;
@@ -19,12 +41,6 @@ export function SaasLockGate({ children }: { children: ReactNode }) {
   if (!ready) {
     return <div className="min-h-[40vh] bg-[#F4F4F1]" aria-busy="true" />;
   }
-
-  const unlocked = orgHasSaasAccess({
-    saas_access: org?.saas_access,
-    edge_offer: org?.edge_offer,
-    super_admin_preview: overview?.data?.super_admin_preview,
-  });
 
   if (unlocked) return <>{children}</>;
 

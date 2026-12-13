@@ -297,6 +297,7 @@ export async function verifyEntrepriseCode(
       await db.from("signup_requests").update({ verified_at: new Date().toISOString() }).eq("id", open.id);
     }
     if (organizationId) {
+      await db.from("organizations").update({ saas_access: false }).eq("id", organizationId);
       await ensureCfaSignupCompany(db, {
         organizationId,
         companyName: open.company || "",

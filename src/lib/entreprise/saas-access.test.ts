@@ -2,23 +2,36 @@ import { describe, expect, it } from "vitest";
 import { isSaasLockedAllowedPath, orgHasSaasAccess } from "@/lib/entreprise/saas-access";
 
 describe("orgHasSaasAccess", () => {
-  it("verrouille une inscription self-serve", () => {
-    expect(orgHasSaasAccess({ saas_access: false })).toBe(false);
+  it("verrouille une inscription self-serve récente, même si saas_access est encore true", () => {
+    expect(
+      orgHasSaasAccess({
+        saas_access: true,
+        created_at: "2026-12-13T14:00:00.000Z",
+      }),
+    ).toBe(false);
   });
 
-  it("ouvre les organisations existantes (défaut)", () => {
+  it("ouvre les organisations existantes (avant le 13/12/2026)", () => {
+    expect(orgHasSaasAccess({ created_at: "2026-11-01T00:00:00.000Z" })).toBe(true);
     expect(orgHasSaasAccess({})).toBe(true);
-    expect(orgHasSaasAccess({ saas_access: true })).toBe(true);
   });
 
   it("ouvre si une offre EDGE est déjà posée", () => {
-    expect(orgHasSaasAccess({ saas_access: false, edge_offer: "learning" })).toBe(true);
+    expect(
+      orgHasSaasAccess({
+        saas_access: false,
+        edge_offer: "learning",
+        created_at: "2026-12-13T14:00:00.000Z",
+      }),
+    ).toBe(true);
   });
 });
 
 describe("isSaasLockedAllowedPath", () => {
-  it("laisse le catalogue organisme et le compte", () => {
+  it("laisse le canal Avec Byound et le compte", () => {
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/demander")).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/demander-surmesure")).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/suivi")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/compte")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/abonnement")).toBe(true);
   });

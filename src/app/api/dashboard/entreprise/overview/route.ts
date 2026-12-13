@@ -121,7 +121,7 @@ async function buildOverviewResponse() {
   ] = await Promise.all([
     service
       .from("organizations")
-      .select("id, name, logo_url, formation_only, saas_access, edge_offer")
+      .select("id, name, logo_url, formation_only, saas_access, edge_offer, created_at")
       .eq("id", orgId)
       .maybeSingle(),
     service
@@ -179,6 +179,7 @@ async function buildOverviewResponse() {
     formation_only?: boolean | null;
     saas_access?: boolean | null;
     edge_offer?: string | null;
+    created_at?: string | null;
   } | null;
   if (orgErr || !orgRow) {
     if (
@@ -187,7 +188,7 @@ async function buildOverviewResponse() {
     ) {
       const { data: orgMinimal, error: orgMinimalErr } = await service
         .from("organizations")
-        .select("id, name")
+        .select("id, name, created_at")
         .eq("id", orgId)
         .maybeSingle();
       if (orgMinimalErr || !orgMinimal) {
@@ -372,8 +373,9 @@ async function buildOverviewResponse() {
       name: String(orgRow?.name ?? ""),
       logo_url: String(orgRow?.logo_url ?? "").trim() || null,
       formation_only: Boolean(orgRow?.formation_only),
-      saas_access: orgRow?.saas_access !== false,
+      saas_access: typeof orgRow?.saas_access === "boolean" ? orgRow.saas_access : null,
       edge_offer: orgRow?.edge_offer ?? null,
+      created_at: orgRow?.created_at ?? null,
     },
     kpis: {
       employees_total: employeesTotal,

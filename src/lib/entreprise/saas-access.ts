@@ -1,20 +1,26 @@
 /** Compte entreprise sans abonnement SaaS : RH, LMS et recrutement verrouillés. */
 
+/** Inscriptions à partir de cette date : verrouillées tant qu’il n’y a pas d’offre / flag. */
+export const SAAS_LOCK_CUTOFF_ISO = "2026-12-13T00:00:00.000Z";
+
 export function orgHasSaasAccess(input: {
   saas_access?: boolean | null;
   edge_offer?: string | null;
+  created_at?: string | null;
   super_admin_preview?: boolean;
 }): boolean {
   if (input.super_admin_preview) return true;
   const offer = String(input.edge_offer ?? "").trim().toLowerCase();
   if (offer === "skills" || offer === "learning" || offer === "learning-plus") return true;
+  const created = input.created_at ? Date.parse(input.created_at) : NaN;
+  if (Number.isFinite(created) && created >= Date.parse(SAAS_LOCK_CUTOFF_ISO)) return false;
   if (input.saas_access === false) return false;
   return true;
 }
 
-export const SAAS_LOCK_HOME = "/dashboard/entreprise/abonnement";
+export const SAAS_LOCK_HOME = "/dashboard/entreprise/formations/demander";
 
-/** Routes autorisées sans abonnement (compte, organisme de formation, tarifs). */
+/** Routes autorisées sans abonnement : canal « Avec Byound » + compte. */
 export function isSaasLockedAllowedPath(pathname: string): boolean {
   const allowed = [
     "/dashboard/entreprise/abonnement",

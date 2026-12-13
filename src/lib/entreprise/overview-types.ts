@@ -32,8 +32,9 @@ export type EntrepriseOverviewData = {
     name: string;
     logo_url?: string | null;
     formation_only?: boolean;
-    saas_access?: boolean;
+    saas_access?: boolean | null;
     edge_offer?: string | null;
+    created_at?: string | null;
   };
   kpis?: {
     employees_total: number;

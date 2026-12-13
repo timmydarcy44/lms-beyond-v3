@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Lock, Plus } from "lucide-react";
 import { NavIcon } from "@/components/app-sidebar/nav-icons";
 import { SidebarTooltip } from "@/components/app-sidebar/sidebar-tooltip";
+import { navHrefWithSaasLock } from "@/lib/entreprise/saas-access";
 import { isItemActive as matchActive } from "@/lib/nav/match";
 import type { NavCount, NavItemConfig } from "@/lib/nav/types";
 import { cn } from "@/lib/utils";
@@ -125,6 +126,8 @@ export function SidebarItem({
     </>
   );
 
+  const href = navHrefWithSaasLock(item.href, item.lock);
+
   if (item.soon || !item.href) {
     const disabled = (
       <span title="Bientôt disponible" className={cn(className, "cursor-not-allowed text-[#5C657F]")}>
@@ -135,11 +138,11 @@ export function SidebarItem({
   }
 
   const link = item.hardNav ? (
-    <a href={item.href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={className}>
+    <a href={href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={className}>
       {inner}
     </a>
   ) : (
-    <Link href={item.href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={className}>
+    <Link href={href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={className}>
       {inner}
     </Link>
   );

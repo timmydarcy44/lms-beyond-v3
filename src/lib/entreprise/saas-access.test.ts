@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isSaasLockedAllowedPath, orgHasSaasAccess } from "@/lib/entreprise/saas-access";
+import {
+  isSaasLockedAllowedPath,
+  navHrefWithSaasLock,
+  orgHasSaasAccess,
+  SAAS_SUBSCRIBE_HREF,
+} from "@/lib/entreprise/saas-access";
 
 describe("orgHasSaasAccess", () => {
   it("verrouille une inscription self-serve récente, même si saas_access est encore true", () => {
@@ -42,6 +47,11 @@ describe("isSaasLockedAllowedPath", () => {
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/salaries/abc")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/offres")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/offres/nouvelle")).toBe(true);
+  });
+
+  it("envoie un onglet cadenassé vers le configurateur tarifs", () => {
+    expect(navHrefWithSaasLock("/dashboard/entreprise/metiers", true)).toBe(SAAS_SUBSCRIBE_HREF);
+    expect(navHrefWithSaasLock("/dashboard/entreprise/offres", false)).toBe("/dashboard/entreprise/offres");
   });
 
   it("bloque LMS interne et le reste du SaaS", () => {

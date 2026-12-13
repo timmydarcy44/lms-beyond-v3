@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { ChevronDown, Lock } from "lucide-react";
 import { useSearchParams } from "next/navigation";
+import { SAAS_SUBSCRIBE_HREF } from "@/lib/entreprise/saas-access";
 import { CountPill, SidebarItem } from "@/components/app-sidebar/sidebar-item";
 import { SidebarFlyout } from "@/components/app-sidebar/sidebar-flyout";
 import { NavIcon } from "@/components/app-sidebar/nav-icons";
@@ -81,20 +83,45 @@ export function SidebarTheme({
     );
   }
 
+  const rowClass =
+    "flex h-[34px] w-full items-center gap-2 rounded-[11px] px-2 text-left text-[13.5px] font-extrabold text-white outline-none transition duration-200 hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-[#6E5BFF] motion-reduce:transition-none";
+
   return (
     <div>
+      {theme.lock ? (
+        <div className={rowClass}>
+          <Link href={SAAS_SUBSCRIBE_HREF} className="flex min-w-0 flex-1 items-center gap-2 outline-none">
+            {mark}
+            <span className="min-w-0 flex-1 truncate">{theme.label}</span>
+            <Lock className="h-3.5 w-3.5 shrink-0 text-white/55" aria-label="Inclus dans l’abonnement" />
+          </Link>
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={open}
+            aria-controls={panelId}
+            aria-label={`Ouvrir ${theme.label}`}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] outline-none hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-[#6E5BFF]"
+          >
+            {!open && urgentSum > 0 ? <CountPill count={{ value: urgentSum, tone: "urgent" }} /> : null}
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 text-white/50 transition-transform duration-200 motion-reduce:transition-none",
+                open && "rotate-180",
+              )}
+            />
+          </button>
+        </div>
+      ) : (
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex h-[34px] w-full items-center gap-2 rounded-[11px] px-2 text-left text-[13.5px] font-extrabold text-white outline-none transition duration-200 hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-[#6E5BFF] motion-reduce:transition-none"
+        className={rowClass}
       >
         {mark}
         <span className="min-w-0 flex-1 truncate">{theme.label}</span>
-        {theme.lock ? (
-          <Lock className="h-3.5 w-3.5 text-white/55" aria-label="Inclus dans l’abonnement" />
-        ) : null}
         {!open && urgentSum > 0 ? <CountPill count={{ value: urgentSum, tone: "urgent" }} /> : null}
         <ChevronDown
           className={cn(
@@ -103,6 +130,7 @@ export function SidebarTheme({
           )}
         />
       </button>
+      )}
       <div
         id={panelId}
         className={cn("grid motion-reduce:transition-none", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}

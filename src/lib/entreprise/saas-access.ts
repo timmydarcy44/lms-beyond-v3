@@ -20,6 +20,13 @@ export function orgHasSaasAccess(input: {
 
 export const SAAS_LOCK_HOME = "/dashboard/entreprise";
 
+/** Page tarifs (configurateur) pour un onglet cadenassé. */
+export const SAAS_SUBSCRIBE_HREF = "/tarifs#configurateur";
+
+export function navHrefWithSaasLock(href: string, lock?: boolean) {
+  return lock ? SAAS_SUBSCRIBE_HREF : href;
+}
+
 /** Essai self-serve : 3 collègues (RH / Manager) pour les tests. */
 export const SAAS_TRIAL_COLLABORATOR_LIMIT = 3;
 export const SAAS_TRIAL_LIMIT_MESSAGE =

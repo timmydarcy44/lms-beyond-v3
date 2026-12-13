@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CountPill } from "@/components/app-sidebar/sidebar-item";
+import { navHrefWithSaasLock } from "@/lib/entreprise/saas-access";
 import { itemIsActive } from "@/lib/nav/match";
 import type { NavCount, NavItemConfig } from "@/lib/nav/types";
 import { cn } from "@/lib/utils";
@@ -71,7 +72,7 @@ export function SidebarFlyout({
             return (
               <Comp
                 key={item.id}
-                href={item.href}
+                href={navHrefWithSaasLock(item.href, item.lock)}
                 role="menuitem"
                 aria-current={active ? "page" : undefined}
                 onClick={onNavigate}

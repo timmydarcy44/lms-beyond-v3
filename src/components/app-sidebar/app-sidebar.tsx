@@ -15,6 +15,7 @@ import {
   themeContainsActive,
   urgentSumForItems,
 } from "@/lib/nav/match";
+import { SAAS_SUBSCRIBE_HREF } from "@/lib/entreprise/saas-access";
 import { readJsonStorage, writeJsonStorage } from "@/lib/nav/storage";
 import type { NavCounts, NavEntryConfig, SidebarSpaceConfig } from "@/lib/nav/types";
 import { cn } from "@/lib/utils";
@@ -128,7 +129,7 @@ export function AppSidebar({
     id: `page-${item.id}`,
     group: "pages" as const,
     label: item.label,
-    href: item.href,
+    href: item.lock ? SAAS_SUBSCRIBE_HREF : item.href,
   }));
 
   const renderEntry = (entry: NavEntryConfig) => {

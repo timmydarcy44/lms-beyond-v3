@@ -85,6 +85,8 @@ const TRACKS = [
   { code: "MEM", title: "Retail & Luxury", color: "#F2A3C7" },
   { code: "REM", title: "Management", color: "#8DB8FF" },
   { code: "RDC", title: "Business Development", color: "#5EDCC3" },
+  { code: "RPMS", title: "Médico-social", color: "#1B6B5A" },
+  { code: "SAMA", title: "Médico-social", color: "#2A6F97" },
 ];
 
 const ROLE_COPY: Record<ContributorRole, string> = {

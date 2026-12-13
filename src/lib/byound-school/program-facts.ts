@@ -38,9 +38,12 @@ const RDC = new Set([
   "international_business",
   "strategic_partnerships",
 ]);
+const RPMS = new Set(["rpms_medico_social"]);
+const SAMA = new Set(["sama_medico_social"]);
 
 function familyLevel(specialization: CfaSpecialization): string {
-  if (NTC.has(specialization) || MEM.has(specialization)) {
+  if (SAMA.has(specialization)) return "Titre RNCP Niveau 4 (Bac)";
+  if (RPMS.has(specialization) || NTC.has(specialization) || MEM.has(specialization)) {
     return "Titre RNCP Niveau 5 (équivalent Bac+2)";
   }
   return "Titre RNCP Niveau 6 (équivalent Bac+3)";
@@ -52,6 +55,8 @@ export function candidaterHrefForSpecialization(specialization: string): string 
   if (MEM.has(specialization)) params.set("track", "mem");
   if (REM.has(specialization)) params.set("track", "rem");
   if (RDC.has(specialization)) params.set("track", "rdc");
+  if (RPMS.has(specialization)) params.set("track", "rpms");
+  if (SAMA.has(specialization)) params.set("track", "sama");
   return `/ecole/candidater?${params.toString()}`;
 }
 
@@ -71,6 +76,8 @@ export const BYOUND_PROGRAM_PUBLIC_PATHS: Partial<Record<CfaSpecialization, stri
   entrepreneurship: "/ecole/rdc/entrepreneurship",
   international_business: "/ecole/rdc/international-business",
   strategic_partnerships: "/ecole/rdc/strategic-partnerships",
+  rpms_medico_social: "/ecole/rpms/pilotage-medico-social",
+  sama_medico_social: "/ecole/sama/secretariat-medico-social",
 };
 
 export function byoundProgramPublicHref(specialization: CfaSpecialization): string | null {
@@ -85,12 +92,15 @@ export function defaultByoundProgramFacts(
     specialization,
     title: item?.label ?? specialization,
     group: item?.group ?? "",
-    format: "Alternance ou Initial",
-    nextIntake: "Lundi 4 janvier 2027",
+    format: RPMS.has(specialization) || SAMA.has(specialization) ? "Alternance" : "Alternance ou Initial",
+    nextIntake: RPMS.has(specialization) || SAMA.has(specialization) ? "Septembre 2027" : "Lundi 4 janvier 2027",
     duration: "12 mois",
-    volume: NTC.has(specialization) ? "474 h" : "500 h",
-    rhythm: "1 journée de cours/semaine",
-    location: "Byound",
+    volume: RPMS.has(specialization) || SAMA.has(specialization) ? "—" : NTC.has(specialization) ? "474 h" : "500 h",
+    rhythm:
+      RPMS.has(specialization) || SAMA.has(specialization)
+        ? "1 jour par semaine ou 1 semaine par mois en centre"
+        : "1 journée de cours/semaine",
+    location: RPMS.has(specialization) || SAMA.has(specialization) ? "Caen" : "Byound",
     level: familyLevel(specialization),
     seatsAvailable: "15",
     programPdfUrl: "",

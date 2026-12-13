@@ -55,9 +55,11 @@ export function EcoleHubPage({
 }: Props) {
   const ntc = SCHOOL_RNCP.NTC;
   const mem = SCHOOL_RNCP.MEM;
+  const rpms = SCHOOL_RNCP.RPMS;
+  const sama = SCHOOL_RNCP.SAMA;
   const testimonials = publishedSchoolTestimonials();
   const filtered = universeFilter ? schoolSpecialtiesByUniverse(universeFilter, specialties) : [];
-  const rncpLinks = [ntc, mem].filter(Boolean) as Array<{ code: string; href: string }>;
+  const rncpLinks = [ntc, mem, rpms, sama].filter(Boolean) as Array<{ code: string; href: string }>;
 
   return (
     <div className="overflow-x-hidden bg-white text-[#0B0F1E]">
@@ -131,6 +133,24 @@ export function EcoleHubPage({
                   ·{" "}
                   <a className="underline-offset-2 hover:underline" href={mem.href} rel="noreferrer" target="_blank">
                     MEM {mem.code}
+                  </a>
+                </>
+              ) : null}
+              {rpms ? (
+                <>
+                  {" "}
+                  ·{" "}
+                  <a className="underline-offset-2 hover:underline" href={rpms.href} rel="noreferrer" target="_blank">
+                    RPMS {rpms.code}
+                  </a>
+                </>
+              ) : null}
+              {sama ? (
+                <>
+                  {" "}
+                  ·{" "}
+                  <a className="underline-offset-2 hover:underline" href={sama.href} rel="noreferrer" target="_blank">
+                    SAMA {sama.code}
                   </a>
                 </>
               ) : null}

@@ -25,6 +25,8 @@ export const EDGE_MARKETING_PATHS = {
   ecoleRdcEntrepreneurship: "/ecole/rdc/entrepreneurship",
   ecoleRdcInternationalBusiness: "/ecole/rdc/international-business",
   ecoleRdcStrategicPartnerships: "/ecole/rdc/strategic-partnerships",
+  ecoleRpmsPilotageMedicoSocial: "/ecole/rpms/pilotage-medico-social",
+  ecoleSamaSecretariatMedicoSocial: "/ecole/sama/secretariat-medico-social",
   ecoleCandidater: "/ecole/candidater",
   ecoleIndicateurs: "/ecole/indicateurs",
   alternativeBts: "/alternative-bts-alternance",

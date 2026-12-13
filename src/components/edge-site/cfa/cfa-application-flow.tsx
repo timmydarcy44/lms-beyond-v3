@@ -36,6 +36,8 @@ const RDC_SPECIALIZATIONS = new Set([
   "international_business",
   "strategic_partnerships",
 ]);
+const RPMS_SPECIALIZATIONS = new Set(["rpms_medico_social"]);
+const SAMA_SPECIALIZATIONS = new Set(["sama_medico_social"]);
 const control =
   "w-full rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-[#7770ff]";
 
@@ -47,6 +49,8 @@ export function CfaApplicationFlow() {
   const memOnly = params.get("track") === "mem";
   const remOnly = params.get("track") === "rem";
   const rdcOnly = params.get("track") === "rdc";
+  const rpmsOnly = params.get("track") === "rpms";
+  const samaOnly = params.get("track") === "sama";
   const specializationOptions = useMemo(
     () =>
       ntcOnly
@@ -57,8 +61,12 @@ export function CfaApplicationFlow() {
             ? CFA_SPECIALIZATIONS.filter((item) => REM_SPECIALIZATIONS.has(item.value))
             : rdcOnly
               ? CFA_SPECIALIZATIONS.filter((item) => RDC_SPECIALIZATIONS.has(item.value))
-              : [...CFA_SPECIALIZATIONS],
-    [ntcOnly, memOnly, remOnly, rdcOnly],
+              : rpmsOnly
+                ? CFA_SPECIALIZATIONS.filter((item) => RPMS_SPECIALIZATIONS.has(item.value))
+                : samaOnly
+                  ? CFA_SPECIALIZATIONS.filter((item) => SAMA_SPECIALIZATIONS.has(item.value))
+                  : [...CFA_SPECIALIZATIONS],
+    [ntcOnly, memOnly, remOnly, rdcOnly, rpmsOnly, samaOnly],
   );
   const specializationGroups = [...new Set(specializationOptions.map((item) => item.group))];
   const [app, setApp] = useState<CfaApplication | null>(null);

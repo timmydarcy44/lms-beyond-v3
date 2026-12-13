@@ -2,14 +2,14 @@ import type { CfaSpecialization } from "@/lib/cfa-applications";
 import { EDGE_PREMIUM_IMAGES } from "@/lib/edge-site/premium-constants";
 import type { EdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
 
-export type SchoolTitleCode = "NTC" | "MEM" | "REM" | "RDC";
-export type SchoolUniverse = "vente" | "retail" | "sport" | "ia" | "management";
+export type SchoolTitleCode = "NTC" | "MEM" | "REM" | "RDC" | "RPMS" | "SAMA";
+export type SchoolUniverse = "vente" | "retail" | "sport" | "ia" | "management" | "medico-social";
 
 export type SchoolSpecialty = {
   id: string;
   name: string;
   titleCode: SchoolTitleCode;
-  levelLabel: "Bac+2" | "Bac+3";
+  levelLabel: "Bac" | "Bac+2" | "Bac+3";
   duration: "1 an · alternance";
   univers: SchoolUniverse[];
   badge: string;
@@ -34,6 +34,8 @@ export const SCHOOL_TITLE_FULL: Record<SchoolTitleCode, string> = {
   /** Intitulé officiel REM non confirmé — ne pas inventer. */
   REM: "Titre professionnel de niveau 6 · Management",
   RDC: "Responsable de développement commercial",
+  RPMS: "Responsable de petite ou moyenne structure",
+  SAMA: "Secrétaire assistant médico-administratif",
 };
 
 export const SCHOOL_RNCP: Record<SchoolTitleCode, { code: string; href: string } | null> = {
@@ -41,6 +43,8 @@ export const SCHOOL_RNCP: Record<SchoolTitleCode, { code: string; href: string }
   MEM: { code: "RNCP41853", href: "https://www.francecompetences.fr/recherche/rncp/41853/" },
   REM: null,
   RDC: null,
+  RPMS: { code: "RNCP38575", href: "https://www.francecompetences.fr/recherche/rncp/38575/" },
+  SAMA: { code: "RNCP40800", href: "https://www.francecompetences.fr/recherche/rncp/40800/" },
 };
 
 export const SCHOOL_UNIVERSE_FILTERS: Array<{ id: "tous" | SchoolUniverse; label: string }> = [
@@ -50,6 +54,7 @@ export const SCHOOL_UNIVERSE_FILTERS: Array<{ id: "tous" | SchoolUniverse; label
   { id: "retail", label: "Retail et luxe" },
   { id: "ia", label: "IA et digital" },
   { id: "management", label: "Management et entrepreneuriat" },
+  { id: "medico-social", label: "Médico-social" },
 ];
 
 export type SchoolUniverseConfig = {
@@ -139,6 +144,20 @@ export const SCHOOL_UNIVERSES: SchoolUniverseConfig[] = [
     order: 5,
     specialtyIds: ["business-performance", "transition-innovation", "entrepreneurship"],
   },
+  {
+    id: "medico-social",
+    slug: "medico-social",
+    label: "Médico-social",
+    color: "#1B6B5A",
+    textColor: "#145A4C",
+    question: "Vous voulez accompagner ?",
+    visualTitle: "Faites du médico-social votre métier",
+    description: "Piloter une structure ou tenir le secrétariat d’un établissement, à Caen.",
+    photoUrl: null,
+    photoAlt: "Équipe d’un établissement médico-social",
+    order: 6,
+    specialtyIds: ["pilotage-medico-social", "secretariat-medico-social"],
+  },
 ];
 
 /** Mention réglementaire du certificat Qualiopi : à coller dès fourniture. Sans ce texte, pas de logo. */
@@ -159,7 +178,7 @@ export type SchoolTestimonial = {
 
 export const SCHOOL_TESTIMONIALS: SchoolTestimonial[] = [];
 
-/** 14 spécialités live. Vidéos / posters absents tant que droit_image_ok n’est pas vrai. */
+/** Spécialités live. Vidéos / posters absents tant que droit_image_ok n’est pas vrai. */
 export const SCHOOL_SPECIALTIES: SchoolSpecialty[] = [
   {
     id: "ai-business",
@@ -427,6 +446,46 @@ export const SCHOOL_SPECIALTIES: SchoolSpecialty[] = [
     posterUrl: null,
     droitImageOk: false,
   },
+  {
+    id: "pilotage-medico-social",
+    name: "Pilotage médico-social",
+    titleCode: "RPMS",
+    levelLabel: "Bac+2",
+    duration: "1 an · alternance",
+    univers: ["medico-social"],
+    badge: "Bac+2 · RPMS · médico-social",
+    accroche: "Diriger une structure médico-sociale.",
+    description:
+      "Titre professionnel Responsable de petite ou moyenne structure, spécialisation Pilotage médico-social : équipe, offre, financements et qualité.",
+    hrefKey: "ecoleRpmsPilotageMedicoSocial",
+    color: "#1B6B5A",
+    gradient: "linear-gradient(180deg, #1B6B5A 0%, #070C1C 100%)",
+    heroOrder: 15,
+    showInHero: true,
+    videoUrl: null,
+    posterUrl: null,
+    droitImageOk: false,
+  },
+  {
+    id: "secretariat-medico-social",
+    name: "Secrétariat médico-social",
+    titleCode: "SAMA",
+    levelLabel: "Bac",
+    duration: "1 an · alternance",
+    univers: ["medico-social"],
+    badge: "Bac · SAMA · médico-social",
+    accroche: "Le premier visage de l’accompagnement.",
+    description:
+      "Titre professionnel Secrétaire assistant médico-administratif, spécialisation Secrétariat médico-social : accueil, dossiers et aides des usagers.",
+    hrefKey: "ecoleSamaSecretariatMedicoSocial",
+    color: "#2A6F97",
+    gradient: "linear-gradient(180deg, #2A6F97 0%, #070C1C 100%)",
+    heroOrder: 16,
+    showInHero: true,
+    videoUrl: null,
+    posterUrl: null,
+    droitImageOk: false,
+  },
 ];
 
 /** Open Badge de spécialisation (un par cursus), déjà publié sur les pages programme. */
@@ -476,6 +535,8 @@ export const SCHOOL_CFA_KEY: Record<string, CfaSpecialization> = {
   entrepreneurship: "entrepreneurship",
   "international-business": "international_business",
   "strategic-partnerships": "strategic_partnerships",
+  "pilotage-medico-social": "rpms_medico_social",
+  "secretariat-medico-social": "sama_medico_social",
 };
 
 /** Covers déjà utilisées sur les pages cursus (hero / fallback). */
@@ -496,6 +557,10 @@ export const SCHOOL_COVER_FALLBACKS: Record<string, string> = {
   entrepreneurship: EDGE_PREMIUM_IMAGES.developper,
   "international-business": EDGE_PREMIUM_IMAGES.hero,
   "strategic-partnerships": EDGE_PREMIUM_IMAGES.recruter,
+  "pilotage-medico-social":
+    "https://images.unsplash.com/photo-1576091160399-112ba8d25d1f?auto=format&fit=crop&w=1200&q=80",
+  "secretariat-medico-social":
+    "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
 };
 
 export function applySchoolCovers(
@@ -568,7 +633,7 @@ export const SCHOOL_PARENTS_FAQ = [
   {
     question: "Les titres sont-ils reconnus par l’État ?",
     answer:
-      "Oui. Ce sont des titres professionnels du ministère du Travail, inscrits au RNCP : NTC et MEM au niveau 5 (Bac+2), REM et RDC au niveau 6 (Bac+3). Ce ne sont pas des BTS.",
+      "Oui. Ce sont des titres professionnels du ministère du Travail, inscrits au RNCP : SAMA au niveau 4 (Bac), NTC, MEM et RPMS au niveau 5 (Bac+2), REM et RDC au niveau 6 (Bac+3). Ce ne sont pas des BTS.",
   },
   {
     question: "Combien cela coûte-t-il pour la famille ?",

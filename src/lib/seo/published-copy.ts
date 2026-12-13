@@ -165,7 +165,7 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "/ecole",
     "école en alternance Caen Le Havre",
     "École en alternance Caen Le Havre | Byound School",
-    "École en alternance à Caen et au Havre : titres Bac+2 et Bac+3 en 1 an, 14 spécialités, candidature en ligne, sans BTS.",
+    "École en alternance à Caen et au Havre : titres Bac, Bac+2 et Bac+3 en 1 an, 16 spécialités, candidature en ligne, sans BTS.",
     {
       h1: "Apprends un métier. Prouve-le. Dès la première année.",
       h2: ["Choisissez votre univers.", "4 étapes, sans concours"],
@@ -291,6 +291,26 @@ export const SEO_PUBLISHED_COPY: SeoPublishedCopy[] = [
     "Formation partenariats stratégiques Caen Havre",
     "Formation partenariats stratégiques à Caen et au Havre : titre Responsable de développement commercial, alliances, réseaux et mécénat.",
     { h1: "Strategic Partnerships", keywords: ["formation partenariats stratégiques", "alliances commerciales"] },
+  ),
+  page(
+    "/ecole/rpms/pilotage-medico-social",
+    "formation responsable structure médico-sociale Caen",
+    "Pilotage médico-social Caen | RPMS",
+    "Titre professionnel RPMS, spécialisation Pilotage médico-social, en alternance à Caen : diriger une structure, ses financements et sa qualité.",
+    {
+      h1: "Pilotage médico-social",
+      keywords: ["formation RPMS Caen", "responsable structure médico-sociale", "titre pro RPMS"],
+    },
+  ),
+  page(
+    "/ecole/sama/secretariat-medico-social",
+    "formation secrétaire médico-social Caen",
+    "Secrétariat médico-social Caen | SAMA",
+    "Titre professionnel SAMA, spécialisation Secrétariat médico-social, en alternance à Caen : accueil, dossiers et aides des usagers.",
+    {
+      h1: "Secrétariat médico-social",
+      keywords: ["formation SAMA Caen", "secrétaire médico-administratif", "secrétariat médico-social"],
+    },
   ),
   page(
     "/alternative-bts-alternance",

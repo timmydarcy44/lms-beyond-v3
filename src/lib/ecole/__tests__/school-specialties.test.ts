@@ -11,9 +11,9 @@ import {
 } from "../school-specialties";
 
 describe("SCHOOL_SPECIALTIES", () => {
-  it("expose 14 spécialités distinctes sans Bachelor", () => {
-    expect(SCHOOL_SPECIALTIES).toHaveLength(14);
-    expect(new Set(SCHOOL_SPECIALTIES.map((item) => item.id)).size).toBe(14);
+  it("expose 16 spécialités distinctes sans Bachelor", () => {
+    expect(SCHOOL_SPECIALTIES).toHaveLength(16);
+    expect(new Set(SCHOOL_SPECIALTIES.map((item) => item.id)).size).toBe(16);
     for (const item of SCHOOL_SPECIALTIES) {
       expect(`${item.badge} ${item.name} ${item.description}`.toLowerCase()).not.toContain("bachelor");
     }
@@ -42,9 +42,15 @@ describe("SCHOOL_SPECIALTIES", () => {
     }
   });
 
-  it("associe un Open Badge de spécialisation à chaque cursus", () => {
+  it("associe un Open Badge de spécialisation à chaque cursus publié", () => {
+    const pendingBadge = new Set(["pilotage-medico-social", "secretariat-medico-social"]);
     for (const item of SCHOOL_SPECIALTIES) {
-      expect(SCHOOL_SPECIALTY_OPEN_BADGE[item.id]).toMatch(/^https:\/\//);
+      const url = SCHOOL_SPECIALTY_OPEN_BADGE[item.id];
+      if (pendingBadge.has(item.id)) {
+        expect(url).toBeUndefined();
+        continue;
+      }
+      expect(url).toMatch(/^https:\/\//);
     }
   });
 
@@ -66,14 +72,14 @@ describe("SCHOOL_SPECIALTIES", () => {
 
   it("rattache chaque spécialité à un seul univers", () => {
     const tiles = schoolUniverseTiles();
-    expect(tiles).toHaveLength(5);
-    expect(SCHOOL_UNIVERSES).toHaveLength(5);
+    expect(tiles).toHaveLength(6);
+    expect(SCHOOL_UNIVERSES).toHaveLength(6);
     for (const item of SCHOOL_SPECIALTIES) {
       expect(item.univers).toHaveLength(1);
     }
     const ids = tiles.flatMap((tile) => tile.specialties.map((item) => item.id));
-    expect(ids).toHaveLength(14);
-    expect(new Set(ids).size).toBe(14);
+    expect(ids).toHaveLength(16);
+    expect(new Set(ids).size).toBe(16);
     expect(unassignedSchoolSpecialties()).toEqual([]);
   });
 

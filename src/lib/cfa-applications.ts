@@ -13,6 +13,8 @@ export const CFA_SPECIALIZATIONS = [
   { value: "entrepreneurship", label: "Entrepreneurship", group: "RDC · Business Development" },
   { value: "international_business", label: "International Business", group: "RDC · Business Development" },
   { value: "strategic_partnerships", label: "Strategic Partnerships", group: "RDC · Business Development" },
+  { value: "rpms_medico_social", label: "Pilotage médico-social", group: "RPMS · Médico-social" },
+  { value: "sama_medico_social", label: "Secrétariat médico-social", group: "SAMA · Médico-social" },
 ] as const;
 
 export type CfaSpecialization = (typeof CFA_SPECIALIZATIONS)[number]["value"];

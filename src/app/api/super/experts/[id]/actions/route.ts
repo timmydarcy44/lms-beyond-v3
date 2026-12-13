@@ -262,6 +262,8 @@ export async function POST(
       revalidatePath("/ecole/rdc/entrepreneurship");
       revalidatePath("/ecole/rdc/international-business");
       revalidatePath("/ecole/rdc/strategic-partnerships");
+      revalidatePath("/ecole/rpms/pilotage-medico-social");
+      revalidatePath("/ecole/sama/secretariat-medico-social");
       revalidatePath("/edge-lab/ecole/ntc/ai-business");
       revalidatePath("/edge-lab/ecole/ntc/business-sport");
       revalidatePath("/edge-lab/ecole/ntc/real-estate");
@@ -276,6 +278,8 @@ export async function POST(
       revalidatePath("/edge-lab/ecole/rdc/entrepreneurship");
       revalidatePath("/edge-lab/ecole/rdc/international-business");
       revalidatePath("/edge-lab/ecole/rdc/strategic-partnerships");
+      revalidatePath("/edge-lab/ecole/rpms/pilotage-medico-social");
+      revalidatePath("/edge-lab/ecole/sama/secretariat-medico-social");
       revalidatePath("/");
       revalidatePath("/edge-lab");
     }

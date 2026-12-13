@@ -174,6 +174,13 @@ export function getEdgePremiumConfig(host?: string | null) {
                 { label: "Sport Retail", href: R.ecoleMemSportRetail },
               ],
             },
+            {
+              title: "Médico-social",
+              links: [
+                { label: "Pilotage médico-social", href: R.ecoleRpmsPilotageMedicoSocial },
+                { label: "Secrétariat médico-social", href: R.ecoleSamaSecretariatMedicoSocial },
+              ],
+            },
           ],
         },
         {

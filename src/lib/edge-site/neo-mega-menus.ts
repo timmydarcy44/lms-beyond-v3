@@ -99,6 +99,14 @@ export function getNeoMegaMenus(routes: EdgeMarketingRoutes): NeoMegaMenuConfig[
               { label: "Sport Retail", href: routes.ecoleMemSportRetail },
             ],
           },
+          {
+            label: "Médico-social",
+            href: routes.ecoleRpmsPilotageMedicoSocial,
+            pills: [
+              { label: "Pilotage médico-social", href: routes.ecoleRpmsPilotageMedicoSocial },
+              { label: "Secrétariat médico-social", href: routes.ecoleSamaSecretariatMedicoSocial },
+            ],
+          },
         ],
       },
       {

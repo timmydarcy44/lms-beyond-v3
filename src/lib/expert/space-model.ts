@@ -267,7 +267,7 @@ export function withinJoinWindow(startsAt: string, endsAt: string, now = new Dat
   return current >= start - 15 * 60 * 1000 && current <= end;
 }
 
-const CERT_CODES = /^(NTC|MEM|REM|RDC)$/i;
+const CERT_CODES = /^(NTC|MEM|REM|RDC|RPMS|SAMA)$/i;
 
 export function cleanClient(value: unknown): string | null {
   if (typeof value !== "string") return null;

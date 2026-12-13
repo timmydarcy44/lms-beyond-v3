@@ -14,7 +14,7 @@ export type SeoKeywordStrategy = {
 export const SEO_ORG_FACTS = [
   "Byound est un organisme de formation certifié Qualiopi.",
   "Byound School est une école en alternance à Caen et au Havre, en Normandie.",
-  "Les cursus Byound School sont des titres RNCP (NTC, MEM, REM, RDC), pas des BTS.",
+  "Les cursus Byound School sont des titres RNCP (NTC, MEM, REM, RDC, RPMS, SAMA), pas des BTS.",
   "Byound Business forme les équipes en entreprise partout en France : IA, management, commercial, compétences, intra, LMS et Open Badges, sans se limiter à une ville.",
 ].join(" ");
 
@@ -152,6 +152,24 @@ const RULES: SeoKeywordStrategy[] = [
     avoid: AVOID_BTS,
     titlePattern: "[mot-clé] | Byound School",
     brief: "RDC partenariats.",
+  },
+  {
+    prefix: "/ecole/rpms/pilotage-medico-social",
+    cluster: "cursus",
+    primary: "formation responsable structure médico-sociale Caen",
+    secondary: ["formation RPMS Caen", "titre pro RPMS"],
+    avoid: AVOID_BTS,
+    titlePattern: "[mot-clé] | Byound School",
+    brief: "RPMS, spécialisation Pilotage médico-social, campus Caen.",
+  },
+  {
+    prefix: "/ecole/sama/secretariat-medico-social",
+    cluster: "cursus",
+    primary: "formation secrétaire médico-social Caen",
+    secondary: ["formation SAMA Caen", "secrétaire assistant médico-administratif"],
+    avoid: AVOID_BTS,
+    titlePattern: "[mot-clé] | Byound School",
+    brief: "SAMA, spécialisation Secrétariat médico-social, campus Caen.",
   },
   {
     prefix: "/business/former-vos-equipes",

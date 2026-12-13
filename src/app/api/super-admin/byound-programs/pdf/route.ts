@@ -29,6 +29,8 @@ function revalidateProgramPages() {
     "/ecole/rdc/entrepreneurship",
     "/ecole/rdc/international-business",
     "/ecole/rdc/strategic-partnerships",
+    "/ecole/rpms/pilotage-medico-social",
+    "/ecole/sama/secretariat-medico-social",
     "/edge-lab/ecole/ntc/ai-business",
     "/edge-lab/ecole/ntc/business-sport",
     "/edge-lab/ecole/ntc/real-estate",
@@ -43,6 +45,8 @@ function revalidateProgramPages() {
     "/edge-lab/ecole/rdc/entrepreneurship",
     "/edge-lab/ecole/rdc/international-business",
     "/edge-lab/ecole/rdc/strategic-partnerships",
+    "/edge-lab/ecole/rpms/pilotage-medico-social",
+    "/edge-lab/ecole/sama/secretariat-medico-social",
   ]) {
     revalidatePath(path);
   }

@@ -20,6 +20,10 @@ function revalidateContributorPages(id: string) {
     "/edge-lab/ecole/ntc/ai-business",
     "/edge-lab/ecole/ntc/business-sport",
     "/edge-lab/ecole/ntc/real-estate",
+    "/ecole/rpms/pilotage-medico-social",
+    "/ecole/sama/secretariat-medico-social",
+    "/edge-lab/ecole/rpms/pilotage-medico-social",
+    "/edge-lab/ecole/sama/secretariat-medico-social",
   ]) {
     revalidatePath(path);
   }

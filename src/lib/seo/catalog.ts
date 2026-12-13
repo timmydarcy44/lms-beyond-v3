@@ -79,7 +79,7 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
     group: "École",
     title: "Byound School — École en alternance",
     meta_description:
-      "École en alternance à Caen et au Havre : titres Bac+2 et Bac+3, 14 spécialités, candidature en ligne.",
+      "École en alternance à Caen et au Havre : titres Bac, Bac+2 et Bac+3, 16 spécialités, candidature en ligne.",
   },
   {
     path: "/ecole/candidater",
@@ -200,6 +200,22 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
     title: "Strategic Partnerships — Byound School",
     meta_description:
       "Préparez le titre Responsable de développement commercial et apprenez à faire grandir une entreprise grâce aux alliances.",
+  },
+  {
+    path: "/ecole/rpms/pilotage-medico-social",
+    label: "RPMS · Pilotage médico-social",
+    group: "École",
+    title: "Pilotage médico-social — Byound School",
+    meta_description:
+      "Titre professionnel RPMS, spécialisation Pilotage médico-social, en alternance à Caen. Diriger une structure : équipe, offre, financements et qualité.",
+  },
+  {
+    path: "/ecole/sama/secretariat-medico-social",
+    label: "SAMA · Secrétariat médico-social",
+    group: "École",
+    title: "Secrétariat médico-social — Byound School",
+    meta_description:
+      "Titre professionnel SAMA, spécialisation Secrétariat médico-social, en alternance à Caen. Accueil, dossiers et aides des usagers.",
   },
   {
     path: "/alternative-bts-alternance",

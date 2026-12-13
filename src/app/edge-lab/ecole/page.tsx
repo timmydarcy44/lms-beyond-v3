@@ -12,7 +12,7 @@ import { SEO_OG_IMAGE_URL } from "@/lib/seo/published-copy";
 
 const ECOLE_TITLE = "École en alternance à Caen et au Havre · Bac+2 et Bac+3 | Byound School";
 const ECOLE_DESCRIPTION =
-  "Byound School à Caen et au Havre : titres Bac+2 et Bac+3 en 1 an, 14 spécialités, alternance rémunérée, candidature en ligne sans concours.";
+  "Byound School à Caen et au Havre : titres Bac, Bac+2 et Bac+3 en 1 an, 16 spécialités, alternance rémunérée, candidature en ligne sans concours.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const base = await generatePathMetadata("/ecole");

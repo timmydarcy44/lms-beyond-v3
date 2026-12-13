@@ -1135,7 +1135,7 @@ function RevenueBlock({ documents, fallbackCents }: { documents: Detail["documen
 }
 
 function SaasOffersTab({ orgId, modules }: { orgId: string; modules: string[] }) {
-  const initialFeatures = ["beyond_connect", "beyond_lms", "beyond_care"].map((feature_key) => ({
+  const initialFeatures = ["beyond_rh", "beyond_connect", "beyond_lms", "beyond_care"].map((feature_key) => ({
     feature_key,
     is_enabled:
       feature_key === "beyond_care"
@@ -1148,8 +1148,9 @@ function SaasOffersTab({ orgId, modules }: { orgId: string; modules: string[] })
       <section className="rounded-[28px] border border-[#1A2340] bg-[#111831] p-5">
         <h2 className="text-lg font-extrabold">Accès SaaS du compte</h2>
         <p className="mt-1 max-w-2xl text-sm text-[#8A93AE]">
-          Activez ou restreignez Byound Recruit, Byound LMS et Byound Care pour ce client.
-          Les collaborateurs n&apos;y accèdent que si le produit est ouvert ici.
+          Ouvrez ou fermez Dashboard RH, LMS et Recrutement indépendamment du paiement Stripe
+          (prélèvement, SEPA, facture hors plateforme). Les collaborateurs n&apos;y accèdent que si le
+          produit est ouvert ici.
         </p>
         <div className="mt-4 [&_div]:border-[#26304F] [&_div]:bg-[#0B1122] [&_p.text-sm]:text-white [&_p.text-xs]:text-[#8A93AE]">
           <OrganizationFeaturesPanel orgId={orgId} initialFeatures={initialFeatures} />

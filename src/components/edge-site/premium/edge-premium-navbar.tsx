@@ -308,6 +308,7 @@ export function EdgePremiumNavbar({
           className={cn(
             "absolute left-0 right-0 top-full z-50 hidden lg:block",
             openMega === "ecole" ? "px-12 pt-[14px]" : "pt-3",
+            openMega === "ecole" ? "max-h-[calc(100dvh-4.5rem)] overflow-visible" : "",
           )}
           onMouseEnter={cancelMegaClose}
         >

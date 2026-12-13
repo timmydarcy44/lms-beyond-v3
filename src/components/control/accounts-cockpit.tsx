@@ -18,8 +18,9 @@ type ViewMode = "list" | "cards";
 const MODULE_LABELS: Record<string, string> = {
   beyond_care: "Byound Care",
   mental_health_tracking: "Byound Care",
-  beyond_lms: "Byound LMS",
-  beyond_connect: "Byound Recruit",
+  beyond_rh: "Dashboard RH",
+  beyond_lms: "LMS",
+  beyond_connect: "Recrutement",
   ai_advanced: "IA",
   analytics_pro: "Analytics",
 };

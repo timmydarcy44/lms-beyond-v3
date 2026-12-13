@@ -3,6 +3,7 @@ import {
   isSaasLockedAllowedPath,
   navHrefWithSaasLock,
   orgHasSaasAccess,
+  resolveSaasModules,
   SAAS_SUBSCRIBE_HREF,
 } from "@/lib/entreprise/saas-access";
 
@@ -29,6 +30,46 @@ describe("orgHasSaasAccess", () => {
         created_at: "2026-12-13T14:00:00.000Z",
       }),
     ).toBe(true);
+  });
+
+  it("ouvre un module posé depuis Super, même sans paiement plateforme", () => {
+    expect(
+      orgHasSaasAccess({
+        saas_access: false,
+        created_at: "2026-12-13T14:00:00.000Z",
+        features: [{ feature_key: "beyond_rh", is_enabled: true }],
+      }),
+    ).toBe(true);
+    expect(
+      resolveSaasModules({
+        saas_access: false,
+        created_at: "2026-12-13T14:00:00.000Z",
+        features: [{ feature_key: "beyond_rh", is_enabled: true }],
+      }),
+    ).toEqual({ rh: true, learning: false, recruitment: true });
+  });
+
+  it("ferme un module explicitement coupé depuis Super, y compris un compte existant", () => {
+    expect(
+      resolveSaasModules({
+        created_at: "2026-11-01T00:00:00.000Z",
+        features: [
+          { feature_key: "beyond_rh", is_enabled: false },
+          { feature_key: "beyond_lms", is_enabled: true },
+          { feature_key: "beyond_connect", is_enabled: false },
+        ],
+      }),
+    ).toEqual({ rh: false, learning: true, recruitment: false });
+    expect(
+      orgHasSaasAccess({
+        created_at: "2026-11-01T00:00:00.000Z",
+        features: [
+          { feature_key: "beyond_rh", is_enabled: false },
+          { feature_key: "beyond_lms", is_enabled: false },
+          { feature_key: "beyond_connect", is_enabled: false },
+        ],
+      }),
+    ).toBe(false);
   });
 });
 
@@ -59,5 +100,12 @@ describe("isSaasLockedAllowedPath", () => {
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/metiers")).toBe(false);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/statistiques")).toBe(false);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/talents")).toBe(false);
+  });
+
+  it("ouvre seulement les modules accordés depuis Super", () => {
+    const modules = { rh: true, learning: false, recruitment: false };
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/metiers", modules)).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/creer", modules)).toBe(false);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/offres", modules)).toBe(false);
   });
 });

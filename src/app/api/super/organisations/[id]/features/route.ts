@@ -8,6 +8,8 @@ const FEATURE_TO_ACCESS_FIELD: Record<string, string> = {
   beyond_care: "access_care",
 };
 
+const SAAS_DASHBOARD_KEYS = ["beyond_rh", "beyond_lms", "beyond_connect"] as const;
+
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -39,6 +41,25 @@ export async function PATCH(
       .upsert({ org_id: orgId, feature_key: featureKey, is_enabled: isEnabled }, { onConflict: "org_id,feature_key" });
     if (upsertError) {
       return NextResponse.json({ error: upsertError.message }, { status: 500 });
+    }
+
+    if ((SAAS_DASHBOARD_KEYS as readonly string[]).includes(featureKey)) {
+      if (isEnabled) {
+        await supabase.from("organizations").update({ saas_access: true }).eq("id", orgId);
+      } else {
+        const { data: saasRows } = await supabase
+          .from("organization_features")
+          .select("feature_key, is_enabled")
+          .eq("org_id", orgId)
+          .in("feature_key", [...SAAS_DASHBOARD_KEYS]);
+        const rows = saasRows ?? [];
+        const allClosed =
+          SAAS_DASHBOARD_KEYS.every((key) => rows.some((row) => row.feature_key === key)) &&
+          rows.every((row) => !row.is_enabled);
+        if (allClosed) {
+          await supabase.from("organizations").update({ saas_access: false }).eq("id", orgId);
+        }
+      }
     }
 
     const accessField = FEATURE_TO_ACCESS_FIELD[featureKey];

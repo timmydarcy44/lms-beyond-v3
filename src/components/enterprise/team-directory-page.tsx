@@ -435,6 +435,7 @@ export function TeamDirectoryPage() {
               edge_offer: data.organisation?.edge_offer,
               created_at: data.organisation?.created_at,
               super_admin_preview: data.super_admin_preview,
+              features: data.organisation?.saas_features,
             }) ? (
               <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-[#4A5468]">
                 Sans abonnement : invitez jusqu’à {SAAS_TRIAL_COLLABORATOR_LIMIT} collègues (RH ou

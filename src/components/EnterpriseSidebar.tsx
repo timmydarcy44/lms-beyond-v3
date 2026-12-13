@@ -12,7 +12,7 @@ import {
   ENTREPRISE_NAV_STORAGE_COLLAPSED,
   entrepriseRoleLabel,
 } from "@/lib/nav/nav.entreprise";
-import { orgHasSaasAccess } from "@/lib/entreprise/saas-access";
+import { orgHasSaasAccess, resolveSaasModules } from "@/lib/entreprise/saas-access";
 import { readJsonStorage, writeJsonStorage } from "@/lib/nav/storage";
 import type { NavCounts } from "@/lib/nav/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -110,15 +110,16 @@ function useEnterpriseNavModel() {
   }, []);
 
   const formationOnly = Boolean(overviewData?.organisation?.formation_only) || sessionOnly;
+  const saasAccessInput = {
+    saas_access: overviewData?.organisation?.saas_access,
+    edge_offer: overviewData?.organisation?.edge_offer,
+    created_at: overviewData?.organisation?.created_at,
+    super_admin_preview: overviewData?.super_admin_preview,
+    features: overviewData?.organisation?.saas_features,
+  };
+  const saasModules = resolveSaasModules(saasAccessInput);
   const saasLocked =
-    !formationOnly &&
-    Boolean(overviewData) &&
-    !orgHasSaasAccess({
-      saas_access: overviewData?.organisation?.saas_access,
-      edge_offer: overviewData?.organisation?.edge_offer,
-      created_at: overviewData?.organisation?.created_at,
-      super_admin_preview: overviewData?.super_admin_preview,
-    });
+    !formationOnly && Boolean(overviewData) && !orgHasSaasAccess(saasAccessInput);
 
   useEffect(() => {
     invalidateEnterpriseViewerCache();
@@ -159,12 +160,13 @@ function useEnterpriseNavModel() {
     () =>
       buildEntrepriseNav({
         formationOnly,
-        saasLocked,
+        saasLocked: saasLocked || !saasModules.rh || !saasModules.learning || !saasModules.recruitment,
+        saasModules,
         hasApprentices: tutors.show,
         tutors: tutors.tutors,
         pulseEnabled,
       }),
-    [formationOnly, saasLocked, tutors, pulseEnabled],
+    [formationOnly, saasLocked, saasModules, tutors, pulseEnabled],
   );
 
   const orgName = overviewData?.organisation?.name?.trim() || "Mon organisation";

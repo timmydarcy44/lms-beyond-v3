@@ -12,14 +12,19 @@ type Props = {
 
 const FEATURE_LIST = [
   {
-    key: "beyond_connect",
-    label: "Byound Recruit",
-    description: "Recrutement, matching talents et accès entreprise.",
+    key: "beyond_rh",
+    label: "Dashboard RH",
+    description: "Ouvre ou ferme le tableau de bord RH, même si le client n’est pas facturé sur la plateforme.",
   },
   {
     key: "beyond_lms",
-    label: "Byound LMS",
-    description: "Formations, parcours et contenus pédagogiques.",
+    label: "LMS",
+    description: "Formations internes, parcours et Byound Online.",
+  },
+  {
+    key: "beyond_connect",
+    label: "Recrutement",
+    description: "Offres, ATS et matching. À activer ou couper à tout moment (prélèvement, SEPA, etc.).",
   },
   {
     key: "beyond_care",

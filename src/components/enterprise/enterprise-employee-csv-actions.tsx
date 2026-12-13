@@ -89,6 +89,7 @@ export function EnterpriseEmployeeCsvActions({
       edge_offer: org?.edge_offer,
       created_at: org?.created_at,
       super_admin_preview: overview?.data?.super_admin_preview,
+      features: org?.saas_features,
     });
   const trialUsed = employees.length;
   const atTrialLimit = saasLocked && trialUsed >= SAAS_TRIAL_COLLABORATOR_LIMIT;

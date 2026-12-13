@@ -14,8 +14,9 @@ import { Field, SidePanel, fieldClass } from "./chrome";
 type Detail = Awaited<ReturnType<typeof loadAccountDetail>>;
 
 const SAAS_PRODUCTS = [
-  { key: "beyond_lms", label: "Byound LMS" },
-  { key: "beyond_connect", label: "Byound Recruit" },
+  { key: "beyond_rh", label: "Dashboard RH" },
+  { key: "beyond_lms", label: "LMS" },
+  { key: "beyond_connect", label: "Recrutement" },
   { key: "beyond_care", label: "Byound Care" },
 ] as const;
 
@@ -211,7 +212,7 @@ function buildSetupSteps(
       title: "Choisir les produits",
       subtitle: saasDone
         ? "Au moins un produit SaaS est ouvert"
-        : "Byound LMS, Recruit, Care : rien d'ouvert",
+        : "Dashboard RH, LMS, Recrutement : rien d'ouvert",
       done: saasDone,
       action: saasDone ? undefined : { label: "Configurer", onClick: actions.onOpenSaas },
     },

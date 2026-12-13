@@ -35,6 +35,7 @@ export type EntrepriseOverviewData = {
     saas_access?: boolean | null;
     edge_offer?: string | null;
     created_at?: string | null;
+    saas_features?: Array<{ feature_key: string; is_enabled: boolean }>;
   };
   kpis?: {
     employees_total: number;

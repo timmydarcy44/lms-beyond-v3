@@ -118,6 +118,7 @@ async function buildOverviewResponse() {
     { data: recentDiagnostics, error: recentDiagErr },
     { data: orgPaths, error: pathsErr },
     { data: orgSessions, error: sessionsErr },
+    { data: orgFeatures, error: featuresErr },
   ] = await Promise.all([
     service
       .from("organizations")
@@ -170,6 +171,10 @@ async function buildOverviewResponse() {
       .gte("date_session", today)
       .order("date_session")
       .limit(12),
+    service
+      .from("organization_features")
+      .select("feature_key, is_enabled")
+      .eq("org_id", orgId),
   ]);
 
   let orgRow = org as {
@@ -376,6 +381,10 @@ async function buildOverviewResponse() {
       saas_access: typeof orgRow?.saas_access === "boolean" ? orgRow.saas_access : null,
       edge_offer: orgRow?.edge_offer ?? null,
       created_at: orgRow?.created_at ?? null,
+      saas_features: ((featuresErr ? [] : orgFeatures) ?? []).map((row) => ({
+        feature_key: String(row.feature_key ?? ""),
+        is_enabled: Boolean(row.is_enabled),
+      })),
     },
     kpis: {
       employees_total: employeesTotal,

@@ -59,16 +59,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
   }
 
-  const { data: org } = await service
-    .from("organizations")
-    .select("name, saas_access, edge_offer, created_at")
-    .eq("id", orgId)
-    .maybeSingle();
+  const [{ data: org }, { data: orgFeatures }] = await Promise.all([
+    service
+      .from("organizations")
+      .select("name, saas_access, edge_offer, created_at")
+      .eq("id", orgId)
+      .maybeSingle(),
+    service.from("organization_features").select("feature_key, is_enabled").eq("org_id", orgId),
+  ]);
 
   const saasOpen = orgHasSaasAccess({
     saas_access: (org as { saas_access?: boolean | null } | null)?.saas_access,
     edge_offer: (org as { edge_offer?: string | null } | null)?.edge_offer,
     created_at: (org as { created_at?: string | null } | null)?.created_at,
+    features: orgFeatures,
   });
   if (!saasOpen) {
     const { count } = await service

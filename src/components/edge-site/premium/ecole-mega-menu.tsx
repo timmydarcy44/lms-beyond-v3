@@ -168,21 +168,23 @@ export function EcoleMegaMenu({
       aria-label="Formations Byound School"
       className={cn(
         manrope.variable,
-        "ecole-mega-panel overflow-hidden rounded-[30px] border border-[#1F2850] bg-[#0E1430] text-[#F2F4FA] shadow-[0_30px_80px_#00000099]",
+        "ecole-mega-panel flex max-h-[min(78vh,calc(100dvh-5.5rem))] flex-col overflow-hidden rounded-[30px] border border-[#1F2850] bg-[#0E1430] text-[#F2F4FA] shadow-[0_30px_80px_#00000099]",
       )}
       style={{ fontFamily: "var(--font-ecole-mega), Manrope, sans-serif" }}
     >
-      <div className="flex gap-11 px-10 py-9">
-        <TrackColumn track={menu.tracks[0]} onNavigate={onNavigate} />
-        <div className="w-px shrink-0 self-stretch bg-[#1F2850]" aria-hidden />
-        <TrackColumn track={menu.tracks[1]} onNavigate={onNavigate} />
-        <ActionCard
-          action={menu.action}
-          alternatives={menu.footer.alternatives}
-          onNavigate={onNavigate}
-        />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="flex gap-11 px-10 py-9">
+          <TrackColumn track={menu.tracks[0]} onNavigate={onNavigate} />
+          <div className="w-px shrink-0 self-stretch bg-[#1F2850]" aria-hidden />
+          <TrackColumn track={menu.tracks[1]} onNavigate={onNavigate} />
+          <ActionCard
+            action={menu.action}
+            alternatives={menu.footer.alternatives}
+            onNavigate={onNavigate}
+          />
+        </div>
       </div>
-      <div className="flex items-center justify-between gap-6 border-t border-[#1F2850] bg-[#0B1028] px-10 py-[18px]">
+      <div className="flex shrink-0 items-center justify-between gap-6 border-t border-[#1F2850] bg-[#0B1028] px-10 py-[18px]">
         <Link
           href={menu.footer.discover.href}
           onClick={onNavigate}

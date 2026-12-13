@@ -1,6 +1,5 @@
 "use client";
 
-import { Inter } from "next/font/google";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -15,15 +14,10 @@ import {
   type RecruitmentPlan,
 } from "@/lib/edge-site/pricing";
 
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
-});
-
 type Props = {
   demoHref: string;
   catalogHref: string;
+  className?: string;
 };
 
 const FAQ = [
@@ -107,7 +101,7 @@ function Switch({
   );
 }
 
-export function ByoundTarifsPage({ demoHref, catalogHref }: Props) {
+export function ByoundTarifsPage({ demoHref, catalogHref, className }: Props) {
   const [employeesText, setEmployeesText] = useState("120");
   const [rh, setRh] = useState(true);
   const [learningOn, setLearningOn] = useState(true);
@@ -145,7 +139,7 @@ export function ByoundTarifsPage({ demoHref, catalogHref }: Props) {
   const requestedLearners = Number.parseInt(learnersText.replace(/\s/g, ""), 10);
 
   return (
-    <div className={cn(inter.className, "bg-white text-[#0B1220] antialiased")}>
+    <div className={cn(className, "bg-white text-[#0B1220] antialiased")}>
       <header className="sticky top-0 z-30 border-b border-[#E3E8F2] bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8">
           <a href="#top" className="text-[15px] font-extrabold tracking-[-0.03em]">

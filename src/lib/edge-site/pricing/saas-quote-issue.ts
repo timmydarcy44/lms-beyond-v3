@@ -259,5 +259,5 @@ export async function issueSaasQuotePdf(
   const snapshot = snapshotFromDraft(loaded.snapshot, body);
   const client = clientFromDeal(loaded.deal, snapshot, body);
   await saveSaasQuoteDraft(service, loaded, snapshot, client, true, now);
-  return renderSaasQuoteForDeal(service, dealId, { persistNumber: true, pdf: true, now });
+  return renderSaasQuoteForDeal(service, dealId, { body, persistNumber: true, pdf: true, now });
 }

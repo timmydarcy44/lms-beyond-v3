@@ -4,6 +4,7 @@ import { renderSaasQuoteForDeal, type SaasQuoteDraftBody } from "@/lib/edge-site
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 async function pdfResponse(
   id: string,

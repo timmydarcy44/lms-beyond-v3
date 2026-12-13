@@ -21,8 +21,29 @@ const nextConfig: NextConfig = {
   },
   turbopack: {},
   // unpdf : laisser bundler (worker inliné). pdf-parse / pdfjs restent externes.
-  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "canvas", "@napi-rs/canvas", "node-ical"],
+  serverExternalPackages: [
+    "pdf-parse",
+    "pdfjs-dist",
+    "canvas",
+    "@napi-rs/canvas",
+    "node-ical",
+    "@sparticuz/chromium",
+    "puppeteer-core",
+    "puppeteer",
+  ],
   outputFileTracingIncludes: {
+    "/api/super/saas-quote-requests/*/issue": [
+      "./public/brand/logo-byound-noir.png",
+      "./public/fonts/Manrope-Regular.ttf",
+      "./public/fonts/Manrope-Bold.ttf",
+      "./public/fonts/Manrope-ExtraBold.ttf",
+    ],
+    "/api/super/saas-quote-requests/*/pdf": [
+      "./public/brand/logo-byound-noir.png",
+      "./public/fonts/Manrope-Regular.ttf",
+      "./public/fonts/Manrope-Bold.ttf",
+      "./public/fonts/Manrope-ExtraBold.ttf",
+    ],
     "/api/dashboard/entreprise/formations/propositions/*/pdf": [
       "./public/brand/logo-byound-blanc.png",
       "./public/brand/logo-byound-noir.png",

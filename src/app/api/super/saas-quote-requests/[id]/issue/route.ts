@@ -11,6 +11,7 @@ import { issueSaasQuotePdf, type SaasQuoteDraftBody } from "@/lib/edge-site/pric
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(
   request: NextRequest,
@@ -24,7 +25,14 @@ export async function POST(
   if (!service) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
 
   const body = (await request.json().catch(() => null)) as SaasQuoteDraftBody | null;
-  const issued = await issueSaasQuotePdf(service, id, new Date(), body);
+  let issued: Awaited<ReturnType<typeof issueSaasQuotePdf>>;
+  try {
+    issued = await issueSaasQuotePdf(service, id, new Date(), body);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Génération du PDF impossible.";
+    console.error("[saas-quote-issue]", message);
+    return NextResponse.json({ error: "Le PDF du devis n’a pas pu être généré. Réessayez." }, { status: 502 });
+  }
   if (!issued.ok) return NextResponse.json({ error: issued.error }, { status: issued.status });
   const { quote } = issued;
 

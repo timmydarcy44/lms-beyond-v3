@@ -21,6 +21,7 @@ import { EnterpriseEmployeeCsvActions } from "@/components/enterprise/enterprise
 import { useSupabase } from "@/components/providers/supabase-provider";
 import { useEntrepriseOverview } from "@/hooks/use-entreprise-overview";
 import { filterRealEntrepriseEmployees } from "@/lib/entreprise/demo-employee-id";
+import { orgHasSaasAccess, SAAS_TRIAL_COLLABORATOR_LIMIT } from "@/lib/entreprise/saas-access";
 import { JADE_ENTREPRISE_OFFERS, JADE_ORG_COURSES } from "@/lib/demo/jade-dashboard-mocks";
 import type { EntrepriseEmployee } from "@/lib/entreprise/overview-types";
 import { ConnectionPresenceDot } from "@/components/ui/connection-presence-dot";
@@ -428,6 +429,19 @@ export function TeamDirectoryPage() {
             <p className="mt-2 text-[15px] text-[#3A3D45]">
               Suivez les diagnostics, formations et compétences de vos collaborateurs.
             </p>
+            {data &&
+            !orgHasSaasAccess({
+              saas_access: data.organisation?.saas_access,
+              edge_offer: data.organisation?.edge_offer,
+              created_at: data.organisation?.created_at,
+              super_admin_preview: data.super_admin_preview,
+            }) ? (
+              <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-[#4A5468]">
+                Sans abonnement : invitez jusqu’à {SAAS_TRIAL_COLLABORATOR_LIMIT} collègues (RH ou
+                Manager) pour les tests, et publiez vos offres. Le reste du SaaS reste dans
+                l’abonnement.
+              </p>
+            ) : null}
           </div>
           <EnterpriseEmployeeCsvActions
             neo

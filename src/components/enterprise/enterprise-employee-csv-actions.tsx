@@ -4,7 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Upload, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { CollaboratorInviteSuccessOverlay } from "@/components/enterprise/collaborator-invite-success-overlay";
+import { useOptionalEnterpriseOverviewContext } from "@/components/enterprise/enterprise-overview-provider";
 import type { EntrepriseEmployee } from "@/hooks/use-entreprise-overview";
+import {
+  orgHasSaasAccess,
+  SAAS_TRIAL_COLLABORATOR_LIMIT,
+  SAAS_TRIAL_LIMIT_MESSAGE,
+} from "@/lib/entreprise/saas-access";
 
 type Props = {
   organisationId: string | null;
@@ -74,6 +80,18 @@ export function EnterpriseEmployeeCsvActions({
     metier: "",
   });
   const [metiers, setMetiers] = useState<{ id: string; title: string }[]>([]);
+  const overview = useOptionalEnterpriseOverviewContext();
+  const org = overview?.data?.organisation;
+  const saasLocked =
+    Boolean(overview?.data) &&
+    !orgHasSaasAccess({
+      saas_access: org?.saas_access,
+      edge_offer: org?.edge_offer,
+      created_at: org?.created_at,
+      super_admin_preview: overview?.data?.super_admin_preview,
+    });
+  const trialUsed = employees.length;
+  const atTrialLimit = saasLocked && trialUsed >= SAAS_TRIAL_COLLABORATOR_LIMIT;
 
   useEffect(() => {
     if (autoOpenAdd) setShowAddModal(true);
@@ -110,6 +128,10 @@ export function EnterpriseEmployeeCsvActions({
   };
 
   const handleImportFile = async (file: File) => {
+    if (saasLocked) {
+      toast.error(SAAS_TRIAL_LIMIT_MESSAGE);
+      return;
+    }
     if (!requireOrg()) return;
     setPendingFile(file);
     const fd = new FormData();
@@ -162,6 +184,10 @@ export function EnterpriseEmployeeCsvActions({
   };
 
   const handleAddEmployee = async () => {
+    if (atTrialLimit) {
+      toast.error(SAAS_TRIAL_LIMIT_MESSAGE);
+      return;
+    }
     if (!requireOrg()) return;
     setSubmitting(true);
     try {
@@ -203,6 +229,7 @@ export function EnterpriseEmployeeCsvActions({
   return (
     <>
       <div className="flex flex-wrap gap-2">
+        {saasLocked ? null : (
         <label
           className={
             neo
@@ -225,6 +252,7 @@ export function EnterpriseEmployeeCsvActions({
             }}
           />
         </label>
+        )}
         <button
           type="button"
           onClick={() => exportEmployeesCsv(employees, organisationName)}
@@ -239,7 +267,13 @@ export function EnterpriseEmployeeCsvActions({
         </button>
         <button
           type="button"
-          onClick={() => (organisationId ? setShowAddModal(true) : requireOrg())}
+          onClick={() => {
+            if (atTrialLimit) {
+              toast.error(SAAS_TRIAL_LIMIT_MESSAGE);
+              return;
+            }
+            organisationId ? setShowAddModal(true) : requireOrg();
+          }}
           className={
             neo
               ? "inline-flex h-11 items-center gap-2 rounded-full bg-[#07080B] px-4 text-[14px] font-semibold text-white"
@@ -301,7 +335,9 @@ export function EnterpriseEmployeeCsvActions({
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-4">
-              <h3 className="text-lg font-bold text-gray-900">Ajouter un collaborateur</h3>
+              <h3 className="text-lg font-bold text-gray-900">
+                {saasLocked ? "Inviter un collègue (RH ou Manager)" : "Ajouter un collaborateur"}
+              </h3>
               <button type="button" onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-gray-600">
                 <X size={20} />
               </button>
@@ -373,7 +409,9 @@ export function EnterpriseEmployeeCsvActions({
               <p>✉️ Un email d&apos;invitation sera envoyé automatiquement à</p>
               <p className="mt-1 font-semibold">{addForm.email || "l'adresse saisie"}</p>
               <p className="mt-2 text-violet-700">
-                → Création automatique de son espace salarié
+                {saasLocked
+                  ? `Lien pour passer les tests · ${trialUsed} / ${SAAS_TRIAL_COLLABORATOR_LIMIT} collègues`
+                  : "→ Création automatique de son espace salarié"}
               </p>
             </div>
             <div className="mt-5 flex justify-end gap-2 border-t border-gray-100 pt-4">

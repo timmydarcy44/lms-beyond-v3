@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { buildEmployeeInsertRow } from "@/lib/entreprise/employees-insert";
 import { deliverCollaboratorInvite } from "@/lib/entreprise/deliver-collaborator-invite";
 import { resolveEntrepriseOverviewAccess } from "@/lib/entreprise/overview-route";
+import {
+  orgHasSaasAccess,
+  SAAS_TRIAL_COLLABORATOR_LIMIT,
+  SAAS_TRIAL_LIMIT_MESSAGE,
+} from "@/lib/entreprise/saas-access";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +59,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
   }
 
-  const { data: org } = await service.from("organizations").select("name").eq("id", orgId).maybeSingle();
+  const { data: org } = await service
+    .from("organizations")
+    .select("name, saas_access, edge_offer, created_at")
+    .eq("id", orgId)
+    .maybeSingle();
+
+  const saasOpen = orgHasSaasAccess({
+    saas_access: (org as { saas_access?: boolean | null } | null)?.saas_access,
+    edge_offer: (org as { edge_offer?: string | null } | null)?.edge_offer,
+    created_at: (org as { created_at?: string | null } | null)?.created_at,
+  });
+  if (!saasOpen) {
+    const { count } = await service
+      .from("employees")
+      .select("id", { count: "exact", head: true })
+      .eq("company_id", orgId);
+    if ((count ?? 0) >= SAAS_TRIAL_COLLABORATOR_LIMIT) {
+      return NextResponse.json({ error: SAAS_TRIAL_LIMIT_MESSAGE }, { status: 403 });
+    }
+  }
 
   const insertRow = buildEmployeeInsertRow({
     company_id: orgId,

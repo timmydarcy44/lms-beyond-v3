@@ -7,6 +7,11 @@ import {
   createEquipesFromDepartments,
 } from "@/lib/onboarding/import-employees";
 import { parseEmployeeFile, previewStats } from "@/lib/onboarding/parse-file";
+import {
+  orgHasSaasAccess,
+  SAAS_TRIAL_COLLABORATOR_LIMIT,
+  SAAS_TRIAL_LIMIT_MESSAGE,
+} from "@/lib/entreprise/saas-access";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -84,6 +89,28 @@ export async function POST(request: NextRequest) {
     const service = getServiceRoleClient();
     if (!service) {
       return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
+    }
+
+    const { data: org } = await service
+      .from("organizations")
+      .select("saas_access, edge_offer, created_at")
+      .eq("id", organisationId)
+      .maybeSingle();
+    const saasOpen = orgHasSaasAccess({
+      saas_access: org?.saas_access,
+      edge_offer: org?.edge_offer,
+      created_at: org?.created_at,
+    });
+    if (!saasOpen) {
+      const { count } = await service
+        .from("employees")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", organisationId);
+      const remaining = SAAS_TRIAL_COLLABORATOR_LIMIT - (count ?? 0);
+      const incoming = rows.filter((row) => !row._skipReason).length;
+      if (incoming > remaining) {
+        return NextResponse.json({ error: SAAS_TRIAL_LIMIT_MESSAGE }, { status: 403 });
+      }
     }
 
     const equipes = await createEquipesFromDepartments(

@@ -180,7 +180,8 @@ export function entrepriseProfileLinks(
   return links;
 }
 
-const SAAS_LOCKED_THEME_IDS = new Set(["equipe", "recrutement", "mes-formations", "resultats", "alternance"]);
+const SAAS_LOCKED_THEME_IDS = new Set(["equipe", "mes-formations", "resultats", "alternance"]);
+const SAAS_UNLOCKED_EQUIPE_ITEM_IDS = new Set(["teams"]);
 
 export function buildEntrepriseNav(input: {
   formationOnly: boolean;
@@ -223,11 +224,15 @@ export function buildEntrepriseNav(input: {
   }
   if (input.saasLocked) {
     for (const entry of entries) {
-      if (entry.type === "link" && entry.id === "home") entry.lock = true;
-      if (entry.type === "theme" && SAAS_LOCKED_THEME_IDS.has(entry.theme.id)) {
-        entry.theme.lock = true;
-        entry.theme.items = entry.theme.items.map((item) => ({ ...item, lock: true }));
+      if (entry.type !== "theme" || !SAAS_LOCKED_THEME_IDS.has(entry.theme.id)) continue;
+      if (entry.theme.id === "equipe") {
+        entry.theme.items = entry.theme.items.map((item) =>
+          SAAS_UNLOCKED_EQUIPE_ITEM_IDS.has(item.id) ? item : { ...item, lock: true },
+        );
+        continue;
       }
+      entry.theme.lock = true;
+      entry.theme.items = entry.theme.items.map((item) => ({ ...item, lock: true }));
     }
   }
 

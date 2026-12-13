@@ -36,10 +36,18 @@ describe("isSaasLockedAllowedPath", () => {
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/abonnement")).toBe(true);
   });
 
-  it("bloque RH, LMS interne et recrutement", () => {
-    expect(isSaasLockedAllowedPath("/dashboard/entreprise")).toBe(false);
-    expect(isSaasLockedAllowedPath("/dashboard/entreprise/salaries")).toBe(false);
+  it("laisse l’accueil, les 3 collègues et les offres", () => {
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise")).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/salaries")).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/salaries/abc")).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/offres")).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/offres/nouvelle")).toBe(true);
+  });
+
+  it("bloque LMS interne et le reste du SaaS", () => {
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/creer")).toBe(false);
-    expect(isSaasLockedAllowedPath("/dashboard/entreprise/offres")).toBe(false);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/metiers")).toBe(false);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/statistiques")).toBe(false);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/talents")).toBe(false);
   });
 });

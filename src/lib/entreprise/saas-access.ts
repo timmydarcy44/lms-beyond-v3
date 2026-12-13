@@ -18,10 +18,20 @@ export function orgHasSaasAccess(input: {
   return true;
 }
 
-export const SAAS_LOCK_HOME = "/dashboard/entreprise/formations/demander";
+export const SAAS_LOCK_HOME = "/dashboard/entreprise";
 
-/** Routes autorisées sans abonnement : canal « Avec Byound » + compte. */
+/** Essai self-serve : 3 collègues (RH / Manager) pour les tests. */
+export const SAAS_TRIAL_COLLABORATOR_LIMIT = 3;
+export const SAAS_TRIAL_LIMIT_MESSAGE =
+  "Sans abonnement, vous pouvez inviter jusqu’à 3 collègues (RH ou Manager) pour les tests.";
+
+function isExactEntrepriseHome(pathname: string): boolean {
+  return pathname === "/dashboard/entreprise" || pathname === "/dashboard/entreprise/";
+}
+
+/** Routes autorisées sans abonnement : accueil, 3 collègues, offres, canal « Avec Byound », compte. */
 export function isSaasLockedAllowedPath(pathname: string): boolean {
+  if (isExactEntrepriseHome(pathname)) return true;
   const allowed = [
     "/dashboard/entreprise/abonnement",
     "/dashboard/entreprise/compte",
@@ -30,6 +40,8 @@ export function isSaasLockedAllowedPath(pathname: string): boolean {
     "/dashboard/entreprise/reclamation",
     "/dashboard/entreprise/signalement",
     "/dashboard/entreprise/messages",
+    "/dashboard/entreprise/salaries",
+    "/dashboard/entreprise/offres",
     "/dashboard/entreprise/formations/demander",
     "/dashboard/entreprise/formations/demander-surmesure",
     "/dashboard/entreprise/formations/suivi",

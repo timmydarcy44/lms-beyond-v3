@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -192,7 +193,16 @@ export function MedicoSocialProgramPage({
                 key={badge.code}
                 className="rounded-[24px] border border-white/10 bg-white/[0.05] p-5 backdrop-blur"
               >
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: program.accent }}>
+                <div className="relative mx-auto aspect-square w-full max-w-[120px]">
+                  <Image
+                    src={badge.image}
+                    alt={`Open Badge Byound ${badge.title}`}
+                    fill
+                    sizes="120px"
+                    className="object-contain drop-shadow-[0_18px_35px_rgba(0,0,0,0.35)]"
+                  />
+                </div>
+                <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: program.accent }}>
                   Open Badge · {badge.code}
                 </p>
                 <h3 className="mt-2 text-base font-semibold">{badge.title}</h3>

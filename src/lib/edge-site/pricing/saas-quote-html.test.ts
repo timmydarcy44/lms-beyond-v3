@@ -66,6 +66,7 @@ describe("saas quote pdf", () => {
     expect(html).toContain("FR30130709058");
     expect(html).toContain("5 000 €");
     expect(html).toContain("Inolya");
+    expect(html).not.toContain("wordmark");
     expect(html).toContain("À l’attention de Marie Test");
     expect(html).not.toContain("SIREN [");
     expect(html).not.toContain("[X]");

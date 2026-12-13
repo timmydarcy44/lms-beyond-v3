@@ -43,14 +43,8 @@ describe("SCHOOL_SPECIALTIES", () => {
   });
 
   it("associe un Open Badge de spécialisation à chaque cursus publié", () => {
-    const pendingBadge = new Set(["pilotage-medico-social", "secretariat-medico-social"]);
     for (const item of SCHOOL_SPECIALTIES) {
-      const url = SCHOOL_SPECIALTY_OPEN_BADGE[item.id];
-      if (pendingBadge.has(item.id)) {
-        expect(url).toBeUndefined();
-        continue;
-      }
-      expect(url).toMatch(/^https:\/\//);
+      expect(SCHOOL_SPECIALTY_OPEN_BADGE[item.id]).toMatch(/^https:\/\//);
     }
   });
 

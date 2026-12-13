@@ -1,5 +1,12 @@
 import type { CfaSpecialization } from "@/lib/cfa-applications";
 
+const BADGE_BASE =
+  "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/App/Badges";
+
+function storageBadge(folder: string, file: string): string {
+  return `${BADGE_BASE}/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`;
+}
+
 export type MedicoSocialProgram = {
   specialization: CfaSpecialization;
   path: string;
@@ -18,7 +25,7 @@ export type MedicoSocialProgram = {
   specHeading: [string, string];
   specLead: string;
   specBody: [string, string];
-  badges: Array<{ code: string; title: string; description: string; skills: string }>;
+  badges: Array<{ code: string; title: string; description: string; skills: string; image: string }>;
   fundamentals: Array<{ number: string; title: string; items: string[] }>;
   referentielEyebrow: string;
   ccpsNote: string;
@@ -73,24 +80,28 @@ export const RPMS_MEDICO_SOCIAL: MedicoSocialProgram = {
       title: "Environnement médico-social",
       description: "Comprendre les acteurs, le cadre réglementaire et les droits des usagers.",
       skills: "Acteurs et dispositifs · Loi 2002-2 · Droits des usagers · Département et ARS · Services autonomie à domicile",
+      image: storageBadge("RPMS Medico social", "environnement medico social.png"),
     },
     {
       code: "FIN",
       title: "Financements & tarification",
       description: "Comprendre le modèle économique et dialoguer avec les financeurs.",
       skills: "CPOM · Tarification ARS et Département · APA et PCH · Budget prévisionnel médico-social (EPRD)",
+      image: storageBadge("RPMS Medico social", "financement.png"),
     },
     {
       code: "QUA",
       title: "Qualité & bientraitance",
       description: "Piloter la démarche qualité et l’amélioration continue.",
       skills: "Référentiel HAS · Évaluation des établissements · Bientraitance · Événements indésirables · Conseil de la vie sociale",
+      image: storageBadge("RPMS Medico social", "qualite.png"),
     },
     {
       code: "IA",
       title: "IA & pilotage médico-social",
       description: "Utiliser l’IA pour analyser, rédiger et décider plus vite, sous contrôle humain.",
       skills: "Rapports d’activité · Réponses aux appels à projets · Tableaux de bord · Synthèses · Données et RGPD · Éthique",
+      image: storageBadge("RPMS Medico social", "ia et pilotage.png"),
     },
   ],
   fundamentals: [
@@ -229,24 +240,28 @@ export const SAMA_MEDICO_SOCIAL: MedicoSocialProgram = {
       title: "Environnement médico-social",
       description: "Se repérer dans les établissements et services médico-sociaux.",
       skills: "EHPAD, IME, services à domicile · ARS, Département, MDPH · Loi 2002-2 · Droits des usagers · Projet personnalisé",
+      image: storageBadge("SAMA", "exec-e0930990-f5ac-4603-8399-a7d2c9bf5122.png"),
     },
     {
       code: "AID",
       title: "Aides & accès aux droits",
       description: "Monter les dossiers d’aides des usagers et de leurs familles.",
       skills: "APA · PCH · Dossiers MDPH · Aide sociale à l’hébergement · Accompagnement des familles",
+      image: storageBadge("SAMA", "aides et acces aux droits.png"),
     },
     {
       code: "ACC",
       title: "Accueil des publics fragiles",
       description: "Accompagner les publics fragiles et leurs proches avec justesse.",
       skills: "Personnes âgées et troubles cognitifs · Familles et aidants · Protection des majeurs · Prévention de la maltraitance",
+      image: storageBadge("SAMA", "accueil des publics fragiles.png"),
     },
     {
       code: "IA",
       title: "IA au secrétariat",
       description: "Transcrire, rédiger et gagner du temps grâce à l’IA, sous contrôle humain.",
       skills: "Assistants IA et prompts · Comptes rendus et synthèses · Courriers · Vérification des contenus · Confidentialité et IA",
+      image: storageBadge("SAMA", "IA au secretariat.png"),
     },
   ],
   fundamentals: [

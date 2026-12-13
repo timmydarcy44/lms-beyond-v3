@@ -267,7 +267,6 @@ export function buildSaasQuoteHtml(input: SaasQuoteDocInput): string {
   <header class="top">
     <div class="brand">
       ${byoundLogoImgHtml({ variant: "noir", heightPx: 28 })}
-      <div class="wordmark">BYOUND</div>
     </div>
     <div class="meta">Devis ${esc(input.quoteNumber)} · ${esc(issuedLabel)}</div>
   </header>
@@ -366,8 +365,7 @@ html, body { margin: 0; padding: 0; background: #fff; }
 .sheet:last-child { page-break-after: auto; }
 .running { font-size: 7.5pt; color: #7A8499; margin-bottom: 7mm; }
 .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-.brand { display: flex; align-items: center; gap: 10px; }
-.wordmark { font-size: 13pt; font-weight: 800; letter-spacing: 0.28em; }
+.brand { display: flex; align-items: center; }
 .meta { font-size: 8.5pt; color: #5B6578; font-weight: 700; }
 .kicker { margin: 8mm 0 1mm; font-size: 9pt; color: #5B6578; }
 .hero { margin: 0; font-size: 28pt; font-weight: 800; letter-spacing: -1.2px; color: #16307E; line-height: 1; }

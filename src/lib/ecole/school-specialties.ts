@@ -518,6 +518,10 @@ export const SCHOOL_SPECIALTY_OPEN_BADGE: Record<string, string> = {
     "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/App/Badges/Commerce%20international/Badge%20Byound%20vert%20emeraude%20du%20commerce%20international-2.png",
   "strategic-partnerships":
     "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/App/Badges/Strategic%20partnerships/05-Strategic-Partnerships.png",
+  "pilotage-medico-social":
+    "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/App/Badges/RPMS%20Medico%20social/environnement%20medico%20social.png",
+  "secretariat-medico-social":
+    "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/App/Badges/SAMA/accueil%20des%20publics%20fragiles.png",
 };
 
 export const SCHOOL_CFA_KEY: Record<string, CfaSpecialization> = {

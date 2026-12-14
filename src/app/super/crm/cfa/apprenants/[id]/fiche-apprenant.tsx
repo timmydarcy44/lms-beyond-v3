@@ -69,6 +69,71 @@ const DOCS = [
 ] as const;
 
 const DOC_ACCEPT = ".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.heic,.heif,application/pdf,image/*";
+const MAX_DOC_BYTES = 25 * 1024 * 1024;
+
+async function uploadStaffDocument(params: {
+  applicationId: string;
+  file: File;
+  kind?: string;
+  label: string;
+}): Promise<string | null> {
+  if (params.file.size > MAX_DOC_BYTES) return "25 Mo maximum.";
+  const prepareRes = await fetch("/api/super/cfa/admis", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "prepare",
+      id: params.applicationId,
+      kind: params.kind ?? "",
+      label: params.label,
+      fileName: params.file.name,
+      fileSize: params.file.size,
+      fileType: params.file.type,
+    }),
+  });
+  const prepare = (await prepareRes.json().catch(() => ({}))) as {
+    error?: string;
+    signedUrl?: string;
+    token?: string;
+    path?: string;
+    mime?: string;
+  };
+  if (!prepareRes.ok || !prepare.signedUrl || !prepare.path) {
+    return prepare.error || "Préparation de l’upload impossible.";
+  }
+  const mime = prepare.mime || params.file.type || "application/pdf";
+  const put = await fetch(prepare.signedUrl, {
+    method: "PUT",
+    headers: {
+      "Content-Type": mime,
+      ...(prepare.token ? { Authorization: `Bearer ${prepare.token}` } : {}),
+    },
+    body: params.file,
+  });
+  if (!put.ok) {
+    const detail = await put.text().catch(() => "");
+    return detail
+      ? `Envoi impossible (${put.status}). ${detail.slice(0, 160)}`
+      : `Envoi impossible (${put.status}).`;
+  }
+  const completeRes = await fetch("/api/super/cfa/admis", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "complete",
+      id: params.applicationId,
+      kind: params.kind ?? "",
+      label: params.label,
+      fileName: params.file.name,
+      fileSize: params.file.size,
+      fileType: mime,
+      path: prepare.path,
+    }),
+  });
+  const complete = (await completeRes.json().catch(() => ({}))) as { error?: string };
+  if (!completeRes.ok) return complete.error || "Enregistrement impossible.";
+  return null;
+}
 
 const SEX_OPTIONS = ["Masculin", "Féminin"];
 const NATIONALITY_OPTIONS = ["Française", "Union européenne", "Hors Union européenne"];
@@ -1135,15 +1200,9 @@ export function FicheApprenant({ id }: { id: string }) {
                   const file = event.target.files?.[0];
                   event.target.value = "";
                   if (!file) return;
-                  if (file.size > 10 * 1024 * 1024) { setMessage("10 Mo maximum."); return; }
-                  const body = new FormData();
-                  body.set("id", id);
-                  body.set("label", file.name);
-                  body.set("file", file);
                   setBusy(true);
-                  void fetch("/api/super/cfa/admis", { method: "POST", body }).then(async (response) => {
-                    const result = await response.json();
-                    if (!response.ok) setMessage(result.error || "Dépôt impossible");
+                  void uploadStaffDocument({ applicationId: id, file, label: file.name }).then(async (error) => {
+                    if (error) setMessage(error);
                     else { setMessage("Document déposé."); await load(true); }
                   }).finally(() => setBusy(false));
                 }} />
@@ -1188,16 +1247,9 @@ export function FicheApprenant({ id }: { id: string }) {
                           const file = event.target.files?.[0];
                           event.target.value = "";
                           if (!file) return;
-                          if (file.size > 10 * 1024 * 1024) { setMessage("10 Mo maximum."); return; }
-                          const body = new FormData();
-                          body.set("id", id);
-                          body.set("label", label);
-                          body.set("kind", kind);
-                          body.set("file", file);
                           setBusy(true);
-                          void fetch("/api/super/cfa/admis", { method: "POST", body }).then(async (response) => {
-                            const result = await response.json();
-                            if (!response.ok) setMessage(result.error || "Dépôt impossible");
+                          void uploadStaffDocument({ applicationId: id, file, kind, label }).then(async (error) => {
+                            if (error) setMessage(error);
                             else { setMessage(`${label} déposé.`); await load(true); }
                           }).finally(() => setBusy(false));
                         }} />

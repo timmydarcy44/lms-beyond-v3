@@ -205,14 +205,34 @@ const MIME_BY_EXT: Record<string, string> = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 };
 
-/** Le sélecteur macOS / iPhone envoie souvent un type vide ou image/jpg. */
+const ALLOWED_MIME = new Set<string>(CFA_STAFF_DOCUMENT_MIMES);
+
+function fileExtension(fileName: string): string {
+  return fileName.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ?? "";
+}
+
+/** Le sélecteur macOS envoie souvent un type vide, text/plain ou octet-stream pour un PDF. */
 export function resolveCfaDocumentMime(fileName: string, fileType: string): string {
-  const raw = fileType.trim().toLowerCase();
-  if (raw && raw !== "application/octet-stream") {
-    return MIME_ALIASES[raw] ?? raw;
+  const ext = fileExtension(fileName);
+  const fromExt = MIME_BY_EXT[ext];
+  const raw = fileType.trim().toLowerCase().split(";")[0]?.trim() ?? "";
+  const aliased = MIME_ALIASES[raw] ?? raw;
+  if (ext === "pdf" || aliased.includes("pdf")) return "application/pdf";
+  if (fromExt && (!aliased || aliased === "application/octet-stream" || !ALLOWED_MIME.has(aliased))) {
+    return fromExt;
   }
-  const ext = fileName.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ?? "";
-  return MIME_BY_EXT[ext] ?? raw;
+  return aliased || fromExt || "";
+}
+
+export function asUploadFile(value: FormDataEntryValue | File | null | undefined): File | null {
+  if (!value || typeof value !== "object") return null;
+  if (typeof (value as Blob).arrayBuffer !== "function") return null;
+  const size = Number((value as Blob).size ?? 0);
+  if (!Number.isFinite(size) || size <= 0) return null;
+  if (typeof File !== "undefined" && value instanceof File) return value;
+  const name = "name" in value && typeof value.name === "string" && value.name ? value.name : "document.pdf";
+  const type = "type" in value && typeof value.type === "string" ? value.type : "";
+  return new File([value as Blob], name, { type });
 }
 
 export const documentUploadSchema = z.object({
@@ -220,7 +240,10 @@ export const documentUploadSchema = z.object({
   label: z.string().trim().min(1, "Nom de pièce requis.").max(240, "Le nom de la pièce est trop long."),
   kind: z.string().trim().max(80).optional(),
   fileName: z.string().trim().min(1, "Fichier requis.").max(240),
-  fileSize: z.number().int().positive("Fichier requis.").max(10 * 1024 * 1024, "Fichier supérieur à 10 Mo."),
+  fileSize: z
+    .number()
+    .positive("Fichier requis.")
+    .max(25 * 1024 * 1024, "Fichier supérieur à 25 Mo."),
   fileType: z.enum(CFA_STAFF_DOCUMENT_MIMES, {
     error: "Formats acceptés : PDF, Word, JPG, PNG ou HEIC.",
   }),

@@ -10,6 +10,11 @@ describe("resolveCfaDocumentMime", () => {
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     );
   });
+
+  it("reconnaît un PDF même si le navigateur envoie text/plain", () => {
+    expect(resolveCfaDocumentMime("CNI Ines.pdf", "text/plain")).toBe("application/pdf");
+    expect(resolveCfaDocumentMime("cv.PDF", "application/x-download")).toBe("application/pdf");
+  });
 });
 
 describe("documentUploadSchema", () => {

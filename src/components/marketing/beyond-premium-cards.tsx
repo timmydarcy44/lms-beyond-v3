@@ -511,8 +511,17 @@ export function BeyondPremiumFooter() {
             </ul>
           </div>
         </div>
-        <p className="mt-14 border-t border-[#E2E8F0] pt-8 text-xs text-[#94A3B8]">
-          © {new Date().getFullYear()} Beyond · contact@beyondcenter.fr
+        <p className="mt-14 flex flex-wrap gap-x-4 gap-y-2 border-t border-[#E2E8F0] pt-8 text-xs text-[#94A3B8]">
+          <span>© {new Date().getFullYear()} Beyond · contact@beyondcenter.fr</span>
+          <Link href="/mentions-legales" className="hover:text-[#0F172A]">
+            Mentions légales
+          </Link>
+          <Link href="/confidentialite" className="hover:text-[#0F172A]">
+            Confidentialité
+          </Link>
+          <Link href="/cookies" className="hover:text-[#0F172A]">
+            Cookies
+          </Link>
         </p>
       </div>
     </footer>

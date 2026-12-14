@@ -43,6 +43,7 @@ export function EdgePremiumShellClient({
           showTopBar={showTopBar}
         />
         <main
+          data-page-enter-content
           className={
             overlayNav
               ? undefined

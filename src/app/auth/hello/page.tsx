@@ -15,6 +15,7 @@ import {
   WELCOME_MIN_MS,
   WELCOME_SLOW_MS,
 } from "@/lib/auth/welcome-space";
+import { markPageEnterSkip } from "@/lib/ui/page-enter";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +77,7 @@ function HelloInner() {
         setProgress(100);
         setExiting(true);
         window.setTimeout(() => {
+          markPageEnterSkip();
           router.replace(href);
           router.refresh();
         }, reducedMotion ? 0 : WELCOME_EXIT_MS);

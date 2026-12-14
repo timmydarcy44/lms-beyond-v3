@@ -54,7 +54,7 @@ export function EdgeLabShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-white font-sans text-edge-black antialiased">
       <OrientationTopBanner />
       <Navbar />
-      <main>{children}</main>
+      <main data-page-enter-content>{children}</main>
       <EdgeFooter />
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { syncNeuroHtml } from "@/lib/ui/page-enter";
 
 type AccessibilityPreferences = {
   dyslexia_mode_enabled: boolean;
@@ -51,6 +52,7 @@ export function DyslexiaModeProvider({ children }: { children: ReactNode }) {
     try {
       const root = document.documentElement;
 
+      syncNeuroHtml(isDyslexiaMode);
       if (isDyslexiaMode) {
         document.body.classList.add("dyslexia-mode");
 
@@ -95,6 +97,7 @@ export function DyslexiaModeProvider({ children }: { children: ReactNode }) {
       if (typeof window !== "undefined") {
         try {
           localStorage.setItem("beyond_neuro_mode", next ? "on" : "off");
+          syncNeuroHtml(next);
         } catch (error) {
           console.warn("[dyslexia-provider] Unable to persist neuro mode:", error);
         }
@@ -109,8 +112,10 @@ export function DyslexiaModeProvider({ children }: { children: ReactNode }) {
       const stored = localStorage.getItem("beyond_neuro_mode");
       if (stored === "on") {
         setIsDyslexiaMode(true);
+        syncNeuroHtml(true);
       } else if (stored === "off") {
         setIsDyslexiaMode(false);
+        syncNeuroHtml(false);
       }
     } catch (error) {
       console.warn("[dyslexia-provider] Unable to read neuro mode from storage:", error);
@@ -157,6 +162,8 @@ export function useDyslexiaMode() {
       document.body.classList.remove("dyslexia-mode");
     }
     localStorage.setItem("dyslexiaMode", localState.toString());
+    localStorage.setItem("beyond_neuro_mode", localState ? "on" : "off");
+    syncNeuroHtml(localState);
   }, [localState, context]);
 
   if (context === undefined) {

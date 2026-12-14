@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ManageCookiesLink } from "@/components/legal/manage-cookies-link";
 import { EDGE_HREFS } from "@/lib/edge-site/constants";
 import { ndaActivityDeclaration } from "@/lib/company";
 
@@ -33,6 +34,16 @@ export function EdgeFooter() {
           <Link href={EDGE_HREFS.login} className="transition-colors hover:text-white">
             Connexion
           </Link>
+          <Link href="/mentions-legales" className="transition-colors hover:text-white">
+            Mentions légales
+          </Link>
+          <Link href="/confidentialite" className="transition-colors hover:text-white">
+            Confidentialité
+          </Link>
+          <Link href="/cookies" className="transition-colors hover:text-white">
+            Cookies
+          </Link>
+          <ManageCookiesLink className="transition-colors hover:text-white" />
         </nav>
       </div>
     </footer>

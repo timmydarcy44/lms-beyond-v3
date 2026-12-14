@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { useCookieConsent } from "@/components/legal/cookie-consent-provider";
 import {
   attributionFromSearch,
   BYOUND_UTM_COOKIE,
@@ -11,7 +12,9 @@ import {
 } from "@/lib/cfa/utm-attribution";
 
 export function UtmCapture() {
+  const consent = useCookieConsent();
   useEffect(() => {
+    if (!consent?.marketing) return;
     const incoming = attributionFromSearch(window.location.search, document.referrer);
     if (!incoming) return;
     let stored = null;
@@ -28,6 +31,6 @@ export function UtmCapture() {
     }
     const merged = mergeFirstTouchAttribution(stored, incoming);
     if (merged) document.cookie = utmCookieString(merged);
-  }, []);
+  }, [consent?.marketing]);
   return null;
 }

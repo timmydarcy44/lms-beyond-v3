@@ -135,6 +135,14 @@ export function JessicaContentinFooter() {
             }}
           >
             © {new Date().getFullYear()} Jessica CONTENTIN. Tous droits réservés.
+            {" · "}
+            <Link href="/cookies" className="underline">
+              Cookies
+            </Link>
+            {" · "}
+            <Link href="/confidentialite" className="underline">
+              Confidentialité
+            </Link>
           </p>
         </div>
       </div>

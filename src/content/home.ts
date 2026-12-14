@@ -1,7 +1,6 @@
 import { CFA_SPECIALIZATIONS } from "@/lib/cfa-applications";
 import type { EdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
 import { edgeMarketingHref } from "@/lib/edge-site/edge-marketing-path";
-import { MISSING_ROUTE } from "@/lib/edge-site/neo-mega-menus";
 
 /** Photos déjà présentes sur le site, distinctes du héro et de la couverture vidéo. */
 export const HOME_UNIVERSE_PHOTOS = {
@@ -137,12 +136,10 @@ export function getHomeContent(routes: EdgeMarketingRoutes, host?: string | null
       },
     ],
     legal: [
-      // TODO: aucune page Mentions légales
-      { label: "Mentions légales", href: MISSING_ROUTE },
-      // TODO: aucune page Confidentialité
-      { label: "Confidentialité", href: MISSING_ROUTE },
-      // TODO: aucune page CGV
-      { label: "CGV", href: MISSING_ROUTE },
+      { label: "Mentions légales", href: "/mentions-legales" },
+      { label: "Confidentialité", href: "/confidentialite" },
+      { label: "Cookies", href: "/cookies" },
+      { label: "CGV", href: "/cgv" },
     ],
   };
 }

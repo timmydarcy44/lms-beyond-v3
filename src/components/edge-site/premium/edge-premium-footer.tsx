@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Instagram, Linkedin, Youtube } from "lucide-react";
 import { EdgePremiumLogo } from "@/components/edge-site/premium/edge-premium-logo";
 import { useEdgePremiumConfig } from "@/components/edge-site/premium/edge-premium-config-context";
+import { ManageCookiesLink } from "@/components/legal/manage-cookies-link";
 import { ndaActivityDeclaration } from "@/lib/company";
 
 const SOCIAL = [
@@ -107,16 +108,20 @@ export function EdgePremiumFooter() {
             <p className="text-xs text-white/30">© {new Date().getFullYear()} Byound. Tous droits réservés.</p>
             <p className="text-[11px] leading-relaxed text-white/25">{ndaActivityDeclaration()}</p>
           </div>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/30" aria-label="Mentions légales">
-            <Link href="#" className="transition-colors hover:text-white/50">
+          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/30" aria-label="Mentions">
+            <Link href="/mentions-legales" className="transition-colors hover:text-white/50">
               Mentions légales
             </Link>
-            <Link href="#" className="transition-colors hover:text-white/50">
-              Politique de confidentialité
+            <Link href="/confidentialite" className="transition-colors hover:text-white/50">
+              Confidentialité
             </Link>
-            <Link href="#" className="transition-colors hover:text-white/50">
-              CGU
+            <Link href="/cookies" className="transition-colors hover:text-white/50">
+              Cookies
             </Link>
+            <Link href="/cgv" className="transition-colors hover:text-white/50">
+              CGV
+            </Link>
+            <ManageCookiesLink className="transition-colors hover:text-white/50" />
           </nav>
         </div>
       </div>

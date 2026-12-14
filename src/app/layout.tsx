@@ -1,8 +1,10 @@
 import './globals.css';
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { GoogleTagManager, GoogleTagManagerNoscript } from "@/components/analytics/google-tag-manager";
+import { GoogleTagManager } from "@/components/analytics/google-tag-manager";
 import PageViewTracker from "@/components/analytics/page-view-tracker";
+import { CookieConsentProvider } from "@/components/legal/cookie-consent-provider";
+import { NeuroDocumentFlag } from "@/components/ui/neuro-document-flag";
 import { UtmCapture } from "@/components/edge-site/utm-capture";
 import { PomodoroProvider } from "@/components/apprenant/pomodoro-provider";
 import { AuthHashRedirect } from "@/components/auth/auth-hash-redirect";
@@ -95,8 +97,13 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en">
+    <html lang="fr">
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("beyond_neuro_mode")==="on"||localStorage.getItem("dyslexiaMode")==="true")document.documentElement.setAttribute("data-neuro","on")}catch(e){}`,
+          }}
+        />
         <link rel="icon" href={`/favicon.ico?${ICON_V}`} />
         <link rel="icon" href={`/icon.svg?${ICON_V}`} type="image/svg+xml" />
         <link rel="icon" href={`/favicon-32x32.png?${ICON_V}`} type="image/png" sizes="32x32" />
@@ -111,20 +118,22 @@ export default async function RootLayout({
             : undefined)
         }
       >
-        <GoogleTagManagerNoscript />
-        <GoogleTagManager />
-        <SupabaseProvider>
-          <AuthHashRedirect />
-          <PomodoroProvider>
-            <Suspense fallback={null}>
-              <PageViewTracker />
-            </Suspense>
-            <UtmCapture />
-            {children}
-          </PomodoroProvider>
-          <Toaster richColors position="top-center" />
-          <AppleActionConfirmHost />
-        </SupabaseProvider>
+        <CookieConsentProvider>
+          <NeuroDocumentFlag />
+          <GoogleTagManager />
+          <SupabaseProvider>
+            <AuthHashRedirect />
+            <PomodoroProvider>
+              <Suspense fallback={null}>
+                <PageViewTracker />
+              </Suspense>
+              <UtmCapture />
+              {children}
+            </PomodoroProvider>
+            <Toaster richColors position="top-center" />
+            <AppleActionConfirmHost />
+          </SupabaseProvider>
+        </CookieConsentProvider>
       </body>
     </html>
   );

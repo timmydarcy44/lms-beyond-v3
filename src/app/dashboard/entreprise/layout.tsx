@@ -4,6 +4,7 @@ import { isUniversalAdminRole } from "@/lib/auth/is-admin-role";
 import { EntrepriseFloatingAssistant } from "@/components/enterprise/entreprise-floating-assistant";
 import { JadeInternalFill } from "@/components/demo/jade-internal-fill";
 import { EnterpriseConnectShell } from "@/components/enterprise/enterprise-connect-shell";
+import { PageEnter } from "@/components/ui/page-enter";
 import { EnterpriseSignupProfileGate } from "@/components/enterprise/enterprise-signup-profile-overlay";
 import { ImpersonationBanner } from "@/components/control/impersonation-banner";
 import { readImpersonationContext } from "@/lib/control/session";
@@ -54,7 +55,9 @@ export default async function EntrepriseDashboardLayout({ children }: { children
       ) : null}
       <EnterpriseConnectShell>
         <EnterpriseSignupProfileGate>
-          <JadeInternalFill>{children}</JadeInternalFill>
+          <JadeInternalFill>
+            <PageEnter>{children}</PageEnter>
+          </JadeInternalFill>
         </EnterpriseSignupProfileGate>
       </EnterpriseConnectShell>
       <EntrepriseFloatingAssistant />

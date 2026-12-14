@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PAGE_ENTER_PATH_KEY, PAGE_ENTER_PLAY_KEY, takePageEnterTurn } from "./page-enter";
+import { consumePageEnterSkip, markPageEnterSkip, PAGE_ENTER_SKIP_KEY } from "./page-enter";
 
 function mockStorage() {
   const store = new Map<string, string>();
@@ -15,36 +15,19 @@ function mockStorage() {
   };
 }
 
-describe("takePageEnterTurn", () => {
+describe("page enter skip", () => {
   beforeEach(() => {
-    const sessionStorage = mockStorage();
-    vi.stubGlobal("sessionStorage", sessionStorage);
-    vi.stubGlobal("document", { documentElement: { getAttribute: () => null } });
-    vi.stubGlobal("window", {
-      sessionStorage,
-      matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-    });
+    vi.stubGlobal("sessionStorage", mockStorage());
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("n’anime pas le premier chargement", () => {
-    expect(takePageEnterTurn("/dashboard/apprenant")).toBe(false);
-    expect(sessionStorage.getItem(PAGE_ENTER_PATH_KEY)).toBe("/dashboard/apprenant");
-  });
-
-  it("anime un vrai changement de page", () => {
-    takePageEnterTurn("/dashboard/apprenant");
-    expect(takePageEnterTurn("/dashboard/apprenant/cours")).toBe(true);
-    expect(sessionStorage.getItem(PAGE_ENTER_PLAY_KEY)).toBe("/dashboard/apprenant/cours");
-  });
-
-  it("n’anime pas un remount de la même page une fois le play consommé", () => {
-    takePageEnterTurn("/a");
-    takePageEnterTurn("/b");
-    sessionStorage.removeItem(PAGE_ENTER_PLAY_KEY);
-    expect(takePageEnterTurn("/b")).toBe(false);
+  it("consomme le skip une seule fois", () => {
+    markPageEnterSkip();
+    expect(sessionStorage.getItem(PAGE_ENTER_SKIP_KEY)).toBe("1");
+    expect(consumePageEnterSkip()).toBe(true);
+    expect(consumePageEnterSkip()).toBe(false);
   });
 });

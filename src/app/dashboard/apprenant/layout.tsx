@@ -7,6 +7,7 @@ import "@/styles/edge-connect.css";
 import "@/styles/jessica-connect.css";
 import { PaywallConnect } from "@/components/paywalls/paywall-connect";
 import { ApprenantConnectShell } from "@/components/apprenant/apprenant-connect-shell";
+import { PageEnter } from "@/components/ui/page-enter";
 import { LearnerPreviewBanner } from "@/components/control/learner-preview-banner";
 import { JadeInternalFill } from "@/components/demo/jade-internal-fill";
 import { isByoundBusinessManager } from "@/lib/auth/byound-business-manager";
@@ -42,7 +43,9 @@ function ApprenantShellWithSuspense({
     <Suspense fallback={null}>
       {previewName ? <LearnerPreviewBanner targetName={previewName} /> : null}
       <ApprenantConnectShell variant={variant}>
-        <JadeInternalFill>{children}</JadeInternalFill>
+        <JadeInternalFill>
+          <PageEnter>{children}</PageEnter>
+        </JadeInternalFill>
       </ApprenantConnectShell>
     </Suspense>
   );

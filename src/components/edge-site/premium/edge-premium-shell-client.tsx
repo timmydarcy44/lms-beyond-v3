@@ -5,6 +5,7 @@ import { ByoundBusinessQualiopiSection } from "@/components/edge-site/premium/by
 import { EdgePremiumConfigProvider } from "@/components/edge-site/premium/edge-premium-config-context";
 import { EdgePremiumFixedHeader } from "@/components/edge-site/premium/edge-premium-fixed-header";
 import { EdgePremiumFooter } from "@/components/edge-site/premium/edge-premium-footer";
+import { PageEnter } from "@/components/ui/page-enter";
 import { shouldInjectQualiopiInPremiumShell } from "@/lib/edge-site/byound-business-qualiopi";
 import type { EdgePremiumConfig } from "@/lib/edge-site/premium-constants";
 
@@ -43,7 +44,6 @@ export function EdgePremiumShellClient({
           showTopBar={showTopBar}
         />
         <main
-          data-page-enter-content
           className={
             overlayNav
               ? undefined
@@ -52,7 +52,7 @@ export function EdgePremiumShellClient({
                 : "pt-[76px]"
           }
         >
-          {children}
+          <PageEnter>{children}</PageEnter>
         </main>
         {showQualiopi ? <ByoundBusinessQualiopiSection /> : null}
         {showFooter ? <EdgePremiumFooter /> : null}

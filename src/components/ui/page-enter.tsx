@@ -1,37 +1,36 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type AnimationEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { clearPageEnterPlay, focusPageHeading, takePageEnterTurn } from "@/lib/ui/page-enter";
+import { consumePageEnterSkip, focusPageHeading } from "@/lib/ui/page-enter";
 import { cn } from "@/lib/utils";
 
-function PageEnterFrame({ pathname, children }: { pathname: string; children: ReactNode }) {
+/** Une fois le premier écran affiché, les navigations suivantes peuvent fondre. */
+let primed = false;
+
+function allowMotion() {
+  if (typeof window === "undefined") return false;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  if (document.documentElement.getAttribute("data-neuro") === "on") return false;
+  if (!primed) {
+    consumePageEnterSkip();
+    return false;
+  }
+  if (consumePageEnterSkip()) return false;
+  return true;
+}
+
+function PageEnterInner({ children }: { children: ReactNode }) {
+  const play = allowMotion();
   const rootRef = useRef<HTMLDivElement>(null);
-  const [play, setPlay] = useState(false);
 
   useLayoutEffect(() => {
-    setPlay(takePageEnterTurn(pathname));
-  }, [pathname]);
-
-  useLayoutEffect(() => {
-    if (!play) return;
-    const root = rootRef.current;
-    const target = root?.querySelector<HTMLElement>("[data-page-enter-content]") ?? root;
-    focusPageHeading(target ?? null);
-    const timer = window.setTimeout(() => clearPageEnterPlay(), 240);
-    return () => window.clearTimeout(timer);
-  }, [play, pathname]);
-
-  const onAnimationEnd = (event: AnimationEvent<HTMLDivElement>) => {
-    if (event.animationName === "page-enter") clearPageEnterPlay();
-  };
+    primed = true;
+    if (play) focusPageHeading(rootRef.current);
+  }, [play]);
 
   return (
-    <div
-      ref={rootRef}
-      className={cn("page-enter-root min-h-0 w-full", play && "page-enter-active")}
-      onAnimationEnd={onAnimationEnd}
-    >
+    <div ref={rootRef} className={cn("min-h-0 w-full", play && "page-enter")}>
       {children}
     </div>
   );
@@ -39,9 +38,5 @@ function PageEnterFrame({ pathname, children }: { pathname: string; children: Re
 
 export function PageEnter({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
-  return (
-    <PageEnterFrame key={pathname} pathname={pathname}>
-      {children}
-    </PageEnterFrame>
-  );
+  return <PageEnterInner key={pathname}>{children}</PageEnterInner>;
 }

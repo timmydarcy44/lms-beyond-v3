@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { EdgeFooter } from "@/components/edge-site/edge-footer";
 import { Navbar } from "@/components/edge-site/navbar";
 import { OrientationTopBanner } from "@/components/edge-site/orientation-top-banner";
+import { PageEnter } from "@/components/ui/page-enter";
 
 const MINIMAL_SHELL_PATHS = [
   "/votre-orientation",
@@ -54,7 +55,9 @@ export function EdgeLabShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-white font-sans text-edge-black antialiased">
       <OrientationTopBanner />
       <Navbar />
-      <main data-page-enter-content>{children}</main>
+      <main>
+        <PageEnter>{children}</PageEnter>
+      </main>
       <EdgeFooter />
     </div>
   );

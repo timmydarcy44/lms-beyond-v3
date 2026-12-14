@@ -189,6 +189,25 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
     await reload();
   }
 
+  async function deleteEvent(eventId: string) {
+    setFormError("");
+    const headers = await browserAuthHeaders();
+    const response = await fetch(`/api/super/agenda/${eventId}`, {
+      method: "DELETE",
+      credentials: "include",
+      headers,
+    });
+    if (!response.ok) {
+      const json = (await response.json().catch(() => ({}))) as { error?: string };
+      const message = json.error || "Suppression impossible";
+      setFormError(message);
+      throw new Error(message);
+    }
+    setOpenEvent(null);
+    setEventModal(null);
+    await reload();
+  }
+
   function toggleAction(action: AgendaAction) {
     if (action.status === "fait") {
       void fetch(`/api/super/agenda/actions/${encodeURIComponent(action.id)}`, {
@@ -297,6 +316,7 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
             setEventModal(openEvent.event);
             setOpenEvent(null);
           }}
+          onDelete={() => deleteEvent(openEvent.event.id)}
           onCopyToAgenda={() => {
             const event = openEvent.event;
             setEventModal({
@@ -404,6 +424,9 @@ export function TeamAgendaClient({ initial }: { initial: AgendaBoard }) {
           initial={eventModal === true ? undefined : eventModal}
           onClose={() => setEventModal(null)}
           onSave={saveEvent}
+          onDelete={
+            eventModal !== true && eventModal.id ? () => deleteEvent(eventModal.id as string) : undefined
+          }
           error={formError}
         />
       ) : null}

@@ -30,6 +30,7 @@ export function EventPopover({
   actions,
   onClose,
   onEdit,
+  onDelete,
   onCopyToAgenda,
   onToggleAction,
   onAddAction,
@@ -40,6 +41,7 @@ export function EventPopover({
   actions: AgendaAction[];
   onClose: () => void;
   onEdit: () => void;
+  onDelete?: () => Promise<void>;
   onCopyToAgenda?: () => void;
   onToggleAction: (id: string, status: "a_faire" | "fait") => void;
   onAddAction: () => void;
@@ -57,7 +59,7 @@ export function EventPopover({
     event.presentIds.length ? event.presentIds : event.participantIds,
   );
   const [presentOther, setPresentOther] = useState(event.presentOther || event.contactName);
-  const [busy, setBusy] = useState<"save" | "generate" | null>(null);
+  const [busy, setBusy] = useState<"save" | "generate" | "delete" | null>(null);
   const [dictating, setDictating] = useState<"notes" | "report" | null>(null);
   const [message, setMessage] = useState("");
   const recognitionRef = useRef<SpeechRecognition | null>(null);
@@ -270,6 +272,23 @@ export function EventPopover({
               className="rounded-full border border-[#3A4670] px-3 py-2 text-sm font-semibold text-[#EEF0F8]"
             >
               Modifier
+            </button>
+          ) : null}
+          {canEdit && onDelete ? (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => {
+                if (!window.confirm("Supprimer ce rendez-vous ?")) return;
+                setBusy("delete");
+                setMessage("");
+                void onDelete()
+                  .catch(() => setMessage("Suppression impossible."))
+                  .finally(() => setBusy(null));
+              }}
+              className="rounded-full border border-[#FF6B7D55] px-3 py-2 text-sm font-semibold text-[#FF6B7D] disabled:opacity-50"
+            >
+              {busy === "delete" ? "Suppression…" : "Supprimer"}
             </button>
           ) : null}
           {canEdit ? (

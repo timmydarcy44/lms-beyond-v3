@@ -24,6 +24,7 @@ export function EventModal({
   initial,
   onClose,
   onSave,
+  onDelete,
   error,
 }: {
   members: AgendaMember[];
@@ -31,6 +32,7 @@ export function EventModal({
   initial?: Partial<AgendaEvent> & { startsAt?: string; endsAt?: string };
   onClose: () => void;
   onSave: (payload: Record<string, unknown>) => Promise<void>;
+  onDelete?: () => Promise<void>;
   error?: string;
 }) {
   const start = initial?.startsAt ? splitIso(initial.startsAt) : { date: agendaTodayKey(), time: "09:00" };
@@ -215,18 +217,36 @@ export function EventModal({
           ) : null}
         </div>
         {error ? <p className="mt-4 text-sm text-[#FF6B7D]">{error}</p> : null}
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-full px-3 py-2 text-sm text-[#8F98B8]">
-            Annuler
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void save()}
-            className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#070C1C]"
-          >
-            Enregistrer
-          </button>
+        <div className="mt-5 flex items-center justify-between gap-2">
+          {initial?.id && onDelete ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (!window.confirm("Supprimer ce rendez-vous ?")) return;
+                setBusy(true);
+                void onDelete().finally(() => setBusy(false));
+              }}
+              className="rounded-full px-3 py-2 text-sm font-semibold text-[#FF6B7D]"
+            >
+              Supprimer
+            </button>
+          ) : (
+            <span />
+          )}
+          <div className="flex gap-2">
+            <button type="button" onClick={onClose} className="rounded-full px-3 py-2 text-sm text-[#8F98B8]">
+              Annuler
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void save()}
+              className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#070C1C]"
+            >
+              Enregistrer
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -747,25 +747,35 @@ export function FicheApprenant({ id }: { id: string }) {
               <Eye className="h-4 w-4" />
               {previewBusy ? "Ouverture…" : "Voir comme l’apprenant"}
             </button>
-            {application.interview_at && !interviewIsRealized ? (
-              <button
-                type="button"
-                disabled={busy}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white disabled:opacity-40"
-                onClick={() => void markInterviewRealized()}
-              >
-                <Calendar className="h-4 w-4" />
-                Marquer l&apos;entretien réalisé
-              </button>
-            ) : interviewIsRealized ? (
+            {interviewIsRealized ? (
               <span className="inline-flex h-11 items-center rounded-full bg-[#0E2A1D] px-4 text-sm font-extrabold text-[#6BE3C0]">
                 Entretien réalisé
               </span>
             ) : (
-              <a href="#suivi" onClick={() => setOpenSections((current) => ({ ...current, suivi: true }))} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"><Calendar className="h-4 w-4" />Planifier l'entretien</a>
+              <a href="#suivi" onClick={() => setOpenSections((current) => ({ ...current, suivi: true }))} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#26304F] px-4 text-sm font-semibold"><Calendar className="h-4 w-4" />Planifier l'entretien</a>
             )}
           </div>
         </div>
+        {!interviewIsRealized ? (
+          <div className="mt-4 flex flex-col gap-3 rounded-[22px] border border-[#D9459E] bg-[#2A1020] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-extrabold text-[#F29BCB]">Entretien d’admission à clôturer</p>
+              <p className="mt-0.5 text-xs text-[#AEB6CC]">
+                {application.interview_at
+                  ? `Planifié le ${createdLabel(application.interview_at)} — cliquez pour le marquer comme réalisé.`
+                  : "Aucune date n’est encore enregistrée. Vous pouvez quand même clôturer s’il a eu lieu."}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#D9459E] px-5 text-sm font-extrabold text-white disabled:opacity-40"
+              onClick={() => void markInterviewRealized()}
+            >
+              Marquer comme réalisé
+            </button>
+          </div>
+        ) : null}
         <div className="mt-6">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5D6785]">
             <span>Étape actuelle : <strong className="font-extrabold text-[#EEF1F8]">{ADMISSION_STAGES[stepIndex]?.label ?? "Non retenu"}</strong></span>
@@ -1359,7 +1369,7 @@ export function FicheApprenant({ id }: { id: string }) {
                         className="h-10 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"
                         onClick={() => void markInterviewRealized()}
                       >
-                        Marquer réalisé
+                        Marquer comme réalisé
                       </button>
                     ) : null}
                   </div>

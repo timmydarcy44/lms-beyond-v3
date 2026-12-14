@@ -60,12 +60,15 @@ const CERFA_FIELDS = [
 ] as const;
 
 const DOCS = [
+  ["cv", "CV", "PDF ou Word"],
   ["identity", "Pièce d'identité", "CNI ou passeport, recto verso"],
   ["transcript", "Relevé de notes", "Un fichier par relevé"],
   ["attestation", "Attestation de réussite", "Si le diplôme n’est pas encore édité"],
   ["diploma", "Diplôme", "Un fichier par diplôme"],
   ["social_security", "Carte Vitale", "Attestation de droits ou carte"],
 ] as const;
+
+const DOC_ACCEPT = ".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.heic,.heif,application/pdf,image/*";
 
 const SEX_OPTIONS = ["Masculin", "Féminin"];
 const NATIONALITY_OPTIONS = ["Française", "Union européenne", "Hors Union européenne"];
@@ -430,7 +433,7 @@ export function FicheApprenant({ id }: { id: string }) {
     if (!application) return [];
     const items = [
       { label: "Réponses au challenge", done: challengeCount >= 3 },
-      { label: "CV déposé", done: Boolean(application.cv_url) },
+      { label: "CV déposé", done: Boolean(application.cv_url) || listPrivateFiles(application.private_files, "cv").length > 0 },
       { label: "Coordonnées", done: Boolean(application.email && application.phone) },
       { label: "Inscription complète", done: filledCerfa === CERFA_FIELDS.length },
       { label: "Entreprise et tuteur", done: placed },
@@ -1128,7 +1131,7 @@ export function FicheApprenant({ id }: { id: string }) {
               onToggle={() => setOpenSections((current) => ({ ...current, documents: !current.documents }))}
               action={<label className="cursor-pointer rounded-full border border-[#26304F] px-3 py-2 text-sm font-semibold">
                 + Autre
-                <input type="file" accept="application/pdf,image/jpeg,image/png" className="hidden" onChange={(event) => {
+                <input type="file" accept={DOC_ACCEPT} className="hidden" onChange={(event) => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
                   if (!file) return;
@@ -1141,7 +1144,7 @@ export function FicheApprenant({ id }: { id: string }) {
                   void fetch("/api/super/cfa/admis", { method: "POST", body }).then(async (response) => {
                     const result = await response.json();
                     if (!response.ok) setMessage(result.error || "Dépôt impossible");
-                    else await load(true);
+                    else { setMessage("Document déposé."); await load(true); }
                   }).finally(() => setBusy(false));
                 }} />
               </label>}
@@ -1181,7 +1184,7 @@ export function FicheApprenant({ id }: { id: string }) {
                       ) : null}
                       <label className="cursor-pointer text-sm font-semibold">
                         Déposer
-                        <input type="file" accept="application/pdf,image/jpeg,image/png" className="hidden" onChange={(event) => {
+                        <input type="file" accept={DOC_ACCEPT} className="hidden" onChange={(event) => {
                           const file = event.target.files?.[0];
                           event.target.value = "";
                           if (!file) return;
@@ -1195,7 +1198,7 @@ export function FicheApprenant({ id }: { id: string }) {
                           void fetch("/api/super/cfa/admis", { method: "POST", body }).then(async (response) => {
                             const result = await response.json();
                             if (!response.ok) setMessage(result.error || "Dépôt impossible");
-                            else await load(true);
+                            else { setMessage(`${label} déposé.`); await load(true); }
                           }).finally(() => setBusy(false));
                         }} />
                       </label>

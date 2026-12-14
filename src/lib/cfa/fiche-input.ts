@@ -175,14 +175,54 @@ export const accountSearchSchema = z.object({
   q: z.string().trim().min(2, "Saisissez au moins 2 caractères.").max(80),
 });
 
+export const CFA_STAFF_DOCUMENT_MIMES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+] as const;
+
+const MIME_ALIASES: Record<string, string> = {
+  "image/jpg": "image/jpeg",
+  "image/pjpeg": "image/jpeg",
+  "image/x-png": "image/png",
+  "application/x-pdf": "application/pdf",
+};
+
+const MIME_BY_EXT: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+  heif: "image/heif",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+/** Le sélecteur macOS / iPhone envoie souvent un type vide ou image/jpg. */
+export function resolveCfaDocumentMime(fileName: string, fileType: string): string {
+  const raw = fileType.trim().toLowerCase();
+  if (raw && raw !== "application/octet-stream") {
+    return MIME_ALIASES[raw] ?? raw;
+  }
+  const ext = fileName.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ?? "";
+  return MIME_BY_EXT[ext] ?? raw;
+}
+
 export const documentUploadSchema = z.object({
   id: dossierId,
   label: z.string().trim().min(1, "Nom de pièce requis.").max(240, "Le nom de la pièce est trop long."),
   kind: z.string().trim().max(80).optional(),
   fileName: z.string().trim().min(1, "Fichier requis.").max(240),
   fileSize: z.number().int().positive("Fichier requis.").max(10 * 1024 * 1024, "Fichier supérieur à 10 Mo."),
-  fileType: z.enum(["application/pdf", "image/jpeg", "image/png"], {
-    error: "Formats acceptés : PDF, JPG, PNG.",
+  fileType: z.enum(CFA_STAFF_DOCUMENT_MIMES, {
+    error: "Formats acceptés : PDF, Word, JPG, PNG ou HEIC.",
   }),
 });
 

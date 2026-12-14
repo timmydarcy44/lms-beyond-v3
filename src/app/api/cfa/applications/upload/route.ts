@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { listPrivateFiles, type CfaPrivateFile } from "@/lib/cfa-applications";
+import { resolveCfaDocumentMime } from "@/lib/cfa/fiche-input";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -10,6 +11,10 @@ const ALLOWED_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
+  "image/heic",
+  "image/heif",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "audio/mpeg",
   "audio/mp4",
   "audio/webm",
@@ -43,6 +48,7 @@ export async function POST(request: Request) {
   const sizeLimit = kind === "cv" ? MAX_CV_SIZE : MAX_FILE_SIZE;
   const lowerName = file.name.toLowerCase();
   const inferredType =
+    resolveCfaDocumentMime(file.name, file.type) ||
     file.type ||
     (lowerName.endsWith(".mp4")
       ? lowerName.includes("audio")

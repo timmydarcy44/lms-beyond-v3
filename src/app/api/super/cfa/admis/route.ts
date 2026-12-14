@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { resolveSchoolIdForEcoleDashboard } from "@/lib/auth/school-access";
 import { getSession } from "@/lib/auth/session";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
-import { documentUploadSchema, parseInput } from "@/lib/cfa/fiche-input";
+import { documentUploadSchema, parseInput, resolveCfaDocumentMime } from "@/lib/cfa/fiche-input";
 import { loadCfaApplicationBoard, loadCfaCompanies } from "@/lib/cfa/load-cfa-crm";
 import { listPrivateFiles, type CfaPrivateFile } from "@/lib/cfa-applications";
 import { recordCfaTouch } from "@/lib/cfa/upsert-cfa-person";
@@ -110,13 +110,15 @@ export async function POST(request: Request) {
   if ("error" in ctx) return ctx.error;
   const formData = await request.formData().catch(() => null);
   const file = formData?.get("file");
+  const inferredType =
+    file instanceof File ? resolveCfaDocumentMime(file.name, file.type) : "";
   const parsed = parseInput(documentUploadSchema, {
     id: String(formData?.get("id") ?? ""),
     label: String(formData?.get("label") ?? "").trim() || "Document",
     kind: String(formData?.get("kind") ?? ""),
     fileName: file instanceof File ? file.name : "",
     fileSize: file instanceof File ? file.size : 0,
-    fileType: file instanceof File ? file.type : "",
+    fileType: inferredType,
   }, "Fichier ou dossier manquant.");
   if (!parsed.ok || !(file instanceof File)) {
     return NextResponse.json({ error: parsed.ok ? "Fichier ou dossier manquant." : parsed.error }, { status: 400 });
@@ -124,6 +126,7 @@ export async function POST(request: Request) {
   const id = parsed.data.id;
   const label = parsed.data.label;
   const kind = parsed.data.kind ?? "";
+  const contentType = parsed.data.fileType;
 
   const { data: application } = await ctx.db
     .from("cfa_applications")
@@ -140,7 +143,7 @@ export async function POST(request: Request) {
   const bytes = await file.arrayBuffer();
   const { error: uploadError } = await ctx.db.storage
     .from("cfa-applications")
-    .upload(path, bytes, { contentType: file.type || "application/octet-stream", upsert: false });
+    .upload(path, bytes, { contentType, upsert: false });
   if (uploadError) return NextResponse.json({ error: uploadError.message }, { status: 400 });
 
   const documents = {
@@ -150,8 +153,8 @@ export async function POST(request: Request) {
   const currentFiles = (application.private_files ?? {}) as Record<string, CfaPrivateFile | CfaPrivateFile[]>;
   const nextFile: CfaPrivateFile = {
     path,
-    original_name: label.slice(0, 240),
-    mime_type: file.type,
+    original_name: (file.name || label).slice(0, 240),
+    mime_type: contentType,
     size_bytes: file.size,
     uploaded_at: new Date().toISOString(),
   };
@@ -159,10 +162,12 @@ export async function POST(request: Request) {
     ...currentFiles,
     [key]: [...listPrivateFiles(currentFiles, key), nextFile],
   };
-  const { error: updateError } = await ctx.db
-    .from("cfa_applications")
-    .update({ administrative_documents: documents, private_files: privateFiles })
-    .eq("id", id);
+  const patch: Record<string, unknown> = {
+    administrative_documents: documents,
+    private_files: privateFiles,
+  };
+  if (key === "cv") patch.cv_path = path;
+  const { error: updateError } = await ctx.db.from("cfa_applications").update(patch).eq("id", id);
   if (updateError) return NextResponse.json({ error: updateError.message }, { status: 400 });
   await recordCfaTouch(ctx.db, {
     personId: id,

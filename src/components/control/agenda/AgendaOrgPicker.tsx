@@ -2,6 +2,14 @@
 
 import { useEffect, useState } from "react";
 
+const PARTY_LABELS: Record<string, string> = {
+  compte: "Compte client",
+  pipeline: "Pipeline",
+  prescripteur: "Prescripteur",
+  apprenant: "Apprenant",
+  accueil: "Entreprise d’accueil",
+};
+
 const field =
   "w-full rounded-xl border border-[#1E2747] bg-[#0D1328] px-3 py-2 text-sm text-[#EEF0F8] outline-none focus-visible:ring-2 focus-visible:ring-[#6E5BFF]";
 
@@ -19,6 +27,9 @@ type OrgHit = {
   organizationName: string;
   source: string;
   dealId?: string | null;
+  contactName?: string;
+  contactEmail?: string;
+  contactRole?: string;
 };
 type PersonHit = { key: string; contactName: string; email: string };
 
@@ -77,7 +88,7 @@ export function AgendaOrgPicker({
         Organisation
         <input
           className={`${field} mt-1`}
-          placeholder="Rechercher une entreprise"
+          placeholder="Entreprise, contact, prescripteur, apprenant…"
           value={query || value.organizationName}
           onChange={(change) => {
             setQuery(change.target.value);
@@ -103,8 +114,8 @@ export function AgendaOrgPicker({
                   onChange({
                     organizationId: hit.organizationId ?? "",
                     organizationName: hit.organizationName,
-                    contactName: "",
-                    contactEmail: "",
+                    contactName: hit.contactName ?? "",
+                    contactEmail: hit.contactEmail ?? "",
                     pipelineDealId: hit.dealId ?? "",
                   });
                   setQuery("");
@@ -112,8 +123,11 @@ export function AgendaOrgPicker({
                   setAdding(false);
                 }}
               >
-                <span className="font-semibold">{hit.organizationName}</span>
-                <span className="ml-2 text-[12px] text-[#8F98B8]">{hit.source === "pipeline" ? "Pipeline" : "Compte client"}</span>
+                <span className="font-semibold">{hit.contactName || hit.organizationName}</span>
+                <span className="ml-2 text-[12px] text-[#8F98B8]">
+                  {PARTY_LABELS[hit.source] || hit.source}
+                  {hit.contactName ? ` · ${hit.organizationName}` : ""}
+                </span>
               </button>
             </li>
           ))}

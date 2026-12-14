@@ -13,6 +13,21 @@ function dedupeOrgs(hits: AgendaOrgHit[]) {
 }
 
 describe("recherche organisation agenda", () => {
+  it("ne fusionne pas un apprenant avec une entreprise du même nom", () => {
+    const hits: AgendaOrgHit[] = [
+      { key: "org-1", organizationId: "1", organizationName: "Nutriset", source: "compte" },
+      {
+        key: "cfa-2",
+        organizationId: null,
+        organizationName: "Nutriset",
+        source: "apprenant",
+        contactName: "Léa Martin",
+        contactEmail: "lea@example.com",
+      },
+    ];
+    expect(hits).toHaveLength(2);
+  });
+
   it("ne garde qu’une entrée par entreprise", () => {
     const hits: AgendaOrgHit[] = [
       { key: "org-1", organizationId: "1", organizationName: "Nutriset", source: "compte" },

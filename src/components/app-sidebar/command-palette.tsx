@@ -18,7 +18,7 @@ const GROUP_LABEL: Record<CommandPaletteGroupId, string> = {
 };
 
 const ORDER_ENTREPRISE: CommandPaletteGroupId[] = ["salaries", "offres", "formations", "documents"];
-const ORDER_SUPER: CommandPaletteGroupId[] = ["entreprises", "personnes", "documents", "pages", "actions"];
+const ORDER_SUPER: CommandPaletteGroupId[] = ["entreprises", "personnes", "formations", "pages", "actions"];
 
 export function CommandPalette({
   open,

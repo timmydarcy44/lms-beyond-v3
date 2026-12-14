@@ -254,8 +254,8 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
 
   return {
     space: "super",
-    searchPlaceholder: "Rechercher…",
-    commandPlaceholder: "Entreprises, personnes, documents, pages…",
+    searchPlaceholder: "Rechercher une entreprise, un nom…",
+    commandPlaceholder: "Entreprise, nom, apprenant, prescripteur…",
     header: { variant: "control", title: "Byound Control", subtitle: "Super admin" },
     profileLinks: [
       { label: "Mon compte", href: "/super/parametres" },

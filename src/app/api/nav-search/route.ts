@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { resolveEntrepriseAssistantAccess } from "@/lib/entreprise/assistant-access";
-import { isDisabilityStaff } from "@/lib/handicap/staff";
-import { flattenNavItems } from "@/lib/nav/match";
-import { buildSuperNav } from "@/lib/nav/nav.super";
+import { searchSuperNav } from "@/lib/nav/super-nav-search";
 import type { CommandHit } from "@/lib/nav/types";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -12,8 +10,17 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   const space = request.nextUrl.searchParams.get("space") || "";
   const q = (request.nextUrl.searchParams.get("q") || "").trim();
-  if (space !== "entreprise") return NextResponse.json({ error: "SPACE_UNSUPPORTED" }, { status: 400 });
   if (q.length < 2) return NextResponse.json({ hits: [] });
+
+  if (space === "super") {
+    if (!(await isSuperAdmin())) {
+      return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
+    }
+    const hits = await searchSuperNav(q);
+    return NextResponse.json({ hits });
+  }
+
+  if (space !== "entreprise") return NextResponse.json({ error: "SPACE_UNSUPPORTED" }, { status: 400 });
 
   const access = await resolveEntrepriseAssistantAccess();
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });

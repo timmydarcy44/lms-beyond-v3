@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
-import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
+import { writeOrganizationFeature } from "@/lib/queries/organization-features";
+import { getServiceRoleClient } from "@/lib/supabase/server";
 
 const FEATURE_TO_ACCESS_FIELD: Record<string, string> = {
   beyond_lms: "access_lms",
@@ -19,7 +20,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
   }
 
-  const supabase = await getServiceRoleClientOrFallback();
+  const supabase = getServiceRoleClient();
   if (!supabase) {
     return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
   }
@@ -32,20 +33,41 @@ export async function PATCH(
     const featureKey = body?.feature_key;
     const isEnabled = body?.is_enabled;
 
-    if (!featureKey || typeof isEnabled !== "boolean") {
+    if (!orgId || !featureKey || typeof isEnabled !== "boolean") {
       return NextResponse.json({ error: "Payload invalide" }, { status: 400 });
     }
 
-    const { error: upsertError } = await supabase
-      .from("organization_features")
-      .upsert({ org_id: orgId, feature_key: featureKey, is_enabled: isEnabled }, { onConflict: "org_id,feature_key" });
+    const { data: org, error: orgError } = await supabase
+      .from("organizations")
+      .select("id")
+      .eq("id", orgId)
+      .maybeSingle();
+    if (orgError) {
+      return NextResponse.json({ error: orgError.message }, { status: 500 });
+    }
+    if (!org) {
+      return NextResponse.json({ error: "Organisation introuvable" }, { status: 404 });
+    }
+
+    const { error: upsertError } = await writeOrganizationFeature(supabase, {
+      orgId,
+      featureKey,
+      isEnabled,
+    });
     if (upsertError) {
+      console.error("[api/super/organisations/features] write:", upsertError);
       return NextResponse.json({ error: upsertError.message }, { status: 500 });
     }
 
     if ((SAAS_DASHBOARD_KEYS as readonly string[]).includes(featureKey)) {
       if (isEnabled) {
-        await supabase.from("organizations").update({ saas_access: true }).eq("id", orgId);
+        const { error: openError } = await supabase
+          .from("organizations")
+          .update({ saas_access: true })
+          .eq("id", orgId);
+        if (openError && openError.code !== "42703" && !/saas_access/i.test(openError.message)) {
+          console.error("[api/super/organisations/features] saas_access:", openError);
+        }
       } else {
         const { data: saasRows } = await supabase
           .from("organization_features")
@@ -57,7 +79,13 @@ export async function PATCH(
           SAAS_DASHBOARD_KEYS.every((key) => rows.some((row) => row.feature_key === key)) &&
           rows.every((row) => !row.is_enabled);
         if (allClosed) {
-          await supabase.from("organizations").update({ saas_access: false }).eq("id", orgId);
+          const { error: closeError } = await supabase
+            .from("organizations")
+            .update({ saas_access: false })
+            .eq("id", orgId);
+          if (closeError && closeError.code !== "42703" && !/saas_access/i.test(closeError.message)) {
+            console.error("[api/super/organisations/features] saas_access:", closeError);
+          }
         }
       }
     }

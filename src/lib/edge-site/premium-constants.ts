@@ -160,10 +160,10 @@ export function getEdgePremiumConfig(host?: string | null) {
             {
               title: "Business et sales",
               links: [
+                { label: "Product Builder", href: R.ecoleNtcProductBuilder },
                 { label: "AI Business", href: R.ecoleNtcAiBusiness },
                 { label: "Business Sport", href: R.ecoleNtcBusinessSport },
                 { label: "Real Estate", href: R.ecoleNtcRealEstate },
-                { label: "Product Builder", href: R.ecoleNtcProductBuilder },
               ],
             },
             {

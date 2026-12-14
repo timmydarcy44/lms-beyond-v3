@@ -46,7 +46,16 @@ describe("orgHasSaasAccess", () => {
         created_at: "2026-12-13T14:00:00.000Z",
         features: [{ feature_key: "beyond_rh", is_enabled: true }],
       }),
-    ).toEqual({ rh: true, learning: false, recruitment: true });
+    ).toEqual({ rh: true, learning: false, recruitment: false });
+  });
+
+  it("garde l’essai recrutement tant qu’aucun module n’est posé depuis Super", () => {
+    expect(
+      resolveSaasModules({
+        saas_access: false,
+        created_at: "2026-12-13T14:00:00.000Z",
+      }),
+    ).toEqual({ rh: false, learning: false, recruitment: true });
   });
 
   it("ferme un module explicitement coupé depuis Super, y compris un compte existant", () => {

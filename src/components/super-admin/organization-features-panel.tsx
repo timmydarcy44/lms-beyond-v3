@@ -57,15 +57,16 @@ export function OrganizationFeaturesPanel({ orgId, initialFeatures }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ feature_key: featureKey, is_enabled: value }),
       });
+      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) {
-        throw new Error("Erreur lors de la mise à jour du produit");
+        throw new Error(payload?.error || "Erreur lors de la mise à jour du produit");
       }
       const label = FEATURE_LIST.find((item) => item.key === featureKey)?.label ?? "Produit";
       toast.success(`Accès ${label} ${value ? "activé" : "désactivé"}`);
     } catch (error) {
       console.error("Error updating feature:", error);
       setFeatureState((prev) => ({ ...prev, [featureKey]: !value }));
-      toast.error("Erreur lors de la mise à jour");
+      toast.error(error instanceof Error ? error.message : "Erreur lors de la mise à jour");
     }
   };
 

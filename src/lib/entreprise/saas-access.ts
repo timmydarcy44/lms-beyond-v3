@@ -73,7 +73,9 @@ export function resolveSaasModules(input: {
   }
   const flags = featureFlagMap(input.features);
   const fallback = hasLegacyFullAccess(input);
-  const trialRecruitment = !fallback;
+  const dashboardKeys = Object.values(SAAS_MODULE_FEATURE_KEYS);
+  const superHasOpinion = dashboardKeys.some((key) => flags.has(key));
+  const trialRecruitment = !fallback && !superHasOpinion;
   const flag = (key: string, whenUnset: boolean) => (flags.has(key) ? Boolean(flags.get(key)) : whenUnset);
   return {
     rh: flag(SAAS_MODULE_FEATURE_KEYS.rh, fallback),

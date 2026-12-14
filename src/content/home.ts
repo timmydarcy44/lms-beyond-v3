@@ -15,7 +15,7 @@ export const HOME_UNIVERSE_PHOTOS = {
   },
 } as const;
 
-const SCHOOL_PILL_LABELS = ["AI Business", "Business Sport", "Real Estate"] as const;
+const SCHOOL_PILL_LABELS = ["Product Builder", "AI Business", "Business Sport"] as const;
 
 export const HOME_LOGOS: { name: string; src: string }[] = [];
 
@@ -35,8 +35,8 @@ export type HomeFormation = { label: string; href: string; featured?: boolean };
 
 export function getHomeFormations(routes: EdgeMarketingRoutes): HomeFormation[] {
   return [
-    { label: "AI Business", href: routes.ecoleNtcAiBusiness, featured: true },
-    { label: "Product Builder", href: routes.ecoleNtcProductBuilder },
+    { label: "Product Builder", href: routes.ecoleNtcProductBuilder, featured: true },
+    { label: "AI Business", href: routes.ecoleNtcAiBusiness },
     { label: "Business Sport", href: routes.ecoleNtcBusinessSport },
     { label: "Real Estate", href: routes.ecoleNtcRealEstate },
     { label: "Luxury & Premium", href: routes.ecoleMemLuxuryPremium },

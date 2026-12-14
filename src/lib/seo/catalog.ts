@@ -90,6 +90,14 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
       "Créez votre profil, passez le Byound Challenge et rejoignez la prochaine promotion Byound School à Caen ou au Havre.",
   },
   {
+    path: "/ecole/ntc/product-builder",
+    label: "NTC · Product Builder",
+    group: "École",
+    title: "Product Builder — Byound School",
+    meta_description:
+      "Préparez le titre professionnel Négociateur technico-commercial et apprenez à comprendre un besoin client, prototyper une solution et la faire grandir.",
+  },
+  {
     path: "/ecole/ntc/ai-business",
     label: "NTC · AI Business",
     group: "École",
@@ -112,14 +120,6 @@ export const BYOUND_SEO_PAGES: SeoCatalogItem[] = [
     title: "Real Estate — Byound School",
     meta_description:
       "Préparez le titre professionnel Négociateur technico-commercial et développez le business de l’écosystème immobilier.",
-  },
-  {
-    path: "/ecole/ntc/product-builder",
-    label: "NTC · Product Builder",
-    group: "École",
-    title: "Product Builder — Byound School",
-    meta_description:
-      "Préparez le titre professionnel Négociateur technico-commercial et apprenez à comprendre un besoin client, prototyper une solution et la faire grandir.",
   },
   {
     path: "/ecole/mem/retail-experience",

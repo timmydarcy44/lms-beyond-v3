@@ -34,7 +34,7 @@ const CCP_BLOCKS = [
 
 const LEVELS = [
   ["1. Compétences", "Exercices, cas pratiques, challenges et projets réels", "Progression pédagogique"],
-  ["2. Spécialisation", "Projets AI Business, Sport, Real Estate ou Product Builder, avec critères définis", "Open Badges Byound"],
+  ["2. Spécialisation", "Projets Product Builder, AI Business, Sport ou Real Estate, avec critères définis", "Open Badges Byound"],
   ["3. Titre professionnel", "Épreuves réglementaires devant un jury habilité", "CCP1, CCP2 et titre NTC"],
 ] as const;
 

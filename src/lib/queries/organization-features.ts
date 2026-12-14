@@ -291,3 +291,65 @@ export async function disableOrganizationFeature(
   }
 }
 
+type FeatureWriteError = { message: string; code?: string } | null;
+
+type FeatureTableClient = {
+  from: (table: "organization_features") => any;
+};
+
+/** Super : insert ou update d’un flag org, sans dépendre uniquement de ON CONFLICT. */
+export async function writeOrganizationFeature(
+  supabase: FeatureTableClient,
+  input: { orgId: string; featureKey: string; isEnabled: boolean },
+): Promise<{ error: FeatureWriteError }> {
+  const now = new Date().toISOString();
+  const patch = {
+    is_enabled: input.isEnabled,
+    updated_at: now,
+    enabled_at: input.isEnabled ? now : null,
+  };
+
+  const existing = await supabase
+    .from("organization_features")
+    .select("id")
+    .eq("org_id", input.orgId)
+    .eq("feature_key", input.featureKey)
+    .maybeSingle();
+
+  if (existing.error) {
+    return { error: existing.error };
+  }
+
+  if (existing.data?.id) {
+    const updated = await supabase.from("organization_features").update(patch).eq("id", existing.data.id);
+    return { error: updated.error };
+  }
+
+  const inserted = await supabase.from("organization_features").insert({
+    org_id: input.orgId,
+    feature_key: input.featureKey,
+    ...patch,
+    created_at: now,
+  });
+  if (!inserted.error) return { error: null };
+
+  if (inserted.error.code === "23505") {
+    const updated = await supabase
+      .from("organization_features")
+      .update(patch)
+      .eq("org_id", input.orgId)
+      .eq("feature_key", input.featureKey);
+    return { error: updated.error };
+  }
+
+  if (inserted.error.code === "42703" || /created_at|updated_at|enabled_at/i.test(inserted.error.message)) {
+    const upserted = await supabase.from("organization_features").upsert(
+      { org_id: input.orgId, feature_key: input.featureKey, is_enabled: input.isEnabled },
+      { onConflict: "org_id,feature_key" },
+    );
+    return { error: upserted.error };
+  }
+
+  return { error: inserted.error };
+}
+

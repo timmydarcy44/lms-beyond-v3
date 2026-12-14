@@ -118,9 +118,9 @@ export function HomeUniverses({
             text="École, alternance et reconversion à Caen. Un titre reconnu, une spécialité métier et des compétences prouvées."
             cta="Explorer l'école"
             tags={[
-              { label: "AI Business", featured: true },
+              { label: "Product Builder", featured: true },
+              { label: "AI Business" },
               { label: "Business Sport" },
-              { label: "Real Estate" },
               ...(more > 0 ? [{ label: `+ ${more} formations` }] : []),
             ]}
             widget={

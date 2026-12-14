@@ -83,6 +83,12 @@ export function getEcoleMenuConfig(routes: EdgeMarketingRoutes): EcoleMenuConfig
               "Négociateur technico-commercial, niveau 5, ministère du Travail",
             specialties: [
               {
+                name: "Product Builder",
+                description: "Le commercial qui sait construire",
+                href: routes.ecoleNtcProductBuilder,
+                active: true,
+              },
+              {
                 name: "AI Business",
                 description: "Vendre avec l’intelligence artificielle",
                 href: routes.ecoleNtcAiBusiness,
@@ -98,12 +104,6 @@ export function getEcoleMenuConfig(routes: EdgeMarketingRoutes): EcoleMenuConfig
                 name: "Real Estate",
                 description: "Les métiers de l’immobilier",
                 href: routes.ecoleNtcRealEstate,
-                active: true,
-              },
-              {
-                name: "Product Builder",
-                description: "Le commercial qui sait construire",
-                href: routes.ecoleNtcProductBuilder,
                 active: true,
               },
             ],

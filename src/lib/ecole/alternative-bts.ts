@@ -213,7 +213,7 @@ export const ALTERNATIVE_BTS_PAGES: Record<AlternativeBtsSlug, AlternativeBtsPag
       },
       {
         title: "Une spécialité",
-        body: "AI Business, Business Sport, Real Estate, Product Builder — le même titre NTC, un terrain différent.",
+        body: "Product Builder, AI Business, Business Sport, Real Estate — le même titre NTC, un terrain différent.",
       },
       {
         title: "Évalué sur le terrain",

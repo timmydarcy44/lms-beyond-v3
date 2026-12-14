@@ -589,6 +589,16 @@ export function FicheApprenant({ id }: { id: string }) {
   const stepIndex = currentStage ? ADMISSION_STAGES.findIndex((s) => s.id === currentStage) : -1;
   const displayName = formatPersonName(`${application.first_name} ${application.last_name}`);
   const initials = `${application.first_name.charAt(0)}${application.last_name.charAt(0)}`.toUpperCase();
+  const interviewRealizedAt = (application as { interview_realized_at?: string | null }).interview_realized_at;
+  const interviewIsRealized = Boolean(interviewRealizedAt);
+
+  async function markInterviewRealized() {
+    await send("/api/super-admin/crm/cfa", "PATCH", {
+      action: "mark_interview_realized",
+      id,
+    });
+  }
+
   const age = ageLabel(application, cerfa);
   const diploma = diplomaPill(application);
   const eligibility = computeAdmissionEligibility({
@@ -737,7 +747,23 @@ export function FicheApprenant({ id }: { id: string }) {
               <Eye className="h-4 w-4" />
               {previewBusy ? "Ouverture…" : "Voir comme l’apprenant"}
             </button>
-            <a href="#suivi" onClick={() => setOpenSections((current) => ({ ...current, suivi: true }))} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"><Calendar className="h-4 w-4" />Planifier l'entretien</a>
+            {application.interview_at && !interviewIsRealized ? (
+              <button
+                type="button"
+                disabled={busy}
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white disabled:opacity-40"
+                onClick={() => void markInterviewRealized()}
+              >
+                <Calendar className="h-4 w-4" />
+                Marquer l&apos;entretien réalisé
+              </button>
+            ) : interviewIsRealized ? (
+              <span className="inline-flex h-11 items-center rounded-full bg-[#0E2A1D] px-4 text-sm font-extrabold text-[#6BE3C0]">
+                Entretien réalisé
+              </span>
+            ) : (
+              <a href="#suivi" onClick={() => setOpenSections((current) => ({ ...current, suivi: true }))} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"><Calendar className="h-4 w-4" />Planifier l'entretien</a>
+            )}
           </div>
         </div>
         <div className="mt-6">
@@ -1326,17 +1352,12 @@ export function FicheApprenant({ id }: { id: string }) {
                   <p className="text-sm">{createdLabel(application.interview_at)}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" className="h-10 rounded-full border border-[#26304F] px-4 text-sm font-semibold" onClick={() => setEditingInterview(true)}>Modifier</button>
-                    {!(application as { interview_realized_at?: string | null }).interview_realized_at ? (
+                    {!interviewIsRealized ? (
                       <button
                         type="button"
                         disabled={busy}
                         className="h-10 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"
-                        onClick={() =>
-                          void send("/api/super-admin/crm/cfa", "PATCH", {
-                            action: "mark_interview_realized",
-                            id,
-                          })
-                        }
+                        onClick={() => void markInterviewRealized()}
                       >
                         Marquer réalisé
                       </button>

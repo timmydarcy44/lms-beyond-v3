@@ -54,17 +54,23 @@
   }
 }
 
-.page-enter {
+.page-enter,
+.page-enter-active [data-page-enter-content],
+.page-enter-active.page-enter-root:not(:has([data-page-enter-content])) {
   animation: page-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-enter {
+  .page-enter,
+  .page-enter-active [data-page-enter-content],
+  .page-enter-active.page-enter-root:not(:has([data-page-enter-content])) {
     animation: none;
   }
 }
 
-html[data-neuro="on"] .page-enter {
+html[data-neuro="on"] .page-enter,
+html[data-neuro="on"] .page-enter-active [data-page-enter-content],
+html[data-neuro="on"] .page-enter-active.page-enter-root:not(:has([data-page-enter-content])) {
   animation: none;
 }
 

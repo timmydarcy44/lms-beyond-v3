@@ -1,5 +1,6 @@
 export const PAGE_ENTER_PATH_KEY = "byound-page-enter-path";
 export const PAGE_ENTER_SKIP_KEY = "byound-page-enter-skip";
+export const PAGE_ENTER_PLAY_KEY = "byound-page-enter-play";
 
 export function markPageEnterSkip() {
   try {
@@ -16,6 +17,52 @@ export function consumePageEnterSkip() {
     return skip;
   } catch {
     return false;
+  }
+}
+
+function motionBlocked() {
+  if (typeof window === "undefined") return true;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
+  if (document.documentElement.getAttribute("data-neuro") === "on") return true;
+  return false;
+}
+
+/** Décide au rendu (premier paint) si le fondu doit jouer — pas après coup via classList. */
+export function takePageEnterTurn(pathname: string): boolean {
+  if (typeof window === "undefined") return false;
+  const blocked = motionBlocked();
+  const skipWelcome = consumePageEnterSkip();
+  try {
+    const last = sessionStorage.getItem(PAGE_ENTER_PATH_KEY);
+    const playing = sessionStorage.getItem(PAGE_ENTER_PLAY_KEY);
+
+    if (!last) {
+      sessionStorage.setItem(PAGE_ENTER_PATH_KEY, pathname);
+      sessionStorage.removeItem(PAGE_ENTER_PLAY_KEY);
+      return false;
+    }
+
+    if (last === pathname) {
+      return !blocked && !skipWelcome && playing === pathname;
+    }
+
+    sessionStorage.setItem(PAGE_ENTER_PATH_KEY, pathname);
+    if (blocked || skipWelcome) {
+      sessionStorage.removeItem(PAGE_ENTER_PLAY_KEY);
+      return false;
+    }
+    sessionStorage.setItem(PAGE_ENTER_PLAY_KEY, pathname);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearPageEnterPlay() {
+  try {
+    sessionStorage.removeItem(PAGE_ENTER_PLAY_KEY);
+  } catch {
+    /* ignore */
   }
 }
 

@@ -1,53 +1,47 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type AnimationEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import {
-  consumePageEnterSkip,
-  focusPageHeading,
-  PAGE_ENTER_PATH_KEY,
-} from "@/lib/ui/page-enter";
+import { clearPageEnterPlay, focusPageHeading, takePageEnterTurn } from "@/lib/ui/page-enter";
+import { cn } from "@/lib/utils";
+
+function PageEnterFrame({ pathname, children }: { pathname: string; children: ReactNode }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [play, setPlay] = useState(false);
+
+  useLayoutEffect(() => {
+    setPlay(takePageEnterTurn(pathname));
+  }, [pathname]);
+
+  useLayoutEffect(() => {
+    if (!play) return;
+    const root = rootRef.current;
+    const target = root?.querySelector<HTMLElement>("[data-page-enter-content]") ?? root;
+    focusPageHeading(target ?? null);
+    const timer = window.setTimeout(() => clearPageEnterPlay(), 240);
+    return () => window.clearTimeout(timer);
+  }, [play, pathname]);
+
+  const onAnimationEnd = (event: AnimationEvent<HTMLDivElement>) => {
+    if (event.animationName === "page-enter") clearPageEnterPlay();
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className={cn("page-enter-root min-h-0 w-full", play && "page-enter-active")}
+      onAnimationEnd={onAnimationEnd}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function PageEnter({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-
-    const target =
-      root.querySelector<HTMLElement>("[data-page-enter-content]") ?? root;
-
-    let last: string | null = null;
-    try {
-      last = sessionStorage.getItem(PAGE_ENTER_PATH_KEY);
-      sessionStorage.setItem(PAGE_ENTER_PATH_KEY, pathname);
-    } catch {
-      last = pathname;
-    }
-
-    const skipWelcome = consumePageEnterSkip();
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const neuro = document.documentElement.getAttribute("data-neuro") === "on";
-    const pageChanged = last !== null && last !== pathname && !skipWelcome;
-    const shouldAnimate = pageChanged && !reduced && !neuro;
-
-    target.classList.remove("page-enter");
-    if (shouldAnimate) {
-      void target.offsetWidth;
-      target.classList.add("page-enter");
-    }
-    if (pageChanged) {
-      focusPageHeading(target);
-    }
-  }, [pathname]);
-
   return (
-    <div ref={rootRef} className="page-enter-root min-h-0 w-full">
+    <PageEnterFrame key={pathname} pathname={pathname}>
       {children}
-    </div>
+    </PageEnterFrame>
   );
 }

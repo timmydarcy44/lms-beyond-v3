@@ -803,20 +803,19 @@ export function ApprenantDashboardClient({
 
   const firstName = useMemo(() => {
     const resolved = resolveLearnerDisplayFirstName({
-      profileFirstName: profile?.first_name ?? cachedFirstName,
+      profileFirstName: profile?.first_name,
+      profileFullName:
+        profile && typeof (profile as Record<string, unknown>).full_name === "string"
+          ? String((profile as Record<string, unknown>).full_name)
+          : null,
       metadataFirstName: user?.user_metadata?.first_name,
       metadataPrenom: (user?.user_metadata as { prenom?: string } | undefined)?.prenom,
       metadataGivenName: (user?.user_metadata as { given_name?: string } | undefined)?.given_name,
+      metadataFullName: (user?.user_metadata as { full_name?: string } | undefined)?.full_name,
       email: user?.email ?? profile?.email,
     });
     return resolved;
-  }, [
-    profile?.first_name,
-    profile?.email,
-    cachedFirstName,
-    user?.user_metadata,
-    user?.email,
-  ]);
+  }, [profile, user?.user_metadata, user?.email]);
   const greetingWord = useMemo(() => {
     const h = new Date().getHours();
     if (h >= 18 || h < 6) return "Bonsoir";

@@ -94,8 +94,8 @@ export async function GET(request: Request) {
 
   const snapshotSplit = splitPersonName(String(profileRow?.full_name ?? ""));
   const firstName = resolveLearnerDisplayFirstName({
-    profileFirstName:
-      profileRow?.first_name ?? (snapshotSplit.firstName || employee?.first_name),
+    profileFirstName: profileRow?.first_name ?? employee?.first_name,
+    profileFullName: profileRow?.full_name ?? snapshotSplit.firstName,
     metadataFirstName:
       typeof meta.first_name === "string"
         ? meta.first_name

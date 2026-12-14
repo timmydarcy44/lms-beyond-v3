@@ -31,18 +31,24 @@ export function splitPersonName(fullName: string | null | undefined): {
 
 /**
  * Prénom affiché dans le dashboard apprenant (salutation « Bonjour … »).
- * Priorité : profil → métadonnées auth → heuristique e-mail (ex. timmydarcy44 → Timmy).
- * Jamais le nom de famille : uniquement le prénom.
+ * Priorité : prénom profil → nom complet → métadonnées auth → heuristique e-mail.
+ * Jamais le nom de famille seul : uniquement le prénom.
  */
 export function resolveLearnerDisplayFirstName(opts: {
   profileFirstName?: string | null;
+  profileFullName?: string | null;
   metadataFirstName?: string | null;
   metadataGivenName?: string | null;
   metadataPrenom?: string | null;
+  metadataFullName?: string | null;
   email?: string | null;
 }): string {
+  const fromFullName =
+    splitPersonName(opts.profileFullName).firstName ||
+    splitPersonName(opts.metadataFullName).firstName;
   const direct =
     (isUsableName(opts.profileFirstName) && opts.profileFirstName.trim()) ||
+    (isUsableName(fromFullName) && fromFullName) ||
     (isUsableName(opts.metadataFirstName) && opts.metadataFirstName.trim()) ||
     (isUsableName(opts.metadataPrenom) && opts.metadataPrenom.trim()) ||
     (isUsableName(opts.metadataGivenName) && opts.metadataGivenName.trim()) ||

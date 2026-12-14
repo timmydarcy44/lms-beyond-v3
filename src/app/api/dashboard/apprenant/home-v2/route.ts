@@ -51,7 +51,7 @@ export async function GET() {
   const { data: profile } = await db
     .from("profiles")
     .select(
-      "id, email, first_name, last_name, phone, telephone, city, type_profil, target_career_slug, professional_project, career_goal, career_goal_other, hard_skills, skills_metadata, avatar_url",
+      "id, email, first_name, last_name, full_name, phone, telephone, city, type_profil, target_career_slug, professional_project, career_goal, career_goal_other, hard_skills, skills_metadata, avatar_url",
     )
     .eq("id", userId)
     .maybeSingle();
@@ -275,6 +275,7 @@ export async function GET() {
 
   const firstName = resolveLearnerDisplayFirstName({
     profileFirstName: String(profileRow.first_name ?? ""),
+    profileFullName: String(profileRow.full_name ?? ""),
     email: String(profileRow.email ?? session.email ?? ""),
   });
 

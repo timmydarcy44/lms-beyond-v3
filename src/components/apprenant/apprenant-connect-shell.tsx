@@ -36,6 +36,7 @@ import { OrgSidebarBrand } from "@/components/enterprise/org-sidebar-brand";
 type ProfileSnippet = {
   first_name?: string | null;
   last_name?: string | null;
+  full_name?: string | null;
   email?: string | null;
   phone?: string | null;
   telephone?: string | null;
@@ -133,6 +134,7 @@ export function ApprenantConnectShell({
           setProfile({
             first_name: previewJson.firstName ?? null,
             last_name: previewJson.lastName ?? null,
+            full_name: [previewJson.firstName, previewJson.lastName].filter(Boolean).join(" ") || null,
             email: previewJson.email ?? null,
             avatar_url: previewJson.avatarUrl ?? null,
             role: "learner",
@@ -160,7 +162,7 @@ export function ApprenantConnectShell({
     const { data } = await supabase
       .from("profiles")
       .select(
-        "first_name, last_name, email, phone, telephone, birth_date, city, avatar_url, school_id, school_class, entreprise_id, company_id, type_profil, role, role_type",
+        "first_name, last_name, full_name, email, phone, telephone, birth_date, city, avatar_url, school_id, school_class, entreprise_id, company_id, type_profil, role, role_type",
       )
       .eq("id", uid)
       .maybeSingle();
@@ -269,9 +271,12 @@ export function ApprenantConnectShell({
 
   const firstName = resolveLearnerDisplayFirstName({
     profileFirstName: profile?.first_name,
+    profileFullName: profile?.full_name,
     metadataFirstName:
       typeof authMeta.first_name === "string" ? authMeta.first_name : undefined,
     metadataPrenom: typeof authMeta.prenom === "string" ? authMeta.prenom : undefined,
+    metadataFullName:
+      typeof authMeta.full_name === "string" ? authMeta.full_name : undefined,
     email: authEmail ?? profile?.email,
   });
 

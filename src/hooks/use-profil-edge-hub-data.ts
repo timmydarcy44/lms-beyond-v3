@@ -527,6 +527,7 @@ export function useProfilEdgeHubData(): ProfilEdgeHubData {
     hasProject,
     firstName: resolveLearnerDisplayFirstName({
       profileFirstName: profileRow.first_name ? String(profileRow.first_name) : null,
+      profileFullName: profileRow.full_name ? String(profileRow.full_name) : null,
       metadataFirstName: authMetaFirstName,
       email: authEmail ?? (profileRow.email ? String(profileRow.email) : null),
     }),

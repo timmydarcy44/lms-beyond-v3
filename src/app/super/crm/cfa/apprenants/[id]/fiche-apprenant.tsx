@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, Calendar, ClipboardList, FolderOpen, ListChecks, Mail, NotebookPen } from "lucide-react";
+import { Building2, Calendar, ClipboardList, Eye, FolderOpen, ListChecks, Mail, NotebookPen } from "lucide-react";
 import { Manrope } from "next/font/google";
 
 import { CfaInterviewGuideForm } from "@/components/control/cfa-interview-guide";
@@ -69,7 +69,7 @@ const DOCS = [
 ] as const;
 
 const DOC_ACCEPT = ".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.heic,.heif,application/pdf,image/*";
-const MAX_DOC_BYTES = 25 * 1024 * 1024;
+const MAX_DOC_BYTES = 50 * 1024 * 1024;
 
 async function uploadStaffDocument(params: {
   applicationId: string;
@@ -77,7 +77,7 @@ async function uploadStaffDocument(params: {
   kind?: string;
   label: string;
 }): Promise<string | null> {
-  if (params.file.size > MAX_DOC_BYTES) return "25 Mo maximum.";
+  if (params.file.size > MAX_DOC_BYTES) return "50 Mo maximum.";
   const prepareRes = await fetch("/api/super/cfa/admis", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -320,6 +320,7 @@ export function FicheApprenant({ id }: { id: string }) {
   const [saveHint, setSaveHint] = useState("");
   const [curricula, setCurricula] = useState<Array<{ id: string; name: string; code?: string | null }>>([]);
   const [curriculumBusy, setCurriculumBusy] = useState(false);
+  const [previewBusy, setPreviewBusy] = useState(false);
   const loadedCerfa = useRef("");
 
   async function load(quiet = false) {
@@ -697,6 +698,45 @@ export function FicheApprenant({ id }: { id: string }) {
               </button>
             ) : null}
             <a href={`mailto:${application.email}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#26304F] px-4 text-sm font-semibold"><Mail className="h-4 w-4" />Envoyer un email</a>
+            <button
+              type="button"
+              disabled={previewBusy || !application.profile_id}
+              title={
+                application.profile_id
+                  ? "Ouvre l’espace apprenant en lecture — votre session Super ne change pas"
+                  : "Liez d’abord un compte apprenant"
+              }
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-[#26304F] px-4 text-sm font-semibold disabled:opacity-40"
+              onClick={() => {
+                if (!application.profile_id) {
+                  setMessage("Liez d’abord un compte apprenant pour voir son espace.");
+                  setLinkOpen(true);
+                  return;
+                }
+                setPreviewBusy(true);
+                void fetch("/api/super/learner-preview", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    userId: application.profile_id,
+                    space: "apprenant",
+                    returnTo: `/super/crm/cfa/apprenants/${id}`,
+                  }),
+                })
+                  .then(async (response) => {
+                    const json = await response.json().catch(() => ({}));
+                    if (!response.ok) {
+                      setMessage(json.error || "Ouverture impossible");
+                      return;
+                    }
+                    window.location.href = json.href || "/dashboard/apprenant";
+                  })
+                  .finally(() => setPreviewBusy(false));
+              }}
+            >
+              <Eye className="h-4 w-4" />
+              {previewBusy ? "Ouverture…" : "Voir comme l’apprenant"}
+            </button>
             <a href="#suivi" onClick={() => setOpenSections((current) => ({ ...current, suivi: true }))} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"><Calendar className="h-4 w-4" />Planifier l'entretien</a>
           </div>
         </div>

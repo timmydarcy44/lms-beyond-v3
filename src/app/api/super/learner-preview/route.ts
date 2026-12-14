@@ -5,6 +5,8 @@ import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import {
   buildLearnerPreviewCookie,
   LEARNER_PREVIEW_COOKIE,
+  LEARNER_PREVIEW_RETURN_COOKIE,
+  safePreviewReturnTo,
 } from "@/lib/control/learner-preview";
 import { isBtocRole } from "@/lib/control/btoc-client-file";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
@@ -15,6 +17,12 @@ function isSalarieProfile(role: string | null | undefined, roleType: string | nu
   const r = String(role ?? "").toLowerCase();
   const rt = String(roleType ?? "").toLowerCase();
   return rt === "salarie" || rt === "collaborateur" || r === "salarie";
+}
+
+function isSchoolLearnerProfile(role: string | null | undefined, roleType: string | null | undefined) {
+  const r = String(role ?? "").toLowerCase();
+  const rt = String(roleType ?? "").toLowerCase();
+  return ["learner", "student", "apprenant"].includes(r) || rt === "apprenant";
 }
 
 export async function GET() {
@@ -76,6 +84,7 @@ export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => ({}))) as {
     userId?: string;
     space?: string;
+    returnTo?: string;
   };
   const userId = String(body.userId ?? "").trim();
   if (!userId) return NextResponse.json({ error: "userId requis" }, { status: 400 });
@@ -158,7 +167,9 @@ export async function POST(request: NextRequest) {
 
   const wantSalarie = String(body.space ?? "").toLowerCase() === "salarie" || isSalarieProfile(role, roleType);
   const allowBtoc = isBtocRole(role, roleType);
-  if (!wantSalarie && !allowBtoc) {
+  const allowSchoolLearner =
+    String(body.space ?? "").toLowerCase() === "apprenant" || isSchoolLearnerProfile(role, roleType);
+  if (!wantSalarie && !allowBtoc && !allowSchoolLearner) {
     return NextResponse.json(
       { error: "Réservé aux clients BtoC / apprenants, collaborateurs salariés ou tuteurs" },
       { status: 400 },
@@ -183,5 +194,9 @@ export async function POST(request: NextRequest) {
     space: wantSalarie ? "salarie" : "apprenant",
   });
   response.cookies.set(LEARNER_PREVIEW_COOKIE, cookie.token, cookie.options);
+  const returnTo = safePreviewReturnTo(body.returnTo);
+  if (returnTo) {
+    response.cookies.set(LEARNER_PREVIEW_RETURN_COOKIE, returnTo, cookie.options);
+  }
   return response;
 }

@@ -15,7 +15,7 @@ import { getCurrentProfileWithAccess } from "@/lib/auth/profile";
 import { isUniversalAdminRole } from "@/lib/auth/is-admin-role";
 import { getSession } from "@/lib/auth/session";
 import type { ApprenantConnectVariant } from "@/lib/apprenant/connect-theme";
-import { readLearnerPreviewContext } from "@/lib/control/learner-preview";
+import { readLearnerPreviewContext, readLearnerPreviewReturnTo } from "@/lib/control/learner-preview";
 import {
   isJessicaLmsHostname,
   isJessicaStudioProfile,
@@ -34,14 +34,18 @@ function ApprenantShellWithSuspense({
   variant,
   children,
   previewName,
+  previewReturnHref,
 }: {
   variant: ApprenantConnectVariant;
   children: ReactNode;
   previewName?: string | null;
+  previewReturnHref?: string | null;
 }) {
   return (
     <Suspense fallback={null}>
-      {previewName ? <LearnerPreviewBanner targetName={previewName} /> : null}
+      {previewName ? (
+        <LearnerPreviewBanner targetName={previewName} returnHref={previewReturnHref ?? undefined} />
+      ) : null}
       <ApprenantConnectShell variant={variant}>
         <JadeInternalFill>
           <PageEnter>{children}</PageEnter>
@@ -114,6 +118,7 @@ export default async function ApprenantSuiteLayout({ children }: { children: Rea
   const preview = await readLearnerPreviewContext();
   const previewName =
     preview && !preview.expired && preview.staffId === user.id ? preview.targetName : null;
+  const previewReturnHref = previewName ? await readLearnerPreviewReturnTo() : null;
 
   if (
     isUniversalAdminRole(profile?.role) ||
@@ -121,7 +126,11 @@ export default async function ApprenantSuiteLayout({ children }: { children: Rea
     isByoundBusinessManager(profile?.email)
   ) {
     return (
-      <ApprenantShellWithSuspense variant={variant} previewName={previewName}>
+      <ApprenantShellWithSuspense
+        variant={variant}
+        previewName={previewName}
+        previewReturnHref={previewReturnHref}
+      >
         {children}
       </ApprenantShellWithSuspense>
     );
@@ -132,7 +141,11 @@ export default async function ApprenantSuiteLayout({ children }: { children: Rea
   }
 
   return (
-    <ApprenantShellWithSuspense variant={variant} previewName={previewName}>
+    <ApprenantShellWithSuspense
+      variant={variant}
+      previewName={previewName}
+      previewReturnHref={previewReturnHref}
+    >
       {children}
     </ApprenantShellWithSuspense>
   );

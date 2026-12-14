@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { isUserSuperAdmin } from "@/lib/auth/super-admin";
-import { LEARNER_PREVIEW_COOKIE } from "@/lib/control/constants";
+import { LEARNER_PREVIEW_COOKIE, LEARNER_PREVIEW_RETURN_COOKIE } from "@/lib/control/constants";
 import { impersonationCookieOptions } from "@/lib/control/session";
 import {
   impersonationSecret,
@@ -165,4 +165,15 @@ export async function buildLearnerPreviewCookie(params: {
   };
 }
 
-export { LEARNER_PREVIEW_COOKIE };
+export { LEARNER_PREVIEW_COOKIE, LEARNER_PREVIEW_RETURN_COOKIE };
+
+export function safePreviewReturnTo(raw: string | null | undefined): string | null {
+  const value = String(raw ?? "").trim();
+  if (!value.startsWith("/super/") || value.includes("//") || value.includes("\\")) return null;
+  return value.slice(0, 240);
+}
+
+export async function readLearnerPreviewReturnTo(): Promise<string | null> {
+  const jar = await cookies();
+  return safePreviewReturnTo(jar.get(LEARNER_PREVIEW_RETURN_COOKIE)?.value);
+}

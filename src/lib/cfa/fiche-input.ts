@@ -243,7 +243,7 @@ export const documentUploadSchema = z.object({
   fileSize: z
     .number()
     .positive("Fichier requis.")
-    .max(25 * 1024 * 1024, "Fichier supérieur à 25 Mo."),
+    .max(50 * 1024 * 1024, "Fichier supérieur à 50 Mo."),
   fileType: z.enum(CFA_STAFF_DOCUMENT_MIMES, {
     error: "Formats acceptés : PDF, Word, JPG, PNG ou HEIC.",
   }),

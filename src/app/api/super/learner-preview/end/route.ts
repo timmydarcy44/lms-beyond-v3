@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
-import { LEARNER_PREVIEW_COOKIE } from "@/lib/control/learner-preview";
+import { LEARNER_PREVIEW_COOKIE, LEARNER_PREVIEW_RETURN_COOKIE } from "@/lib/control/learner-preview";
 import { getServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -12,12 +12,14 @@ export async function POST() {
     return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
   }
   const response = NextResponse.json({ ok: true });
-  response.cookies.set(LEARNER_PREVIEW_COOKIE, "", {
+  const clear = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "lax" as const,
     path: "/",
     maxAge: 0,
-  });
+  };
+  response.cookies.set(LEARNER_PREVIEW_COOKIE, "", clear);
+  response.cookies.set(LEARNER_PREVIEW_RETURN_COOKIE, "", clear);
   return response;
 }

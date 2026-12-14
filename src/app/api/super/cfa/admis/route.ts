@@ -219,6 +219,24 @@ export async function POST(request: Request) {
     const suffix = extension ? `.${extension}` : parsed.data.fileType === "application/pdf" ? ".pdf" : "";
 
     if (action === "prepare") {
+      await ctx.db.storage.updateBucket("cfa-applications", {
+        fileSizeLimit: 50 * 1024 * 1024,
+        allowedMimeTypes: [
+          "application/pdf",
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "image/heic",
+          "image/heif",
+          "application/msword",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "video/mp4",
+          "video/webm",
+          "audio/mpeg",
+          "audio/mp4",
+          "audio/webm",
+        ],
+      });
       const path = `${application.id}/${key}-${crypto.randomUUID()}${suffix}`;
       const signed = await ctx.db.storage.from("cfa-applications").createSignedUploadUrl(path);
       if (signed.error || !signed.data?.signedUrl) {

@@ -9,6 +9,7 @@ import {
   safePreviewReturnTo,
 } from "@/lib/control/learner-preview";
 import { isBtocRole } from "@/lib/control/btoc-client-file";
+import { splitPersonName } from "@/lib/apprenant/display-first-name";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -46,12 +47,15 @@ export async function GET() {
   if (service) {
     const { data: target } = await service
       .from("profiles")
-      .select("first_name, last_name, email, avatar_url, role, role_type")
+      .select("first_name, last_name, full_name, email, avatar_url, role, role_type")
       .eq("id", preview.targetUserId)
       .maybeSingle();
     if (target) {
-      firstName = target.first_name ? String(target.first_name) : null;
-      lastName = target.last_name ? String(target.last_name) : null;
+      const split = splitPersonName(
+        String(target.full_name ?? "").trim() || preview.targetName,
+      );
+      firstName = target.first_name ? String(target.first_name) : split.firstName || null;
+      lastName = target.last_name ? String(target.last_name) : split.lastName || null;
       email = target.email ? String(target.email) : null;
       avatarUrl =
         "avatar_url" in target && target.avatar_url ? String(target.avatar_url) : null;

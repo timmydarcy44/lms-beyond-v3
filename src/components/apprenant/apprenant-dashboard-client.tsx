@@ -307,13 +307,37 @@ export function ApprenantDashboardClient({
           setIsLoading(false);
           return;
         }
-        const userId = userData.user.id;
+        let userId = userData.user.id;
         if (!userId) {
           setIsLoading(false);
           return;
         }
+        let previewActive = false;
+        let previewHubProfile: Record<string, unknown> | null = null;
+        try {
+          const hubRes = await fetch("/api/dashboard/apprenant/profil-hub", { credentials: "include" });
+          if (hubRes.ok) {
+            const hub = (await hubRes.json()) as {
+              preview?: boolean;
+              userId?: string;
+              profile?: Record<string, unknown> | null;
+            };
+            if (hub.preview && hub.userId) {
+              previewActive = true;
+              userId = hub.userId;
+              previewHubProfile = hub.profile ?? null;
+            }
+          }
+        } catch {
+          /* fallback session */
+        }
         const profileIdsToQuery = [userId];
-        const rawMeta = (userData.user.user_metadata ?? {}) as Record<string, unknown>;
+        const rawMeta = previewActive
+          ? {
+              first_name: previewHubProfile?.first_name,
+              last_name: previewHubProfile?.last_name,
+            }
+          : ((userData.user.user_metadata ?? {}) as Record<string, unknown>);
         const metaFullName = typeof rawMeta.full_name === "string" ? rawMeta.full_name.trim() : "";
         const emailValue = userData.user.email ?? "";
         const emailPrefix = emailValue.split("@")[0] ?? "";
@@ -337,10 +361,12 @@ export function ApprenantDashboardClient({
 
         setUser({
           id: userId,
-          email: userData.user.email ?? undefined,
+          email: previewActive
+            ? String(previewHubProfile?.email ?? "")
+            : userData.user.email ?? undefined,
           user_metadata: rawMeta as { first_name?: string | null; last_name?: string | null },
         });
-        if (isSalarieSurface && emailValue) {
+        if (isSalarieSurface && emailValue && !previewActive) {
           const { data: employeeLink } = await supabase
             .from("employees")
             .select("profile_id")
@@ -353,35 +379,45 @@ export function ApprenantDashboardClient({
             profileIdsToQuery.push(linkedProfileId);
           }
         }
+        if (!previewActive) {
         const { data: profileRole } = await supabase
           .from("profiles")
           .select("role")
           .eq("id", userData.user.id)
           .maybeSingle();
         setUserRole(profileRole?.role ?? null);
+        } else {
+          setUserRole("learner");
+        }
 
         try {
-          let { data: profileData } = await supabase
+          let profileData: Record<string, unknown> | null = previewActive
+            ? previewHubProfile
+            : null;
+          if (!previewActive) {
+          let { data: loadedProfile } = await supabase
             .from("profiles")
             .select("*")
             .eq("id", userId)
           .maybeSingle();
+          profileData = (loadedProfile as Record<string, unknown> | null) ?? null;
           if (!profileData && userData.user.email) {
             const { data: legacyProfileData } = await supabase
               .from("profiles")
               .select("*")
               .eq("email", userData.user.email)
               .maybeSingle();
-            profileData = legacyProfileData ?? null;
+            profileData = (legacyProfileData as Record<string, unknown> | null) ?? null;
+          }
           }
           const resolvedProfileId =
-            profileData && typeof (profileData as Record<string, unknown>).id === "string"
-              ? String((profileData as Record<string, unknown>).id)
+            profileData && typeof profileData.id === "string"
+              ? String(profileData.id)
               : null;
           if (resolvedProfileId && resolvedProfileId !== userId) {
             profileIdsToQuery.push(resolvedProfileId);
           }
-          if (!profileData) {
+          if (!previewActive && !profileData) {
             const { data: created } = await supabase
               .from("profiles")
               .upsert(
@@ -395,27 +431,27 @@ export function ApprenantDashboardClient({
               )
               .select("*")
               .maybeSingle();
-            profileData = created ?? null;
-          } else {
+            profileData = (created as Record<string, unknown> | null) ?? null;
+          } else if (!previewActive && profileData) {
             const authEmail = userData.user.email?.trim().toLowerCase() ?? "";
-            const profileEmail = String((profileData as Record<string, unknown>).email ?? "")
+            const profileEmail = String(profileData.email ?? "")
               .trim()
               .toLowerCase();
             const needsEmailFix = authEmail && profileEmail && authEmail !== profileEmail;
-            const needsFirst = !String((profileData as Record<string, unknown>).first_name ?? "").trim();
-            const needsLast = !String((profileData as Record<string, unknown>).last_name ?? "").trim();
+            const needsFirst = !String(profileData.first_name ?? "").trim();
+            const needsLast = !String(profileData.last_name ?? "").trim();
             if (needsEmailFix || (needsFirst && metaFirstName) || (needsLast && metaLastName)) {
               const { data: updated } = await supabase
                 .from("profiles")
                 .update({
                   ...(needsEmailFix ? { email: userData.user.email ?? null } : {}),
-                  first_name: needsFirst ? metaFirstName || null : (profileData as Record<string, unknown>).first_name,
-                  last_name: needsLast ? metaLastName || null : (profileData as Record<string, unknown>).last_name,
+                  first_name: needsFirst ? metaFirstName || null : profileData.first_name,
+                  last_name: needsLast ? metaLastName || null : profileData.last_name,
                 })
                 .eq("id", userId)
                 .select("*")
                 .maybeSingle();
-              profileData = updated ?? profileData;
+              profileData = (updated as Record<string, unknown> | null) ?? profileData;
             }
           }
           setProfile(profileData ?? null);
@@ -426,6 +462,7 @@ export function ApprenantDashboardClient({
             setIsLoading(false);
           }
           try {
+            if (!previewActive) {
             const first = String(profileData.first_name ?? metaFirstName ?? "").trim();
             const last = String(profileData.last_name ?? metaLastName ?? "").trim();
             const base = `${first} ${last}`.trim();
@@ -437,6 +474,7 @@ export function ApprenantDashboardClient({
                 { user_id: userId, public_slug: publicSlug },
                 { onConflict: "user_id" }
               );
+            }
           } catch {
             // ignore public slug creation errors
           }
@@ -684,6 +722,21 @@ export function ApprenantDashboardClient({
         const { data: userData } = await supabase.auth.getUser();
         const uid = userData?.user?.id;
         if (!uid) return;
+        try {
+          const hubRes = await fetch("/api/dashboard/apprenant/profil-hub", { credentials: "include" });
+          if (hubRes.ok) {
+            const hub = (await hubRes.json()) as {
+              preview?: boolean;
+              profile?: Record<string, unknown> | null;
+            };
+            if (hub.preview && hub.profile) {
+              setProfile(hub.profile as typeof profile);
+              return;
+            }
+          }
+        } catch {
+          /* fallback session */
+        }
         const { data: fresh } = await supabase.from("profiles").select("*").eq("id", uid).maybeSingle();
         if (fresh) {
           setProfile(fresh as typeof profile);

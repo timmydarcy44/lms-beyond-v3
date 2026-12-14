@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { resolveLearnerDisplayFirstName } from "@/lib/apprenant/display-first-name";
+import {
+  resolveLearnerDisplayFirstName,
+  splitPersonName,
+} from "@/lib/apprenant/display-first-name";
 import { resolveEffectiveApprenantUserId } from "@/lib/control/learner-preview";
 import {
   buildSalarieDemoSnapshot,
@@ -38,13 +41,13 @@ export async function GET(request: Request) {
   if (preview) {
     const { data: targetProfile } = await db
       .from("profiles")
-      .select("email, first_name")
+      .select("email, first_name, last_name, full_name")
       .eq("id", userId)
       .maybeSingle();
     if (targetProfile?.email) email = String(targetProfile.email).trim().toLowerCase();
-    if (targetProfile?.first_name) {
-      meta = { ...meta, first_name: String(targetProfile.first_name) };
-    }
+    const split = splitPersonName(String(targetProfile?.full_name ?? ""));
+    const first = String(targetProfile?.first_name ?? "").trim() || split.firstName;
+    meta = first ? { first_name: first } : {};
   }
 
   const profileIds = await collectLearnerProfileCandidates(db, userId, email);
@@ -57,7 +60,7 @@ export async function GET(request: Request) {
     profileIds.length
       ? db
           .from("profiles")
-          .select("id, first_name, last_name, email, poste_actuel")
+          .select("id, first_name, last_name, full_name, email, poste_actuel")
           .in("id", profileIds)
       : Promise.resolve({ data: [] }),
     email
@@ -78,6 +81,7 @@ export async function GET(request: Request) {
     id: string;
     first_name?: string | null;
     last_name?: string | null;
+    full_name?: string | null;
     email?: string | null;
     poste_actuel?: string | null;
   }>;
@@ -88,8 +92,9 @@ export async function GET(request: Request) {
     null;
   const employee = employeeResult.data;
 
+  const snapshotSplit = splitPersonName(String(profileRow?.full_name ?? ""));
   const firstName = resolveLearnerDisplayFirstName({
-    profileFirstName: profileRow?.first_name ?? employee?.first_name,
+    profileFirstName: profileRow?.first_name ?? snapshotSplit.firstName || employee?.first_name,
     metadataFirstName:
       typeof meta.first_name === "string"
         ? meta.first_name

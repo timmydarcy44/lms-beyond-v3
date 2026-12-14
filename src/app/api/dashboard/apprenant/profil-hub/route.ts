@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { resolveEffectiveApprenantUserId } from "@/lib/control/learner-preview";
 import { getServiceRoleClient, getServerClient } from "@/lib/supabase/server";
+import { splitPersonName } from "@/lib/apprenant/display-first-name";
 import { fetchLatestSoftSkillsResult } from "@/lib/soft-skills/resolve-soft-skills-result";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export async function GET() {
     db
       .from("profiles")
       .select(
-        "first_name, last_name, email, phone, telephone, city, avatar_url, target_career_slug, type_profil, objective_details, cross_profile_completion, professional_project, hard_skills, skills_metadata",
+        "id, first_name, last_name, full_name, email, phone, telephone, city, avatar_url, target_career_slug, type_profil, objective_details, cross_profile_completion, professional_project, hard_skills, skills_metadata, age, birth_date",
       )
       .eq("id", userId)
       .maybeSingle(),
@@ -34,10 +35,20 @@ export async function GET() {
     db.from("diplomes").select("*").eq("learner_id", userId),
   ]);
 
+  const rawProfile = profileRes.data as Record<string, unknown> | null;
+  const split = splitPersonName(String(rawProfile?.full_name ?? ""));
+  const profile = rawProfile
+    ? {
+        ...rawProfile,
+        first_name: String(rawProfile.first_name ?? "").trim() || split.firstName || null,
+        last_name: String(rawProfile.last_name ?? "").trim() || split.lastName || null,
+      }
+    : null;
+
   return NextResponse.json({
     preview: Boolean(preview),
     userId,
-    profile: profileRes.data ?? null,
+    profile,
     disc: discRes.data ?? null,
     idmc: idmcRes.data ?? null,
     softSkills: softRes ?? null,

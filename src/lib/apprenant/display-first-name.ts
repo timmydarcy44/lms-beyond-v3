@@ -15,6 +15,20 @@ function firstWordOnly(value: string): string {
   return value.trim().split(/\s+/)[0] ?? value.trim();
 }
 
+/** Découpe « Inès SALMON » quand first_name / last_name sont vides. */
+export function splitPersonName(fullName: string | null | undefined): {
+  firstName: string;
+  lastName: string;
+} {
+  const parts = String(fullName ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length) return { firstName: "", lastName: "" };
+  if (parts.length === 1) return { firstName: parts[0] ?? "", lastName: "" };
+  return { firstName: parts[0] ?? "", lastName: parts.slice(1).join(" ") };
+}
+
 /**
  * Prénom affiché dans le dashboard apprenant (salutation « Bonjour … »).
  * Priorité : profil → métadonnées auth → heuristique e-mail (ex. timmydarcy44 → Timmy).

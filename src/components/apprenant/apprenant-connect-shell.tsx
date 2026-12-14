@@ -129,6 +129,7 @@ export function ApprenantConnectShell({
           avatarUrl?: string | null;
         };
         if (previewJson.active) {
+          setAuthMeta({});
           setProfile({
             first_name: previewJson.firstName ?? null,
             last_name: previewJson.lastName ?? null,

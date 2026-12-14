@@ -5,7 +5,11 @@ import { getServerClient } from "@/lib/supabase/server";
 
 import { PrescripteursBoardClient } from "./prescripteurs-board-client";
 
-export default async function CrmPrescripteursPage() {
+export default async function CrmPrescripteursPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ p?: string }>;
+}) {
   const supabase = await getServerClient();
   const {
     data: { user },
@@ -27,7 +31,7 @@ export default async function CrmPrescripteursPage() {
         </div>
       </div>
 
-      <PrescripteursBoardClient currentUserEmail={userEmail} />
+      <PrescripteursBoardClient currentUserEmail={userEmail} initialPrescripteurId={(await searchParams).p ?? null} />
     </div>
   );
 }

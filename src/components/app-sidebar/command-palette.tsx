@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
+import { browserAuthHeaders } from "@/lib/auth/browser-auth-headers";
 import type { CommandAction, CommandHit, CommandPaletteGroupId } from "@/lib/nav/types";
 import { cn } from "@/lib/utils";
 
@@ -66,16 +67,22 @@ export function CommandPalette({
     }
     const timer = window.setTimeout(() => {
       setLoading(true);
-      fetch(`/api/nav-search?space=${encodeURIComponent(space)}&q=${encodeURIComponent(q)}`, {
-        credentials: "include",
-      })
-        .then(async (res) => {
+      void (async () => {
+        try {
+          const headers = await browserAuthHeaders();
+          const res = await fetch(`/api/nav-search?space=${encodeURIComponent(space)}&q=${encodeURIComponent(q)}`, {
+            credentials: "include",
+            headers,
+          });
           const json = (await res.json()) as { hits?: CommandHit[] };
           setHits(json.hits ?? []);
           setActive(0);
-        })
-        .catch(() => setHits([]))
-        .finally(() => setLoading(false));
+        } catch {
+          setHits([]);
+        } finally {
+          setLoading(false);
+        }
+      })();
     }, 180);
     return () => window.clearTimeout(timer);
   }, [open, query, space]);
@@ -89,14 +96,14 @@ export function CommandPalette({
     const firstOrg = hits.find((hit) => hit.group === "entreprises");
     const actionHits: CommandHit[] = [];
     if (superSpace) {
+      const wantsRdv = !q || /rdv|rendez/.test(q);
       const rdvLabel = firstOrg
         ? `Créer un rendez-vous avec ${firstOrg.label}`
         : "Créer un rendez-vous";
       const rdvHref = firstOrg
         ? `/super/agenda?org=${encodeURIComponent(firstOrg.id.replace(/^org-|^company-|^cfa-/, ""))}`
         : "/super/agenda";
-      if (!q || "rendez-vous".includes(q) || rdvLabel.toLowerCase().includes(q) || firstOrg) {
-        if (!q || rdvLabel.toLowerCase().includes(q) || "rdv".includes(q) || firstOrg) {
+      if (wantsRdv) {
           actionHits.push({
             id: "action-rdv",
             group: "actions",
@@ -104,7 +111,6 @@ export function CommandPalette({
             href: rdvHref,
             shortcut: "⌘R",
           });
-        }
       }
       if (!q || "proposition".includes(q) || "sur-mesure".includes(q) || q.includes("prop")) {
         actionHits.push({

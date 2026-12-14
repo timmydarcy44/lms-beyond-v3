@@ -1,9 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isSuperAdminEmailAllowlisted } from "@/lib/auth/super-admin-email-allowlist";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
+import { getRequestAuthUser } from "@/lib/auth/request-user";
 import { resolveEntrepriseAssistantAccess } from "@/lib/entreprise/assistant-access";
 import { searchSuperNav } from "@/lib/nav/super-nav-search";
 import type { CommandHit } from "@/lib/nav/types";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+
+async function canSearchSuper(request: NextRequest) {
+  if (await isSuperAdmin()) return true;
+  const user = await getRequestAuthUser(request);
+  if (!user) return false;
+  if (isSuperAdminEmailAllowlisted(user.email)) return true;
+  const db = getServiceRoleClient();
+  if (!db) return false;
+  const row = await db.from("super_admins").select("user_id").eq("user_id", user.id).eq("is_active", true).maybeSingle();
+  return Boolean(row.data);
+}
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +26,7 @@ export async function GET(request: NextRequest) {
   if (q.length < 2) return NextResponse.json({ hits: [] });
 
   if (space === "super") {
-    if (!(await isSuperAdmin())) {
+    if (!(await canSearchSuper(request))) {
       return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
     }
     const hits = await searchSuperNav(q);

@@ -63,7 +63,13 @@ function prescripteurToForm(p: PipelinePrescripteur): PrescripteurForm {
   };
 }
 
-export function PrescripteursBoardClient({ currentUserEmail }: { currentUserEmail: string | null }) {
+export function PrescripteursBoardClient({
+  currentUserEmail,
+  initialPrescripteurId = null,
+}: {
+  currentUserEmail: string | null;
+  initialPrescripteurId?: string | null;
+}) {
   const [rows, setRows] = useState<PipelinePrescripteur[]>([]);
   const [loading, setLoading] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -131,6 +137,26 @@ export function PrescripteursBoardClient({ currentUserEmail }: { currentUserEmai
     void load();
     void loadPipelineDeals();
   }, [load, loadPipelineDeals]);
+
+  useEffect(() => {
+    const id = initialPrescripteurId?.trim();
+    if (!id) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        if (!cancelled) setSheetOpen(true);
+        await loadPrescripteurDetail(id);
+      } catch (e) {
+        if (!cancelled) {
+          toast.error(e instanceof Error ? e.message : "Impossible d’ouvrir la fiche prescripteur");
+          setSheetOpen(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialPrescripteurId, loadPrescripteurDetail]);
 
   useEffect(() => {
     if (!rows.length) {

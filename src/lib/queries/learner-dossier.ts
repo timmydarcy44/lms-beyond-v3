@@ -131,7 +131,6 @@ export async function getLearnerDossier(userId: string): Promise<LearnerDossier 
       sessionsRaw,
       testAttemptsRaw,
       testAnalysesRaw,
-      mentalHealthRaw,
       accompagnementReservations,
       programmeRequests,
       pathRequests,
@@ -181,14 +180,6 @@ export async function getLearnerDossier(userId: string): Promise<LearnerDossier 
           .select("attempt_id, analysis")
           .eq("user_id", userId)
           .limit(200),
-      ),
-      safeQuery(() =>
-        supabase
-          .from("mental_health_assessments")
-          .select("id, completed_at, results, dimension_scores")
-          .eq("user_id", userId)
-          .order("completed_at", { ascending: false })
-          .limit(50),
       ),
       safeQuery(() =>
         supabase
@@ -334,19 +325,6 @@ export async function getLearnerDossier(userId: string): Promise<LearnerDossier 
     catalogTests.sort(
       (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime(),
     );
-
-    // Mental health → category buckets
-    for (const row of mentalHealthRaw ?? []) {
-      const r = row as { results?: Record<string, { percentage?: number }>; dimension_scores?: Record<string, number> };
-      const results = r.results ?? r.dimension_scores ?? {};
-      const cats: TestCategoryResult[] = Object.entries(results).map(([category, val]) => {
-        const pct = typeof val === "number" ? val : (val as { percentage?: number })?.percentage ?? 0;
-        return { category, score: pct, maxScore: 100, percentage: pct };
-      });
-      if (cats.length > 0) {
-        categoryBuckets.push({ categories: cats, source: "mental_health" });
-      }
-    }
 
     // --- Course engagement + session time ---
     const courseIds = new Set(pedagogy.courses.map((c) => c.courseId));

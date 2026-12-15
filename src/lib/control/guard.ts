@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { IMPERSONATION_COOKIE } from "./constants";
+import { IMPERSONATION_COOKIE, LEARNER_PREVIEW_COOKIE } from "./constants";
 import { effectiveMode, isSensitivePath } from "./policy";
 import { impersonationSecret, verifyImpersonationToken } from "./token";
 
@@ -15,10 +15,20 @@ function clearCookie(response: NextResponse) {
 }
 
 export async function impersonationBlock(request: NextRequest): Promise<NextResponse | null> {
+  const pathname = request.nextUrl.pathname;
+  const previewing = Boolean(request.cookies.get(LEARNER_PREVIEW_COOKIE)?.value);
+  if (previewing && isSensitivePath(pathname)) {
+    if (pathname.startsWith("/api")) {
+      return NextResponse.json({ error: "Masqué pour Byound" }, { status: 403 });
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = "/impersonation/masque";
+    return NextResponse.rewrite(url);
+  }
+
   const raw = request.cookies.get(IMPERSONATION_COOKIE)?.value;
   if (!raw) return null;
   const token = await verifyImpersonationToken(raw, impersonationSecret());
-  const pathname = request.nextUrl.pathname;
   if (!token) return null;
 
   const now = new Date().toISOString();

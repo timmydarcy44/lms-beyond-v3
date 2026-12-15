@@ -347,9 +347,8 @@ export async function POST(request: Request) {
 
   if (action === "save_positionnement") {
     const { normalizeAssessmentQuestions } = await import("@/lib/formation-assessments/normalize-questions");
-    const { buildPositionnementQuestions, titreFromCursusCode, TITRE_LABELS } = await import(
-      "@/lib/cfa/positionnement-questions"
-    );
+    const { buildPositionnementQuestions, titreFromCursusCode, TITRE_LABELS, MIN_POSITIONNEMENT_QUESTIONS } =
+      await import("@/lib/cfa/positionnement-questions");
     const curriculumId = String(body?.curriculumId ?? "");
     if (!curriculumId) return NextResponse.json({ error: "Cursus manquant." }, { status: 400 });
     const { data: curriculum } = await db
@@ -363,10 +362,22 @@ export async function POST(request: Request) {
     let questions = normalizeAssessmentQuestions(body?.questions);
     if (!questions.length && body?.seed === true) {
       const titre = titreFromCursusCode(String((curriculum as { code?: string | null }).code ?? ""));
-      questions = buildPositionnementQuestions(titre);
+      const modules = await db
+        .from("school_curriculum_modules")
+        .select("name")
+        .eq("curriculum_id", curriculumId)
+        .order("sort_order");
+      const extra = (modules.data ?? [])
+        .map((row) => String((row as { name?: string }).name ?? "").trim())
+        .filter(Boolean);
+      questions = buildPositionnementQuestions(titre, extra);
     }
-    if (!questions.length) {
-      return NextResponse.json({ error: "Ajoutez au moins une question." }, { status: 400 });
+    const asked = questions.filter((question) => question.type !== "section").length;
+    if (asked < MIN_POSITIONNEMENT_QUESTIONS) {
+      return NextResponse.json(
+        { error: `Le test doit contenir au moins ${MIN_POSITIONNEMENT_QUESTIONS} questions issues du référentiel.` },
+        { status: 400 },
+      );
     }
     const titre = titreFromCursusCode(String((curriculum as { code?: string | null }).code ?? ""));
     const title =

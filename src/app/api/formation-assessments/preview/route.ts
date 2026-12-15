@@ -13,6 +13,45 @@ export async function GET(req: NextRequest) {
   const service = getServiceRoleClient();
   if (!service) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
   const courseId = String(url.searchParams.get("courseId") || "").trim() || null;
+  const curriculumId = String(url.searchParams.get("curriculumId") || "").trim();
+
+  if (kind === "positionnement" && curriculumId) {
+    const { titreFromCursusCode, buildPositionnementQuestions, TITRE_LABELS } = await import(
+      "@/lib/cfa/positionnement-questions"
+    );
+    const { normalizeAssessmentQuestions } = await import("@/lib/formation-assessments/normalize-questions");
+    const found = await service
+      .from("school_curricula")
+      .select("id, name, code, positionnement_title, positionnement_questions")
+      .eq("id", curriculumId)
+      .maybeSingle();
+    if (!found.data) return NextResponse.json({ error: "Cursus introuvable" }, { status: 404 });
+    let questions = normalizeAssessmentQuestions(
+      (found.data as { positionnement_questions?: unknown }).positionnement_questions,
+    );
+    const titre = titreFromCursusCode(String((found.data as { code?: string | null }).code ?? ""));
+    if (!questions.length) {
+      const modules = await service
+        .from("school_curriculum_modules")
+        .select("name")
+        .eq("curriculum_id", curriculumId)
+        .order("sort_order");
+      questions = buildPositionnementQuestions(
+        titre,
+        (modules.data ?? []).map((row) => String((row as { name?: string }).name ?? "").trim()).filter(Boolean),
+      );
+    }
+    const title =
+      String((found.data as { positionnement_title?: string | null }).positionnement_title ?? "").trim() ||
+      `Positionnement — ${String((found.data as { name?: string }).name ?? TITRE_LABELS[titre])}`;
+    return NextResponse.json({
+      kind,
+      title,
+      course_title: String((found.data as { name?: string }).name ?? ""),
+      questions,
+      source: "cursus",
+    });
+  }
 
   const template = await resolveAssessmentTemplate(service, {
     kind,

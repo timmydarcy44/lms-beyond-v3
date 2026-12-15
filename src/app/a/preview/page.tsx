@@ -9,6 +9,7 @@ function PreviewInner() {
   const search = useSearchParams();
   const kind = (search.get("kind") || "positionnement").trim();
   const courseId = (search.get("courseId") || "").trim();
+  const curriculumId = (search.get("curriculumId") || "").trim();
   const [title, setTitle] = useState("Aperçu");
   const [courseTitle, setCourseTitle] = useState<string | null>(null);
   const [questions, setQuestions] = useState<AssessmentQuestion[]>([]);
@@ -18,6 +19,7 @@ function PreviewInner() {
     void (async () => {
       const q = new URLSearchParams({ kind });
       if (courseId) q.set("courseId", courseId);
+      if (curriculumId) q.set("curriculumId", curriculumId);
       const res = await fetch(`/api/formation-assessments/preview?${q.toString()}`);
       const json = await res.json();
       if (!res.ok) {
@@ -28,7 +30,7 @@ function PreviewInner() {
       setCourseTitle(json.course_title ? String(json.course_title) : null);
       setQuestions((json.questions as AssessmentQuestion[]) || []);
     })();
-  }, [kind, courseId]);
+  }, [kind, courseId, curriculumId]);
 
   if (error) {
     return (

@@ -329,16 +329,27 @@ export function FicheApprenant({ id }: { id: string }) {
   const [curricula, setCurricula] = useState<Array<{ id: string; name: string; code?: string | null }>>([]);
   const [curriculumBusy, setCurriculumBusy] = useState(false);
   const [previewBusy, setPreviewBusy] = useState(false);
+  const [positionnement, setPositionnement] = useState<{
+    completed: boolean;
+    sent: boolean;
+    hasCurriculum: boolean;
+    hasTemplate: boolean;
+    curriculumName: string;
+    error?: string;
+  } | null>(null);
+  const [positionnementSending, setPositionnementSending] = useState(false);
+  const [positionnementNonce, setPositionnementNonce] = useState(0);
   const loadedCerfa = useRef("");
 
   async function load(quiet = false) {
     if (!quiet) setLoading(true);
     setMessage("");
     try {
-      const [boardRes, placeRes, cursusRes] = await Promise.all([
+      const [boardRes, placeRes, cursusRes, posRes] = await Promise.all([
         fetch("/api/super-admin/crm/cfa", { cache: "no-store" }),
         fetch(`/api/super-admin/crm/cfa/placements?applicationId=${encodeURIComponent(id)}`, { cache: "no-store" }),
         fetch("/api/super/cfa/cursus", { cache: "no-store" }),
+        fetch(`/api/super/cfa/apprenants/${encodeURIComponent(id)}/positionnement`, { cache: "no-store" }),
       ]);
       const board = await boardRes.json();
       const place = await placeRes.json();
@@ -353,6 +364,26 @@ export function FicheApprenant({ id }: { id: string }) {
       setProfileSends(place.profileSends ?? []);
       if (cursusRes.ok && Array.isArray(cursusJson.curricula)) {
         setCurricula(cursusJson.curricula);
+      }
+      const posJson = await posRes.json().catch(() => ({}));
+      if (posRes.ok) {
+        setPositionnement({
+          completed: Boolean(posJson.completed),
+          sent: Boolean(posJson.sent),
+          hasCurriculum: Boolean(posJson.hasCurriculum),
+          hasTemplate: Boolean(posJson.hasTemplate),
+          curriculumName: String(posJson.curriculumName ?? ""),
+          error: posJson.error ? String(posJson.error) : undefined,
+        });
+      } else {
+        setPositionnement({
+          completed: false,
+          sent: false,
+          hasCurriculum: false,
+          hasTemplate: false,
+          curriculumName: "",
+          error: String(posJson.error ?? "Positionnement indisponible"),
+        });
       }
       const stored = found?.cerfa_data ?? {};
       const next: Record<string, string> = {};
@@ -607,6 +638,23 @@ export function FicheApprenant({ id }: { id: string }) {
     });
   }
 
+  async function sendPositionnementLink() {
+    setPositionnementSending(true);
+    try {
+      const res = await fetch(`/api/super/cfa/apprenants/${id}/positionnement`, { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage(json.error || "Envoi du test impossible");
+        return;
+      }
+      setMessage(json.emailed ? "Lien du test de positionnement envoyé." : "Lien créé — l’e-mail n’est pas parti.");
+      setPositionnementNonce((n) => n + 1);
+      await load(true);
+    } finally {
+      setPositionnementSending(false);
+    }
+  }
+
   const age = ageLabel(application, cerfa);
   const diploma = diplomaPill(application);
   const eligibility = computeAdmissionEligibility({
@@ -784,6 +832,42 @@ export function FicheApprenant({ id }: { id: string }) {
             </button>
           </div>
         ) : null}
+        {positionnement && !positionnement.completed ? (
+          <div className="mt-4 flex flex-col gap-3 rounded-[22px] border border-[#E7A92C] bg-[#2A220C] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-extrabold text-[#F6D68B]">Test de positionnement toujours pas fait</p>
+              <p className="mt-0.5 text-xs text-[#AEB6CC]">
+                {!positionnement.hasCurriculum
+                  ? "Rattachez un cursus sur la fiche : le test envoyé sera celui de ce cursus."
+                  : !positionnement.hasTemplate
+                    ? `Cursus ${positionnement.curriculumName || "sélectionné"} — créez d’abord le test dans Super → Cursus.`
+                    : positionnement.sent
+                      ? `Cursus ${positionnement.curriculumName || "renseigné"} — le lien a déjà été envoyé, les réponses n’ont pas encore été reçues.`
+                      : `Cursus ${positionnement.curriculumName || "renseigné sur la fiche"} — envoyez le lien du test.`}
+              </p>
+            </div>
+            {positionnement.hasTemplate ? (
+              <button
+                type="button"
+                disabled={positionnementSending}
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#E7A92C] px-5 text-sm font-extrabold text-[#04140C] disabled:opacity-40"
+                onClick={() => void sendPositionnementLink()}
+              >
+                {positionnementSending ? "Envoi…" : positionnement.sent ? "Renvoyer le lien" : "Envoyer le lien du test"}
+              </button>
+            ) : (
+              <a
+                href={positionnement.hasCurriculum ? "/super/crm/cfa/cursus" : "#entreprise"}
+                onClick={() => {
+                  if (!positionnement.hasCurriculum) setOpenSections((current) => ({ ...current, entreprise: true }));
+                }}
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-full border border-[#E7A92C] px-5 text-sm font-extrabold text-[#F6D68B]"
+              >
+                {positionnement.hasCurriculum ? "Créer le test du cursus" : "Renseigner le cursus"}
+              </a>
+            )}
+          </div>
+        ) : null}
         <div className="mt-6">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5D6785]">
             <span>Étape actuelle : <strong className="font-extrabold text-[#EEF1F8]">{ADMISSION_STAGES[stepIndex]?.label ?? "Non retenu"}</strong></span>
@@ -826,7 +910,7 @@ export function FicheApprenant({ id }: { id: string }) {
           { id: "candidature", label: "Candidature", state: `${challengeCount} / 3 réponses`, color: "#2F7CF6", done: challengeCount >= 3 },
           { id: "inscription", label: "Inscription", state: `${filledCerfa} / ${cerfaFieldTotal} champs`, color: "#14A37F", done: filledCerfa >= cerfaFieldTotal },
           { id: "documents", label: "Documents", state: `${docsReceived} / ${DOCS.length} reçus`, color: "#E7A92C", done: docsReceived === DOCS.length },
-          { id: "tests", label: "Tests", state: "Positionnement, IDMC, DISC", color: "#8B7BFF", done: false },
+          { id: "tests", label: "Tests", state: positionnement?.completed ? "Positionnement reçu" : "Test de positionnement toujours pas fait", color: "#8B7BFF", done: Boolean(positionnement?.completed) },
           { id: "suivi", label: "Espace apprenant", state: (application as { interview_realized_at?: string | null }).interview_realized_at ? "Entretien réalisé" : application.interview_at ? "Entretien planifié" : "Échanges", color: "#D9459E", done: Boolean((application as { interview_realized_at?: string | null }).interview_realized_at || application.interview_at) },
         ].map((tile) => (
           <a key={tile.id} href={`#${tile.id}`} onClick={() => setOpenSections((current) => ({ ...current, [tile.id]: true }))} className={`min-w-[180px] rounded-[20px] border bg-[#111831] px-3 py-3 text-sm min-[900px]:min-w-0 ${visibleSection === tile.id ? "border-[#6E5BFF]" : "border-[#1A2340]"}`}>
@@ -1350,7 +1434,7 @@ export function FicheApprenant({ id }: { id: string }) {
             <SectionHead
               step="5 · Tests"
               title="Positionnement et bilans"
-              explain="Envoyez le test lié au référentiel NTC, MEM ou REM. Consultez les questions, les réponses, puis IDMC, soft skills et DISC."
+              explain="Le test s’appuie sur le référentiel du cursus renseigné (15 questions min.). Prévisualisez-le comme l’apprenant avant de l’envoyer."
               pill="Cursus"
               color="#8B7BFF"
               soft="#C9C2FF"
@@ -1359,7 +1443,7 @@ export function FicheApprenant({ id }: { id: string }) {
               onToggle={() => setOpenSections((current) => ({ ...current, tests: !current.tests }))}
             />
             <div className="mt-4">
-              <CfaFicheTestsPanel applicationId={id} />
+              <CfaFicheTestsPanel applicationId={id} refreshNonce={positionnementNonce} />
             </div>
           </section>
 

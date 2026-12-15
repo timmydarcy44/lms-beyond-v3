@@ -26,29 +26,41 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
     .maybeSingle();
   if (!app.data) return NextResponse.json({ error: "Dossier introuvable" }, { status: 404 });
 
-  const resolved = await resolveCursusPositionnement(db, app.data as { cerfa_data?: Record<string, unknown> | null });
+  const application = app.data as { cerfa_data?: Record<string, unknown> | null };
+  const curriculumId = String(application.cerfa_data?._staff_curriculum_id ?? "").trim();
+  const resolved = await resolveCursusPositionnement(db, application);
   const attempts = await db
     .from("cfa_positionnement_attempts")
     .select("id, status, answers, questions, sent_at, completed_at, access_token, titre, created_at")
     .eq("application_id", id)
     .order("created_at", { ascending: false });
-  if (attempts.error && missingTable(attempts.error.message)) {
-    return NextResponse.json({
-      titreLabel: resolved.ok ? resolved.title : "",
-      questions: resolved.ok ? resolved.questions : [],
-      attempts: [],
-      error: "Table positionnement absente — appliquer la migration.",
-    });
+  const rows = attempts.error && missingTable(attempts.error.message) ? [] : (attempts.data ?? []);
+  const completed = rows.some((row) => String((row as { status?: string }).status) === "completed");
+  let curriculumName = resolved.ok ? resolved.curriculumName : "";
+  if (!curriculumName && curriculumId) {
+    const named = await db.from("school_curricula").select("name").eq("id", curriculumId).maybeSingle();
+    curriculumName = String((named.data as { name?: string } | null)?.name ?? "");
   }
-  if (attempts.error) {
-    return NextResponse.json({ error: attempts.error.message }, { status: 500 });
-  }
-  return NextResponse.json({
+  const payload = {
     titreLabel: resolved.ok ? resolved.title : "",
     questions: resolved.ok ? resolved.questions : [],
-    attempts: attempts.data ?? [],
-    error: resolved.ok ? undefined : resolved.error,
-  });
+    attempts: rows,
+    completed,
+    sent: rows.length > 0,
+    hasCurriculum: Boolean(curriculumId),
+    hasTemplate: resolved.ok,
+    curriculumId: resolved.ok ? resolved.curriculumId : curriculumId,
+    curriculumName,
+    error: attempts.error && missingTable(attempts.error.message)
+      ? "Table positionnement absente — appliquer la migration."
+      : resolved.ok
+        ? undefined
+        : resolved.error,
+  };
+  if (attempts.error && !missingTable(attempts.error.message)) {
+    return NextResponse.json({ error: attempts.error.message }, { status: 500 });
+  }
+  return NextResponse.json(payload);
 }
 
 export async function POST(_: Request, context: { params: Promise<{ id: string }> }) {

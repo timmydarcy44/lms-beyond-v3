@@ -32,6 +32,7 @@ type HomePayload = {
     }>;
   };
   badgePreview: string | null;
+  positionnement?: { status: "done" | "todo" | "none"; href: string | null; title: string };
   profile: { filled: number; total: number; missingLabels: string[] };
   alternance: null | {
     mode: "entreprise" | "ecole" | "vacances";
@@ -143,6 +144,34 @@ export function LearnerHomeV2() {
           Partager ma page publique
         </button>
       </header>
+
+      {data.positionnement?.status === "todo" && data.positionnement.href ? (
+        <section
+          className="flex flex-col gap-5 rounded-[22px] border p-4 sm:rounded-[28px] sm:p-6 sm:flex-row sm:items-center sm:justify-between"
+          style={{
+            borderColor: "#5B3DF5",
+            background:
+              "radial-gradient(110% 160% at 0% 0%, #5B3DF5 0%, #2A1A78 48%, #0F1428 100%)",
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/70">Admission</p>
+            <h2 className="mt-2 text-[22px] font-extrabold leading-tight sm:text-[30px]">
+              Test de positionnement à faire
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">
+              Il fait partie intégrante de votre processus d’admission. Vos réponses servent à adapter le cursus à
+              votre niveau — ce n’est pas un examen.
+            </p>
+            <Link
+              href={data.positionnement.href}
+              className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#0A0F1E] sm:w-auto"
+            >
+              Commencer le test →
+            </Link>
+          </div>
+        </section>
+      ) : null}
 
       {apprentice && data.alternance ? (
         <section

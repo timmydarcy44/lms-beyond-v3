@@ -30,7 +30,9 @@ export function CursusPositionnementPanel({ curriculumId, title, questions, onSa
   const [draft, setDraft] = useState<AssessmentQuestion[]>(questions);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [previewed, setPreviewed] = useState(false);
   const count = questions.filter((q) => q.type !== "section").length;
+  const previewHref = `/a/preview?kind=positionnement&curriculumId=${encodeURIComponent(curriculumId)}`;
 
   async function save(body: Record<string, unknown>) {
     setBusy(true);
@@ -54,23 +56,37 @@ export function CursusPositionnementPanel({ curriculumId, title, questions, onSa
     <div>
       <h3 className="text-xs font-semibold text-slate-400">Test de positionnement</h3>
       <p className="mt-1 text-sm text-slate-500">
-        C’est ce test qui part depuis la fiche apprenant. Un cursus = un gabarit.
+        Gabarit du référentiel du cursus (15 questions minimum). Prévisualisez-le comme l’apprenant avant de le
+        valider.
       </p>
       {count > 0 && !editing ? (
         <div className="mt-3 rounded-2xl bg-slate-50 px-4 py-3">
           <p className="font-semibold text-slate-900">{title || "Test de positionnement"}</p>
-          <p className="mt-1 text-xs text-slate-500">{count} question(s)</p>
-          <button
-            type="button"
-            className="mt-3 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
-            onClick={() => {
-              setDraftTitle(title);
-              setDraft(questions.length ? questions : [blankQuestion()]);
-              setEditing(true);
-            }}
-          >
-            Modifier le test
-          </button>
+          <p className="mt-1 text-xs text-slate-500">
+            {count} question(s){count < 15 ? " — 15 minimum" : ""}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href={previewHref}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800"
+              onClick={() => setPreviewed(true)}
+            >
+              Voir comme l’apprenant
+            </a>
+            <button
+              type="button"
+              className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+              onClick={() => {
+                setDraftTitle(title);
+                setDraft(questions.length ? questions : [blankQuestion()]);
+                setEditing(true);
+              }}
+            >
+              Modifier le test
+            </button>
+          </div>
         </div>
       ) : null}
       {count === 0 && !editing ? (
@@ -128,7 +144,16 @@ export function CursusPositionnementPanel({ curriculumId, title, questions, onSa
           >
             <Plus className="h-4 w-4" /> Ajouter une question
           </button>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={previewHref}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold"
+              onClick={() => setPreviewed(true)}
+            >
+              Voir comme l’apprenant
+            </a>
             <button
               type="button"
               className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold"
@@ -138,13 +163,16 @@ export function CursusPositionnementPanel({ curriculumId, title, questions, onSa
             </button>
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || !previewed}
               className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
               onClick={() => void save({ title: draftTitle, questions: draft })}
             >
-              Enregistrer
+              Valider le test
             </button>
           </div>
+          {!previewed ? (
+            <p className="text-xs text-slate-500">Ouvrez l’aperçu apprenant avant de valider.</p>
+          ) : null}
         </div>
       ) : null}
       {error ? <p className="mt-2 text-sm text-rose-600">{error}</p> : null}

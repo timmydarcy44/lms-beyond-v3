@@ -16,6 +16,12 @@ describe("positionnement titre", () => {
   it("builds scale questions from the referential", () => {
     const qs = buildPositionnementQuestions("ntc");
     expect(qs.some((q) => q.type === "scale" && q.prompt.includes("Prospection"))).toBe(true);
-    expect(qs.filter((q) => q.type === "scale").length).toBeGreaterThan(5);
+    expect(qs.filter((q) => q.type !== "section").length).toBeGreaterThanOrEqual(15);
+  });
+
+  it("includes curriculum modules and stays at least 15 questions", () => {
+    const qs = buildPositionnementQuestions("rpms", ["Droit des usagers"]);
+    expect(qs.some((q) => q.prompt === "Droit des usagers")).toBe(true);
+    expect(qs.filter((q) => q.type !== "section").length).toBeGreaterThanOrEqual(15);
   });
 });

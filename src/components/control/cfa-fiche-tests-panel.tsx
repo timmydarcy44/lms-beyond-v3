@@ -30,11 +30,21 @@ function scaleLabel(value: unknown) {
   return `${n} / 5`;
 }
 
-export function CfaFicheTestsPanel({ applicationId }: { applicationId: string }) {
+export function CfaFicheTestsPanel({
+  applicationId,
+  refreshNonce = 0,
+}: {
+  applicationId: string;
+  refreshNonce?: number;
+}) {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
   const [titreLabel, setTitreLabel] = useState("");
+  const [curriculumName, setCurriculumName] = useState("");
+  const [hasCurriculum, setHasCurriculum] = useState(false);
+  const [hasTemplate, setHasTemplate] = useState(false);
+  const [curriculumId, setCurriculumId] = useState("");
   const [questions, setQuestions] = useState<AssessmentQuestion[]>([]);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [openAttempt, setOpenAttempt] = useState<string | null>(null);
@@ -51,6 +61,10 @@ export function CfaFicheTestsPanel({ applicationId }: { applicationId: string })
         fetch(`/api/super/cfa/apprenants/${applicationId}/diagnostics`).then((r) => r.json()),
       ]);
       setTitreLabel(String(pos.titreLabel ?? ""));
+      setCurriculumName(String(pos.curriculumName ?? ""));
+      setHasCurriculum(Boolean(pos.hasCurriculum));
+      setHasTemplate(Boolean(pos.hasTemplate));
+      setCurriculumId(String(pos.curriculumId ?? ""));
       setQuestions(Array.isArray(pos.questions) ? pos.questions : []);
       setAttempts(Array.isArray(pos.attempts) ? pos.attempts : []);
       if (pos.error && !pos.attempts?.length) setMessage(String(pos.error));
@@ -64,7 +78,7 @@ export function CfaFicheTestsPanel({ applicationId }: { applicationId: string })
 
   useEffect(() => {
     void load();
-  }, [applicationId]);
+  }, [applicationId, refreshNonce]);
 
   async function send() {
     setSending(true);
@@ -94,6 +108,8 @@ export function CfaFicheTestsPanel({ applicationId }: { applicationId: string })
   const soft = [...(diagnostics?.soft_skills ?? [])].sort((a, b) => b.score - a.score).slice(0, 8);
   const hasPsychometrics = diagnostics ? hasAnyTestResults(diagnostics) : false;
   const bank = questions.filter((q) => q.type !== "section");
+  const completed = attempts.some((attempt) => attempt.status === "completed");
+  const sent = attempts.length > 0;
 
   return (
     <div className="space-y-4">
@@ -103,9 +119,23 @@ export function CfaFicheTestsPanel({ applicationId }: { applicationId: string })
             <p className="flex items-center gap-2 text-sm font-extrabold">
               <ClipboardList className="h-4 w-4" /> Test de positionnement
             </p>
-            <p className="mt-1 text-xs text-[#AEB6CC]">{titreLabel || "Gabarit du cursus rattaché"}</p>
+            <p className="mt-1 text-xs text-[#AEB6CC]">
+              {curriculumName
+                ? `Cursus ${curriculumName}${titreLabel ? ` · ${titreLabel}` : ""}`
+                : titreLabel || "Gabarit du cursus rattaché à la fiche"}
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {curriculumId ? (
+              <a
+                href={`/a/preview?kind=positionnement&curriculumId=${encodeURIComponent(curriculumId)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-10 items-center rounded-full border border-[#26304F] px-4 text-sm font-semibold"
+              >
+                Voir comme l’apprenant
+              </a>
+            ) : null}
             <button
               type="button"
               className="h-10 rounded-full border border-[#26304F] px-4 text-sm font-semibold"
@@ -115,15 +145,49 @@ export function CfaFicheTestsPanel({ applicationId }: { applicationId: string })
             </button>
             <button
               type="button"
-              disabled={sending}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white"
+              disabled={sending || !hasTemplate}
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#6E5BFF] px-4 text-sm font-extrabold text-white disabled:opacity-40"
               onClick={() => void send()}
             >
               <Send className="h-4 w-4" />
-              {sending ? "Envoi…" : "Envoyer le test"}
+              {sending ? "Envoi…" : completed ? "Renvoyer le test" : sent ? "Renvoyer le lien" : "Envoyer le lien du test"}
             </button>
           </div>
         </div>
+        {!completed ? (
+          <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-[#E7A92C] bg-[#2A220C] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-extrabold text-[#F6D68B]">Test de positionnement toujours pas fait</p>
+              <p className="mt-0.5 text-xs text-[#AEB6CC]">
+                {!hasCurriculum
+                  ? "Rattachez d’abord un cursus sur la fiche — le test envoyé sera celui de ce cursus."
+                  : !hasTemplate
+                    ? `Le cursus ${curriculumName || "sélectionné"} n’a pas encore de test. Créez-le dans Super → Cursus.`
+                    : sent
+                      ? `Le lien a déjà été envoyé pour ${curriculumName || "ce cursus"}, les réponses n’ont pas encore été reçues.`
+                      : `Envoyez le lien du test lié au cursus ${curriculumName || "renseigné sur la fiche"}.`}
+              </p>
+            </div>
+            {hasTemplate ? (
+              <button
+                type="button"
+                disabled={sending}
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#E7A92C] px-5 text-sm font-extrabold text-[#04140C] disabled:opacity-40"
+                onClick={() => void send()}
+              >
+                <Send className="h-4 w-4" />
+                {sending ? "Envoi…" : sent ? "Renvoyer le lien" : "Envoyer le lien du test"}
+              </button>
+            ) : (
+              <a
+                href="/super/crm/cfa/cursus"
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-full border border-[#E7A92C] px-5 text-sm font-extrabold text-[#F6D68B]"
+              >
+                {!hasCurriculum ? "Ouvrir Cursus" : "Créer le test"}
+              </a>
+            )}
+          </div>
+        ) : null}
         {message ? <p className="mt-3 text-xs text-[#C9C2FF]">{message}</p> : null}
         {showBank ? (
           <ol className="mt-4 space-y-2 text-sm">

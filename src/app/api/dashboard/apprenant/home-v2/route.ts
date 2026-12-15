@@ -18,6 +18,7 @@ import { parseProfessionalProject } from "@/lib/particulier/profil-edge-maturity
 import { getServiceRoleClient, getServerClient } from "@/lib/supabase/server";
 import { resolveLearnerDisplayFirstName } from "@/lib/apprenant/display-first-name";
 import { resolveEffectiveApprenantUserId } from "@/lib/control/learner-preview";
+import { resolveLearnerPositionnement } from "@/lib/cfa/learner-positionnement";
 
 export const dynamic = "force-dynamic";
 
@@ -126,7 +127,32 @@ export async function GET() {
         : null,
     },
   ];
-  const testsDone = tests.filter((t) => t.done).length;
+  let positionnement: { status: "done" | "todo" | "none"; href: string | null; title: string } = {
+    status: "none",
+    href: null,
+    title: "",
+  };
+  try {
+    positionnement = await resolveLearnerPositionnement(
+      db,
+      userId,
+      String(profileRow.email ?? session.email ?? ""),
+    );
+  } catch {
+    /* table absente */
+  }
+
+  if (positionnement.status !== "none") {
+    tests.unshift({
+      id: "positionnement",
+      name: "Test de positionnement",
+      sub: "Admission",
+      done: positionnement.status === "done",
+      date: null,
+    });
+  }
+  const testsDoneWithPos = tests.filter((t) => t.done).length;
+  const testsTotalWithPos = tests.length;
 
   const projectRaw = parseProfessionalProject(profileRow.professional_project);
   const projectV2 = migrateLegacyProjectToV2(projectRaw);
@@ -190,8 +216,8 @@ export async function GET() {
   const hasBadge = (badges.count ?? 0) > 0;
 
   const timeline = buildHomeTimeline({
-    testsDone,
-    testsTotal: 3,
+    testsDone: testsDoneWithPos,
+    testsTotal: testsTotalWithPos,
     hasObjective,
     profileFilled,
     profileTotal: infoFields.length,
@@ -199,9 +225,21 @@ export async function GET() {
     hasBadge,
   });
 
-  const nextStep = pickHomeNextStep({
-    testsDone,
-    testsTotal: 3,
+  const nextStep =
+    positionnement.status === "todo" && positionnement.href
+      ? {
+          title: "Passez votre test de positionnement",
+          body: "Il fait partie intégrante de votre processus d’admission : il permet d’adapter le cursus à votre niveau actuel.",
+          ctaLabel: "Commencer le test →",
+          ctaHref: positionnement.href,
+          nextHint: "Ensuite : vos tests DISC, IDMC et soft skills",
+          ringLabel: "Admission",
+          ringFilled: 0,
+          ringTotal: 1,
+        }
+      : pickHomeNextStep({
+    testsDone: testsDoneWithPos,
+    testsTotal: testsTotalWithPos,
     profileFilled,
     profileTotal: infoFields.length,
     missingLabels,
@@ -296,10 +334,11 @@ export async function GET() {
       moreAcquired: Math.max(0, skills.acquired.length - skills.all.slice(0, 5).filter((s) => s.status === "acquired").length),
     },
     tests: {
-      done: testsDone,
-      total: 3,
+      done: testsDoneWithPos,
+      total: testsTotalWithPos,
       items: tests,
     },
+    positionnement,
     badgePreview: skills.toStrengthen[0]?.name ?? null,
     profile: {
       filled: profileFilled,

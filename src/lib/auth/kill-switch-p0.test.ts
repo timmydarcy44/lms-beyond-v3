@@ -18,6 +18,7 @@ const { getUser, maybeSingle, rpc, tableClient } = vi.hoisted(() => {
             single: maybeSingle,
           }),
           in: async () => ({ data: [] }),
+          limit: async () => ({ error: null, data: [] }),
         }),
         update: () => ({
           eq: () => ({
@@ -108,6 +109,14 @@ describe("kill-switch P0", () => {
     const auth = await requireRole(req, [UserRole.SUPER_ADMIN]);
     expect(auth.ok).toBe(false);
     if (!auth.ok) expect(auth.response.status).toBe(401);
+  });
+
+  it("requireRole x-org-id of another org → 403", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "u1", email: "a@b.c" } }, error: null });
+    const req = new Request("http://localhost", { headers: { "x-org-id": "org-other" } });
+    const auth = await requireRole(req, [UserRole.EARNER]);
+    expect(auth.ok).toBe(false);
+    if (!auth.ok) expect(auth.response.status).toBe(403);
   });
 
   it("requireRole wrong role → 403", async () => {

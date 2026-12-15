@@ -73,12 +73,21 @@ export const requireRole = async (request: Request, roles: UserRole[]) => {
     };
   }
 
-  void request;
+  const requestedOrg = request.headers.get("x-org-id")?.trim() ?? "";
+  if (requestedOrg) {
+    if (!superOk && !orgIds.includes(requestedOrg)) {
+      return {
+        ok: false as const,
+        response: NextResponse.json({ error: "ORG_FORBIDDEN" }, { status: 403 }),
+      };
+    }
+  }
+
   return {
     ok: true as const,
     user: {
       id: user.id,
-      orgId: orgIds[0] ?? "",
+      orgId: requestedOrg || orgIds[0] || "",
       role,
     },
   };

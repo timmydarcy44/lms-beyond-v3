@@ -1,18 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { assertJessicaAdmin } from "@/lib/jessica-contentin/assert-jessica-admin";
 import {
   createJessicaQuestionnaire,
   seedBuiltinJessicaQuestionnaires,
 } from "@/lib/queries/jessica-questionnaires";
 import type { JessicaQuestionDef } from "@/lib/jessica-contentin/questionnaires";
-import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+import { requireJessicaStudio } from "@/lib/auth/require-jessica-studio";
 
 
 export async function POST(req: NextRequest) {
-  const _sa = await requireSuperAdmin();
+  const _sa = await requireJessicaStudio();
   if (!_sa.ok) return _sa.response;
-  const user = await assertJessicaAdmin();
-  if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  const user = _sa.user;
 
   const body = (await req.json().catch(() => null)) as {
     action?: "seed" | "create";

@@ -1,15 +1,8 @@
-import { isSuperAdmin } from "@/lib/auth/super-admin";
-import { getServerClient } from "@/lib/supabase/server";
-import { JESSICA_CONTENTIN_EMAIL } from "@/lib/jessica-contentin/studio-config";
 import type { User } from "@supabase/supabase-js";
+import { requireJessicaStudio } from "@/lib/auth/require-jessica-studio";
 
+/** @deprecated Préférer requireJessicaStudio() (401 vs 403). Conservé pour les call sites existants. */
 export async function assertJessicaAdmin(): Promise<User | null> {
-  if (!(await isSuperAdmin())) return null;
-  const auth = await getServerClient();
-  if (!auth) return null;
-  const {
-    data: { user },
-  } = await auth.auth.getUser();
-  if (!user || user.email !== JESSICA_CONTENTIN_EMAIL) return null;
-  return user;
+  const gate = await requireJessicaStudio();
+  return gate.ok ? gate.user : null;
 }

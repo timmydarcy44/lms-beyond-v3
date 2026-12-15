@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { assertJessicaAdmin } from "@/lib/jessica-contentin/assert-jessica-admin";
 import { getServiceRoleClient } from "@/lib/supabase/server";
-import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+import { requireJessicaStudio } from "@/lib/auth/require-jessica-studio";
 
 
 const ALLOWED_MIME = new Set([
@@ -16,10 +15,9 @@ const ALLOWED_MIME = new Set([
 const CATEGORIES = new Set(["ordonnance", "compte_rendu", "assurance", "mdph", "autre"]);
 
 export async function GET(request: NextRequest) {
-  const _sa = await requireSuperAdmin();
+  const _sa = await requireJessicaStudio();
   if (!_sa.ok) return _sa.response;
-  const user = await assertJessicaAdmin();
-  if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  const user = _sa.user;
 
   const supabase = getServiceRoleClient();
   if (!supabase) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
@@ -51,10 +49,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const _sa = await requireSuperAdmin();
+  const _sa = await requireJessicaStudio();
   if (!_sa.ok) return _sa.response;
-  const user = await assertJessicaAdmin();
-  if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  const user = _sa.user;
 
   const supabase = getServiceRoleClient();
   if (!supabase) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
@@ -151,10 +148,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const _sa = await requireSuperAdmin();
+  const _sa = await requireJessicaStudio();
   if (!_sa.ok) return _sa.response;
-  const user = await assertJessicaAdmin();
-  if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  const user = _sa.user;
 
   const supabase = getServiceRoleClient();
   if (!supabase) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });

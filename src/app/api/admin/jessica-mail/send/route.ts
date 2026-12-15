@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
-import { assertJessicaAdmin } from "@/lib/jessica-contentin/assert-jessica-admin";
 import { sendJessicaResendEmail } from "@/lib/jessica-contentin/jessica-resend";
 import { getJessicaCrmContacts } from "@/lib/queries/jessica-crm-contacts";
-import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+import { requireJessicaStudio } from "@/lib/auth/require-jessica-studio";
 
 
 type Body = {
@@ -53,10 +52,9 @@ function buildNewsletterHtml(params: {
 }
 
 export async function POST(req: NextRequest) {
-  const _sa = await requireSuperAdmin();
+  const _sa = await requireJessicaStudio();
   if (!_sa.ok) return _sa.response;
-  const user = await assertJessicaAdmin();
-  if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  const user = _sa.user;
 
   const body = (await req.json().catch(() => null)) as Body | null;
   const subject = body?.subject?.trim() ?? "";

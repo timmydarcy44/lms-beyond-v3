@@ -1,30 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { sendJessicaInvoiceEmail } from "@/lib/jessica-contentin/jessica-invoice-email";
 import type { JessicaStoredInvoice } from "@/lib/jessica-contentin/jessica-invoice-shared";
-import { JESSICA_CONTENTIN_EMAIL } from "@/lib/jessica-contentin/studio-config";
-import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
-import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
-
+import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireJessicaStudio } from "@/lib/auth/require-jessica-studio";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-async function assertJessicaAdmin() {
-  if (!(await isSuperAdmin())) return null;
-  const auth = await getServerClient();
-  if (!auth) return null;
-  const {
-    data: { user },
-  } = await auth.auth.getUser();
-  if (!user || user.email !== JESSICA_CONTENTIN_EMAIL) return null;
-  return user;
-}
-
 export async function POST(req: NextRequest, ctx: Ctx) {
-  const _sa = await requireSuperAdmin();
+  const _sa = await requireJessicaStudio();
   if (!_sa.ok) return _sa.response;
-  const user = await assertJessicaAdmin();
-  if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  const user = _sa.user;
 
   const { id } = await ctx.params;
   const supabase = getServiceRoleClient();

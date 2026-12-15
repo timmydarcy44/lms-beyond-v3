@@ -1,24 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isSuperAdmin } from "@/lib/auth/super-admin";
-import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
-import { JESSICA_CONTENTIN_EMAIL } from "@/lib/jessica-contentin/studio-config";
-import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireJessicaStudio } from "@/lib/auth/require-jessica-studio";
 import {
   JESSICA_INVOICE_SECTION_TITLE_DEFAULT,
   type JessicaInvoiceLineItem,
   linesTotalCents,
 } from "@/lib/jessica-contentin/jessica-invoice-shared";
-
-async function assertJessicaAdmin() {
-  if (!(await isSuperAdmin())) return null;
-  const auth = await getServerClient();
-  if (!auth) return null;
-  const {
-    data: { user },
-  } = await auth.auth.getUser();
-  if (!user || user.email !== JESSICA_CONTENTIN_EMAIL) return null;
-  return user;
-}
 
 function nextInvoiceNumber(lastNumber: string | null | undefined): string {
   const match = lastNumber?.match(/FAC(\d+)/i);
@@ -50,10 +37,9 @@ function parseLineItems(raw: unknown): JessicaInvoiceLineItem[] {
 }
 
 export async function GET() {
-  const _sa = await requireSuperAdmin();
+  const _sa = await requireJessicaStudio();
   if (!_sa.ok) return _sa.response;
-  const user = await assertJessicaAdmin();
-  if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  const user = _sa.user;
 
   const supabase = getServiceRoleClient();
   if (!supabase) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
@@ -72,10 +58,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const _sa = await requireSuperAdmin();
+  const _sa = await requireJessicaStudio();
   if (!_sa.ok) return _sa.response;
-  const user = await assertJessicaAdmin();
-  if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  const user = _sa.user;
 
   const supabase = getServiceRoleClient();
   if (!supabase) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });

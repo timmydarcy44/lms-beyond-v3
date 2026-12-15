@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
-import { assertJessicaAdmin } from "@/lib/jessica-contentin/assert-jessica-admin";
-import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+import { requireJessicaStudio } from "@/lib/auth/require-jessica-studio";
 
 
 export async function POST(request: NextRequest) {
-  const _sa = await requireSuperAdmin();
+  const _sa = await requireJessicaStudio();
   if (!_sa.ok) return _sa.response;
-  const user = await assertJessicaAdmin();
-  if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  const user = _sa.user;
 
   const formData = await request.formData();
   const file = formData.get("file");

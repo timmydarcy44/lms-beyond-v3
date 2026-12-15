@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { assertJessicaAdmin } from "@/lib/jessica-contentin/assert-jessica-admin";
 import {
   attestationFilename,
   jessicaAttestationPdfBase64,
@@ -9,7 +8,7 @@ import {
   type JessicaAttestationCivility,
 } from "@/lib/jessica-contentin/jessica-attestation-shared";
 import { sendJessicaResendEmail } from "@/lib/jessica-contentin/jessica-resend";
-import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+import { requireJessicaStudio } from "@/lib/auth/require-jessica-studio";
 
 
 type Body = {
@@ -25,10 +24,9 @@ type Body = {
 };
 
 export async function POST(req: NextRequest) {
-  const _sa = await requireSuperAdmin();
+  const _sa = await requireJessicaStudio();
   if (!_sa.ok) return _sa.response;
-  const user = await assertJessicaAdmin();
-  if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+  const user = _sa.user;
 
   const body = (await req.json().catch(() => null)) as Body | null;
   const email = body?.email?.trim().toLowerCase() ?? "";

@@ -7,7 +7,10 @@ export const SMIC_LABEL = "SMIC brut mensuel 35 h";
 /** Charges restantes typiques après exonérations apprentissage. */
 export const EMPLOYER_CHARGE_RATE = 0.11;
 export const NET_RATE = 0.79;
-export const AIDE_EMBAUCHE_ANNUELLE = 6000;
+/** Contrats conclus depuis le 8 mars 2026, commencés avant le 1er janvier 2027. */
+export const AIDE_BAC2 = 4500;
+export const AIDE_BAC3 = 2000;
+export const AIDE_EMBAUCHE_ANNUELLE = AIDE_BAC2;
 
 export type AgeBand = "u18" | "a18_20" | "a21_25" | "a26";
 export type ContractYear = 1 | 2 | 3;
@@ -22,12 +25,20 @@ const GRID: Record<AgeBand, [number, number, number]> = {
   a26: [100, 100, 100],
 };
 
-const PREPARED_LEVEL: Record<PreparedTrack, DiplomaLevel> = {
+export const PREPARED_LEVEL: Record<PreparedTrack, DiplomaLevel> = {
   ntc: "bac2",
   mem: "bac2",
   rem: "bac3",
   rdc: "bac3",
   rpms: "bac2",
+};
+
+export const DIPLOMA_SHORT: Record<DiplomaLevel, string> = {
+  none: "Sans diplôme",
+  cap: "CAP",
+  bac: "Bac",
+  bac2: "Bac+2",
+  bac3: "Bac+3",
 };
 
 const LEVEL_RANK: Record<DiplomaLevel, number> = {
@@ -57,6 +68,22 @@ export function smicPercent(input: {
   return Math.min(100, boosted);
 }
 
+export function theoreticalHiringAid(track: PreparedTrack): number {
+  const level = PREPARED_LEVEL[track];
+  if (level === "bac2") return AIDE_BAC2;
+  if (level === "bac3") return AIDE_BAC3;
+  return 0;
+}
+
+export function hiringAidYearly(input: {
+  track: PreparedTrack;
+  year: ContractYear;
+  companySize: CompanySize;
+}): number {
+  if (input.year !== 1 || input.companySize === "gte250") return 0;
+  return theoreticalHiringAid(input.track);
+}
+
 export type PayBreakdown = {
   percent: number;
   youngGrossMonthly: number;
@@ -65,6 +92,7 @@ export type PayBreakdown = {
   companyCostYearly: number;
   aideMonthly: number;
   aideYearly: number;
+  companyNetMonthly: number;
   companyNetYearly: number;
 };
 
@@ -82,9 +110,10 @@ export function computeApprenticePay(input: {
   const youngNetMonthly = roundEuro(youngGrossMonthly * NET_RATE);
   const charges = youngGrossMonthly * EMPLOYER_CHARGE_RATE;
   const companyCostMonthly = roundEuro(youngGrossMonthly + charges);
-  const aideYearly = input.year === 1 && input.companySize !== "gte250" ? AIDE_EMBAUCHE_ANNUELLE : 0;
+  const aideYearly = hiringAidYearly(input);
   const aideMonthly = roundEuro(aideYearly / 12);
   const companyCostYearly = roundEuro(companyCostMonthly * 12);
+  const companyNetYearly = roundEuro(companyCostYearly - aideYearly);
   return {
     percent,
     youngGrossMonthly,
@@ -93,7 +122,8 @@ export function computeApprenticePay(input: {
     companyCostYearly,
     aideMonthly,
     aideYearly,
-    companyNetYearly: roundEuro(companyCostYearly - aideYearly),
+    companyNetMonthly: roundEuro(companyCostMonthly - aideMonthly),
+    companyNetYearly,
   };
 }
 
@@ -103,4 +133,13 @@ function roundEuro(value: number): number {
 
 export function formatEuro(value: number): string {
   return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(value);
+}
+
+export function formatEuroCompact(value: number): string {
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+  }).format(value);
 }

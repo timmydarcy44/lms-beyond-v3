@@ -121,11 +121,15 @@ describe("kill-switch P0", () => {
     if (!auth.ok) expect(auth.response.status).toBe(403);
   });
 
-  it("Nevo checkout with client priceId is disabled", async () => {
-    const a = await nevoCheckout();
-    const b = await nevoStripeCheckout();
-    expect(a.status).toBe(503);
-    expect(b.status).toBe(503);
+  it("Nevo checkout rejects unknown priceId", async () => {
+    const req = new NextRequest("http://localhost/api/nevo/checkout", {
+      method: "POST",
+      body: JSON.stringify({ priceId: "price_attacker" }),
+    });
+    const a = await nevoCheckout(req);
+    const b = await nevoStripeCheckout(req);
+    expect(a.status).toBe(400);
+    expect(b.status).toBe(400);
   });
 
   it("Stripe checkout anonymous → 401", async () => {

@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { sendEmail } from "@/lib/email/resend-client";
 import { getNevoMagicLinkEmail } from "@/lib/email-templates";
+import { isNevoPriceIdAllowed } from "@/lib/stripe/nevo-allowed-prices";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -36,11 +37,48 @@ export async function POST(request: NextRequest) {
     console.error("[nevo/stripe/webhook] Signature verification failed:", error);
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
+
+  const supabaseEarly = getServiceRoleClient();
+  if (!supabaseEarly) {
+    console.error("[nevo/stripe/webhook] Supabase service role not configured");
+    return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
+  }
+
+  const { error: eventInsertError } = await supabaseEarly.from("stripe_webhook_events").insert({
+    id: event.id,
+    source: "nevo",
+  });
+  if (eventInsertError?.code === "23505") {
+    return NextResponse.json({ received: true, duplicate: true });
+  }
+  if (eventInsertError && /stripe_webhook_events/i.test(eventInsertError.message ?? "")) {
+    console.error(
+      "[nevo/stripe/webhook] Table stripe_webhook_events absente — appliquer la migration. Fallback session.",
+      eventInsertError.message,
+    );
+  } else if (eventInsertError) {
+    console.error("[nevo/stripe/webhook] Idempotence insert:", eventInsertError);
+  }
+
   if (event.type !== "checkout.session.completed") {
     return NextResponse.json({ received: true });
   }
 
   const session = event.data.object as Stripe.Checkout.Session;
+
+  try {
+    const lineItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 20 });
+    const priceIds = lineItems.data
+      .map((item) => (item.price && typeof item.price === "object" ? item.price.id : null))
+      .filter(Boolean) as string[];
+    if (!priceIds.length || priceIds.some((id) => !isNevoPriceIdAllowed(id))) {
+      console.error("[nevo/stripe/webhook] Price hors liste blanche", { sessionId: session.id, priceIds });
+      return NextResponse.json({ error: "Tarif non autorisé" }, { status: 400 });
+    }
+  } catch (error) {
+    console.error("[nevo/stripe/webhook] listLineItems failed:", error);
+    return NextResponse.json({ error: "Session Stripe illisible" }, { status: 400 });
+  }
   const userId = session.metadata?.user_id;
   const email = session.customer_details?.email || session.customer_email;
   const stripeCustomerId = typeof session.customer === "string" ? session.customer : null;

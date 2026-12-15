@@ -75,6 +75,7 @@ export function theoreticalHiringAid(track: PreparedTrack): number {
   return 0;
 }
 
+/** Même apprenti + même certification = pas de 2e aide. Autre titre (NTC→RDC) = nouvelle aide possible. */
 export function hiringAidYearly(input: {
   track: PreparedTrack;
   year: ContractYear;

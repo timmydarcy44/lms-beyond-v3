@@ -42,9 +42,9 @@ const DIPLOMA: Array<{ id: DiplomaLevel; label: string; hint: string }> = [
 ];
 
 const YEAR: Array<{ id: ContractYear; label: string; hint: string }> = [
-  { id: 1, label: "1re année", hint: "L’aide de l’État n’est versée que cette année-là" },
-  { id: 2, label: "2e année", hint: "Contrat déjà engagé, hors aide à l’embauche" },
-  { id: 3, label: "3e année", hint: "Fin de cycle, hors aide à l’embauche" },
+  { id: 1, label: "1re année", hint: "L’aide n’est versée que la 1re année de ce contrat" },
+  { id: 2, label: "2e année du même contrat", hint: "Pas d’aide — déjà versée l’année 1 de ce contrat" },
+  { id: 3, label: "3e année du même contrat", hint: "Pas d’aide — déjà versée l’année 1 de ce contrat" },
 ];
 
 const TRACK: Array<{ id: PreparedTrack; label: string; hint: string }> = [
@@ -197,8 +197,10 @@ export default function RecruterUnAlternantPage() {
           <p className="mt-3 max-w-[760px] text-base text-white/55">
             {step === 0 && "L’effectif détermine si vous pouvez bénéficier de l’aide à l’embauche."}
             {step === 1 && "L’âge et le dernier diplôme fixent le pourcentage du SMIC versé au jeune."}
-            {step === 2 && "L’aide de l’État n’est versée que la première année du contrat."}
-            {step === 3 && "Le niveau du diplôme fixe le montant de l’aide de l’État."}
+            {step === 2 &&
+              "L’aide n’est versée que la 1re année d’un contrat. Un nouveau contrat (autre titre, ex. NTC puis RDC) peut ouvrir une nouvelle aide."}
+            {step === 3 &&
+              "Le niveau du diplôme fixe le montant. NTC (Bac+2) puis RDC (Bac+3) = deux certifications, donc deux aides possibles, chacune la 1re année."}
             {step === 4 && "Vous pouvez revenir sur chaque étape pour ajuster le scénario avant de nous écrire."}
           </p>
 
@@ -376,7 +378,19 @@ export default function RecruterUnAlternantPage() {
               <Line icon="✓" label={`Reste à charge année ${year}`} value={formatEuro(pay.companyNetYearly)} last />
             </dl>
 
-            <p className="mt-auto pt-8 text-[11px] leading-relaxed text-white/55">
+            <div className="mt-6 rounded-[18px] bg-white/10 px-4 py-3 text-[12px] leading-relaxed text-white/80">
+              <p className="font-bold text-white">NTC puis RDC, l’année d’après ?</p>
+              <p className="mt-1">
+                Oui, si vous signez un <span className="font-semibold">nouveau contrat</span> pour le RDC : ce n’est
+                pas la même certification, l’aide peut être versée à nouveau — 2 000 € la 1re année du contrat RDC
+                (moins de 250 salariés).
+              </p>
+              <p className="mt-1 text-white/65">
+                Non pour la 2e année du contrat NTC : l’aide n’est due que la 1re année d’exécution de chaque contrat.
+                Elle est refusée si c’est le même titre avec le même jeune.
+              </p>
+            </div>
+            <p className="mt-auto pt-6 text-[11px] leading-relaxed text-white/55">
               Barème en vigueur pour les contrats conclus depuis le 8 mars 2026 et commencés avant le 1er janvier
               2027. Simulation indicative, hors cas particuliers. *Selon le niveau de prise en charge de votre OPCO.
               SMIC brut {formatEuro(smic.monthlyBrut)} / mois (35 h), en vigueur depuis le{" "}

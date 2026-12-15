@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
-import { normalizeTestQuestions } from "@/lib/tests/normalize-test-questions";
+import { userMayAccessTest } from "@/lib/tests/can-access-test";
+import { normalizeTestQuestions, publicTestPayload } from "@/lib/tests/normalize-test-questions";
 import { calculateTestDuration, formatTestDuration } from "@/lib/utils/test-duration";
 
 export async function GET(
@@ -44,12 +45,17 @@ export async function GET(
       }, { status: 404 });
     }
 
-    const questions = normalizeTestQuestions((test as { questions?: unknown }).questions);
-    const testOut = {
-      ...(test as Record<string, unknown>),
-      questions,
-    };
+    const row = test as Record<string, unknown>;
+    const lookup = getServiceRoleClient() || supabase;
+    const allowed = await userMayAccessTest(lookup, user.id, row);
+    if (!allowed) {
+      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+    }
 
+    const questions = normalizeTestQuestions(row.questions);
+    const author = String(row.created_by ?? row.user_id ?? row.author_id ?? "").trim();
+    const isAuthor = author === user.id;
+    const testOut = isAuthor ? { ...row, questions } : publicTestPayload(row, questions);
     return NextResponse.json({ test: testOut });
 
   } catch (error) {

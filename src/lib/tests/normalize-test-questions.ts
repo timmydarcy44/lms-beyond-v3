@@ -125,3 +125,26 @@ export function normalizeTestQuestions(raw: unknown): NormalizedTestQuestion[] {
     };
   });
 }
+
+/** Questions pour le passant : jamais de bonne réponse ni d’explication de correction. */
+export function questionsWithoutAnswers(questions: NormalizedTestQuestion[]): NormalizedTestQuestion[] {
+  return questions.map((q) => {
+    const { correct_answer: _c, explanation_wrong: _e, explanation: _x, feedback: _f, ...rest } = q;
+    return rest;
+  });
+}
+
+const TEST_RESULT_KEYS = [
+  "correct_answer",
+  "correct_answers",
+  "answers",
+  "results",
+  "scoring_key",
+  "answer_key",
+];
+
+export function publicTestPayload(test: Record<string, unknown>, questions: NormalizedTestQuestion[]) {
+  const out: Record<string, unknown> = { ...test, questions: questionsWithoutAnswers(questions) };
+  for (const key of TEST_RESULT_KEYS) delete out[key];
+  return out;
+}

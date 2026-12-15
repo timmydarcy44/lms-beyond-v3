@@ -10,11 +10,6 @@ export type RequestUser = {
   role: UserRole;
 };
 
-/** Ne plus jamais identifier quelqu’un via x-user-*. Conservé pour ne pas casser les imports. */
-export const getRequestUser = (_request: Request): RequestUser | null => {
-  return null;
-};
-
 function mapProfileRole(raw: string | null | undefined, superOk: boolean): UserRole {
   if (superOk) return Roles.SUPER_ADMIN;
   const r = String(raw ?? "").trim().toUpperCase();

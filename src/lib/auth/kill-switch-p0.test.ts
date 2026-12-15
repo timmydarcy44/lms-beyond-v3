@@ -46,7 +46,7 @@ vi.mock("@/lib/auth/super-admin", () => ({
   isSuperAdmin: vi.fn(async () => false),
 }));
 
-import { getRequestUser, requireRole } from "@/lib/auth/require-role";
+import { requireRole } from "@/lib/auth/require-role";
 import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import { POST as nevoCheckout } from "@/app/api/nevo/checkout/route";
 import { POST as nevoStripeCheckout } from "@/app/api/nevo/stripe/checkout/route";
@@ -61,11 +61,13 @@ describe("kill-switch P0", () => {
     rpc.mockResolvedValue({ data: false });
   });
 
-  it("x-user-id / x-user-role never identify anyone", () => {
+  it("x-user-id / x-user-role never identify anyone", async () => {
     const req = new Request("http://localhost", {
       headers: { "x-user-id": "attacker", "x-user-role": "SUPER_ADMIN" },
     });
-    expect(getRequestUser(req)).toBeNull();
+    const auth = await requireRole(req, [UserRole.SUPER_ADMIN]);
+    expect(auth.ok).toBe(false);
+    if (!auth.ok) expect(auth.response.status).toBe(401);
   });
 
   it("/api/test/* routes are gone", () => {

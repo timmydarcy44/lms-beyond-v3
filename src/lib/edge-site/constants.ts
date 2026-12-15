@@ -1,4 +1,4 @@
-export const EDGE_SITE_BASE = "/edge-lab";
+export const EDGE_SITE_BASE = "";
 
 /** Prochaine cohorte présentielle (Normandie). */
 export const EDGE_COHORTE_LABEL = "Rentrée septembre 2026";
@@ -17,12 +17,12 @@ export const EDGE_BEYOND_LAPTOP_IMAGE_URL =
   "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/EDGE%20Lab/ordinateur%20home.png";
 
 export const EDGE_HREFS = {
-  home: EDGE_SITE_BASE,
-  parcours: `${EDGE_SITE_BASE}/parcours`,
-  parcoursSlug: (slug: string) => `${EDGE_SITE_BASE}/parcours/${slug}`,
-  parcoursTarifs: (slug: string) => `${EDGE_SITE_BASE}/parcours/${slug}/tarifs`,
-  edgeOnline: `${EDGE_SITE_BASE}/edge-online`,
-  entreprises: `${EDGE_SITE_BASE}/entreprises`,
+  home: "/",
+  parcours: "/parcours",
+  parcoursSlug: (slug: string) => `/parcours/${slug}`,
+  parcoursTarifs: (slug: string) => `/parcours/${slug}/tarifs`,
+  edgeOnline: "/online",
+  entreprises: "/entreprises",
   tarifs: "/tarifs",
   orientation: "/votre-orientation",
   postuler: (slug: string) => `/postuler/${slug}`,

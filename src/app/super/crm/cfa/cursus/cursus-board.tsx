@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { AssessmentQuestion } from "@/lib/formation-assessments/types";
+import { CursusPositionnementPanel } from "./cursus-positionnement-panel";
 
 type ModuleRow = { id: string; name: string; onlineCourseId: string | null; courseTitle: string | null };
 type LearnerRow = { id: string; name: string; email: string };
@@ -11,6 +13,9 @@ type Cursus = {
   description?: string | null;
   modules: ModuleRow[];
   learners: LearnerRow[];
+  positionnementTitle?: string;
+  positionnementQuestions?: AssessmentQuestion[];
+  positionnementCount?: number;
 };
 type CourseOption = { id: string; title: string };
 type PathOption = { id: string; title: string; courseCount: number };
@@ -126,6 +131,7 @@ export function CfaCursusBoard() {
                 <span className="block font-semibold">{item.name}</span>
                 <span className={`mt-1 block text-xs ${item.id === selectedId ? "text-white/60" : "text-slate-400"}`}>
                   {item.modules.length} formation(s) · {item.learners.length} apprenant(s)
+                  {item.positionnementCount ? ` · test ${item.positionnementCount} Q` : " · pas de test"}
                 </span>
               </button>
             ))}
@@ -198,6 +204,12 @@ export function CfaCursusBoard() {
                   </button>
                 </div>
               </div>
+              <CursusPositionnementPanel
+                curriculumId={selected.id}
+                title={selected.positionnementTitle || ""}
+                questions={selected.positionnementQuestions ?? []}
+                onSaved={load}
+              />
               <div>
                 <h3 className="text-xs font-semibold text-slate-400">Apprenants</h3>
                 <ul className="mt-3 space-y-2">

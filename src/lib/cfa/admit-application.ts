@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendAccessCode } from "@/lib/cfa/access-code";
 import { grantUserRole } from "@/lib/auth/user-roles";
+import { cfaCandidaterUrl } from "@/lib/cfa/dossier-url";
 import { syncTutorAssignment } from "@/lib/cfa/sync-tutor-assignment";
 import { appendCfaRegister, type CfaRegisterType } from "@/lib/cfa/person-register";
 
@@ -34,11 +35,19 @@ export async function recordCfaAudit(
 /** Crée ou relie le compte apprenant au passage à admitted, puis prévient la personne. */
 export async function admitCfaApplication(
   db: SupabaseClient,
-  application: { id: string; email?: string | null; first_name?: string | null; last_name?: string | null; profile_id?: string | null },
+  application: {
+    id: string;
+    email?: string | null;
+    first_name?: string | null;
+    last_name?: string | null;
+    profile_id?: string | null;
+    resume_token?: string | null;
+  },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const email = String(application.email ?? "").trim().toLowerCase();
   const firstName = String(application.first_name ?? "").trim();
   const lastName = String(application.last_name ?? "").trim();
+  const resumeUrl = application.resume_token ? cfaCandidaterUrl(application.resume_token) : undefined;
   if (!email) return { ok: false, error: "E-mail manquant." };
 
   let profileId = String(application.profile_id ?? "").trim();
@@ -54,6 +63,7 @@ export async function admitCfaApplication(
       context: "apprenant_admitted_new",
       firstName,
       lastName,
+      accessUrl: resumeUrl,
     });
     if (!sent.ok) return sent;
     const created = await db.from("profiles").select("id").ilike("email", email).maybeSingle();
@@ -76,6 +86,7 @@ export async function admitCfaApplication(
       context: "apprenant_admitted_existing",
       firstName,
       lastName,
+      accessUrl: resumeUrl,
     });
     if (!sent.ok) return sent;
   }

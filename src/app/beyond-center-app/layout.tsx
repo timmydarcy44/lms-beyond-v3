@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Beyond Center - Écosystème de développement des compétences",
+  title: "Byound — Écosystème de développement des compétences",
   description: "Développez vos compétences, certifiez-vous et optimisez votre insertion professionnelle avec Beyond Center.",
 };
 

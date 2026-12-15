@@ -16,6 +16,7 @@ import {
   X,
   ListChecks,
   Library,
+  Briefcase,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ function buildNavItems(badges?: { missions?: number; evaluations?: number; livre
     { label: "Calendrier", href: "/dashboard/tuteur/calendrier", icon: Calendar },
     { label: "Messagerie", href: "/dashboard/tuteur/messagerie", icon: MessageCircle, badge: badges?.messages },
     { label: "Ressources", href: "/dashboard/tuteur/ressources", icon: Library },
+    { label: "Recruter un alternant", href: "/recruter-un-alternant", icon: Briefcase },
   ];
 }
 

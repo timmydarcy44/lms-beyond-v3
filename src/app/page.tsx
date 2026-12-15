@@ -53,7 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (hostOnly === "beyondcenter.fr" && !isLocalhost) {
     return {
       metadataBase: new URL("https://beyondcenter.fr"),
-      title: "Beyond — Optimisation de la performance commerciale",
+      title: "Byound — Optimisation de la performance commerciale",
       description:
         "CRM, pipeline, automatisation et IA pour accélérer la conversion et le pilotage commercial.",
       alternates: {
@@ -63,7 +63,7 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 
   return {
-    title: "Beyond | Pilotez les compétences. Pas les intuitions.",
+    title: "Byound | Pilotez les compétences. Pas les intuitions.",
     description:
       "Plateforme d'intelligence des compétences pour entreprises, CFA et écoles : cartographie, écarts, parcours, Open Badges et pilotage par la donnée et l'IA.",
   };

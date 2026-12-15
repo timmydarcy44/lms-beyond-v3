@@ -68,6 +68,7 @@ export const EDGE_MARKETING_PATHS = {
   businessSolutions: "/business/solutions",
   businessFormations: "/business/formations-entreprises",
   businessRecrutement: "/business/recrutement",
+  recruterUnAlternant: "/recruter-un-alternant",
   businessCasClients: "/business/cas-clients",
   businessDemo: "/business/demo",
   online: "/online",

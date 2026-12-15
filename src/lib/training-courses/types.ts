@@ -118,6 +118,6 @@ export type TrainingCoursePublic = TrainingCourseRow & {
   skill_rows?: TrainingSkillRow[] | null;
 };
 
-export const EDGE_ONLINE_EXTERNAL_URL = "https://www.byound.fr/edgeonline";
+export const EDGE_ONLINE_EXTERNAL_URL = "https://www.byound.fr/online";
 
 export const TRAINING_FORMATION_BASE_PATH = "/business/formations";

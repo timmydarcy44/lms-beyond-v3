@@ -247,6 +247,11 @@ export function getEdgePremiumConfig(host?: string | null) {
               href: R.businessPlateformeCompetences,
               description: "Évaluez, développez et valorisez les compétences de vos équipes.",
             },
+            {
+              label: "Recruter un alternant",
+              href: R.recruterUnAlternant,
+              description: "Salaire du jeune et coût pour l’entreprise.",
+            },
           ],
         },
       ],

@@ -39,6 +39,7 @@ const FULL_ENTRIES: NavEntryConfig[] = [
       icon: "briefcase",
       items: [
         { id: "offres", label: "Mes offres", href: "/dashboard/entreprise/offres", countKey: "openJobs" },
+        { id: "recruter-alternant", label: "Recruter un alternant", href: "/recruter-un-alternant" },
       ],
     },
   },

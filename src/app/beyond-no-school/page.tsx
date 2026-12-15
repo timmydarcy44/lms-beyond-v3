@@ -2,7 +2,7 @@ import { type Metadata } from "next";
 import { LandingShell } from "@/components/beyond-no-school/landing-shell";
 
 export const metadata: Metadata = {
-  title: "Alternance Rouen — Formation Commerciale Rouen | Beyond",
+  title: "Alternance Rouen — Formation Commerciale Rouen | Byound",
   description:
     "Alternance Rouen et Formation Commerciale Rouen : Diplôme d'État NTC (RNCP Bac+2), Open Badges France et école de commerce innovante.",
   keywords: [

@@ -58,9 +58,22 @@ export async function GET() {
   const { db, schoolId } = ctx;
   await ensureWebsiteCursus(db, schoolId);
 
-  const [{ data: curricula }, { data: modules }, { data: classes }, { data: courses }, { data: applications }] =
-    await Promise.all([
-      db.from("school_curricula").select("id, name, code, description, total_hours, status").eq("school_id", schoolId).order("name"),
+  const curriculaQuery = await db
+    .from("school_curricula")
+    .select("id, name, code, description, total_hours, status, positionnement_title, positionnement_questions")
+    .eq("school_id", schoolId)
+    .order("name");
+  const curriculaFallback =
+    curriculaQuery.error && /positionnement_|schema cache|does not exist/i.test(curriculaQuery.error.message)
+      ? await db
+          .from("school_curricula")
+          .select("id, name, code, description, total_hours, status")
+          .eq("school_id", schoolId)
+          .order("name")
+      : null;
+  const curricula = (curriculaFallback ?? curriculaQuery).data;
+
+  const [{ data: modules }, { data: classes }, { data: courses }, { data: applications }] = await Promise.all([
       db.from("school_curriculum_modules").select("id, curriculum_id, name, online_course_id, planned_hours_total").eq("school_id", schoolId).order("sort_order"),
       db.from("school_classes").select("id, name, curriculum_id").eq("school_id", schoolId),
       db.from("courses").select("id, title, slug, status, cover_image, builder_snapshot").order("updated_at", { ascending: false }).limit(400),
@@ -115,8 +128,17 @@ export async function GET() {
         };
       });
     const uniqueLearners = [...new Map(learners.map((learner) => [learner.id, learner])).values()];
+    const questions = Array.isArray((curriculum as { positionnement_questions?: unknown }).positionnement_questions)
+      ? (curriculum as { positionnement_questions: unknown[] }).positionnement_questions
+      : [];
     return {
       ...curriculum,
+      positionnementTitle: (curriculum as { positionnement_title?: string | null }).positionnement_title ?? "",
+      positionnementQuestions: questions,
+      positionnementCount: questions.filter((row) => {
+        const type = row && typeof row === "object" ? String((row as { type?: string }).type ?? "") : "";
+        return type !== "section";
+      }).length,
       modules: (modules ?? [])
         .filter((row) => row.curriculum_id === curriculum.id)
         .map((row) => ({
@@ -321,6 +343,51 @@ export async function POST(request: Request) {
 
     await enrollInCourses(db, profile.id, courseIds);
     return NextResponse.json({ ok: true, name: personName(profile) });
+  }
+
+  if (action === "save_positionnement") {
+    const { normalizeAssessmentQuestions } = await import("@/lib/formation-assessments/normalize-questions");
+    const { buildPositionnementQuestions, titreFromCursusCode, TITRE_LABELS } = await import(
+      "@/lib/cfa/positionnement-questions"
+    );
+    const curriculumId = String(body?.curriculumId ?? "");
+    if (!curriculumId) return NextResponse.json({ error: "Cursus manquant." }, { status: 400 });
+    const { data: curriculum } = await db
+      .from("school_curricula")
+      .select("id, name, code")
+      .eq("id", curriculumId)
+      .eq("school_id", schoolId)
+      .maybeSingle();
+    if (!curriculum) return NextResponse.json({ error: "Cursus introuvable" }, { status: 404 });
+
+    let questions = normalizeAssessmentQuestions(body?.questions);
+    if (!questions.length && body?.seed === true) {
+      const titre = titreFromCursusCode(String((curriculum as { code?: string | null }).code ?? ""));
+      questions = buildPositionnementQuestions(titre);
+    }
+    if (!questions.length) {
+      return NextResponse.json({ error: "Ajoutez au moins une question." }, { status: 400 });
+    }
+    const titre = titreFromCursusCode(String((curriculum as { code?: string | null }).code ?? ""));
+    const title =
+      String(body?.title ?? "").trim() ||
+      `Positionnement — ${String((curriculum as { name?: string }).name ?? TITRE_LABELS[titre])}`;
+    const saved = await db
+      .from("school_curricula")
+      .update({
+        positionnement_title: title,
+        positionnement_questions: questions,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", curriculumId)
+      .eq("school_id", schoolId);
+    if (saved.error) {
+      if (/positionnement_questions|schema cache|does not exist/i.test(saved.error.message)) {
+        return NextResponse.json({ error: "Migration cursus positionnement non appliquée." }, { status: 503 });
+      }
+      return NextResponse.json({ error: saved.error.message }, { status: 400 });
+    }
+    return NextResponse.json({ ok: true, title, questions });
   }
 
   return NextResponse.json({ error: "Action inconnue" }, { status: 400 });

@@ -205,6 +205,7 @@ export function getNeoMegaMenus(routes: EdgeMarketingRoutes): NeoMegaMenuConfig[
           { title: "Financer vos formations", subtitle: "Devis et prise en charge entreprise", href: routes.contact },
           { title: "Open Badges", subtitle: "Certifier les compétences acquises", href: routes.businessOpenBadges },
           { title: "Test", subtitle: "Mesurer le niveau de départ", href: routes.businessDiagnostics },
+          { title: "Recruter un alternant", subtitle: "Salaire du jeune et coût entreprise", href: routes.recruterUnAlternant },
         ],
       },
     ],

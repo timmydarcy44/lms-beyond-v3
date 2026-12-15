@@ -43,7 +43,12 @@ function shell(title: string, body: string, code?: string, cta?: { label: string
   return buildEdgeEmailShell({ title, bodyHtml: `${body}${block}`, cta });
 }
 
-function message(input: {
+function admittedNextStepsHtml(firstName: string) {
+  const hello = escapeHtml(firstName || "vous");
+  return `<p>Bonjour ${hello},</p><p>Félicitations : vous êtes admis chez Byound.</p><p style="margin:16px 0 0;">Pour finaliser votre inscription, complétez les éléments manquants (état civil, adresse, numéro de sécurité sociale) puis déposez :</p><ul style="padding-left:20px;line-height:1.8;margin:12px 0 0;"><li>votre pièce d’identité ;</li><li>votre attestation de droits à la Sécurité sociale ou votre carte Vitale ;</li><li>votre relevé de notes, votre attestation de réussite ou votre dernier diplôme.</li></ul>`;
+}
+
+export function cfaAccessEmailCopy(input: {
   context: AccessContext;
   firstName: string;
   learnerName: string;
@@ -99,12 +104,12 @@ function message(input: {
   }
   if (input.context === "apprenant_admitted_new") {
     return {
-      subject: "Vous êtes admis chez Byound",
+      subject: "Félicitations — vous êtes admis chez Byound",
       html: shell(
-        "Vous êtes admis chez Byound",
-        `<p>Bonjour ${escapeHtml(input.firstName)}, votre espace est prêt.</p><p style="margin:12px 0 0;color:#5C6370;">Entrez ce code sur la page de connexion pour accéder à votre espace, puis définissez votre mot de passe.</p>`,
+        "Félicitations, vous êtes admis.",
+        `${admittedNextStepsHtml(input.firstName)}<p style="margin:16px 0 0;color:#5C6370;">Entrez ce code sur la page de connexion, définissez votre mot de passe, puis finalisez votre dossier.</p>`,
         input.code,
-        { label: "Accéder à mon espace", href: input.accessUrl || "https://www.byound.fr/apprenant/connexion" },
+        { label: "Finaliser mon inscription", href: input.accessUrl || "https://www.byound.fr/apprenant/connexion" },
       ),
     };
   }
@@ -132,12 +137,12 @@ function message(input: {
   }
   if (input.context === "apprenant_admitted_existing") {
     return {
-      subject: "Votre parcours Byound est disponible",
+      subject: "Félicitations — vous êtes admis chez Byound",
       html: shell(
-        "Parcours disponible",
-        `<p>Votre parcours est disponible dans votre espace.</p>`,
+        "Félicitations, vous êtes admis.",
+        `${admittedNextStepsHtml(input.firstName)}<p style="margin:16px 0 0;color:#5C6370;">Connectez-vous à votre espace pour terminer ces étapes.</p>`,
         undefined,
-        { label: "Ouvrir mon espace", href: input.accessUrl || "https://www.byound.fr/dashboard/apprenant" },
+        { label: "Finaliser mon inscription", href: input.accessUrl || "https://www.byound.fr/dashboard/apprenant" },
       ),
     };
   }
@@ -196,6 +201,7 @@ export async function sendAccessCode(
     companyName?: string;
     cfaName?: string;
     offerSlug?: string;
+    accessUrl?: string;
   },
 ): Promise<{ ok: true; digits?: number } | { ok: false; error: string; retryAfter?: number }> {
   const email = input.email.trim().toLowerCase();
@@ -256,13 +262,14 @@ export async function sendAccessCode(
   const learnerAccessUrl = `${publicAppUrl()}/apprenant/connexion?email=${encodeURIComponent(email)}`;
   const tutorAccessUrl = `${publicAppUrl()}/tuteur/connexion?email=${encodeURIComponent(email)}`;
   const accessUrl =
-    input.context === "tuteur_notice" || input.context === "tuteur_login" || input.context === "tuteur_new"
+    input.accessUrl?.trim() ||
+    (input.context === "tuteur_notice" || input.context === "tuteur_login" || input.context === "tuteur_new"
       ? tutorAccessUrl
       : input.context === "apprenant_admitted_existing" || input.context === "application_linked"
         ? `${publicAppUrl()}/dashboard/apprenant`
-        : learnerAccessUrl;
+        : learnerAccessUrl);
 
-  const copy = message({
+  const copy = cfaAccessEmailCopy({
     context: input.context,
     firstName: input.firstName,
     learnerName: input.context === "tuteur_notice"

@@ -44,6 +44,7 @@ const EDGE_BS_PUBLIC_PREFIXES: readonly string[] = [
   "/formations/bts",
   "/formations/bachelor",
   "/formations/mastere",
+  "/ecole",
 ];
 
 /** Landings école : ne pas les réécrire vers le catalogue LMS. */
@@ -59,6 +60,7 @@ const PUBLIC_REDIRECTS: Record<string, string> = {
   "/business/competences": "/business/gestion-competences",
   "/edge-online": "/online",
   "/edge-lab/edge-online": "/online",
+  "/edgeonline": "/online",
 };
 
 const STATIC_FILE_RE = /\.(png|jpe?g|webp|svg|ico|pdf|gif|css|js|mjs|woff2?|ttf|eot|map)$/i;
@@ -74,6 +76,8 @@ export function shouldSkipEdgeBsMiddleware(pathname: string): boolean {
   if (pathname.startsWith("/q/") || pathname === "/q") return true;
   if (pathname === "/r" || pathname.startsWith("/r/")) return true;
   if (pathname.startsWith("/super")) return true;
+  if (pathname === "/recruter-un-alternant" || pathname.startsWith("/recruter-un-alternant/")) return true;
+  if (pathname === "/positionnement" || pathname.startsWith("/positionnement/")) return true;
   if (pathname === "/experts" || pathname.startsWith("/experts/")) return true;
   // Espace référente (hors marketing edge-lab) — ne pas réécrire vers /edge-lab.
   if (pathname === "/handicap" || pathname.startsWith("/handicap/")) return true;
@@ -110,7 +114,7 @@ export function isSchoolFormationsPath(pathname: string): boolean {
 /** `/edgeonline/formations/slug` → `/formations/slug` (URL publique unique). */
 export function catalogPathFromEdgeOnlinePrefix(pathname: string): string | null {
   if (pathname === "/edgeonline/formations" || pathname === "/edgeonline/formations/") {
-    return "/edgeonline";
+    return "/formations";
   }
   if (pathname.startsWith("/edgeonline/formations/")) {
     return `/formations/${pathname.slice("/edgeonline/formations/".length)}`;
@@ -173,6 +177,11 @@ export function handleEdgeBsRouting(request: NextRequest): NextResponse | null {
   const fromEdgeOnlineCatalog = catalogPathFromEdgeOnlinePrefix(pathname);
   if (fromEdgeOnlineCatalog) {
     return NextResponse.redirect(new URL(`${fromEdgeOnlineCatalog}${url.search}`, request.url), 301);
+  }
+
+  if (pathname === "/edgeonline" || pathname.startsWith("/edgeonline/")) {
+    const dest = pathname.replace(/^\/edgeonline\/?/, "/online").replace(/\/$/, "") || "/online";
+    return NextResponse.redirect(new URL(`${dest}${url.search}`, request.url), 301);
   }
 
   if (pathname === EDGE_LAB_PREFIX || pathname === `${EDGE_LAB_PREFIX}/`) {

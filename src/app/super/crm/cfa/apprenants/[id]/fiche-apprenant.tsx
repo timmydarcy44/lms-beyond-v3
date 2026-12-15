@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, Calendar, ClipboardList, Eye, FolderOpen, ListChecks, Mail, NotebookPen } from "lucide-react";
+import { Building2, Brain, Calendar, ClipboardList, Eye, FolderOpen, ListChecks, Mail, NotebookPen } from "lucide-react";
+import { CfaFicheTestsPanel } from "@/components/control/cfa-fiche-tests-panel";
 import { Manrope } from "next/font/google";
 
 import { CfaInterviewGuideForm } from "@/components/control/cfa-interview-guide";
@@ -316,7 +317,14 @@ export function FicheApprenant({ id }: { id: string }) {
   const [linkQuery, setLinkQuery] = useState("");
   const [linkHits, setLinkHits] = useState<Array<{ id: string; firstName: string; lastName: string; email: string; phone: string; sameName: boolean; samePhone: boolean; linkedElsewhere: boolean }>>([]);
   const [linkPending, setLinkPending] = useState<{ id: string; label: string } | null>(null);
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({ entreprise: true, candidature: true, inscription: true, documents: true, suivi: true });
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    entreprise: true,
+    candidature: true,
+    inscription: true,
+    documents: true,
+    tests: true,
+    suivi: true,
+  });
   const [saveHint, setSaveHint] = useState("");
   const [curricula, setCurricula] = useState<Array<{ id: string; name: string; code?: string | null }>>([]);
   const [curriculumBusy, setCurriculumBusy] = useState(false);
@@ -812,12 +820,13 @@ export function FicheApprenant({ id }: { id: string }) {
         </div>
       </section>
 
-      <nav aria-label="Sommaire" className="sticky top-3 z-20 mt-4 flex gap-2 overflow-x-auto min-[900px]:grid min-[900px]:grid-cols-5">
+      <nav aria-label="Sommaire" className="sticky top-3 z-20 mt-4 flex gap-2 overflow-x-auto min-[900px]:grid min-[900px]:grid-cols-6">
         {[
           { id: "entreprise", label: "Entreprise et tuteur", state: placementLabel, color: "#6E5BFF", done: placed },
           { id: "candidature", label: "Candidature", state: `${challengeCount} / 3 réponses`, color: "#2F7CF6", done: challengeCount >= 3 },
           { id: "inscription", label: "Inscription", state: `${filledCerfa} / ${cerfaFieldTotal} champs`, color: "#14A37F", done: filledCerfa >= cerfaFieldTotal },
           { id: "documents", label: "Documents", state: `${docsReceived} / ${DOCS.length} reçus`, color: "#E7A92C", done: docsReceived === DOCS.length },
+          { id: "tests", label: "Tests", state: "Positionnement, IDMC, DISC", color: "#8B7BFF", done: false },
           { id: "suivi", label: "Espace apprenant", state: (application as { interview_realized_at?: string | null }).interview_realized_at ? "Entretien réalisé" : application.interview_at ? "Entretien planifié" : "Échanges", color: "#D9459E", done: Boolean((application as { interview_realized_at?: string | null }).interview_realized_at || application.interview_at) },
         ].map((tile) => (
           <a key={tile.id} href={`#${tile.id}`} onClick={() => setOpenSections((current) => ({ ...current, [tile.id]: true }))} className={`min-w-[180px] rounded-[20px] border bg-[#111831] px-3 py-3 text-sm min-[900px]:min-w-0 ${visibleSection === tile.id ? "border-[#6E5BFF]" : "border-[#1A2340]"}`}>
@@ -1337,9 +1346,26 @@ export function FicheApprenant({ id }: { id: string }) {
             </div>
           </section>
 
+          <section id="tests" className={`scroll-mt-28 overflow-hidden rounded-[26px] border border-[#1A2340] border-t-4 border-t-[#8B7BFF] bg-[#111831] p-5 ${openSections.tests ? "" : "[&>*:not(header)]:hidden"}`}>
+            <SectionHead
+              step="5 · Tests"
+              title="Positionnement et bilans"
+              explain="Envoyez le test lié au référentiel NTC, MEM ou REM. Consultez les questions, les réponses, puis IDMC, soft skills et DISC."
+              pill="Cursus"
+              color="#8B7BFF"
+              soft="#C9C2FF"
+              icon={<Brain className="h-5 w-5" />}
+              expanded={openSections.tests}
+              onToggle={() => setOpenSections((current) => ({ ...current, tests: !current.tests }))}
+            />
+            <div className="mt-4">
+              <CfaFicheTestsPanel applicationId={id} />
+            </div>
+          </section>
+
           <section id="suivi" className={`scroll-mt-28 overflow-hidden rounded-[26px] border border-[#1A2340] border-t-4 border-t-[#D9459E] bg-[#111831] p-5 ${openSections.suivi ? "" : "[&>*:not(header)]:hidden"}`}>
             <SectionHead
-              step="5 · Espace apprenant"
+              step="6 · Espace apprenant"
               title="Espace apprenant"
               explain="Échanges, PDF, et trame d’entretien à remplir question par question."
               pill={(application as { interview_realized_at?: string | null }).interview_realized_at ? "Entretien réalisé" : application.interview_at ? "Entretien planifié" : "À suivre"}

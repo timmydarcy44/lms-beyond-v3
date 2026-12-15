@@ -252,7 +252,9 @@ export async function POST(req: NextRequest) {
       if (emergencyError || !emergencyOrg?.id) throw emergencyError || new Error("ORG_CREATE_FAILED");
       orgId = String(emergencyOrg.id);
 
-      const { error: membershipError } = await supabase.from("org_memberships").insert({
+      const { error: membershipError } = await (serviceClient || supabase)
+        .from("org_memberships")
+        .insert({
         org_id: orgId,
         user_id: user.id,
         role: "admin",

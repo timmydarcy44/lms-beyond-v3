@@ -173,7 +173,7 @@ export async function POST(request: NextRequest) {
         if (!emergencyError && emergencyOrg) {
           userOrgId = emergencyOrg.id;
           // Ajouter l'utilisateur comme admin
-          await supabase
+          await clientToUse
             .from("org_memberships")
             .insert({
               user_id: user.id,

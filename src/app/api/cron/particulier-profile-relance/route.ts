@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth/require-cron";
 import { sendEmail } from "@/lib/email/resend-client";
 import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
 import { getParticulierProfileRelanceEmail } from "@/lib/emails/templates/particulier-profile-relance";
@@ -8,9 +9,7 @@ import { getServiceRoleClient } from "@/lib/supabase/server";
 const RELANCE_HOURS = Number(process.env.PARTICULIER_PROFILE_RELANCE_HOURS ?? 24);
 
 function isAuthorizedCron(request: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return process.env.NODE_ENV !== "production";
-  return request.headers.get("authorization") === `Bearer ${secret}`;
+  return requireCronSecret(request) === null;
 }
 
 export async function POST(request: Request) {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth/require-cron";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { BTOB_CATALOGUE_STAGE_SLUG } from "@/lib/crm/pipeline-shared";
 import { sendBtobCatalogueFollowupEmail } from "@/lib/crm/pipeline-catalogue-email";
@@ -6,9 +7,7 @@ import { sendBtobCatalogueFollowupEmail } from "@/lib/crm/pipeline-catalogue-ema
 const FOLLOWUP_DAYS = Number(process.env.CRM_BTOB_CATALOGUE_FOLLOWUP_DAYS ?? 3);
 
 function isAuthorizedCron(request: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return process.env.NODE_ENV !== "production";
-  return request.headers.get("authorization") === `Bearer ${secret}`;
+  return requireCronSecret(request) === null;
 }
 
 export async function POST(request: Request) {

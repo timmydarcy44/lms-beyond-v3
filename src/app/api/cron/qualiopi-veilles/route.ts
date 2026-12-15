@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth/require-cron";
 import { runQualiopiWeeklyVeilles } from "@/lib/qualiopi/veille-run";
 
 function isAuthorizedCron(request: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return process.env.NODE_ENV !== "production";
-  return request.headers.get("authorization") === `Bearer ${secret}`;
+  return requireCronSecret(request) === null;
 }
 
 /** Lundi 08:00 UTC ≈ 9h Paris en hiver — synthèse des 3 veilles Qualiopi. */

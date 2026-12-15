@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth/require-cron";
 
 import { parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
 import { getServiceRoleClient } from "@/lib/supabase/server";
@@ -6,10 +7,8 @@ import { getServiceRoleClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret && request.headers.get("authorization") !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
-  }
+  const cronDenied = requireCronSecret(request);
+  if (cronDenied) return cronDenied;
   const service = getServiceRoleClient();
   if (!service) return NextResponse.json({ sent: 0 });
   const in30 = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);

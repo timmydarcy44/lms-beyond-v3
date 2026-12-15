@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth/require-cron";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { sendEmail } from "@/lib/email/resend-client";
 import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
@@ -10,10 +11,8 @@ export const dynamic = "force-dynamic";
 
 /** Rappel campagne BPF (1er avril + échéance paramétrable). */
 export async function GET(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET?.trim();
-  if (cronSecret && request.headers.get("authorization") !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
-  }
+  const cronDenied = requireCronSecret(request);
+  if (cronDenied) return cronDenied;
 
   const service = getServiceRoleClient();
   if (!service) return NextResponse.json({ error: "Indisponible" }, { status: 503 });

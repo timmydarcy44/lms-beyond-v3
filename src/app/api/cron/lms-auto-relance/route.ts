@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth/require-cron";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { looksLikeTestAccount } from "@/lib/control/test-account";
 import { sendEmail } from "@/lib/email/resend-client";
@@ -15,11 +16,8 @@ export const maxDuration = 60;
  * Ne traite que profiles.lms_auto_relance_enabled = true (jamais de backfill masse).
  */
 export async function GET(request: NextRequest) {
-  const secret = process.env.CRON_SECRET?.trim();
-  const auth = request.headers.get("authorization") || "";
-  if (secret && auth !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  }
+  const cronDenied = requireCronSecret(request);
+  if (cronDenied) return cronDenied;
 
   const db = getServiceRoleClient();
   if (!db) return NextResponse.json({ error: "NO_DB" }, { status: 503 });

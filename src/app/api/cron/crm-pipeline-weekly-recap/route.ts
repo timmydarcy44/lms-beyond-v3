@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth/require-cron";
 import { sendPipelineWeeklyRecapEmails } from "@/lib/crm/pipeline-weekly-recap-email";
 
 function isAuthorizedCron(request: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return process.env.NODE_ENV !== "production";
-  return request.headers.get("authorization") === `Bearer ${secret}`;
+  return requireCronSecret(request) === null;
 }
 
 /** Vendredi 16h UTC — récap hebdo pipeline BTOB (Jérôme + Timmy) */

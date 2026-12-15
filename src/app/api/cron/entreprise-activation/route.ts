@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth/require-cron";
 import { runEntrepriseActivationEmails } from "@/lib/entreprise/activation-emails";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -6,9 +7,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 function isAuthorizedCron(request: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret) return process.env.NODE_ENV !== "production";
-  return request.headers.get("authorization") === `Bearer ${secret}`;
+  return requireCronSecret(request) === null;
 }
 
 async function handle(request: NextRequest) {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth/require-cron";
 import { sendCareReminderEmail } from "@/lib/care/booking-emails";
 import { loadCareBookingByToken } from "@/lib/care/load-booking";
 import { parisHour, parisTomorrowKey } from "@/lib/care/mail-copy";
@@ -9,10 +10,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret && request.headers.get("authorization") !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
-  }
+  const cronDenied = requireCronSecret(request);
+  if (cronDenied) return cronDenied;
   const force = request.nextUrl.searchParams.get("force") === "1";
   const hour = parisHour();
   // Un seul cron Hobby, 08:00 UTC : 10 h à Paris l'été, 9 h l'hiver.

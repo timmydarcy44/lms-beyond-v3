@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth/require-cron";
 import { computeEquipeAggregats } from "@/lib/radar-equipe/compute-aggregats";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
-  }
+  const cronDenied = requireCronSecret(request);
+  if (cronDenied) return cronDenied;
 
   const service = getServiceRoleClient();
   if (!service) {

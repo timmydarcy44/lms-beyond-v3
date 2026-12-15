@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireCronSecret } from "@/lib/auth/require-cron";
 import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 import { sendEmail } from "@/lib/email/resend-client";
 import {
@@ -17,7 +18,9 @@ const templateMap = {
   engagement_d7: getEngagementEmailTemplate,
 } as const;
 
-export async function POST() {
+export async function POST(request: Request) {
+  const cronDenied = requireCronSecret(request);
+  if (cronDenied) return cronDenied;
   const supabase = await getServiceRoleClientOrFallback();
   if (!supabase) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });

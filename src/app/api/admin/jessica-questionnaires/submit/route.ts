@@ -3,6 +3,8 @@ import { assertJessicaAdmin } from "@/lib/jessica-contentin/assert-jessica-admin
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { scoreJessicaAnswers } from "@/lib/jessica-contentin/questionnaires";
 import { resolveJessicaQuestionnaire } from "@/lib/queries/jessica-questionnaires";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type Body = {
   questionnaireSlug?: string;
@@ -17,6 +19,8 @@ type Body = {
 };
 
 export async function POST(req: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const user = await assertJessicaAdmin();
   if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 

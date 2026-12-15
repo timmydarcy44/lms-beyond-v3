@@ -4,10 +4,14 @@ import { IMPERSONATION_COOKIE } from "@/lib/control/constants";
 import { buildActivityRow } from "@/lib/control/policy";
 import { readImpersonationContext } from "@/lib/control/session";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 export async function POST() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const supabase = await getServerClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user || !(await isSuperAdmin())) {

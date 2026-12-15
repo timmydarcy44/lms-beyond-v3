@@ -7,6 +7,7 @@ import { BadgeClassStatus, ReceivabilityReviewMode } from "@prisma/client";
 import { UserRole } from "@/lib/auth/user-role";
 import { getBaseUrl } from "@/lib/openbadges/urls";
 import { parseBadgeEvaluationConfig } from "@/lib/openbadges/badge-class-payload";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import {
   canUseOpenBadgesSupabaseRepo,
   getBadgeClassViaSupabase,
@@ -53,6 +54,8 @@ export async function GET(
   request: NextRequest,
   { params }: RouteParams,
 ) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }
@@ -101,7 +104,9 @@ export async function PUT(
   request: NextRequest,
   { params }: RouteParams,
 ) {
-  const auth = requireRole(request, [UserRole.SUPER_ADMIN]);
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
+  const auth = await requireRole(request, [UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   const payload = await request.json();

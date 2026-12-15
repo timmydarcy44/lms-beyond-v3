@@ -3,12 +3,16 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { isBuyerKind, type PaymentMode } from "@/lib/billing/installments";
 import { previewInvoiceFromDossierQuote } from "@/lib/billing/issue-org-invoice";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(request: NextRequest, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId } = await context.params;
   const supabase = await getServerClient();
   const { data } = await supabase.auth.getUser();

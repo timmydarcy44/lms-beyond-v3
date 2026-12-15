@@ -4,6 +4,8 @@ import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
 import { foreignClientsInProposal } from "@/lib/training-courses/proposal-guard";
 import { SURMESURE_SELECT, SURMESURE_SELECT_CORE, splitLines } from "@/lib/training-courses/surmesure";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +39,8 @@ async function loadOwned(service: NonNullable<ReturnType<typeof getServiceRoleCl
 }
 
 export async function GET(_request: NextRequest, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId, courseId } = await context.params;
   const service = await requireStaff();
   if (!service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
@@ -48,6 +52,8 @@ export async function GET(_request: NextRequest, context: Ctx) {
 }
 
 export async function PATCH(request: NextRequest, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId, courseId } = await context.params;
   const service = await requireStaff();
   if (!service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
@@ -168,6 +174,8 @@ export async function PATCH(request: NextRequest, context: Ctx) {
 }
 
 export async function DELETE(_request: NextRequest, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId, courseId } = await context.params;
   const service = await requireStaff();
   if (!service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });

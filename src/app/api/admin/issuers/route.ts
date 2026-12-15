@@ -2,14 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/require-role";
 import { UserRole } from "@/lib/auth/user-role";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export async function POST(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const headerOrgId = request.headers.get("x-org-id")?.trim() || null;
   if (!headerOrgId) {
     return NextResponse.json({ ok: false, error: "MISSING_ORG_ID" }, { status: 400 });
   }
 
-  const auth = requireRole(request, [UserRole.SUPER_ADMIN]);
+  const auth = await requireRole(request, [UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   const payload = await request.json();
@@ -44,6 +48,8 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const headerOrgId = request.headers.get("x-org-id")?.trim() || null;
   const queryOrgId =
     new URL(request.url).searchParams.get("organizationId")?.trim()
@@ -68,7 +74,7 @@ export async function GET(request: NextRequest) {
         headers: new Headers({ ...Object.fromEntries(request.headers.entries()), "x-org-id": orgId }),
       });
 
-  const auth = requireRole(authRequest, [UserRole.SUPER_ADMIN]);
+  const auth = await requireRole(authRequest, [UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   try {

@@ -5,6 +5,8 @@ import { loadLearnerSuiviDetail } from "@/lib/lms/learner-suivi-detail";
 import { formatDurationCompact } from "@/lib/lms/lms-metrics";
 import { buildSuiviReleveHtml } from "@/lib/lms/suivi-releve-pdf";
 import { renderFullHtmlDocumentToPdf } from "@/lib/formation-documents/html-pdf";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -18,6 +20,8 @@ function csvEscape(value: string | number | null | undefined): string {
 }
 
 export async function GET(request: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const supabase = await getServerClient();
   if (!supabase) return NextResponse.json({ error: "NO_DB" }, { status: 503 });
   const { data: auth } = await supabase.auth.getUser();

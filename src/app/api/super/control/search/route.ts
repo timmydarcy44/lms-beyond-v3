@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type Hit = { id: string; label: string; hint?: string; href: string };
 type Group = { type: string; items: Hit[] };
@@ -15,6 +17,8 @@ function orIlike(columns: string[], like: string) {
 }
 
 export async function GET(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ groups: [] }, { status: 403 });
   }

@@ -76,9 +76,7 @@ export function BadgePlaygroundPanel({
   const authHeaders = useMemo(
     () => ({
       "Content-Type": "application/json",
-      "x-user-id": auth.userId,
       "x-org-id": auth.orgId,
-      "x-user-role": auth.role,
     }),
     [auth],
   );

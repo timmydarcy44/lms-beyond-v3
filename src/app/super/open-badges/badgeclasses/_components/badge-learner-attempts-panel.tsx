@@ -230,8 +230,6 @@ export function BadgeLearnerAttemptsPanel({
         `/api/admin/badgeclasses/${badgeClassId}/learner-attempts?organizationId=${organizationId}`,
         {
           headers: {
-            "x-user-id": auth.userId,
-            "x-user-role": auth.userRole,
             "x-org-id": organizationId,
           },
         },

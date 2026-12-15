@@ -9,7 +9,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<RouteParams> },
 ) {
-  const auth = requireRole(request, [UserRole.SUPER_ADMIN, UserRole.ADMIN]);
+  const auth = await requireRole(request, [UserRole.SUPER_ADMIN, UserRole.ADMIN]);
   if (!auth.ok) return auth.response;
 
   const { assessmentId } = await context.params;

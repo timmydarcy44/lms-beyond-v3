@@ -36,9 +36,7 @@ export function BadgeSubmitClient({
     const load = async () => {
       const res = await fetch(`/api/earner/badges/${badgeClassId}/config`, {
         headers: {
-          "x-user-id": auth.userId,
           "x-org-id": auth.orgId,
-          "x-user-role": auth.role,
         },
       });
       if (!res.ok) return;
@@ -71,9 +69,7 @@ export function BadgeSubmitClient({
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-user-id": auth.userId,
         "x-org-id": auth.orgId,
-        "x-user-role": auth.role,
       },
       body: JSON.stringify({
         methodResponses: [

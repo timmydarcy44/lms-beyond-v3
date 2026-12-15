@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { revokeBadgeAssertion } from "@/lib/openbadges/v3/revocation";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type RouteParams = { assertionId: string };
 
 export async function POST(request: NextRequest, context: { params: Promise<RouteParams> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }

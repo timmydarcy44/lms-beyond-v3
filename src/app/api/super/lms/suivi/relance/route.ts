@@ -4,12 +4,16 @@ import { looksLikeTestAccount } from "@/lib/control/test-account";
 import { sendEmail } from "@/lib/email/resend-client";
 import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
 import { buildEdgeEmailShell, escapeEdgeEmailHtml } from "@/lib/emails/edge-email-shell";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 /**
  * Enregistre une relance dans le suivi (+ e-mail optionnel via Resend).
  * testOnly=true (défaut) : refuse l’e-mail si le destinataire n’est pas un compte de test.
  */
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const supabase = await getServerClient();
   if (!supabase) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

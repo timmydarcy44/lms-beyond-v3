@@ -7,10 +7,14 @@ import {
   staffOwnerMatches,
 } from "@/lib/control/staff-action-reminders";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
   const supabase = await getServerClient();
   const db = getServiceRoleClient();

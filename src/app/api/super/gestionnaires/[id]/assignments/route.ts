@@ -3,6 +3,8 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { formatCompanyName } from "@/lib/cfa/format-org-name";
 import { isByoundBusinessSiret } from "@/lib/cfa/host-company-stages";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +48,8 @@ function mapCfa(row: {
 }
 
 export async function GET(request: NextRequest, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id } = await context.params;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
@@ -121,6 +125,8 @@ export async function GET(request: NextRequest, context: Ctx) {
 }
 
 export async function PATCH(request: NextRequest, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id } = await context.params;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });

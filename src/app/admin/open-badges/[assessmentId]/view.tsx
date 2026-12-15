@@ -65,9 +65,7 @@ export default function OpenBadgeAssessmentDetail({
       if (!auth) return;
       const res = await fetch(`/api/admin/open-badges/assessments/${assessmentId}`, {
         headers: {
-          "x-user-id": auth.userId,
           "x-org-id": auth.orgId,
-          "x-user-role": auth.role,
         },
       });
       if (!res.ok) return;
@@ -82,9 +80,7 @@ export default function OpenBadgeAssessmentDetail({
     if (!auth) return;
     const res = await fetch(`/api/admin/open-badges/assessments/${assessmentId}`, {
       headers: {
-        "x-user-id": auth.userId,
         "x-org-id": auth.orgId,
-        "x-user-role": auth.role,
       },
     });
     if (!res.ok) return;
@@ -106,9 +102,7 @@ export default function OpenBadgeAssessmentDetail({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": auth.userId,
           "x-org-id": auth.orgId,
-          "x-user-role": auth.role,
         },
         body: JSON.stringify({ status, note: note.length > 0 ? note : null }),
       },

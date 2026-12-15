@@ -4,10 +4,14 @@ import { ficheColumnsFromSnapshot, writeCourseRow } from "@/lib/courses/fiche-co
 import { getServerClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 import { normalizeProgramStructure } from "@/lib/training-courses/cms-types";
 import { trainingCourseToLmsSnapshot } from "@/lib/training-courses/to-lms-snapshot";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function POST(req: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
   }

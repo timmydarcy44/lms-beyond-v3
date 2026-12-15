@@ -3,6 +3,7 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { normalizeAiProgramStructure } from "@/lib/training-courses/normalize-ai-program";
 import { foreignClientsInProposal } from "@/lib/training-courses/proposal-guard";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import {
   SURMESURE_SELECT,
   SURMESURE_SELECT_CORE,
@@ -20,6 +21,8 @@ async function requireStaff() {
 }
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId } = await context.params;
   const service = await requireStaff();
   if (!service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
@@ -60,6 +63,8 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
 }
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId } = await context.params;
   const service = await requireStaff();
   if (!service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });

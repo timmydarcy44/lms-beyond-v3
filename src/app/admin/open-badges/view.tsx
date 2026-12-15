@@ -73,9 +73,7 @@ export default function OpenBadgesInboxView({ auth }: { auth: AuthContext }) {
       if (!auth) return;
       const res = await fetch(`/api/admin/open-badges/filters`, {
         headers: {
-          "x-user-id": auth.userId,
           "x-org-id": auth.orgId,
-          "x-user-role": auth.role,
         },
       });
       if (!res.ok) return;
@@ -100,9 +98,7 @@ export default function OpenBadgesInboxView({ auth }: { auth: AuthContext }) {
     if (!cursor) params.set("includeTotal", "true");
     const res = await fetch(`/api/admin/open-badges/assessments?${params.toString()}`, {
       headers: {
-        "x-user-id": auth.userId,
         "x-org-id": auth.orgId,
-        "x-user-role": auth.role,
       },
     });
     setLoading(false);

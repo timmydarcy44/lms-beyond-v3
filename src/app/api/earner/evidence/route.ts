@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { EvidenceType, UserRole } from "@prisma/client";
 
 export async function POST(request: Request) {
-  const auth = requireRole(request, [UserRole.EARNER, UserRole.ADMIN, UserRole.SUPER_ADMIN]);
+  const auth = await requireRole(request, [UserRole.EARNER, UserRole.ADMIN, UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   const payload = await request.json();

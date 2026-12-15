@@ -9,6 +9,8 @@ import { formatEurHt } from "@/lib/edge-site/pricing/format";
 import { SAAS_QUOTE_NOTIFY, commitmentLabel } from "@/lib/edge-site/pricing/quote-request";
 import { issueSaasQuotePdf, type SaasQuoteDraftBody } from "@/lib/edge-site/pricing/saas-quote-issue";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -17,6 +19,8 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
   }

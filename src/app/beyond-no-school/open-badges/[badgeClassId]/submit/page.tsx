@@ -1,5 +1,5 @@
-import { headers } from "next/headers";
 import { BnsPrivateHeader } from "@/components/beyond-no-school/bns-private-header";
+import { getServerClient } from "@/lib/supabase/server";
 import { BadgeSubmitClient } from "./badge-submit-client";
 
 export default async function OpenBadgeSubmitPage({
@@ -7,15 +7,13 @@ export default async function OpenBadgeSubmitPage({
 }: {
   params: { badgeClassId: string };
 }) {
-  const requestHeaders = await headers();
-  const userId = requestHeaders.get("x-user-id");
-  const orgId = requestHeaders.get("x-org-id");
-  const role = requestHeaders.get("x-user-role");
-
-  const auth =
-    userId && orgId && role
-      ? { userId, orgId, role }
-      : null;
+  const supabase = await getServerClient();
+  const { data: { user } } = supabase
+    ? await supabase.auth.getUser()
+    : { data: { user: null } };
+  const auth = user?.id
+    ? { userId: user.id, orgId: "", role: "EARNER" }
+    : null;
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#0b0b10] pb-24 text-white">

@@ -7,12 +7,16 @@ import { hashProgramStructure } from "@/lib/training-courses/program-hash";
 import { SURMESURE_SELECT, SURMESURE_SELECT_CORE } from "@/lib/training-courses/surmesure";
 import type { TrainingProgramSection } from "@/lib/training-courses/cms-types";
 import { isProposalMigrationError } from "@/lib/training-courses/surmesure-proposals";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string; courseId: string }> };
 
 export async function POST(request: NextRequest, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId, courseId } = await context.params;
   const supabase = await getServerClient();
   const { data: auth } = await supabase.auth.getUser();

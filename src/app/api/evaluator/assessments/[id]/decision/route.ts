@@ -11,7 +11,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<RouteParams> },
 ) {
-  const auth = requireRole(request, [UserRole.EVALUATOR, UserRole.ADMIN, UserRole.SUPER_ADMIN]);
+  const auth = await requireRole(request, [UserRole.EVALUATOR, UserRole.ADMIN, UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   const payload = await request.json();

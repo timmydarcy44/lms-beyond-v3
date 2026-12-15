@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import type { UserRole } from "@/lib/auth/user-role";
+import { UserRole as Roles } from "@/lib/auth/user-role";
+import { isSuperAdmin } from "@/lib/auth/super-admin";
+import { getServerClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
 export type RequestUser = {
   id: string;
@@ -7,22 +10,81 @@ export type RequestUser = {
   role: UserRole;
 };
 
-export const getRequestUser = (request: Request): RequestUser | null => {
-  const id = request.headers.get("x-user-id");
-  const orgId = request.headers.get("x-org-id");
-  const role = request.headers.get("x-user-role") as UserRole | null;
-
-  if (!id || !orgId || !role) {
-    return null;
-  }
-
-  return { id, orgId, role };
+/** Ne plus jamais identifier quelqu’un via x-user-*. Conservé pour ne pas casser les imports. */
+export const getRequestUser = (_request: Request): RequestUser | null => {
+  return null;
 };
 
-export const requireRole = (request: Request, roles: UserRole[]) => {
-  const user = getRequestUser(request);
-  if (!user || !roles.includes(user.role)) {
-    return { ok: false as const, response: NextResponse.json({ error: "FORBIDDEN" }, { status: 403 }) };
+function mapProfileRole(raw: string | null | undefined, superOk: boolean): UserRole {
+  if (superOk) return Roles.SUPER_ADMIN;
+  const r = String(raw ?? "").trim().toUpperCase();
+  if (r === "SUPER_ADMIN" || r === "SUPER-ADMIN") return Roles.SUPER_ADMIN;
+  if (r === "ADMIN" || r === "FORMATEUR") return Roles.ADMIN;
+  if (r === "EVALUATOR" || r === "EVALUATEUR") return Roles.EVALUATOR;
+  return Roles.EARNER;
+}
+
+export const requireRole = async (request: Request, roles: UserRole[]) => {
+  const supabase = await getServerClient();
+  if (!supabase) {
+    return {
+      ok: false as const,
+      response: NextResponse.json({ error: "Service indisponible" }, { status: 503 }),
+    };
   }
-  return { ok: true as const, user };
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.id) {
+    return {
+      ok: false as const,
+      response: NextResponse.json({ error: "Non authentifié" }, { status: 401 }),
+    };
+  }
+
+  const superOk = await isSuperAdmin();
+  const db = (await getServiceRoleClientOrFallback()) ?? supabase;
+  const { data: profile } = await db
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  const { data: memberships } = await db
+    .from("org_memberships")
+    .select("org_id")
+    .eq("user_id", user.id);
+
+  const orgIds = Array.from(
+    new Set(
+      (memberships ?? [])
+        .map((row) => String((row as { org_id?: string }).org_id ?? "").trim())
+        .filter(Boolean),
+    ),
+  );
+  const role = mapProfileRole(
+    (profile as { role?: string | null } | null)?.role,
+    superOk,
+  );
+
+  const allowed =
+    roles.includes(role) ||
+    (superOk && (roles.includes(Roles.SUPER_ADMIN) || roles.includes(Roles.ADMIN)));
+
+  if (!allowed) {
+    return {
+      ok: false as const,
+      response: NextResponse.json({ error: "FORBIDDEN" }, { status: 403 }),
+    };
+  }
+
+  void request;
+  return {
+    ok: true as const,
+    user: {
+      id: user.id,
+      orgId: orgIds[0] ?? "",
+      role,
+    },
+  };
 };

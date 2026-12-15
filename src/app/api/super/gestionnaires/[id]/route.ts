@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { mapAccountManagerRow } from "@/lib/control/account-managers";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: NextRequest, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id } = await context.params;
   const supabase = await getServerClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -65,6 +69,8 @@ export async function PATCH(request: NextRequest, context: Ctx) {
 }
 
 export async function DELETE(_request: NextRequest, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id } = await context.params;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });

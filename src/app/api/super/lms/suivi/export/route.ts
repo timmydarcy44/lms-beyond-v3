@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadLearnerSuivi, type SuiviPeriod } from "@/lib/lms/learner-suivi-data";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 function csvEscape(value: string | number | null | undefined): string {
   const s = value == null ? "" : String(value);
@@ -8,6 +10,8 @@ function csvEscape(value: string | number | null | undefined): string {
 }
 
 export async function GET(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const sp = request.nextUrl.searchParams;
   const period = (sp.get("period") as SuiviPeriod) || "30d";
   const includeHidden = sp.get("team") === "1";

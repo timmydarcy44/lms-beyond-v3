@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import {
   JESSICA_CONTENTIN_PROFILE_ID,
   jessicaCatalogItemsOrFilter,
 } from "@/lib/jessica-contentin/catalog-ownership";
 
 export async function GET(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     // Vérifier que l'utilisateur est super admin
     const isSuper = await isSuperAdmin();

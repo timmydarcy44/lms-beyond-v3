@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { assertJessicaAdmin } from "@/lib/jessica-contentin/assert-jessica-admin";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: NextRequest, context: RouteContext) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const user = await assertJessicaAdmin();
   if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 
@@ -40,6 +44,8 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(_req: NextRequest, context: RouteContext) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const user = await assertJessicaAdmin();
   if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 

@@ -41,8 +41,6 @@ function groupedBadges(badges: BadgeClass[]) {
 }
 
 const createHeaders = (auth: AuthHeaders, orgId: string) => ({
-  "x-user-id": auth.userId,
-  "x-user-role": auth.userRole,
   "x-org-id": orgId,
 });
 

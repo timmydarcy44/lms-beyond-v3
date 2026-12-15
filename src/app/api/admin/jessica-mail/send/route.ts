@@ -3,6 +3,8 @@ import { getServiceRoleClient } from "@/lib/supabase/server";
 import { assertJessicaAdmin } from "@/lib/jessica-contentin/assert-jessica-admin";
 import { sendJessicaResendEmail } from "@/lib/jessica-contentin/jessica-resend";
 import { getJessicaCrmContacts } from "@/lib/queries/jessica-crm-contacts";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type Body = {
   subject?: string;
@@ -51,6 +53,8 @@ function buildNewsletterHtml(params: {
 }
 
 export async function POST(req: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const user = await assertJessicaAdmin();
   if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 

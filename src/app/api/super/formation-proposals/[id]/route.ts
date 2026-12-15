@@ -9,6 +9,8 @@ import { missingRelation } from "@/lib/expert/care-auth";
 import { expertFormationPublicPath } from "@/lib/expert/proposal-to-course";
 import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 function revalidateProposal(expertId: string, formationKey: string) {
   revalidatePath("/super/formations-proposees");
@@ -21,6 +23,8 @@ function revalidateProposal(expertId: string, formationKey: string) {
 }
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
   }

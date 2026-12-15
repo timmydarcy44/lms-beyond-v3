@@ -8,6 +8,7 @@ import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 import { getBadgeCriteriaUrl, getBaseUrl } from "@/lib/openbadges/urls";
 import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 import { parseBadgeEvaluationConfig } from "@/lib/openbadges/badge-class-payload";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import {
   canUseOpenBadgesSupabaseRepo,
   createBadgeClassViaSupabase,
@@ -71,13 +72,15 @@ const resolveIssuerForOrg = async (orgId: string) => {
 };
 
 export async function POST(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     const headerOrgId = request.headers.get("x-org-id");
     if (!headerOrgId) {
       return NextResponse.json({ ok: false, error: "MISSING_ORG_ID" }, { status: 400 });
     }
 
-    const auth = requireRole(request, [UserRole.SUPER_ADMIN]);
+    const auth = await requireRole(request, [UserRole.SUPER_ADMIN]);
     if (!auth.ok) return auth.response;
 
     let payload: any = null;
@@ -396,8 +399,10 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
-    const auth = requireRole(request, [UserRole.SUPER_ADMIN]);
+    const auth = await requireRole(request, [UserRole.SUPER_ADMIN]);
     if (!auth.ok) return auth.response;
 
     const url = new URL(request.url);

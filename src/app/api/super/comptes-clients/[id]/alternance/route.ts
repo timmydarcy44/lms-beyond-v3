@@ -3,6 +3,8 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { sendAccessCode } from "@/lib/cfa/access-code";
 import { linkTutorToApprentice } from "@/lib/cfa/link-tutor-to-apprentice";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +51,8 @@ export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
   const db = getServiceRoleClient();
   if (!db) return NextResponse.json({ error: "NO_DB" }, { status: 503 });
@@ -133,6 +137,8 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
   const db = getServiceRoleClient();
   if (!db) return NextResponse.json({ error: "NO_DB" }, { status: 503 });

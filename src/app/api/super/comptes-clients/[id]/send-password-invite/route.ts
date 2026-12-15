@@ -4,6 +4,8 @@ import { sendCrmUserPasswordInvite } from "@/lib/crm/send-crm-user-password-invi
 import { ENTREPRISE_NEXT_PATH } from "@/lib/entreprise/signup-redirect";
 import { buildActivityRow } from "@/lib/control/policy";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +14,8 @@ export const dynamic = "force-dynamic";
  * (sans le déclencher à la création de l’organisation).
  */
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId } = await context.params;
   const supabase = await getServerClient();
   const { data } = await supabase.auth.getUser();

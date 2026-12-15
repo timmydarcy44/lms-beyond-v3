@@ -7,12 +7,16 @@ import {
   proposalPdfFilename,
 } from "@/lib/training-courses/surmesure-proposal-pdf";
 import type { SurMesureCourse } from "@/lib/training-courses/surmesure-ui";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string; courseId: string }> };
 
 export async function GET(_request: Request, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId, courseId } = await context.params;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });

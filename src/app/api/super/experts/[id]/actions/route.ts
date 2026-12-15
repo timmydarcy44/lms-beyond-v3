@@ -4,11 +4,15 @@ import { CFA_SPECIALIZATIONS } from "@/lib/cfa-applications";
 import { isContributorRole, parseContributorProfile, withContributorProfile, type ContributorRole } from "@/lib/expert/contributor-profile";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const isAdmin = await isSuperAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });

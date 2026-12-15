@@ -13,6 +13,8 @@ import { loadCfaApplicationBoard, loadCfaCompanies } from "@/lib/cfa/load-cfa-cr
 import { listPrivateFiles, type CfaPrivateFile } from "@/lib/cfa-applications";
 import { recordCfaTouch } from "@/lib/cfa/upsert-cfa-person";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -39,6 +41,8 @@ async function authorize() {
 }
 
 export async function GET() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const ctx = await authorize();
   if ("error" in ctx) return ctx.error;
   const { db, schoolId } = ctx;
@@ -77,6 +81,8 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const ctx = await authorize();
   if ("error" in ctx) return ctx.error;
   const body = (await request.json().catch(() => null)) as {
@@ -176,6 +182,8 @@ async function persistStaffDocument(
 }
 
 export async function POST(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const ctx = await authorize();
   if ("error" in ctx) return ctx.error;
 

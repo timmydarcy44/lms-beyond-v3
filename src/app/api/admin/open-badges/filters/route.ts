@@ -2,9 +2,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/require-role";
 import { UserRole } from "@/lib/auth/user-role";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export async function GET(request: Request) {
-  const auth = requireRole(request, [UserRole.ADMIN, UserRole.SUPER_ADMIN]);
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
+  const auth = await requireRole(request, [UserRole.ADMIN, UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   const [badgeClasses, earners] = await Promise.all([

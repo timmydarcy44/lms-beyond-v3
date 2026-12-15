@@ -4,12 +4,16 @@ import { grantUserRole, revokeUserRole } from "@/lib/auth/user-roles";
 import { buildActivityRow } from "@/lib/control/policy";
 import { deliverCollaboratorInvite } from "@/lib/entreprise/deliver-collaborator-invite";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 const ROLES = new Set(["admin", "learner", "tutor", "instructor"]);
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id } = await context.params;
   const supabase = await getServerClient();
   const { data } = await supabase.auth.getUser();

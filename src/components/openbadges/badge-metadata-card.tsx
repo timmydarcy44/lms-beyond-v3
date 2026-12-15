@@ -86,9 +86,7 @@ export function BadgeMetadataCard({ hostedUrl, bakedImageUrl, revokeContext }: B
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": revokeContext.userId,
           "x-org-id": revokeContext.orgId,
-          "x-user-role": "SUPER_ADMIN",
         },
         body: JSON.stringify({ reason }),
       },

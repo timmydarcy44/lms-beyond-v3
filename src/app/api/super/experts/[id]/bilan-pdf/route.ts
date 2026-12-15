@@ -4,12 +4,16 @@ import { loadEmployeeTestResults } from "@/lib/entreprise/employee-profile-diagn
 import { buildExpertBilanHtml } from "@/lib/expert/expert-bilan-pdf";
 import { getAdminExpertById } from "@/lib/queries/admin-experts";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(_request: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }

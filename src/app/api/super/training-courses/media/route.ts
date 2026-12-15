@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 const BUCKET = "training-covers";
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -10,6 +12,8 @@ const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 type MediaKind = "cover" | "instructor" | "illustration";
 
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const isAdmin = await isSuperAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });

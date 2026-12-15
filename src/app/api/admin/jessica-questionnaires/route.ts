@@ -5,8 +5,12 @@ import {
   seedBuiltinJessicaQuestionnaires,
 } from "@/lib/queries/jessica-questionnaires";
 import type { JessicaQuestionDef } from "@/lib/jessica-contentin/questionnaires";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export async function POST(req: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const user = await assertJessicaAdmin();
   if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 

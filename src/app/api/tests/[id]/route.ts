@@ -24,12 +24,7 @@ export async function GET(
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
 
-    // Utiliser le service role client pour bypasser RLS si disponible
-    const serviceClient = getServiceRoleClient();
-    const clientToUse = serviceClient || supabase;
-
-    // Récupérer le test avec toutes ses données
-    const { data: test, error: testError } = await clientToUse
+    const { data: test, error: testError } = await supabase
       .from("tests")
       .select("*")
       .eq("id", id)
@@ -95,7 +90,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Format JSON invalide" }, { status: 400 });
     }
 
-    const { 
+    const {
       title,
       description,
       duration,
@@ -117,13 +112,31 @@ export async function PATCH(
       category?: string;
       published?: boolean;
       display_format?: "ranking" | "radar" | "score" | "detailed";
-      questions?: any[];
+      questions?: unknown[];
       cover_image?: string;
     };
 
-    // Utiliser le service role client pour bypasser RLS si disponible
     const serviceClient = getServiceRoleClient();
-    const clientToUse = serviceClient || supabase;
+    const lookup = serviceClient || supabase;
+    const { data: existingTest } = await lookup
+      .from("tests")
+      .select("id, created_by, owner_id, creator_id")
+      .eq("id", id)
+      .maybeSingle();
+    if (!existingTest) {
+      return NextResponse.json({ error: "Test introuvable" }, { status: 404 });
+    }
+    const ownerId = String(
+      (existingTest as { created_by?: string }).created_by ||
+        (existingTest as { owner_id?: string }).owner_id ||
+        (existingTest as { creator_id?: string }).creator_id ||
+        "",
+    );
+    if (ownerId !== user.id) {
+      return NextResponse.json({ error: "Interdit" }, { status: 403 });
+    }
+
+    const clientToUse = lookup;
 
     // Préparer les données de mise à jour
     const updateData: any = {};

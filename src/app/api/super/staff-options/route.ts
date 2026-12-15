@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,8 @@ type StaffOption = {
 
 /** Liste du staff Byound (super_admins actifs + profils) pour les sélecteurs « menée par » / « validée par ». */
 export async function GET() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const supabase = await getServerClient();
   const { data: authData } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
   if (!authData.user || !(await isSuperAdmin())) {

@@ -40,9 +40,7 @@ export function BadgeEpreuveCompletion({
     const run = async () => {
       setEvaluating(true);
       const headers = {
-        "x-user-id": auth.userId,
         "x-org-id": auth.orgId,
-        "x-user-role": auth.role,
       };
 
       const res = await fetch(`/api/earner/badges/${badgeClassId}/result`, {

@@ -54,9 +54,7 @@ export default function OpenBadgeSubmitView({
       if (!auth) return;
       const res = await fetch(`/api/earner/badges/${badgeClassId}/current`, {
         headers: {
-          "x-user-id": auth.userId,
           "x-org-id": auth.orgId,
-          "x-user-role": auth.role,
         },
       });
       if (!res.ok) return;
@@ -77,9 +75,7 @@ export default function OpenBadgeSubmitView({
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-user-id": auth.userId,
         "x-org-id": auth.orgId,
-        "x-user-role": auth.role,
       },
       body: JSON.stringify({
         evidence: [

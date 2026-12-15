@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { sendPurchaseConfirmationEmail } from "@/lib/emails/send";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     const body = await request.json();
     const { resourceTitle, email } = body;

@@ -2,10 +2,14 @@ import { NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { LEARNER_PREVIEW_COOKIE, LEARNER_PREVIEW_RETURN_COOKIE } from "@/lib/control/learner-preview";
 import { getServerClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 export async function POST() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const supabase = await getServerClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user || !(await isSuperAdmin())) {

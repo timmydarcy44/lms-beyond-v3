@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 /**
  * API route pour stocker les questions du test de confiance en soi
  * POST /api/admin/store-confidence-questions
  */
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     const supabase = getServiceRoleClient();
     if (!supabase) {

@@ -3,6 +3,8 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import type { AssessmentQuestion } from "@/lib/formation-assessments/types";
 import { resolveAssessmentTemplate } from "@/lib/formation-assessments/resolve-template";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -45,6 +47,8 @@ function normalizeQuestions(raw: unknown): AssessmentQuestion[] {
 
 /** Gabarit positionnement de la formation (override) ou global. */
 export async function GET(_req: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
   }
@@ -77,6 +81,8 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
  * Body: { title?, questions? } — si questions absentes, copie le global.
  */
 export async function POST(req: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
   }
@@ -176,6 +182,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 
 /** Met à jour les questions du positionnement formation. */
 export async function PATCH(req: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
   }
@@ -222,6 +230,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
 }
 
 export async function DELETE(_req: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
   }

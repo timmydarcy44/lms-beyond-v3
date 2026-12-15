@@ -7,6 +7,8 @@ import {
   selectNeedAnalysisRows,
 } from "@/lib/control/need-analyses-server";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +24,8 @@ async function requireStaff() {
 }
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId } = await context.params;
   const auth = await requireStaff();
   if (!auth?.service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
@@ -72,6 +76,8 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
 }
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId } = await context.params;
   const auth = await requireStaff();
   if (!auth?.service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });

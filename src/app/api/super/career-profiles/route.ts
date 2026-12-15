@@ -5,6 +5,8 @@ import {
   slugifyCareerTitle,
 } from "@/lib/career-profiles/career-profiles-repo";
 import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 const SELECT_COLS =
   "id,slug,title,sector,description,key_skills,soft_skills,behavioral_expectations,recommended_badges,typical_challenges,success_factors,main_missions,useful_qualities,recommended_formations,is_active,created_at,updated_at";
@@ -15,6 +17,8 @@ function parseStringArray(value: unknown): string[] {
 }
 
 export async function GET() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const isAdmin = await isSuperAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
@@ -25,6 +29,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const isAdmin = await isSuperAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });

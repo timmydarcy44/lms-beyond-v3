@@ -45,9 +45,7 @@ export default function MyBadgesView({ auth }: { auth: AuthContext }) {
       const res = await fetch("/api/earner/badges/my", {
         headers: auth
           ? {
-              "x-user-id": auth.userId,
               "x-org-id": auth.orgId,
-              "x-user-role": auth.role,
             }
           : undefined,
       });

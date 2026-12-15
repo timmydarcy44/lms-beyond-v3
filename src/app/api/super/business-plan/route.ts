@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
 import { loadBusinessPlan } from "@/lib/business-plan/load";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +16,8 @@ async function canEdit(userId: string) {
 }
 
 export async function GET(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const auth = await requireAgendaAdmin(request);
   if (auth.error || !auth.user) return auth.error;
   const db = getServiceRoleClient();
@@ -24,6 +28,8 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const auth = await requireAgendaAdmin(request);
   if (auth.error || !auth.user) return auth.error;
   const db = getServiceRoleClient();

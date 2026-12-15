@@ -10,6 +10,23 @@ const { mockFindUnique, mockFindFirst, mockUpdate, mockCreate, mockCreateMany } 
   mockCreateMany: vi.fn(),
 }));
 
+vi.mock("@/lib/auth/require-super-admin", () => ({
+  requireSuperAdmin: vi.fn(async () => ({ ok: true, user: { id: "user-1", email: "admin@test.local" } })),
+}));
+vi.mock("@/lib/auth/require-role", () => ({
+  getRequestUser: () => null,
+  requireRole: vi.fn(async (_req, roles = []) => ({
+    ok: true,
+    user: { id: "user-1", orgId: "org-1", role: roles[0] || "SUPER_ADMIN" },
+  })),
+}));
+vi.mock("@/lib/auth/earner-session", () => ({
+  requireEarnerSession: vi.fn(async () => ({
+    ok: true,
+    user: { id: "user-1", orgId: "org-1", role: "EARNER" },
+    orgIds: ["org-1"],
+  })),
+}));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     badgeClass: {
@@ -30,6 +47,9 @@ vi.mock("@/lib/prisma", () => ({
 const mockIsEnrolled = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/openbadges/enrollment", () => ({
   isLearnerEnrolled: mockIsEnrolled,
+}));
+vi.mock("@/lib/courses/course-completion", () => ({
+  getCertificationStatus: vi.fn(async () => ({ status: "ready" })),
 }));
 
 describe("POST /api/earner/badges/[badgeClassId]/submit", () => {

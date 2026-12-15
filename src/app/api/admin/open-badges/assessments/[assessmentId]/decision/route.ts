@@ -6,6 +6,8 @@ import { getBaseUrl } from "@/lib/openbadges/urls";
 import { AssessmentStatus } from "@prisma/client";
 import { UserRole } from "@/lib/auth/user-role";
 import { canAutoApproveBadge, evaluateIntegrityMetrics } from "@/lib/openbadges/badge-assessment-integrity";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type RouteParams = { assessmentId: string };
 
@@ -26,7 +28,9 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<RouteParams> },
 ) {
-  const auth = requireRole(request, [UserRole.ADMIN, UserRole.SUPER_ADMIN]);
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
+  const auth = await requireRole(request, [UserRole.ADMIN, UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   const { assessmentId } = await context.params;

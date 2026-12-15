@@ -4,6 +4,8 @@ import { sendJessicaInvoiceEmail } from "@/lib/jessica-contentin/jessica-invoice
 import type { JessicaStoredInvoice } from "@/lib/jessica-contentin/jessica-invoice-shared";
 import { JESSICA_CONTENTIN_EMAIL } from "@/lib/jessica-contentin/studio-config";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -19,6 +21,8 @@ async function assertJessicaAdmin() {
 }
 
 export async function POST(req: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const user = await assertJessicaAdmin();
   if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 

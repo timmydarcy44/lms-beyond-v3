@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAdminAssignableCatalog } from "@/lib/queries/admin";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export async function GET() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     const catalog = await getAdminAssignableCatalog();
     

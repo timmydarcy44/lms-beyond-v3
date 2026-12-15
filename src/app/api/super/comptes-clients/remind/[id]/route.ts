@@ -3,10 +3,14 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { formatEurosHt } from "@/lib/control/policy";
 import { sendOrgTrackedEmail } from "@/lib/email/org-outbound";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 export async function POST(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id } = await context.params;
   const supabase = await getServerClient();
   const { data } = await supabase.auth.getUser();

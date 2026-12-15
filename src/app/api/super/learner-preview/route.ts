@@ -11,6 +11,8 @@ import {
 import { isBtocRole } from "@/lib/control/btoc-client-file";
 import { splitPersonName } from "@/lib/apprenant/display-first-name";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +29,8 @@ function isSchoolLearnerProfile(role: string | null | undefined, roleType: strin
 }
 
 export async function GET() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const supabase = await getServerClient();
   if (!supabase) return NextResponse.json({ active: false }, { status: 200 });
   const { data } = await supabase.auth.getUser();
@@ -77,6 +81,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const supabase = await getServerClient();
   if (!supabase) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
   const { data } = await supabase.auth.getUser();

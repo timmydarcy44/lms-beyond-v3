@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,8 @@ async function requireAdmin() {
 
 /** Équipe Byound (super_admins actifs) — pour Paramètres > Équipe. */
 export async function GET() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const auth = await requireAdmin();
   if (!auth?.service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
 
@@ -61,6 +65,8 @@ export async function GET() {
 
 /** Active / désactive le rôle Responsable pédagogique (admin uniquement). */
 export async function PATCH(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const auth = await requireAdmin();
   if (!auth?.service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
 

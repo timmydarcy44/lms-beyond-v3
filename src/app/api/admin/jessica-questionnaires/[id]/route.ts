@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { assertJessicaAdmin } from "@/lib/jessica-contentin/assert-jessica-admin";
 import { updateJessicaQuestionnaire } from "@/lib/queries/jessica-questionnaires";
 import type { JessicaQuestionDef } from "@/lib/jessica-contentin/questionnaires";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function PUT(req: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const user = await assertJessicaAdmin();
   if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 

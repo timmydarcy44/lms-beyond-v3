@@ -6,6 +6,8 @@ import {
   updateNeedAnalysis,
 } from "@/lib/control/need-analyses-server";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,8 @@ export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string; analysisId: string }> },
 ) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId, analysisId } = await context.params;
   const auth = await requireStaff();
   if (!auth?.service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
@@ -39,6 +43,8 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string; analysisId: string }> },
 ) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId, analysisId } = await context.params;
   const auth = await requireStaff();
   if (!auth?.service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
@@ -79,6 +85,8 @@ export async function DELETE(
   _request: NextRequest,
   context: { params: Promise<{ id: string; analysisId: string }> },
 ) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId, analysisId } = await context.params;
   const auth = await requireStaff();
   if (!auth?.service) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });

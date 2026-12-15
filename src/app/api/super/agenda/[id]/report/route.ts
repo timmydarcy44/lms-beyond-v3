@@ -5,6 +5,8 @@ import { formatAgendaLocation } from "@/lib/control/agenda/labels";
 import { buildAgendaReportPrompt, hasAgendaReportSource } from "@/lib/control/agenda/polish-report";
 import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,8 @@ function text(value: unknown) {
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const auth = await requireAgendaAdmin(request);
   if (auth.error || !auth.user) return auth.error;
   const { id } = await context.params;

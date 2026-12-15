@@ -3,6 +3,8 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { issueOrgQuoteFromDossier } from "@/lib/billing/issue-org-quote";
 import { listQuotesForInvoice } from "@/lib/billing/quotes-to-invoice";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,8 @@ async function requireStaff() {
 }
 
 export async function GET(_request: Request, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId } = await context.params;
   const staff = await requireStaff();
   if (!staff) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
@@ -26,6 +30,8 @@ export async function GET(_request: Request, context: Ctx) {
 }
 
 export async function POST(request: Request, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId } = await context.params;
   const staff = await requireStaff();
   if (!staff) return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });

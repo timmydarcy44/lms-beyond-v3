@@ -175,9 +175,7 @@ export function BadgeSequentialAssessmentFlow({
 
     const load = async () => {
       const headers = {
-        "x-user-id": auth.userId,
         "x-org-id": auth.orgId,
-        "x-user-role": auth.role,
       };
 
       const fetchConfig = () =>
@@ -279,9 +277,7 @@ export function BadgeSequentialAssessmentFlow({
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
-        "x-user-id": auth.userId,
         "x-org-id": auth.orgId,
-        "x-user-role": auth.role,
       },
       body: JSON.stringify({
         methodResponses: [

@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { SURMESURE_SELECT, SURMESURE_SELECT_CORE, slugifySurMesure } from "@/lib/training-courses/surmesure";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string; courseId: string }> };
 
 export async function POST(_request: Request, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId, courseId } = await context.params;
   const supabase = await getServerClient();
   const { data: auth } = await supabase.auth.getUser();

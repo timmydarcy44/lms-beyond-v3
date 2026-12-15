@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { getServerClient } from "@/lib/supabase/server";
+import { getServerClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
 export const dynamic = 'force-dynamic';
 
@@ -34,31 +34,47 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { items } = body;
-
-    if (!items || !Array.isArray(items) || items.length === 0) {
-      return NextResponse.json({ error: "Panier vide" }, { status: 400 });
+    const rawItems = Array.isArray(body.items) ? body.items : [];
+    if (rawItems.length === 0 || rawItems.length > 20) {
+      return NextResponse.json({ error: "Panier vide ou trop volumineux" }, { status: 400 });
     }
 
-    // Calculer le total
-    const total = items.reduce((sum: number, item: any) => sum + (item.price || 0), 0);
-
-    if (total <= 0) {
-      return NextResponse.json({ error: "Montant invalide" }, { status: 400 });
+    const ids = rawItems
+      .map((item: { id?: string; itemId?: string }) => String(item.id ?? item.itemId ?? "").trim())
+      .filter(Boolean);
+    if (!ids.length) {
+      return NextResponse.json({ error: "Identifiants produit requis" }, { status: 400 });
     }
 
-    // Créer les line items pour Stripe
-    const lineItems = items.map((item: any) => ({
-      price_data: {
-        currency: "eur",
-        product_data: {
-          name: item.title,
-          description: `${item.content_type === "module" ? "Module" : item.content_type === "test" ? "Test" : item.content_type === "ressource" ? "Ressource" : "Parcours"}: ${item.title}`,
+    const catalogDb = (await getServiceRoleClientOrFallback()) ?? supabase;
+    const { data: catalogRows } = await catalogDb
+      .from("catalog_items")
+      .select("id, title, price, content_type")
+      .in("id", ids);
+    const byId = new Map((catalogRows ?? []).map((row) => [String((row as { id: string }).id), row]));
+
+    const lineItems = [];
+    for (const raw of rawItems) {
+      const id = String(raw.id ?? raw.itemId ?? "").trim();
+      const rawQty = Number(raw.quantity ?? 1);
+      const quantity = Number.isInteger(rawQty) && rawQty >= 1 && rawQty <= 10 ? rawQty : 0;
+      const row = byId.get(id) as { title?: string; price?: number; content_type?: string } | undefined;
+      const unitAmount = Math.round(Number(row?.price ?? NaN) * 100);
+      if (!row || !quantity || !Number.isFinite(unitAmount) || unitAmount < 1) {
+        return NextResponse.json({ error: "Produit introuvable" }, { status: 400 });
+      }
+      lineItems.push({
+        price_data: {
+          currency: "eur",
+          product_data: {
+            name: String(row.title ?? "Produit"),
+            description: `${String(row.content_type ?? "parcours")}: ${String(row.title ?? "")}`,
+          },
+          unit_amount: unitAmount,
         },
-        unit_amount: Math.round((item.price || 0) * 100), // Stripe utilise les centimes
-      },
-      quantity: 1,
-    }));
+        quantity,
+      });
+    }
 
     // Vérifier que Stripe est configuré
     const stripe = getStripeClient();
@@ -79,25 +95,26 @@ export async function POST(request: NextRequest) {
       cancel_url: `${baseUrl}/dashboard/catalogue/checkout`,
       metadata: {
         user_id: user.id,
-        items_count: items.length.toString(),
-        items: JSON.stringify(items.map((item: any) => ({
-          content_id: item.content_id,
-          content_type: item.content_type,
-        }))),
+        items_count: String(ids.length),
+        items: JSON.stringify(ids),
       },
     });
 
-    // Créer une commande en attente
+    const totalAmount = lineItems.reduce(
+      (sum, item) => sum + item.price_data.unit_amount * item.quantity,
+      0,
+    ) / 100;
+
     await supabase
       .from("orders")
       .insert({
         user_id: user.id,
         stripe_session_id: session.id,
-        total_amount: total,
+        total_amount: totalAmount,
         currency: "eur",
         status: "pending",
         metadata: {
-          items: items,
+          items: ids,
         },
       });
 

@@ -5,7 +5,7 @@ import { UserRole } from "@prisma/client";
 import { getEnrolledCourseIds } from "@/lib/openbadges/enrollment";
 
 export async function GET(request: Request) {
-  const auth = requireRole(request, [UserRole.EARNER, UserRole.ADMIN, UserRole.SUPER_ADMIN]);
+  const auth = await requireRole(request, [UserRole.EARNER, UserRole.ADMIN, UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   const badgeClasses = await prisma.badgeClass.findMany({

@@ -9,7 +9,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<RouteParams> },
 ) {
-  const auth = requireRole(request, [UserRole.EARNER]);
+  const auth = await requireRole(request, [UserRole.EARNER]);
   if (!auth.ok) return auth.response;
 
   const { badgeClassId } = await context.params;

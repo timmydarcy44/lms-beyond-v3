@@ -7,6 +7,8 @@ import {
   type CatalogImportResult,
 } from "@/lib/training-courses/import-catalog";
 import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,8 @@ const SELECT_SLUG = "id, slug";
  * Upsert sur `slug`. Ne force pas cover_url à null.
  */
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
   }

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { UserRole } from "@prisma/client";
-import { getRequestUser } from "@/lib/auth/require-role";
 import { getServerClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
 export type EarnerSessionContext = {
@@ -42,30 +41,32 @@ export async function resolveEarnerContextFromSession(): Promise<EarnerSessionCo
   };
 }
 
-export async function requireEarnerSession(request: NextRequest) {
-  const session = await resolveEarnerContextFromSession();
-  const headerUser = getRequestUser(request);
+export async function requireEarnerSession(_request: NextRequest) {
+  const supabase = await getServerClient();
+  if (!supabase) {
+    return {
+      ok: false as const,
+      response: NextResponse.json({ error: "Service indisponible" }, { status: 503 }),
+    };
+  }
+  const { data: authData } = await supabase.auth.getUser();
+  if (!authData?.user?.id) {
+    return {
+      ok: false as const,
+      response: NextResponse.json({ error: "Non authentifié" }, { status: 401 }),
+    };
+  }
 
+  const session = await resolveEarnerContextFromSession();
   if (session) {
     return {
       ok: true as const,
       user: {
         id: session.userId,
-        orgId:
-          headerUser?.orgId && session.orgIds.includes(headerUser.orgId)
-            ? headerUser.orgId
-            : session.orgId,
+        orgId: session.orgId,
         role: session.role,
       },
       orgIds: session.orgIds,
-    };
-  }
-
-  if (headerUser) {
-    return {
-      ok: true as const,
-      user: headerUser,
-      orgIds: [headerUser.orgId].filter(Boolean),
     };
   }
 

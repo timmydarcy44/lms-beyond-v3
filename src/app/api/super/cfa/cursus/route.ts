@@ -5,6 +5,8 @@ import { resolveSchoolIdForEcoleDashboard } from "@/lib/auth/school-access";
 import { getSession } from "@/lib/auth/session";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +51,8 @@ function personName(row: { full_name?: string | null; first_name?: string | null
 }
 
 export async function GET() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const ctx = await authorize();
   if ("error" in ctx) return ctx.error;
   const { db, schoolId } = ctx;
@@ -167,6 +171,8 @@ async function enrollInCourses(db: Db, userId: string, courseIds: string[]) {
 }
 
 export async function POST(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const ctx = await authorize();
   if ("error" in ctx) return ctx.error;
   const { db, schoolId } = ctx;

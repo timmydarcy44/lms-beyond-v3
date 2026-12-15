@@ -3,10 +3,14 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { mapAccountManagerRow } from "@/lib/control/account-managers";
 import { notifyAccountManagerWelcome } from "@/lib/email/account-manager-assigned";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
   }
@@ -68,6 +72,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const supabase = await getServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user || !(await isSuperAdmin())) {

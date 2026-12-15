@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { parseContributorProfile, withContributorProfile } from "@/lib/expert/contributor-profile";
 import { getServiceRoleClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 const BUCKETS = ["Public", "public", "avatars"] as const;
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/svg+xml"] as const;
@@ -72,6 +74,8 @@ async function saveLogo(id: string, companyLogoUrl: string | null) {
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
   const { id } = await params;
   const form = await request.formData().catch(() => null);
@@ -88,6 +92,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 }
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
   const { id } = await params;
   return saveLogo(id, null);

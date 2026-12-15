@@ -3,6 +3,7 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { sendResourceAccessEmail } from "@/lib/emails/send-resource-access";
 import { JESSICA_CONTENTIN_EMAIL } from "@/lib/jessica-contentin/studio-config";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import {
   assignJessicaCourseToUser,
   catalogItemsTableExists,
@@ -13,6 +14,8 @@ import {
 } from "@/lib/jessica-contentin/sync-jessica-catalog";
 
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   console.log("[admin/assign-resource] POST request received");
   try {
     console.log("[admin/assign-resource] Checking super admin access...");

@@ -187,6 +187,10 @@ function negotiateOpenBadgeDocument(request: NextRequest) {
 async function runMiddleware(request: NextRequest) {
   const impersonation = await impersonationBlock(request);
   if (impersonation) return impersonation;
+  const apiPath = request.nextUrl.pathname;
+  if (apiPath.startsWith("/api/test/") || apiPath === "/api/test") {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   if (request.nextUrl.pathname.startsWith("/api")) return NextResponse.next();
   const badgeDocument = negotiateOpenBadgeDocument(request);
   if (badgeDocument) return badgeDocument;

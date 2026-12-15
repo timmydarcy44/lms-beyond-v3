@@ -3,10 +3,14 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { generateSurMesureAutofill } from "@/lib/training-courses/surmesure-autofill";
 import { loadSurMesureOrgContext } from "@/lib/training-courses/surmesure-org-context";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId } = await context.params;
   const supabase = await getServerClient();
   const { data: auth } = await supabase.auth.getUser();

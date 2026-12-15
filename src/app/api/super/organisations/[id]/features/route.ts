@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { writeOrganizationFeature } from "@/lib/queries/organization-features";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 const FEATURE_TO_ACCESS_FIELD: Record<string, string> = {
   beyond_lms: "access_lms",
@@ -15,6 +17,8 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const isAdmin = await isSuperAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });

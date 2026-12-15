@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, resolveAndApplyDatabaseUrl } from "@/lib/prisma";
-import { getRequestUser, requireRole } from "@/lib/auth/require-role";
-import { isSuperAdmin } from "@/lib/auth/super-admin";
+import { requireRole } from "@/lib/auth/require-role";
 import { BadgeClassStatus } from "@prisma/client";
 import { UserRole } from "@/lib/auth/user-role";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import {
   canUseOpenBadgesSupabaseRepo,
   getBadgeClassViaSupabase,
@@ -26,12 +26,10 @@ export async function PATCH(
   request: NextRequest,
   { params }: RouteParams,
 ) {
-  const headerUser = getRequestUser(request);
-  const superAdmin = await isSuperAdmin();
-  if (!superAdmin) {
-    const auth = requireRole(request, [UserRole.SUPER_ADMIN]);
-    if (!auth.ok) return auth.response;
-  }
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
+  const auth = await requireRole(request, [UserRole.SUPER_ADMIN]);
+  if (!auth.ok) return auth.response;
 
   const payload = await request.json();
   const { id } = await params;
@@ -42,8 +40,7 @@ export async function PATCH(
 
   const orgId =
     (typeof payload.organizationId === "string" ? payload.organizationId.trim() : "")
-    || headerUser?.orgId
-    || request.headers.get("x-org-id")
+    || auth.user.orgId
     || "";
 
   if (canUseOpenBadgesSupabaseRepo()) {

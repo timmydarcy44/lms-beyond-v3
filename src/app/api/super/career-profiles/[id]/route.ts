@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -10,6 +12,8 @@ function parseStringArray(value: unknown): string[] {
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const isAdmin = await isSuperAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
@@ -60,6 +64,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(_request: NextRequest, context: RouteContext) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const isAdmin = await isSuperAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });

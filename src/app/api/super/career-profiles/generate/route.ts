@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { generateCareerProfileWithAi } from "@/lib/career-profiles/generate-career-profile-ai";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const isAdmin = await isSuperAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });

@@ -4,11 +4,15 @@ import { requireRole } from "@/lib/auth/require-role";
 import { UserRole } from "@/lib/auth/user-role";
 import { getOpenAIClient } from "@/lib/ai/openai-client";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const orgId = request.headers.get("x-org-id");
   if (!orgId) return NextResponse.json({ error: "MISSING_ORG_ID" }, { status: 400 });
-  const auth = requireRole(request, [UserRole.SUPER_ADMIN]);
+  const auth = await requireRole(request, [UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   const body = (await request.json().catch(() => null)) as { name?: string; domain?: string | null; description?: string } | null;

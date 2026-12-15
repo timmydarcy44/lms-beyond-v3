@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 /**
  * Lier automatiquement le PDF au guide du sommeil
  * POST /api/admin/link-sleep-guide-pdf
  */
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     const resourceId = "f2a961f4-bc0e-49cd-b683-ad65e834213b"; // ID de la ressource "Guide pratique : comprendre et résoudre les problématiques de sommeil"
     

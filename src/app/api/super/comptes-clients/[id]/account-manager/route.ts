@@ -3,10 +3,14 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { notifyAccountManagerAssigned } from "@/lib/email/account-manager-assigned";
 import { buildActivityRow } from "@/lib/control/policy";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id } = await context.params;
   const supabase = await getServerClient();
   const { data } = await supabase.auth.getUser();

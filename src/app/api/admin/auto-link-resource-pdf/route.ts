@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 const JESSICA_CONTENTIN_EMAIL = "contentin.cabinet@gmail.com";
 
@@ -9,6 +11,8 @@ const JESSICA_CONTENTIN_EMAIL = "contentin.cabinet@gmail.com";
  * Body: { resourceId: string, fileName?: string }
  */
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     const body = await request.json();
     const { resourceId, fileName } = body;

@@ -6,6 +6,8 @@ import { requireRole } from "@/lib/auth/require-role";
 import { UserRole } from "@/lib/auth/user-role";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { uploadBuffer } from "@/lib/storage/s3";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/svg+xml"] as const;
 
@@ -96,10 +98,12 @@ async function uploadToSupabase(params: {
 }
 
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!request.headers.get("x-org-id")) {
     return NextResponse.json({ ok: false, error: "MISSING_ORG_ID" }, { status: 400 });
   }
-  const auth = requireRole(request, [UserRole.SUPER_ADMIN]);
+  const auth = await requireRole(request, [UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   try {

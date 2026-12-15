@@ -9,6 +9,8 @@ import {
   type JessicaAttestationCivility,
 } from "@/lib/jessica-contentin/jessica-attestation-shared";
 import { sendJessicaResendEmail } from "@/lib/jessica-contentin/jessica-resend";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type Body = {
   email?: string;
@@ -23,6 +25,8 @@ type Body = {
 };
 
 export async function POST(req: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const user = await assertJessicaAdmin();
   if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 

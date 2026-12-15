@@ -8,6 +8,8 @@ import { impersonationSecret, signImpersonationToken } from "@/lib/control/token
 import { sendEmail } from "@/lib/email/resend-client";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { publicAppUrl } from "@/lib/env";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,8 @@ const READ_MS = 8 * 60 * 60 * 1000;
 const WRITE_MS = 30 * 60 * 1000;
 
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const supabase = await getServerClient();
   const { data } = await supabase.auth.getUser();
   const user = data.user;

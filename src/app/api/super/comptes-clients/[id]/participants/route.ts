@@ -3,6 +3,8 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getAccountParticipants } from "@/lib/control/account-participants";
 import { buildActivityRow } from "@/lib/control/policy";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -16,6 +18,8 @@ const empty = (error: string, status: number) =>
   );
 
 export async function GET(_req: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     const allowed = await isSuperAdmin().catch(() => false);
     if (!allowed) return empty("Accès refusé", 403);
@@ -37,6 +41,8 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
 
 /** Rattacher des participants de dossiers à un membre existant (profile_id). */
 export async function POST(req: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const supabase = await getServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user || !(await isSuperAdmin())) {

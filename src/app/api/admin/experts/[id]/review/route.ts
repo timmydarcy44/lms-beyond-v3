@@ -14,6 +14,8 @@ import { EXPERT_NEXT_PATH } from "@/lib/expert/signup-redirect";
 import { publicAppUrl } from "@/lib/env";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { nextExpertSlug, slugifyExpertName } from "@/lib/expert/public-slug";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type ReviewAction = "approve" | "reject" | "needs_info";
 
@@ -21,6 +23,8 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   let auth = await requireEdgeAdmin();
   if (!auth.ok) {
     const client = await getServerClient();

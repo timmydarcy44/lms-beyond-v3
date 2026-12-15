@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import Stripe from "stripe";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 const getStripe = () => {
   const secretKey = process.env.STRIPE_SECRET_KEY;
@@ -14,6 +16,8 @@ const getStripe = () => {
 };
 
 export async function POST(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     // Vérifier que l'utilisateur est super admin
     const isSuper = await isSuperAdmin();

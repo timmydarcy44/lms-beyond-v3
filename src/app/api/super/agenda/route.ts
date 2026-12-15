@@ -4,10 +4,14 @@ import { agendaTodayKey } from "@/lib/control/agenda/dates";
 import { countLateAgendaActions, loadAgendaBoard } from "@/lib/control/agenda/load";
 import { upsertAgendaEvent } from "@/lib/control/agenda/mutations";
 import { requireAgendaAdmin } from "@/app/api/super/agenda/auth";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const auth = await requireAgendaAdmin(request);
   if (auth.error || !auth.user) return auth.error;
   const url = new URL(request.url);
@@ -23,6 +27,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     const auth = await requireAgendaAdmin(request);
     if (auth.error || !auth.user) return auth.error;

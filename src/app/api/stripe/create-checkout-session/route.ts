@@ -1,5 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { getServerClient } from "@/lib/supabase/server";
+import { getServerClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
 export const dynamic = 'force-dynamic';
 
@@ -21,11 +21,12 @@ function getStripeClient() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { itemId, itemType, itemTitle, price } = body;
-
-    if (!itemId || !itemType || !itemTitle || price === undefined) {
+    const itemId = typeof body.itemId === "string" ? body.itemId.trim() : "";
+    const rawQty = Number(body.quantity ?? 1);
+    const quantity = Number.isInteger(rawQty) && rawQty >= 1 && rawQty <= 10 ? rawQty : 0;
+    if (!itemId || !quantity) {
       return NextResponse.json(
-        { error: "Paramètres manquants" },
+        { error: "Identifiant produit et quantité (1–10) requis" },
         { status: 400 }
       );
     }
@@ -44,7 +45,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Vérifier que Stripe est configuré
+    const catalogDb = (await getServiceRoleClientOrFallback()) ?? supabase;
+    const { data: catalogItem } = await catalogDb
+      .from("catalog_items")
+      .select("id, title, price, content_type")
+      .eq("id", itemId)
+      .maybeSingle();
+    const unitAmount = Math.round(Number(catalogItem?.price ?? NaN) * 100);
+    if (!catalogItem || !Number.isFinite(unitAmount) || unitAmount < 1) {
+      return NextResponse.json({ error: "Produit introuvable" }, { status: 400 });
+    }
+    const itemTitle = String(catalogItem.title ?? "Produit");
+    const itemType = String(catalogItem.content_type ?? "parcours");
+
     const stripe = getStripeClient();
     if (!stripe) {
       return NextResponse.json(
@@ -53,7 +66,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Créer la session de paiement Stripe
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001";
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -63,11 +75,11 @@ export async function POST(request: NextRequest) {
             currency: "eur",
             product_data: {
               name: itemTitle,
-              description: `${itemType === "ressource" ? "Ressource" : itemType === "test" ? "Test" : itemType === "module" ? "Module" : "Parcours"}: ${itemTitle}`,
+              description: `${itemType}: ${itemTitle}`,
             },
-            unit_amount: Math.round(price * 100), // Stripe utilise les centimes
+            unit_amount: unitAmount,
           },
-          quantity: 1,
+          quantity,
         },
       ],
       mode: "payment",

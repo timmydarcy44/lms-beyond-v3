@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { JESSICA_CONTENTIN_EMAIL } from "@/lib/jessica-contentin/studio-config";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import {
   JESSICA_INVOICE_SECTION_TITLE_DEFAULT,
   type JessicaInvoiceLineItem,
@@ -49,6 +50,8 @@ function parseLineItems(raw: unknown): JessicaInvoiceLineItem[] {
 }
 
 export async function GET() {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const user = await assertJessicaAdmin();
   if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 
@@ -69,6 +72,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const user = await assertJessicaAdmin();
   if (!user) return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
 

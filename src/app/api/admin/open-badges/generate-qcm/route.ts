@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getOpenAIClient } from "@/lib/ai/openai-client";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import {
   createEmptyQcmQuestion,
   type QcmQuestion,
@@ -55,6 +56,8 @@ function mapToQcmQuestions(rows: GeneratedRow[]): QcmQuestion[] {
 }
 
 export async function POST(request: Request) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }

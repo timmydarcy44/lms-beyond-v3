@@ -3,12 +3,16 @@ import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { invoicePdfFilename } from "@/lib/billing/invoice-pdf";
 import { loadStaffInvoicePdf } from "@/lib/billing/issue-org-invoice";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string; invoiceId: string }> };
 
 export async function GET(_request: Request, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId, invoiceId } = await context.params;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });

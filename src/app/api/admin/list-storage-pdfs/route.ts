@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 /**
  * Lister tous les PDFs disponibles dans Supabase Storage
  * GET /api/admin/list-storage-pdfs?bucket=Public
  */
 export async function GET(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     const { searchParams } = new URL(request.url);
     const bucketName = searchParams.get("bucket") || "Public";

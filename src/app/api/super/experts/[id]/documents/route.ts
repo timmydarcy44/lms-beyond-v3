@@ -7,6 +7,8 @@ import {
   type ExpertDocumentMeta,
 } from "@/lib/expert/expert-registration-meta";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 export const runtime = "nodejs";
 /** Upload direct storage : on ne lit plus le fichier dans la fonction (limite body Vercel). */
@@ -136,6 +138,8 @@ async function registerDocument(params: {
  * - FormData legacy → petits fichiers (< 4,5 Mo typiquement)
  */
 export async function POST(request: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
   }
@@ -331,6 +335,8 @@ export async function POST(request: NextRequest, ctx: Ctx) {
 
 /** Supprime un document (table + references + storage si possible). */
 export async function DELETE(request: NextRequest, ctx: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) {
     return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
   }

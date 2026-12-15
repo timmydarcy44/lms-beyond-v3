@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 /**
  * Vérifier si une ressource a un PDF associé
  * GET /api/admin/check-resource-pdf?resourceId=xxx
  */
 export async function GET(request: NextRequest) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   try {
     const { searchParams } = new URL(request.url);
     const resourceId = searchParams.get("resourceId") || "f2a961f4-bc0e-49cd-b683-ad65e834213b";

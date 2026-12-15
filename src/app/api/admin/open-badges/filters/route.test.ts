@@ -7,6 +7,16 @@ const { mockBadgeFindMany, mockUserFindMany } = vi.hoisted(() => ({
   mockUserFindMany: vi.fn(),
 }));
 
+vi.mock("@/lib/auth/require-super-admin", () => ({
+  requireSuperAdmin: vi.fn(async () => ({ ok: true, user: { id: "user-1", email: "admin@test.local" } })),
+}));
+vi.mock("@/lib/auth/require-role", () => ({
+  getRequestUser: () => null,
+  requireRole: vi.fn(async (_req, roles = []) => ({
+    ok: true,
+    user: { id: "user-1", orgId: "org-1", role: roles[0] || "SUPER_ADMIN" },
+  })),
+}));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     badgeClass: {

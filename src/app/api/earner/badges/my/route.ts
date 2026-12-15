@@ -11,7 +11,7 @@ const normalizeStatus = (status: string, issued: boolean) => {
 };
 
 export async function GET(request: Request) {
-  const auth = requireRole(request, [UserRole.EARNER, UserRole.ADMIN, UserRole.SUPER_ADMIN]);
+  const auth = await requireRole(request, [UserRole.EARNER, UserRole.ADMIN, UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   const assessments = await prisma.assessment.findMany({

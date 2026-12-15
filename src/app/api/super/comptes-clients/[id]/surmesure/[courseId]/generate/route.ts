@@ -8,6 +8,7 @@ import {
   formatOrgContextForPrompt,
   loadSurMesureOrgContext,
 } from "@/lib/training-courses/surmesure-org-context";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import {
   densityTargetsForDuration,
   describeDensityForPrompt,
@@ -59,6 +60,8 @@ function programSchema(targets: ReturnType<typeof densityTargetsForDuration>) {
 type Ctx = { params: Promise<{ id: string; courseId: string }> };
 
 export async function POST(request: NextRequest, context: Ctx) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const { id: orgId, courseId } = await context.params;
   const supabase = await getServerClient();
   const { data: auth } = await supabase.auth.getUser();

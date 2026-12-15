@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { getServiceRoleClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 const BUCKETS = ["Public", "public", "avatars"] as const;
 const TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -31,6 +33,8 @@ async function uploadPhoto(userId: string, file: File): Promise<string> {
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   if (!(await isSuperAdmin())) return NextResponse.json({ error: "Accès non autorisé" }, { status: 403 });
   const { id } = await params;
   const form = await request.formData().catch(() => null);

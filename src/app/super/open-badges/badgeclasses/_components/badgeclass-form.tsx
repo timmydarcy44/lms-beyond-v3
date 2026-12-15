@@ -162,8 +162,6 @@ type BadgeClassRecord = {
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "";
 
 const createHeaders = (auth: AuthHeaders, orgId: string) => ({
-  "x-user-id": auth.userId,
-  "x-user-role": auth.userRole,
   "x-org-id": orgId,
 });
 

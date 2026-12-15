@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/require-role";
 import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 import { UserRole } from "@prisma/client";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 type CourseRow = {
   id: string;
@@ -31,7 +33,9 @@ function asCourse(row: CourseRow, source: "org" | "lms") {
 }
 
 export async function GET(request: Request) {
-  const auth = requireRole(request, [UserRole.SUPER_ADMIN]);
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
+  const auth = await requireRole(request, [UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   const url = new URL(request.url);

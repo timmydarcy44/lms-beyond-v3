@@ -4,6 +4,8 @@ import { requireRole } from "@/lib/auth/require-role";
 import { AssessmentStatus } from "@prisma/client";
 import { UserRole } from "@/lib/auth/user-role";
 import { getBaseUrl } from "@/lib/openbadges/urls";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+
 
 const allowedStatuses = new Set([
   "SUBMITTED",
@@ -13,7 +15,9 @@ const allowedStatuses = new Set([
 ]);
 
 export async function GET(request: Request) {
-  const auth = requireRole(request, [UserRole.ADMIN, UserRole.SUPER_ADMIN]);
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
+  const auth = await requireRole(request, [UserRole.ADMIN, UserRole.SUPER_ADMIN]);
   if (!auth.ok) return auth.response;
 
   const url = new URL(request.url);

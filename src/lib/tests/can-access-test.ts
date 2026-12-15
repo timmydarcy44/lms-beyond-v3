@@ -32,6 +32,24 @@ export async function userMayAccessTest(
       .eq("catalog_item_id", itemId)
       .maybeSingle();
     if (access) return true;
+
+    const { data: memberships } = await db
+      .from("org_memberships")
+      .select("org_id")
+      .eq("user_id", userId)
+      .limit(50);
+    const orgIds = (memberships ?? [])
+      .map((row) => String((row as { org_id?: string }).org_id ?? "").trim())
+      .filter(Boolean);
+    if (orgIds.length) {
+      const { data: orgAccess } = await db
+        .from("catalog_access")
+        .select("id")
+        .eq("catalog_item_id", itemId)
+        .in("organization_id", orgIds)
+        .limit(1);
+      if (orgAccess && orgAccess.length > 0) return true;
+    }
   }
 
   const { data: sa } = await db

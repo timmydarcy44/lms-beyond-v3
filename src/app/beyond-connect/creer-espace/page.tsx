@@ -122,38 +122,23 @@ export default function CreerEspacePage() {
       if (signupData?.user) {
         const userId = signupData.user.id;
 
-        // Onboarding Entreprise (profiles + companies)
-        const { data: company, error: companyError } = await supabase
-          .from("companies")
-          .insert({
-            name: companyName,
-          })
-          .select("id")
-          .maybeSingle();
-        if (companyError) {
-          console.error("Erreur Supabase companies:", companyError.message, (companyError as any).details);
-          throw companyError;
-        }
-        const newCompanyId = (company as any)?.id ?? null;
-        if (!newCompanyId) {
-          throw new Error("Impossible de créer la compagnie.");
-        }
-
-        const { error: profileError } = await supabase.from("profiles").upsert(
-          {
-            id: userId,
-            email,
+        const provision = await fetch("/api/beyond-connect/provision-hr-profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            company_name: companyName,
             first_name: contactFirstName,
             last_name: contactLastName,
             phone,
-            role: "admin_hr",
-            company_id: newCompanyId,
-          },
-          { onConflict: "id" },
-        );
-        if (profileError) {
-          console.error("Erreur Supabase profiles:", profileError.message, (profileError as any).details);
-          throw profileError;
+          }),
+        });
+        const provisionPayload = await provision.json().catch(() => ({}));
+        if (!provision.ok) {
+          throw new Error(String((provisionPayload as { error?: string }).error ?? "Profil RH non créé"));
+        }
+        const newCompanyId = String((provisionPayload as { company_id?: string }).company_id ?? "").trim();
+        if (!newCompanyId) {
+          throw new Error("Impossible de créer la compagnie.");
         }
 
         const offerText = validatedOfferText || aiOfferDraft;

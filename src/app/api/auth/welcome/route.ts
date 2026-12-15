@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveDashboardSpaces, type ProfileRoutingInput } from "@/lib/auth/dashboard-routing";
 import { resolveDestinationFromProfile } from "@/lib/auth/post-login-redirect";
-import { isSuperAdminEmailAllowlisted } from "@/lib/auth/super-admin-email-allowlist";
+import { isListedSuperAdminUser } from "@/lib/auth/super-admins-table";
 import { isUuid } from "@/lib/ids/uuid";
 import { pickPostLoginDestination } from "@/lib/auth/pick-post-login-destination";
 import {
@@ -61,11 +61,9 @@ export async function GET(request: Request) {
 
     const service = await getServiceRoleClientOrFallback();
     if (!service) {
-      if (isSuperAdminEmailAllowlisted(emailValue)) {
-        return NextResponse.json(payload({ userId, firstName: null, destination: "/super" }));
-      }
       return NextResponse.json({ error: "Nous n’avons pas trouvé votre espace." }, { status: 503 });
     }
+    const listedSuper = await isListedSuperAdminUser(service, user.id);
 
     const firstTry = await service.from("profiles").select(PROFILE_SELECT).eq("id", user.id).maybeSingle();
     const profileRes = firstTry.error
@@ -112,7 +110,7 @@ export async function GET(request: Request) {
       role_type: profile?.role_type,
       company_id: profile?.company_id,
       email: loginEmail || profile?.email || emailValue,
-    });
+    }, listedSuper);
     let hrefs: string[] = [];
     try {
       const { spaces } = await resolveDashboardSpaces(service, user.id, emailValue, profile);
@@ -127,12 +125,12 @@ export async function GET(request: Request) {
       hrefs,
       requested,
       lastUsed: last,
-      isSuperAdmin: isSuperAdminEmailAllowlisted(loginEmail) || isSuperAdminEmailAllowlisted(profile?.email),
+      isSuperAdmin: listedSuper,
     });
 
     const resolved =
       destination ??
-      (isSuperAdminEmailAllowlisted(loginEmail) ? "/super" : "/dashboard");
+      (listedSuper ? "/super" : "/dashboard");
 
     const createdAt = Date.parse(String(profile?.created_at || user.created_at || ""));
     const returning = Number.isFinite(createdAt) && Date.now() - createdAt > 12 * 60 * 60 * 1000;
@@ -151,7 +149,7 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("[auth/welcome]", error);
     if (userId) {
-      const dest = isSuperAdminEmailAllowlisted(emailValue) ? "/super" : "/dashboard";
+      const dest = "/dashboard";
       return NextResponse.json(payload({ userId, firstName: null, destination: dest }));
     }
     return NextResponse.json({ error: "Nous n’avons pas trouvé votre espace." }, { status: 500 });

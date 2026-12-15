@@ -1,6 +1,5 @@
 import { isCarePatientAccount } from "@/lib/auth/post-login-redirect";
 import { profileRolesIndicateSchoolDashboard } from "@/lib/auth/school-access";
-import { isSuperAdminEmailAllowlisted } from "@/lib/auth/super-admin-email-allowlist";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type DashboardSpace = {
@@ -218,28 +217,25 @@ export async function resolveDashboardSpaces(
   email: string | null | undefined,
   profile: ProfileRoutingInput | null,
 ): Promise<{ spaces: DashboardSpace[]; isDemo: boolean }> {
-  const emailNorm = String(email ?? profile?.email ?? "").trim().toLowerCase();
   const roleKeys = collectProfileRoleKeys(profile);
   const isDemo = roleKeys.includes("demo");
 
-  if (isCarePatientAccount(profile?.role, profile?.role_type) && !isSuperAdminEmailAllowlisted(emailNorm)) {
+  const { data: superRow } = await service
+    .from("super_admins")
+    .select("user_id")
+    .eq("user_id", userId)
+    .eq("is_active", true)
+    .maybeSingle();
+  const listedSuper = Boolean(superRow);
+
+  if (isCarePatientAccount(profile?.role, profile?.role_type) && !listedSuper) {
     return { spaces: [SPACE_BY_KEY.patient], isDemo: false };
   }
 
   const spaces: DashboardSpace[] = [];
   const seen = new Set<string>();
 
-  if (isSuperAdminEmailAllowlisted(emailNorm)) {
-    addSpace(spaces, seen, "super_admin");
-  } else {
-    const { data: superRow } = await service
-      .from("super_admins")
-      .select("user_id")
-      .eq("user_id", userId)
-      .eq("is_active", true)
-      .maybeSingle();
-    if (superRow) addSpace(spaces, seen, "super_admin");
-  }
+  if (listedSuper) addSpace(spaces, seen, "super_admin");
 
   for (const space of spacesFromRoleKeys(roleKeys, profile)) {
     if (!seen.has(space.href)) {

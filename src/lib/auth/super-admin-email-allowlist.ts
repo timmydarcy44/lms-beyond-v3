@@ -18,9 +18,7 @@ function parseSuperAdminEmailsFromEnv(): string[] {
     .filter(Boolean);
 }
 
-export function isSuperAdminEmailAllowlisted(email: string | null | undefined): boolean {
-  const norm = email?.trim().toLowerCase();
-  if (!norm) return false;
-  if (BUILTIN_SUPER_ADMIN_EMAILS.has(norm)) return true;
-  return parseSuperAdminEmailsFromEnv().includes(norm);
+/** Ne plus utiliser pour un droit. Source unique : table `super_admins`. */
+export function isSuperAdminEmailAllowlisted(_email: string | null | undefined): boolean {
+  return false;
 }

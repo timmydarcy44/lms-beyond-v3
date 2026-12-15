@@ -6,7 +6,7 @@ import {
   isClubDashboardPath,
   isPartenaireDashboardPath,
 } from "@/lib/auth/beyond-center-host";
-import { isSuperAdminEmailAllowlisted } from "@/lib/auth/super-admin-email-allowlist";
+import { isListedSuperAdminUser } from "@/lib/auth/super-admins-table";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { afterSuccessfulAuth } from "@/lib/cfa/sync-tutor-assignment";
 import { pickPostLoginDestination } from "@/lib/auth/pick-post-login-destination";
@@ -52,12 +52,12 @@ export async function POST(request: Request) {
     profile = rows.find((row) => String(row.id ?? "") === user.id) ?? rows[0] ?? null;
   }
 
+  const listedSuper = await isListedSuperAdminUser(service, user.id);
   const host = request.headers.get("host");
   const clubPartenaireEnabled =
     canServeClubPartenaireDashboards(host) ||
-    isSuperAdminEmailAllowlisted(loginEmail) ||
+    listedSuper ||
     isJadeDemoEmail(loginEmail) ||
-    isSuperAdminEmailAllowlisted(profile?.email) ||
     isJadeDemoEmail(profile?.email);
   const isClubPartenaireHref = (href: string) =>
     isClubDashboardPath(href) || isPartenaireDashboardPath(href);
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     role_type: profile?.role_type,
     company_id: profile?.company_id,
     email: loginEmail || profile?.email || emailValue,
-  });
+  }, listedSuper);
   if (roleDestination && (clubPartenaireEnabled || !isClubPartenaireHref(roleDestination))) {
     return NextResponse.json({ destination: roleDestination });
   }
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
     roleDestination: null,
     hrefs: visibleSpaces.map((space) => space.href),
     lastUsed: lastSpaceFromCookieHeader(request.headers.get("cookie")),
-    isSuperAdmin: isSuperAdminEmailAllowlisted(loginEmail) || isSuperAdminEmailAllowlisted(profile?.email),
+    isSuperAdmin: listedSuper,
   });
   return NextResponse.json({ destination: destination ?? "/dashboard" });
 }

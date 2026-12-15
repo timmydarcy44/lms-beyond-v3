@@ -1,6 +1,5 @@
 "use server";
 
-import { isSuperAdminEmailAllowlisted } from "@/lib/auth/super-admin-email-allowlist";
 import { getServerClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 
 /**
@@ -22,13 +21,6 @@ export async function isSuperAdmin(): Promise<boolean> {
         console.log("[super-admin] No authenticated user:", authError);
       }
       return false;
-    }
-
-    if (isSuperAdminEmailAllowlisted(authData.user.email)) {
-      if (process.env.NODE_ENV !== "production") {
-        console.log("[super-admin] User IS a super admin (email allowlist)");
-      }
-      return true;
     }
 
     if (process.env.NODE_ENV !== "production") {

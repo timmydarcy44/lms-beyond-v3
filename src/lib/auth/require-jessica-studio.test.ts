@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { JESSICA_STUDIO_ORG_ID } from "@/lib/jessica-contentin/studio-config";
 
 const getUser = vi.fn();
-const membershipMaybe = vi.fn();
-const profileMaybe = vi.fn();
+const maybeSingle = vi.fn();
 
 vi.mock("@/lib/supabase/server", () => ({
   getServerClient: vi.fn(async () => ({
@@ -11,20 +9,14 @@ vi.mock("@/lib/supabase/server", () => ({
   })),
   getServiceRoleClientOrFallback: vi.fn(async () => ({
     from: (table: string) => {
-      if (table === "org_memberships") {
-        return {
-          select: () => ({
-            eq: () => ({
-              eq: () => ({
-                limit: () => ({ maybeSingle: membershipMaybe }),
-              }),
-            }),
-          }),
-        };
+      if (table !== "jessica_studio_staff") {
+        throw new Error(`unexpected table ${table}`);
       }
       return {
         select: () => ({
-          eq: () => ({ maybeSingle: profileMaybe }),
+          eq: () => ({
+            eq: () => ({ maybeSingle }),
+          }),
         }),
       };
     },
@@ -37,8 +29,7 @@ describe("requireJessicaStudio", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getUser.mockResolvedValue({ data: { user: null } });
-    membershipMaybe.mockResolvedValue({ data: null });
-    profileMaybe.mockResolvedValue({ data: null });
+    maybeSingle.mockResolvedValue({ data: null, error: null });
   });
 
   it("anonymous → 401", async () => {
@@ -47,20 +38,23 @@ describe("requireJessicaStudio", () => {
     if (!gate.ok) expect(gate.response.status).toBe(401);
   });
 
-  it("other user → 403", async () => {
+  it("learner / org member without staff row → 403", async () => {
     getUser.mockResolvedValue({
-      data: { user: { id: "other", email: "other@example.com" } },
+      data: { user: { id: "learner-1", email: "eleve@example.com" } },
     });
     const gate = await requireJessicaStudio();
     expect(gate.ok).toBe(false);
     if (!gate.ok) expect(gate.response.status).toBe(403);
   });
 
-  it("Jessica org member → OK", async () => {
+  it("staff row → OK", async () => {
     getUser.mockResolvedValue({
-      data: { user: { id: "jessica", email: "contentin.cabinet@gmail.com" } },
+      data: { user: { id: "fcdc770d-4474-43ae-97d6-e70ef7e58779", email: "contentin.cabinet@gmail.com" } },
     });
-    membershipMaybe.mockResolvedValue({ data: { org_id: JESSICA_STUDIO_ORG_ID } });
+    maybeSingle.mockResolvedValue({
+      data: { user_id: "fcdc770d-4474-43ae-97d6-e70ef7e58779" },
+      error: null,
+    });
     const gate = await requireJessicaStudio();
     expect(gate.ok).toBe(true);
   });

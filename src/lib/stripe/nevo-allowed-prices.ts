@@ -2,6 +2,7 @@
 export function nevoAllowedPriceIds(): Set<string> {
   const raw = [
     process.env.NEVO_STRIPE_ALLOWED_PRICE_IDS,
+    process.env.NEVO_STRIPE_LEGACY_PRICE_IDS,
     process.env.NEVO_STRIPE_ANNUAL_PRICE_ID,
     process.env.NEVO_STRIPE_MONTHLY_PRICE_ID,
     process.env.NEXT_PUBLIC_STRIPE_ANNUAL_PRICE_ID,

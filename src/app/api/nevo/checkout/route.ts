@@ -1,7 +1,8 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { getServerClient } from "@/lib/supabase/server";
+import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import { getStripeClient } from "@/lib/stripe/client";
 import { isNevoPriceIdAllowed } from "@/lib/stripe/nevo-allowed-prices";
+import { nevoWebhookTableReady } from "@/lib/stripe/nevo-webhook-ready";
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,6 +15,10 @@ export async function POST(request: NextRequest) {
     const supabase = await getServerClient();
     if (!supabase) {
       return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
+    }
+    const eventsDb = getServiceRoleClient() ?? supabase;
+    if (!(await nevoWebhookTableReady(eventsDb))) {
+      return NextResponse.json({ error: "Paiement temporairement indisponible" }, { status: 503 });
     }
 
     const {

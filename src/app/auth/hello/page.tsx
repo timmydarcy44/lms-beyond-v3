@@ -13,6 +13,7 @@ import {
   safeWelcomeNext,
   WELCOME_EXIT_MS,
   WELCOME_MIN_MS,
+  WELCOME_PREVIEW_INOLYA,
   WELCOME_SLOW_MS,
 } from "@/lib/auth/welcome-space";
 import { markPageEnterSkip } from "@/lib/ui/page-enter";
@@ -24,6 +25,7 @@ type WelcomePayload = {
   firstName: string | null;
   initials: string;
   avatarUrl: string | null;
+  orgLogoUrl: string | null;
   returning: boolean;
   destination: string;
   spaceLabel: string;
@@ -48,6 +50,7 @@ function HelloInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requested = useMemo(() => safeWelcomeNext(searchParams.get("next")), [searchParams]);
+  const previewInolya = searchParams.get("preview") === WELCOME_PREVIEW_INOLYA.key;
   const [payload, setPayload] = useState<WelcomePayload | null>(null);
   const [progress, setProgress] = useState(8);
   const [holding, setHolding] = useState(false);
@@ -64,6 +67,21 @@ function HelloInner() {
   }, []);
 
   useEffect(() => {
+    if (previewInolya) {
+      setPayload({
+        userId: "preview-inolya",
+        firstName: WELCOME_PREVIEW_INOLYA.firstName,
+        initials: WELCOME_PREVIEW_INOLYA.initials,
+        avatarUrl: null,
+        orgLogoUrl: WELCOME_PREVIEW_INOLYA.orgLogoUrl,
+        returning: true,
+        destination: "/dashboard/entreprise",
+        spaceLabel: WELCOME_PREVIEW_INOLYA.spaceLabel,
+      });
+      setProgress(100);
+      return;
+    }
+
     let cancelled = false;
     const started = Date.now();
     const slowTimer = window.setTimeout(() => {
@@ -93,7 +111,7 @@ function HelloInner() {
           credentials: "include",
           headers: authHeaders,
         });
-        const json = (await response.json().catch(() => ({}))) as WelcomePayload & { error?: string };
+        const json = (await response.json().catch(() => ({}))) as Partial<WelcomePayload> & { error?: string };
         let dest = response.ok ? safeInternalPath(json.destination) : null;
         if (!dest) {
           console.error("[auth/hello] welcome failed", json.error || response.status);
@@ -116,6 +134,7 @@ function HelloInner() {
             firstName: json.firstName ?? null,
             initials: json.initials ?? "B",
             avatarUrl: json.avatarUrl ?? null,
+            orgLogoUrl: json.orgLogoUrl ?? null,
             returning,
             destination: dest,
             spaceLabel: json.spaceLabel ?? "",
@@ -138,7 +157,7 @@ function HelloInner() {
       cancelled = true;
       window.clearTimeout(slowTimer);
     };
-  }, [requested, reducedMotion, router]);
+  }, [previewInolya, requested, reducedMotion, router]);
 
   return (
     <WelcomeTransition
@@ -146,6 +165,7 @@ function HelloInner() {
       returning={payload?.returning ?? true}
       initials={payload?.initials ?? "B"}
       avatarUrl={payload?.avatarUrl ?? null}
+      orgLogoUrl={payload?.orgLogoUrl ?? null}
       spaceLabel={payload?.spaceLabel ?? ""}
       progress={progress}
       reducedMotion={reducedMotion}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { WelcomeWhiteLogo } from "@/components/auth/welcome-white-logo";
 import { welcomeHeadline, WELCOME_EXIT_MS } from "@/lib/auth/welcome-space";
 
 export function WelcomeTransition({
@@ -8,6 +9,7 @@ export function WelcomeTransition({
   returning,
   initials,
   avatarUrl,
+  orgLogoUrl,
   spaceLabel,
   progress,
   reducedMotion,
@@ -19,6 +21,7 @@ export function WelcomeTransition({
   returning: boolean;
   initials: string;
   avatarUrl: string | null;
+  orgLogoUrl?: string | null;
   spaceLabel: string;
   progress: number;
   reducedMotion: boolean;
@@ -66,36 +69,51 @@ export function WelcomeTransition({
         }
       `}</style>
       <div className="relative z-[1] flex flex-col items-center" style={{ gap: 18 }}>
-        <div
-          className="relative grid place-items-center"
-          style={{
-            width: 156,
-            height: 156,
-            animation: animate ? "welcome-avatar 400ms ease forwards" : undefined,
-          }}
-        >
-          {reducedMotion ? (
-            <span className="absolute bottom-1 h-2 w-2 rounded-full bg-[#C9C2FF]" aria-hidden />
-          ) : (
-            <span
-              aria-hidden
-              className="absolute inset-0 rounded-full"
-              style={{
-                background: `conic-gradient(#C9C2FF 0deg, #6E5BFF ${p * 3.6}deg, #FFFFFF14 ${p * 3.6}deg 360deg)`,
-              }}
-            />
-          )}
-          <div className="relative grid h-[144px] w-[144px] place-items-center rounded-full bg-[#0A0D24]">
-            <div className="grid h-[132px] w-[132px] place-items-center overflow-hidden rounded-full bg-gradient-to-b from-[#8B7BFF] to-[#5B48E8] text-[38px] font-extrabold text-white">
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-              ) : (
-                initials
-              )}
+        {orgLogoUrl ? (
+          <div
+            className="relative flex flex-col items-center"
+            style={{ animation: animate ? "welcome-avatar 400ms ease forwards" : undefined }}
+          >
+            <WelcomeWhiteLogo src={orgLogoUrl} />
+            <div className="mt-8 h-[2px] w-[120px] overflow-hidden rounded-full bg-white/10" aria-hidden>
+              <div
+                className="h-full rounded-full bg-white"
+                style={{ width: `${p}%`, transition: "width 280ms ease" }}
+              />
             </div>
           </div>
-        </div>
+        ) : (
+          <div
+            className="relative grid place-items-center"
+            style={{
+              width: 156,
+              height: 156,
+              animation: animate ? "welcome-avatar 400ms ease forwards" : undefined,
+            }}
+          >
+            {reducedMotion ? (
+              <span className="absolute bottom-1 h-2 w-2 rounded-full bg-[#C9C2FF]" aria-hidden />
+            ) : (
+              <span
+                aria-hidden
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background: `conic-gradient(#C9C2FF 0deg, #6E5BFF ${p * 3.6}deg, #FFFFFF14 ${p * 3.6}deg 360deg)`,
+                }}
+              />
+            )}
+            <div className="relative grid h-[144px] w-[144px] place-items-center rounded-full bg-[#0A0D24]">
+              <div className="grid h-[132px] w-[132px] place-items-center overflow-hidden rounded-full bg-gradient-to-b from-[#8B7BFF] to-[#5B48E8] text-[38px] font-extrabold text-white">
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  initials
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         <p
           className="text-[14px] font-extrabold uppercase text-[#C9C2FF]"

@@ -14,13 +14,14 @@ import {
 describe("welcome-space", () => {
   it("n’utilise jamais l’e-mail comme prénom", () => {
     expect(welcomeFirstName({ profileFirstName: "  timmy " })).toBe("Timmy");
+    expect(welcomeFirstName({ profileFirstName: "STEPHANIE" })).toBe("Stephanie");
     expect(welcomeFirstName({})).toBeNull();
   });
 
-  it("compose le titre sans prénom", () => {
+  it("compose le titre Bonjour + prénom", () => {
     expect(welcomeHeadline(true, null)).toBe("Bon retour");
-    expect(welcomeHeadline(false, "Timmy")).toBe("Bienvenue, Timmy");
-    expect(welcomeHeadline(true, "Timmy")).toBe("Bon retour, Timmy");
+    expect(welcomeHeadline(false, "Timmy")).toBe("Bonjour Timmy");
+    expect(welcomeHeadline(true, "Stéphanie")).toBe("Bonjour Stéphanie");
   });
 
   it("étiquette l’espace de destination", () => {

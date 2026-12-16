@@ -32,6 +32,7 @@ function payload(input: {
   firstName: string | null;
   lastName?: string | null;
   avatarUrl?: string | null;
+  orgLogoUrl?: string | null;
   returning?: boolean;
   destination: string;
   companyName?: string | null;
@@ -41,6 +42,7 @@ function payload(input: {
     firstName: input.firstName,
     initials: welcomeInitials(input.firstName, input.lastName ?? null),
     avatarUrl: input.avatarUrl ?? null,
+    orgLogoUrl: input.orgLogoUrl ?? null,
     returning: input.returning ?? true,
     destination: input.destination,
     spaceLabel: welcomeSpaceLabel(input.destination, input.companyName ?? null),
@@ -94,14 +96,22 @@ export async function GET(request: Request) {
     const avatarUrl = String(profile?.avatar_url ?? "").trim() || null;
 
     let companyName: string | null = null;
+    let orgLogoUrl: string | null = null;
     const companyId = String(profile?.company_id ?? "").trim();
     if (isUuid(companyId)) {
-      const company = await service.from("companies").select("name, organization_id").eq("id", companyId).maybeSingle();
-      companyName = String(company.data?.name ?? "").trim() || null;
-      const orgId = String(company.data?.organization_id ?? "").trim();
-      if (!companyName && isUuid(orgId)) {
-        const org = await service.from("organizations").select("name").eq("id", orgId).maybeSingle();
-        companyName = String(org.data?.name ?? "").trim() || null;
+      const orgDirect = await service.from("organizations").select("name, logo_url").eq("id", companyId).maybeSingle();
+      if (!orgDirect.error && orgDirect.data) {
+        companyName = String(orgDirect.data.name ?? "").trim() || null;
+        orgLogoUrl = String(orgDirect.data.logo_url ?? "").trim() || null;
+      } else {
+        const company = await service.from("companies").select("name, organization_id").eq("id", companyId).maybeSingle();
+        companyName = String(company.data?.name ?? "").trim() || null;
+        const orgId = String(company.data?.organization_id ?? "").trim();
+        if (isUuid(orgId)) {
+          const org = await service.from("organizations").select("name, logo_url").eq("id", orgId).maybeSingle();
+          companyName = companyName || String(org.data?.name ?? "").trim() || null;
+          orgLogoUrl = String(org.data?.logo_url ?? "").trim() || null;
+        }
       }
     }
 
@@ -144,6 +154,7 @@ export async function GET(request: Request) {
         returning,
         destination: resolved,
         companyName,
+        orgLogoUrl,
       }),
     );
   } catch (error) {

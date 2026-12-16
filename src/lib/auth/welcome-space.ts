@@ -1,8 +1,8 @@
 import { parisDateKey } from "@/lib/care/working-days";
 
-export const WELCOME_MIN_MS = 700;
-export const WELCOME_SLOW_MS = 4000;
-export const WELCOME_EXIT_MS = 250;
+export const WELCOME_MIN_MS = 2200;
+export const WELCOME_SLOW_MS = 5000;
+export const WELCOME_EXIT_MS = 400;
 export const LAST_SPACE_COOKIE = "byound_last_space";
 
 export const WELCOME_SPACE_HREFS = [
@@ -113,7 +113,11 @@ export function welcomeFirstName(input: {
     const value = String(raw ?? "").trim().split(/\s+/)[0] ?? "";
     if (!value) continue;
     if (["apprenant", "learner", "user", "utilisateur"].includes(value.toLowerCase())) continue;
-    return value.charAt(0).toUpperCase() + value.slice(1);
+    const titled =
+      value === value.toUpperCase() && value.length > 1
+        ? value.charAt(0) + value.slice(1).toLowerCase()
+        : value.charAt(0).toUpperCase() + value.slice(1);
+    return titled;
   }
   return null;
 }
@@ -128,9 +132,19 @@ export function welcomeInitials(firstName: string | null, lastName: string | nul
 }
 
 export function welcomeHeadline(returning: boolean, firstName: string | null): string {
-  if (!firstName) return returning ? "Bon retour" : "Bienvenue";
-  return returning ? `Bon retour, ${firstName}` : `Bienvenue, ${firstName}`;
+  if (firstName) return `Bonjour ${firstName}`;
+  return returning ? "Bon retour" : "Bienvenue";
 }
+
+/** Aperçu visuel (Stéphanie Postel · Inolya) — pas une session réelle. */
+export const WELCOME_PREVIEW_INOLYA = {
+  key: "inolya",
+  firstName: "Stéphanie",
+  initials: "SP",
+  spaceLabel: "Espace entreprise · INOLYA",
+  orgLogoUrl:
+    "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/avatars/org-logos/c66a6460-fd37-4f42-9e93-4a00a82dca0f/1797422003732.png",
+} as const;
 
 export function welcomeSpaceLabel(href: string, companyName: string | null): string {
   const company = String(companyName ?? "").trim() || "Byound";

@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { examToQuestions, scorePositionnement } from "./positionnement-exam";
+import { RPMS_EXAM } from "./positionnement-exams/rpms";
+import { NTC_EXAM } from "./positionnement-exams/ntc";
 import {
   buildPositionnementQuestions,
   isLegacyScalePositionnement,
@@ -21,36 +24,49 @@ describe("positionnement titre", () => {
     expect(titreFromCursusCode("NTC")).toBe("ntc");
     expect(titreFromCursusCode("MEM-RETAIL")).toBe("mem");
     expect(titreFromCursus("RPMS", "Pilotage médico-social")).toBe("rpms");
-    expect(titreFromCursus("", "RPMS médico-social")).toBe("rpms");
+  });
+});
+
+describe("examens RNCP", () => {
+  it("installe le QCM RPMS à 40 questions et 4 parties", () => {
+    expect(RPMS_EXAM.titre).toContain("RNCP38575");
+    expect(RPMS_EXAM.parties).toHaveLength(4);
+    expect(RPMS_EXAM.parties.every((part) => part.questions.length === 10)).toBe(true);
+    const qs = examToQuestions(RPMS_EXAM);
+    expect(scaleQuestionCount(qs)).toBe(40);
+    const q01 = qs.find((row) => row.id === "Q01");
+    expect(q01?.correct).toBe("Moins de 10 salariés");
   });
 
-  it("builds 10 to 15 QCM covering culture, secteur and métier", () => {
-    const qs = buildPositionnementQuestions("ntc");
-    const asked = qs.filter((q) => q.type === "single");
-    expect(asked.length).toBeGreaterThanOrEqual(MIN_POSITIONNEMENT_QUESTIONS);
-    expect(asked.length).toBeLessThanOrEqual(MAX_POSITIONNEMENT_QUESTIONS);
-    expect(asked.every((q) => (q.options?.length ?? 0) >= 3)).toBe(true);
-    expect(qs.some((q) => q.sectionLabel === "Culture générale")).toBe(true);
-    expect(qs.some((q) => q.sectionLabel === "Le secteur")).toBe(true);
-    expect(qs.some((q) => q.sectionLabel === "Le métier")).toBe(true);
+  it("aligne NTC sur le même barème", () => {
+    expect(NTC_EXAM.parties).toHaveLength(4);
+    expect(scaleQuestionCount(examToQuestions(NTC_EXAM))).toBe(MAX_POSITIONNEMENT_QUESTIONS);
   });
 
-  it("keeps RPMS at 10–15 questions and can add a cursus module", () => {
-    const qs = buildPositionnementQuestions("rpms", ["Droit des usagers"]);
-    expect(qs.some((q) => String(q.prompt).includes("Droit des usagers"))).toBe(true);
-    expect(scaleQuestionCount(qs)).toBeGreaterThanOrEqual(MIN_POSITIONNEMENT_QUESTIONS);
-    expect(scaleQuestionCount(qs)).toBeLessThanOrEqual(MAX_POSITIONNEMENT_QUESTIONS);
+  it("buildPositionnementQuestions produit 40 QCM pour chaque titre", () => {
+    for (const titre of ["ntc", "mem", "rem", "rdc", "rpms", "sama"] as const) {
+      const qs = buildPositionnementQuestions(titre);
+      expect(scaleQuestionCount(qs)).toBe(MIN_POSITIONNEMENT_QUESTIONS);
+      expect(qs.filter((q) => q.type === "single").every((q) => Boolean(q.correct))).toBe(true);
+    }
   });
 
-  it("detects the old scale-only bank", () => {
+  it("note 1 point par bonne réponse et les seuils par partie", () => {
+    const qs = examToQuestions(RPMS_EXAM);
+    const answers: Record<string, unknown> = {};
+    for (const question of qs.filter((row) => row.type === "single")) {
+      answers[question.id] = question.correct;
+    }
+    const scored = scorePositionnement(qs, answers);
+    expect(scored.total).toBe(40);
+    expect(scored.parts).toHaveLength(4);
+    expect(scored.parts.every((part) => part.niveau === "acquis")).toBe(true);
+  });
+
+  it("détecte l’ancien gabarit", () => {
     expect(
-      isLegacyScalePositionnement([
-        { id: "q1", type: "scale", prompt: "Parcours usager", min: 1, max: 5 },
-        { id: "q2", type: "scale", prompt: "Budget de service", min: 1, max: 5 },
-      ]),
+      isLegacyScalePositionnement([{ id: "q1", type: "scale", prompt: "Parcours usager", min: 1, max: 5 }]),
     ).toBe(true);
-    expect(
-      isLegacyScalePositionnement([{ id: "q1", type: "single", prompt: "Un ESSMS ?", options: ["A", "B"] }]),
-    ).toBe(false);
+    expect(isLegacyScalePositionnement(buildPositionnementQuestions("rpms"))).toBe(false);
   });
 });

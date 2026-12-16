@@ -27,4 +27,12 @@ describe("scoreAssessmentAnswers", () => {
   it("retourne null sans réponses scorable", () => {
     expect(scoreAssessmentAnswers(questions, { t: "only text" })).toBeNull();
   });
+
+  it("compte 1 point par bonne réponse quand correct est posé", () => {
+    const knowledge: AssessmentQuestion[] = [
+      { id: "q1", prompt: "TPE ?", type: "single", options: ["Moins de 10", "Moins de 50"], correct: "Moins de 10" },
+      { id: "q2", prompt: "CDI ?", type: "single", options: ["Sans fin", "Avec fin"], correct: "Sans fin" },
+    ];
+    expect(scoreAssessmentAnswers(knowledge, { q1: "Moins de 10", q2: "Avec fin" })).toBe(50);
+  });
 });

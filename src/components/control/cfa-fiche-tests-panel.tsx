@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Brain, ClipboardList, Send } from "lucide-react";
 import type { AssessmentQuestion } from "@/lib/formation-assessments/types";
+import { scorePositionnement } from "@/lib/cfa/positionnement-exam";
 import type { EmployeeTestResults } from "@/lib/entreprise/employee-profile-diagnostics";
 import { hasAnyTestResults } from "@/lib/entreprise/employee-profile-diagnostics";
 import { AXES_LABELS, IDMC_AXIS_KEYS } from "@/lib/idmc/idmc-display";
@@ -24,10 +25,14 @@ type Attempt = {
   titre?: string;
 };
 
-function scaleLabel(value: unknown) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return "—";
-  return `${n} / 5`;
+function answerLabel(question: AssessmentQuestion, value: unknown) {
+  if (value == null || value === "") return "—";
+  if (question.type === "scale" || question.type === "nps") {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return "—";
+    return `${n} / ${question.max ?? 5}`;
+  }
+  return String(value);
 }
 
 export function CfaFicheTestsPanel({
@@ -224,14 +229,40 @@ export function CfaFicheTestsPanel({
                   </span>
                 </button>
                 {open ? (
-                  <ul className="space-y-2 border-t border-[#26304F] px-3 py-3 text-sm">
-                    {qs.map((q) => (
-                      <li key={q.id}>
-                        <p className="text-[#AEB6CC]">{q.prompt}</p>
-                        <p className="font-semibold">{scaleLabel(attempt.answers?.[q.id])}</p>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="space-y-3 border-t border-[#26304F] px-3 py-3 text-sm">
+                    {(() => {
+                      const scored = scorePositionnement(qs, attempt.answers ?? {});
+                      return scored.max > 0 ? (
+                        <div className="rounded-xl bg-[#111831] px-3 py-2">
+                          <p className="font-extrabold">
+                            {scored.total} / {scored.max}
+                          </p>
+                          <ul className="mt-2 space-y-1 text-xs text-[#AEB6CC]">
+                            {scored.parts.map((part) => (
+                              <li key={part.partId}>
+                                {part.titre} · {part.score}/{part.max} · {part.label}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null;
+                    })()}
+                    <ul className="space-y-2">
+                      {qs.map((q) => {
+                        const given = attempt.answers?.[q.id];
+                        const ok = q.correct ? String(given ?? "") === q.correct : null;
+                        return (
+                          <li key={q.id}>
+                            <p className="text-[#AEB6CC]">{q.prompt}</p>
+                            <p className="font-semibold" style={{ color: ok === false ? "#E7A92C" : undefined }}>
+                              {answerLabel(q, given)}
+                              {ok === true ? " · correct" : ok === false ? " · à revoir" : ""}
+                            </p>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 ) : null}
               </div>
             );

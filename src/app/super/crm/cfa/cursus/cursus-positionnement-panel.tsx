@@ -54,8 +54,8 @@ export function CursusPositionnementPanel({ curriculumId, title, questions, onSa
     <div>
       <h3 className="text-xs font-semibold text-slate-400">Test de positionnement</h3>
       <p className="mt-1 text-sm text-slate-500">
-        10 à 15 questions tirées du référentiel : culture générale, métier et secteur. Ouvrez « Voir comme l’apprenant »
-        avant de valider.
+        40 questions, 4 parties (référentiel), 1 point par bonne réponse. Seuils par partie : 0–3 à renforcer, 4–6 en
+        cours, 7–10 acquis. Ouvrez « Voir comme l’apprenant » avant de valider.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <a
@@ -82,8 +82,7 @@ export function CursusPositionnementPanel({ curriculumId, title, questions, onSa
         <div className="mt-3 rounded-2xl bg-slate-50 px-4 py-3">
           <p className="font-semibold text-slate-900">{title || "Test de positionnement"}</p>
           <p className="mt-1 text-xs text-slate-500">
-            {count} question(s)
-            {count < 10 ? " — 10 minimum" : count > 15 ? " — 15 maximum" : ""}
+            {count} question(s){count !== 40 ? " — 40 attendues" : " · 4 parties"}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button

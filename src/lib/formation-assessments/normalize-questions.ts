@@ -29,7 +29,13 @@ export function normalizeAssessmentQuestions(raw: unknown): AssessmentQuestion[]
       if ((type === "single" || type === "multi") && Array.isArray(row.options)) {
         question.options = row.options.map(String).filter(Boolean);
       }
-      if (type === "section" && row.sectionLabel) {
+      if (typeof row.correct === "string" && row.correct.trim()) {
+        question.correct = row.correct.trim();
+      }
+      if (typeof row.partId === "string" && row.partId.trim()) {
+        question.partId = row.partId.trim();
+      }
+      if (row.sectionLabel) {
         question.sectionLabel = String(row.sectionLabel);
       }
       return question;

@@ -1,91 +1,9 @@
-import { MEM_SKILLS, NTC_SKILLS, type AlternativeSkillBlock } from "@/lib/ecole/alternative-bts";
 import type { AssessmentQuestion } from "@/lib/formation-assessments/types";
 import type { CfaSpecialization } from "@/lib/cfa-applications";
-import {
-  POSITIONNEMENT_BANK,
-  SECTION_LABELS,
-  type PositionnementBankSection,
-  type PositionnementTitre,
-} from "@/lib/cfa/positionnement-question-bank";
+import { examToQuestions, POSITIONNEMENT_TOTAL, type PositionnementTitre } from "@/lib/cfa/positionnement-exam";
+import { POSITIONNEMENT_EXAMS } from "@/lib/cfa/positionnement-exams";
 
 export type { PositionnementTitre };
-
-const REM_SKILLS: AlternativeSkillBlock[] = [
-  {
-    number: "01",
-    title: "Pilotage d’équipe",
-    items: ["Objectifs et priorités", "Animation managériale", "Feedback et développement", "Organisation du travail"],
-  },
-  {
-    number: "02",
-    title: "Performance",
-    items: ["Indicateurs et reporting", "Analyse des écarts", "Plan d’actions", "Suivi budgétaire"],
-  },
-  {
-    number: "03",
-    title: "Transformation",
-    items: ["Conduite du changement", "Outils numériques", "Amélioration continue", "Gestion des conflits"],
-  },
-];
-
-const RDC_SKILLS: AlternativeSkillBlock[] = [
-  {
-    number: "01",
-    title: "Acquisition",
-    items: ["Prospection", "Qualification", "Pipeline commercial", "Négociation"],
-  },
-  {
-    number: "02",
-    title: "Partenariats",
-    items: ["Cartographie des acteurs", "Proposition de valeur", "Suivi des comptes"],
-  },
-  {
-    number: "03",
-    title: "Croissance",
-    items: ["Canaux d’acquisition", "Expérimentations", "Mesure du ROI", "Alignement marketing-ventes"],
-  },
-];
-
-const RPMS_SKILLS: AlternativeSkillBlock[] = [
-  {
-    number: "01",
-    title: "Pilotage médico-social",
-    items: [
-      "Organisation du service",
-      "Parcours usager",
-      "Qualité et risques",
-      "Coordination des équipes",
-      "RH de proximité",
-      "Budget de service",
-      "Accueil des familles",
-      "Droit des usagers",
-    ],
-  },
-];
-
-const SAMA_SKILLS: AlternativeSkillBlock[] = [
-  {
-    number: "01",
-    title: "Secrétariat médico-social",
-    items: [
-      "Accueil et orientation",
-      "Dossier usager",
-      "Planning et coordination",
-      "Confidentialité",
-      "Secret professionnel",
-      "Gestion documentaire",
-    ],
-  },
-];
-
-const SKILLS: Record<PositionnementTitre, AlternativeSkillBlock[]> = {
-  ntc: NTC_SKILLS,
-  mem: MEM_SKILLS,
-  rem: REM_SKILLS,
-  rdc: RDC_SKILLS,
-  rpms: RPMS_SKILLS,
-  sama: SAMA_SKILLS,
-};
 
 export const TITRE_LABELS: Record<PositionnementTitre, string> = {
   ntc: "NTC · Négociateur technico-commercial",
@@ -132,130 +50,29 @@ export function titreFromSpecialization(value: string | null | undefined): Posit
   return "rpms";
 }
 
-export const MIN_POSITIONNEMENT_QUESTIONS = 10;
-export const MAX_POSITIONNEMENT_QUESTIONS = 15;
+export const MIN_POSITIONNEMENT_QUESTIONS = POSITIONNEMENT_TOTAL;
+export const MAX_POSITIONNEMENT_QUESTIONS = POSITIONNEMENT_TOTAL;
 
 export function scaleQuestionCount(questions: AssessmentQuestion[]): number {
   return questions.filter((question) => question.type !== "section").length;
 }
 
-/** Ancien gabarit : une échelle par compétence, sans QCM métier / secteur. */
+/** Ancien gabarit (échelles ou QCM court sans barème). */
 export function isLegacyScalePositionnement(questions: AssessmentQuestion[]): boolean {
   const asked = questions.filter((question) => question.type !== "section");
-  return asked.length > 0 && asked.every((question) => question.type === "scale");
+  if (asked.length === 0) return false;
+  if (asked.every((question) => question.type === "scale")) return true;
+  return asked.length !== POSITIONNEMENT_TOTAL || asked.some((question) => !question.correct);
 }
 
-function hashSeed(value: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < value.length; i += 1) {
-    hash ^= value.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
+export function positionnementTitleFor(titre: PositionnementTitre): string {
+  return POSITIONNEMENT_EXAMS[titre].titre;
 }
 
-function shuffleOptions(seed: string, options: string[]): string[] {
-  const out = [...options];
-  let hash = hashSeed(seed);
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
-    const j = hash % (i + 1);
-    const current = out[i]!;
-    out[i] = out[j]!;
-    out[j] = current;
-  }
-  return out;
-}
-
-function familyTitles(titre: PositionnementTitre): string[] {
-  const titles = SKILLS[titre].map((block) => block.title);
-  while (titles.length < 3) titles.push("Socle professionnel");
-  return titles.slice(0, 3);
-}
-
-function pushChoice(
-  questions: AssessmentQuestion[],
-  id: string,
-  prompt: string,
-  options: string[],
-  section: PositionnementBankSection,
-) {
-  questions.push({
-    id,
-    type: "single",
-    prompt,
-    options: shuffleOptions(id, options),
-    sectionLabel: SECTION_LABELS[section],
-    required: true,
-  });
-}
-
-/** 10 à 15 QCM : culture générale, secteur, métier — issus du référentiel du titre. */
+/** QCM officiel : 4 parties, 40 questions, 1 point par bonne réponse. */
 export function buildPositionnementQuestions(
   titre: PositionnementTitre,
-  extraItems: string[] = [],
+  _extraItems: string[] = [],
 ): AssessmentQuestion[] {
-  const questions: AssessmentQuestion[] = [
-    {
-      id: "intro",
-      type: "section",
-      prompt: `Test de positionnement — ${TITRE_LABELS[titre]}`,
-      sectionLabel: "Culture générale, secteur et métier. 10 à 15 questions, sans note affichée.",
-    },
-  ];
-
-  let lastSection: PositionnementBankSection | null = null;
-  for (const item of POSITIONNEMENT_BANK[titre]) {
-    if (item.section !== lastSection) {
-      questions.push({
-        id: `sec-${item.section}`,
-        type: "section",
-        prompt: SECTION_LABELS[item.section],
-        sectionLabel: SECTION_LABELS[item.section],
-      });
-      lastSection = item.section;
-    }
-    pushChoice(questions, item.id, item.prompt, item.options, item.section);
-  }
-
-  const families = familyTitles(titre);
-  const distractors = [...families, "Un savoir-être uniquement personnel"];
-  const extras = extraItems.map((item) => item.trim()).filter(Boolean);
-  const seen = new Set<string>();
-  let extraIndex = 0;
-  for (const item of extras) {
-    if (scaleQuestionCount(questions) >= MAX_POSITIONNEMENT_QUESTIONS) break;
-    const key = item.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    extraIndex += 1;
-    if (extraIndex === 1) {
-      questions.push({
-        id: "sec-modules",
-        type: "section",
-        prompt: "Modules du cursus",
-        sectionLabel: "Référentiel du cursus",
-      });
-    }
-    pushChoice(
-      questions,
-      `mod-${extraIndex}`,
-      `Dans le référentiel de ce cursus, « ${item} » relève plutôt de :`,
-      distractors.slice(0, 4),
-      "metier",
-    );
-  }
-
-  while (scaleQuestionCount(questions) > MAX_POSITIONNEMENT_QUESTIONS) {
-    let removed = false;
-    for (let i = questions.length - 1; i >= 0; i -= 1) {
-      if (questions[i]?.type !== "single") continue;
-      questions.splice(i, 1);
-      removed = true;
-      break;
-    }
-    if (!removed) break;
-  }
-
-  return questions;
+  return examToQuestions(POSITIONNEMENT_EXAMS[titre]);
 }

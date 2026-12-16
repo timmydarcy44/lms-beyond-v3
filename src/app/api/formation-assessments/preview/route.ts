@@ -19,9 +19,10 @@ export async function GET(req: NextRequest) {
     const {
       titreFromCursus,
       buildPositionnementQuestions,
-      TITRE_LABELS,
+      positionnementTitleFor,
       isLegacyScalePositionnement,
     } = await import("@/lib/cfa/positionnement-questions");
+    const { stripCorrectAnswers } = await import("@/lib/cfa/positionnement-exam");
     const { normalizeAssessmentQuestions } = await import("@/lib/formation-assessments/normalize-questions");
     const found = await service
       .from("school_curricula")
@@ -36,38 +37,15 @@ export async function GET(req: NextRequest) {
       String((found.data as { code?: string | null }).code ?? ""),
       String((found.data as { name?: string }).name ?? ""),
     );
-    const replaceLegacy = titre === "rpms" && isLegacyScalePositionnement(questions);
-    if (!questions.length || replaceLegacy) {
-      const modules = await service
-        .from("school_curriculum_modules")
-        .select("name")
-        .eq("curriculum_id", curriculumId)
-        .order("sort_order");
-      questions = buildPositionnementQuestions(
-        titre,
-        (modules.data ?? []).map((row) => String((row as { name?: string }).name ?? "").trim()).filter(Boolean),
-      );
-      if (replaceLegacy) {
-        await service
-          .from("school_curricula")
-          .update({
-            positionnement_title: null,
-            positionnement_questions: null,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", curriculumId);
-      }
-    }
-    const title =
-      replaceLegacy
-        ? `Positionnement — ${String((found.data as { name?: string }).name ?? TITRE_LABELS[titre])}`
-        : String((found.data as { positionnement_title?: string | null }).positionnement_title ?? "").trim() ||
-          `Positionnement — ${String((found.data as { name?: string }).name ?? TITRE_LABELS[titre])}`;
+    const stale = !questions.length || isLegacyScalePositionnement(questions);
+    if (stale) questions = buildPositionnementQuestions(titre);
+    const storedTitle = String((found.data as { positionnement_title?: string | null }).positionnement_title ?? "").trim();
+    const title = stale || !storedTitle ? positionnementTitleFor(titre) : storedTitle;
     return NextResponse.json({
       kind,
       title,
       course_title: String((found.data as { name?: string }).name ?? ""),
-      questions,
+      questions: stripCorrectAnswers(questions),
       source: "cursus",
     });
   }

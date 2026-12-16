@@ -26,11 +26,15 @@ export async function GET(_: Request, context: { params: Promise<{ token: string
     answers: Record<string, unknown>;
     titre: PositionnementTitre;
   };
+  const { stripCorrectAnswers } = await import("@/lib/cfa/positionnement-exam");
+  const title =
+    TITRE_LABELS[row.titre] ??
+    (typeof row.titre === "string" && row.titre.trim() ? row.titre : "Positionnement");
   return NextResponse.json({
     kind: "positionnement",
-    title: TITRE_LABELS[row.titre] ?? "Positionnement",
+    title,
     status: row.status,
-    questions: row.questions ?? [],
+    questions: stripCorrectAnswers(row.questions ?? []),
     answers: row.answers ?? {},
   });
 }

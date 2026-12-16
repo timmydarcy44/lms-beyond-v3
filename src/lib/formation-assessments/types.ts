@@ -17,6 +17,10 @@ export type AssessmentQuestion = {
   max?: number;
   labels?: [string, string];
   options?: string[];
+  /** Bonne réponse (texte de l’option). Ne pas envoyer à l’apprenant. */
+  correct?: string;
+  /** Partie du test de positionnement (P1…P4). */
+  partId?: string;
   sectionLabel?: string;
   /** Afficher seulement si la réponse à une autre question est dans `values`. */
   showWhen?: { questionId: string; values: string[] };

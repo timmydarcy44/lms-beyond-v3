@@ -19,6 +19,9 @@ export function scoreAssessmentAnswers(
       if (!Number.isFinite(value)) continue;
       max += high - min;
       earned += Math.max(0, Math.min(high, value) - min);
+    } else if (q.type === "single" && q.correct) {
+      max += 1;
+      if (String(raw) === q.correct) earned += 1;
     } else if (q.type === "single" && q.options?.length) {
       max += q.options.length - 1;
       const idx = q.options.indexOf(String(raw));

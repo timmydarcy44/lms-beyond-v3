@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   isSaasLockedAllowedPath,
   isSaasTrialActive,
+  isSaasTrialWindowOpen,
   navHrefWithSaasLock,
   orgHasSaasAccess,
   resolveSaasModules,
+  saasTrialCountdown,
   saasTrialSeatLimitApplies,
   SAAS_SUBSCRIBE_HREF,
 } from "@/lib/entreprise/saas-access";
@@ -25,6 +27,7 @@ describe("orgHasSaasAccess", () => {
       recruitment: true,
     });
     expect(isSaasTrialActive({ ...NEW_ORG, now: DURING_TRIAL })).toBe(true);
+    expect(isSaasTrialWindowOpen({ ...NEW_ORG, now: DURING_TRIAL })).toBe(true);
     expect(saasTrialSeatLimitApplies({ ...NEW_ORG, now: DURING_TRIAL })).toBe(true);
   });
 
@@ -166,6 +169,9 @@ describe("isSaasLockedAllowedPath", () => {
   it("bloque LMS interne et le reste du SaaS", () => {
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/creer")).toBe(false);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/metiers")).toBe(false);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/metiers", { rh: false, learning: false, recruitment: false }, true)).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/besoins-competences", { rh: false, learning: false, recruitment: false }, true)).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/statistiques", { rh: false, learning: false, recruitment: false }, true)).toBe(false);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/statistiques")).toBe(false);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/talents")).toBe(false);
   });
@@ -175,5 +181,28 @@ describe("isSaasLockedAllowedPath", () => {
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/metiers", modules)).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/creer", modules)).toBe(false);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/offres", modules)).toBe(false);
+  });
+});
+
+describe("saasTrialCountdown", () => {
+  it("compte les jours restants", () => {
+    const now = Date.parse("2026-12-16T12:00:00.000Z");
+    const end = Date.parse("2026-12-28T18:00:00.000Z");
+    const countdown = saasTrialCountdown(end, now);
+    expect(countdown?.days).toBe(12);
+    expect(countdown?.headline).toBe("Il vous reste 12 jours d’essai");
+    expect(countdown?.urgent).toBe(false);
+  });
+
+  it("passe en urgent sous 3 jours", () => {
+    const now = Date.parse("2026-12-16T12:00:00.000Z");
+    const end = Date.parse("2026-12-17T15:00:00.000Z");
+    const countdown = saasTrialCountdown(end, now);
+    expect(countdown?.headline).toBe("Il vous reste 1 jour et 3 heures");
+    expect(countdown?.urgent).toBe(true);
+  });
+
+  it("disparaît à l’échéance", () => {
+    expect(saasTrialCountdown(Date.parse("2026-12-16T12:00:00.000Z"), Date.parse("2026-12-16T12:00:01.000Z"))).toBeNull();
   });
 });

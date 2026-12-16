@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useOptionalEnterpriseOverviewContext } from "@/components/enterprise/enterprise-overview-provider";
 import {
   isSaasLockedAllowedPath,
+  isSaasTrialWindowOpen,
   resolveSaasModules,
   saasAccessFromOrganisation,
   SAAS_SUBSCRIBE_HREF,
@@ -18,10 +19,9 @@ export function SaasLockGate({ children }: { children: ReactNode }) {
   const org = overview?.data?.organisation;
   const ready = Boolean(overview?.data);
 
-  const modules = resolveSaasModules(
-    saasAccessFromOrganisation(org, { super_admin_preview: overview?.data?.super_admin_preview }),
-  );
-  const allowed = !ready || isSaasLockedAllowedPath(pathname, modules);
+  const access = saasAccessFromOrganisation(org, { super_admin_preview: overview?.data?.super_admin_preview });
+  const modules = resolveSaasModules(access);
+  const allowed = !ready || isSaasLockedAllowedPath(pathname, modules, isSaasTrialWindowOpen(access));
   const shouldRedirect = ready && !allowed;
 
   useEffect(() => {

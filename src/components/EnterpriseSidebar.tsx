@@ -12,7 +12,12 @@ import {
   ENTREPRISE_NAV_STORAGE_COLLAPSED,
   entrepriseRoleLabel,
 } from "@/lib/nav/nav.entreprise";
-import { orgHasSaasAccess, resolveSaasModules, saasAccessFromOrganisation } from "@/lib/entreprise/saas-access";
+import {
+  isSaasTrialWindowOpen,
+  orgHasSaasAccess,
+  resolveSaasModules,
+  saasAccessFromOrganisation,
+} from "@/lib/entreprise/saas-access";
 import { readJsonStorage, writeJsonStorage } from "@/lib/nav/storage";
 import type { NavCounts } from "@/lib/nav/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -114,6 +119,7 @@ function useEnterpriseNavModel() {
     super_admin_preview: overviewData?.super_admin_preview,
   });
   const saasModules = resolveSaasModules(saasAccessInput);
+  const trialWindowOpen = isSaasTrialWindowOpen(saasAccessInput);
   const saasLocked =
     !formationOnly && Boolean(overviewData) && !orgHasSaasAccess(saasAccessInput);
 
@@ -158,11 +164,12 @@ function useEnterpriseNavModel() {
         formationOnly,
         saasLocked: saasLocked || !saasModules.rh || !saasModules.learning || !saasModules.recruitment,
         saasModules,
+        trialWindowOpen,
         hasApprentices: tutors.show,
         tutors: tutors.tutors,
         pulseEnabled,
       }),
-    [formationOnly, saasLocked, saasModules, tutors, pulseEnabled],
+    [formationOnly, saasLocked, saasModules, trialWindowOpen, tutors, pulseEnabled],
   );
 
   const orgName = overviewData?.organisation?.name?.trim() || "Mon organisation";

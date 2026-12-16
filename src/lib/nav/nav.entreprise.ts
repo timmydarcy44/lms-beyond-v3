@@ -182,11 +182,13 @@ export function entrepriseProfileLinks(
 }
 
 const SAAS_UNLOCKED_EQUIPE_ITEM_IDS = new Set(["teams"]);
+const SAAS_TRIAL_EQUIPE_ITEM_IDS = new Set(["metiers", "besoins"]);
 
 export function buildEntrepriseNav(input: {
   formationOnly: boolean;
   saasLocked?: boolean;
   saasModules?: { rh?: boolean; learning?: boolean; recruitment?: boolean };
+  trialWindowOpen?: boolean;
   hasApprentices?: boolean;
   tutors?: Array<{ id: string; firstName: string; lastName: string }>;
   pulseEnabled?: boolean;
@@ -227,12 +229,16 @@ export function buildEntrepriseNav(input: {
   const lockRh = input.saasLocked && modules?.rh !== true;
   const lockLearning = input.saasLocked && modules?.learning !== true;
   const lockRecruitment = input.saasLocked && modules?.recruitment !== true;
+  const unlockedEquipeIds = new Set([
+    ...SAAS_UNLOCKED_EQUIPE_ITEM_IDS,
+    ...(input.trialWindowOpen || modules?.rh === true ? SAAS_TRIAL_EQUIPE_ITEM_IDS : []),
+  ]);
   if (input.saasLocked) {
     for (const entry of entries) {
       if (entry.type !== "theme") continue;
       if (entry.theme.id === "equipe" && lockRh) {
         entry.theme.items = entry.theme.items.map((item) =>
-          SAAS_UNLOCKED_EQUIPE_ITEM_IDS.has(item.id) ? item : { ...item, lock: true },
+          unlockedEquipeIds.has(item.id) ? item : { ...item, lock: true },
         );
         continue;
       }

@@ -91,13 +91,53 @@ export function saasTrialEndsAtMs(input: SaasAccessInput): number | null {
   return created + SAAS_TRIAL_DAYS * 24 * 60 * 60 * 1000;
 }
 
-/** Essai self-serve encore en cours (pas un compte legacy, pas un contrat Super). */
-export function isSaasTrialActive(input: SaasAccessInput): boolean {
+/** Fenêtre d’essai 30 jours, même si Super a déjà ouvert un produit. */
+export function isSaasTrialWindowOpen(input: SaasAccessInput): boolean {
   if (input.super_admin_preview) return false;
   if (hasPaidOffer(input.edge_offer)) return false;
-  if (superOpenedAnyModule(input.features)) return false;
   const end = saasTrialEndsAtMs(input);
   return end != null && end > clock(input);
+}
+
+/** Essai self-serve encore en cours (pas un compte legacy, pas un contrat Super). */
+export function isSaasTrialActive(input: SaasAccessInput): boolean {
+  if (superOpenedAnyModule(input.features)) return false;
+  return isSaasTrialWindowOpen(input);
+}
+
+export type SaasTrialCountdown = {
+  remainingMs: number;
+  days: number;
+  hours: number;
+  minutes: number;
+  headline: string;
+  urgent: boolean;
+};
+
+function pluralFr(n: number, one: string, many: string) {
+  return `${n}\u00a0${n === 1 ? one : many}`;
+}
+
+export function saasTrialCountdown(endsAtMs: number, now: number): SaasTrialCountdown | null {
+  const remainingMs = endsAtMs - now;
+  if (!Number.isFinite(endsAtMs) || remainingMs <= 0) return null;
+  const totalMinutes = Math.max(1, Math.floor(remainingMs / 60_000));
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const minutes = totalMinutes % 60;
+  let headline: string;
+  if (days >= 2) {
+    headline = `Il vous reste ${pluralFr(days, "jour", "jours")} d’essai`;
+  } else if (days === 1) {
+    headline = hours > 0 ? `Il vous reste 1 jour et ${pluralFr(hours, "heure", "heures")}` : "Dernier jour d’essai";
+  } else if (hours >= 2) {
+    headline = `Il vous reste ${pluralFr(hours, "heure", "heures")} d’essai`;
+  } else if (hours === 1) {
+    headline = `Il vous reste 1 heure et ${pluralFr(Math.max(minutes, 1), "minute", "minutes")}`;
+  } else {
+    headline = `Il vous reste ${pluralFr(Math.max(minutes, 1), "minute", "minutes")} d’essai`;
+  }
+  return { remainingMs, days, hours, minutes, headline, urgent: remainingMs < 3 * 24 * 60 * 60 * 1000 };
 }
 
 function hasLegacyFullAccess(input: SaasAccessInput): boolean {
@@ -199,9 +239,13 @@ const ALWAYS_ALLOWED = [
   "/dashboard/entreprise/formations/documents",
 ];
 
-const RH_PATHS = [
+/** Fiches métier : incluses dans l’essai 30 jours (avec l’équipe). */
+const METIER_PATHS = [
   "/dashboard/entreprise/metiers",
   "/dashboard/entreprise/besoins-competences",
+];
+
+const RH_PATHS = [
   "/dashboard/entreprise/equipe-insight",
   "/dashboard/entreprise/pulse",
   "/dashboard/entreprise/statistiques",
@@ -224,12 +268,18 @@ const RECRUITMENT_PATHS = [
 ];
 
 /** Routes autorisées sans abonnement : accueil, équipe, canal « Avec Byound », compte. */
-export function isSaasLockedAllowedPath(pathname: string, modules?: SaasModuleFlags | null): boolean {
+export function isSaasLockedAllowedPath(
+  pathname: string,
+  modules?: SaasModuleFlags | null,
+  trialWindowOpen?: boolean,
+): boolean {
   if (isExactEntrepriseHome(pathname)) return true;
   if (pathMatches(pathname, ALWAYS_ALLOWED)) return true;
+  if (trialWindowOpen && pathMatches(pathname, METIER_PATHS)) return true;
 
   if (modules) {
     if (modules.rh && modules.learning && modules.recruitment) return true;
+    if (pathMatches(pathname, METIER_PATHS)) return modules.rh;
     if (pathMatches(pathname, RH_PATHS)) return modules.rh;
     if (pathMatches(pathname, LMS_PATHS)) return modules.learning;
     if (pathMatches(pathname, RECRUITMENT_PATHS)) return modules.recruitment;

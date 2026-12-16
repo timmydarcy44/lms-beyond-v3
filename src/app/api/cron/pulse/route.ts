@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireCronSecret } from "@/lib/auth/require-cron";
-import { looksLikeTestAccount } from "@/lib/control/test-account";
 import { canSendPulseMail } from "@/lib/pulse/mail-guard";
 import { sendPulseDigest, sendPulseLaunch, sendPulseRemind } from "@/lib/pulse/send";
 import { buildAlerts, climateSentence, dimensionLabel, moodCaption } from "@/lib/pulse/insights";
@@ -129,11 +128,16 @@ export async function GET(request: NextRequest) {
       const mood = global?.means?.mood ?? null;
       const admins = (members ?? []).filter((m) => {
         const role = String((m as { role?: string }).role ?? "").toLowerCase();
-        return role === "entreprise" || role === "admin_hr" || role === "rh";
+        return role === "entreprise" || role === "admin_hr" || role === "rh" || role === "admin";
       });
       for (const admin of admins) {
         const email = String((admin as { email?: string }).email ?? "");
-        if (!email || !looksLikeTestAccount({ email })) {
+        const allowDigest = canSendPulseMail({
+          email,
+          isTestUser: (admin as { is_test?: boolean }).is_test === true,
+          orgIsTest,
+        });
+        if (!email || !allowDigest) {
           if (email) skippedReal += 1;
           continue;
         }

@@ -6,7 +6,7 @@ import { readImpersonationContext } from "@/lib/control/session";
 import { EDGEBS_ORG_ID } from "@/lib/entreprise/edgebs-demo-data";
 
 /** Rôles RH entreprise autorisés (exclut admin plateforme / super_admin). */
-const MANAGER_ROLES = new Set(["entreprise", "admin_hr", "rh", "manager"]);
+const MANAGER_ROLES = new Set(["entreprise", "admin_hr", "rh", "manager", "admin"]);
 
 export type EntrepriseAssistantAccess =
   | { ok: true; userId: string; organizationId: string; email: string | null }

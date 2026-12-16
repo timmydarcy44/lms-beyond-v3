@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { EnterpriseMobileNav } from "@/components/EnterpriseSidebar";
 import { EnterpriseOverviewProvider } from "@/components/enterprise/enterprise-overview-provider";
 import { FormationOnlyGate } from "@/components/enterprise/formation-only-gate";
-import { EntrepriseTrialBanner } from "@/components/enterprise/entreprise-trial-banner";
 import { SaasLockGate } from "@/components/enterprise/saas-lock-gate";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -33,7 +32,6 @@ export function EnterpriseConnectShell({ children }: { children: ReactNode }) {
             data-page-enter-content
             className="min-[900px]:pl-[var(--app-sidebar-offset,280px)] min-[900px]:transition-[padding] min-[900px]:duration-200"
           >
-            <EntrepriseTrialBanner />
             <SaasLockGate>{children}</SaasLockGate>
           </div>
         </div>

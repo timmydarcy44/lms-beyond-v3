@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { AppSidebar } from "@/components/app-sidebar/app-sidebar";
@@ -13,10 +14,14 @@ import {
   entrepriseRoleLabel,
 } from "@/lib/nav/nav.entreprise";
 import {
+  isSaasTrialActive,
   isSaasTrialWindowOpen,
   orgHasSaasAccess,
   resolveSaasModules,
   saasAccessFromOrganisation,
+  saasTrialCountdown,
+  saasTrialEndsAtMs,
+  SAAS_SUBSCRIBE_HREF,
 } from "@/lib/entreprise/saas-access";
 import { readJsonStorage, writeJsonStorage } from "@/lib/nav/storage";
 import type { NavCounts } from "@/lib/nav/types";
@@ -158,6 +163,15 @@ function useEnterpriseNavModel() {
     };
   }, []);
 
+  const trialHint = useMemo(() => {
+    if (!isSaasTrialActive(saasAccessInput)) return null;
+    const end = saasTrialEndsAtMs(saasAccessInput);
+    if (end == null) return null;
+    const countdown = saasTrialCountdown(end, Date.now());
+    if (!countdown) return null;
+    return { days: Math.max(1, countdown.days), href: SAAS_SUBSCRIBE_HREF };
+  }, [saasAccessInput]);
+
   const config = useMemo(
     () =>
       buildEntrepriseNav({
@@ -192,6 +206,7 @@ function useEnterpriseNavModel() {
     orgLogo,
     profile: { name: displayName, role, initials },
     signOut,
+    trialHint,
   };
 }
 
@@ -224,6 +239,7 @@ function SidebarFrame({
       onNavigate={onNavigate}
       lockExpanded={lockExpanded}
       appearance={glass ? "glass" : "solid"}
+      trialHint={model.trialHint}
     />
   );
 }
@@ -271,6 +287,11 @@ export default function EnterpriseSidebar() {
   const wide = useMediaMin(1280);
   const desktop = useMediaMin(900);
   const [userCollapsed, setUserCollapsed] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     setUserCollapsed(readJsonStorage(ENTREPRISE_NAV_STORAGE_COLLAPSED, false));
@@ -294,9 +315,12 @@ export default function EnterpriseSidebar() {
     return () => document.documentElement.style.removeProperty("--app-sidebar-offset");
   }, [collapsed, desktop, offset]);
 
-  return (
-    <div className="fixed z-50 hidden min-[900px]:block" style={{ left: 14, top: 14, bottom: 14 }}>
+  if (!mounted) return null;
+
+  return createPortal(
+    <div className="fixed z-50 hidden min-[900px]:block" style={{ left: 14, top: 14, bottom: 14, transform: "none" }}>
       <SidebarFrame collapsed={collapsed} onCollapsedChange={setCollapsed} />
-    </div>
+    </div>,
+    document.body,
   );
 }

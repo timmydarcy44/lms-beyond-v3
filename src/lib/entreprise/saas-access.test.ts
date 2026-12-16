@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  isSaasComplimentaryGrant,
+  isSaasComplimentaryGrantActive,
   isSaasLockedAllowedPath,
   isSaasTrialActive,
   isSaasTrialWindowOpen,
@@ -92,6 +94,26 @@ describe("orgHasSaasAccess", () => {
         edge_offer: "learning",
         created_at: "2026-12-13T14:00:00.000Z",
         now: DURING_TRIAL,
+      }),
+    ).toBe(false);
+  });
+
+  it("offre la plateforme 1 an sans plafond ni essai FOMO", () => {
+    const pps = {
+      created_at: "2026-01-15T00:00:00.000Z",
+      trial_ends_at: "2027-12-16T23:00:00.000Z",
+      now: DURING_TRIAL,
+    };
+    expect(isSaasComplimentaryGrant(pps)).toBe(true);
+    expect(isSaasComplimentaryGrantActive(pps)).toBe(true);
+    expect(isSaasTrialActive(pps)).toBe(false);
+    expect(saasTrialSeatLimitApplies(pps)).toBe(false);
+    expect(orgHasSaasAccess(pps)).toBe(true);
+    expect(resolveSaasModules(pps)).toEqual({ rh: true, learning: true, recruitment: true });
+    expect(
+      orgHasSaasAccess({
+        ...pps,
+        now: Date.parse("2028-01-01T00:00:00.000Z"),
       }),
     ).toBe(false);
   });

@@ -116,8 +116,13 @@ describe("historique chiffré", () => {
 });
 
 describe("emails test", () => {
-  it("n’envoie pas vers une adresse réelle", () => {
+  it("n’envoie pas vers une adresse réelle depuis un org test", () => {
     expect(canSendPulseMail({ email: "rh@acme.fr", orgIsTest: true, isTestUser: true })).toBe(false);
     expect(canSendPulseMail({ email: "timmy+test@byound.fr", orgIsTest: true })).toBe(true);
+  });
+
+  it("envoie vers une adresse réelle depuis un org réel", () => {
+    expect(canSendPulseMail({ email: "g.sibel@pps-nettoyage.fr", orgIsTest: false })).toBe(true);
+    expect(canSendPulseMail({ email: "timmy+test@byound.fr", orgIsTest: false })).toBe(false);
   });
 });

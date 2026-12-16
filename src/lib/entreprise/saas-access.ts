@@ -5,6 +5,9 @@ export const SAAS_LOCK_CUTOFF_ISO = "2026-12-13T00:00:00.000Z";
 
 export const SAAS_TRIAL_DAYS = 30;
 
+/** Au-delà, `trial_ends_at` est un accès offert, pas l’essai self-serve (FOMO + 25 collab.). */
+export const SAAS_COMPLIMENTARY_MIN_DAYS = 180;
+
 export const SAAS_MODULE_FEATURE_KEYS = {
   rh: "beyond_rh",
   learning: "beyond_lms",
@@ -92,8 +95,31 @@ export function saasTrialEndsAtMs(input: SaasAccessInput): number | null {
   return start + SAAS_TRIAL_DAYS * 24 * 60 * 60 * 1000;
 }
 
+function trialSpanMs(input: SaasAccessInput): number | null {
+  if (!input.trial_ends_at) return null;
+  const end = Date.parse(input.trial_ends_at);
+  if (!Number.isFinite(end)) return null;
+  const created = input.created_at ? Date.parse(input.created_at) : NaN;
+  const start = Number.isFinite(created) ? created : Date.parse(SAAS_LOCK_CUTOFF_ISO);
+  return end - start;
+}
+
+/** Plateforme offerte (ex. PPS 1 an) : pas de barre d’essai, pas de plafond 25. */
+export function isSaasComplimentaryGrant(input: SaasAccessInput): boolean {
+  const span = trialSpanMs(input);
+  if (span == null) return false;
+  return span >= SAAS_COMPLIMENTARY_MIN_DAYS * 24 * 60 * 60 * 1000;
+}
+
+export function isSaasComplimentaryGrantActive(input: SaasAccessInput): boolean {
+  if (!isSaasComplimentaryGrant(input)) return false;
+  const end = saasTrialEndsAtMs(input);
+  return end != null && end > clock(input);
+}
+
 /** Fenêtre d’essai 30 jours. Un compte client / un aperçu Super ne l’annule pas. */
 export function isSaasTrialWindowOpen(input: SaasAccessInput): boolean {
+  if (isSaasComplimentaryGrant(input)) return isSaasComplimentaryGrantActive(input);
   const end = saasTrialEndsAtMs(input);
   if (end == null || end <= clock(input)) return false;
   if (input.trial_ends_at) return true;
@@ -103,6 +129,7 @@ export function isSaasTrialWindowOpen(input: SaasAccessInput): boolean {
 
 /** Plafond 25 collab. : essai unpaid self-serve, sans produit déjà ouvert depuis Super. */
 export function isSaasTrialActive(input: SaasAccessInput): boolean {
+  if (isSaasComplimentaryGrant(input)) return false;
   if (superOpenedAnyModule(input.features)) return false;
   if (hasPaidOffer(input.edge_offer)) return false;
   if (!isPostCutoff(input.created_at) && !input.trial_ends_at) return false;
@@ -146,6 +173,7 @@ export function saasTrialCountdown(endsAtMs: number, now: number): SaasTrialCoun
 
 function hasLegacyFullAccess(input: SaasAccessInput): boolean {
   if (hasPaidOffer(input.edge_offer)) return true;
+  if (isSaasComplimentaryGrant(input)) return isSaasComplimentaryGrantActive(input);
   if (isPostCutoff(input.created_at)) return false;
   if (input.saas_access === false) return false;
   return true;
@@ -192,6 +220,7 @@ export function saasAccessFromOrganisation(
 
 export function orgHasSaasAccess(input: SaasAccessInput): boolean {
   if (input.super_admin_preview) return true;
+  if (isSaasComplimentaryGrantActive(input)) return true;
   const flags = featureFlagMap(input.features);
   const keys = Object.values(SAAS_MODULE_FEATURE_KEYS);
   if (keys.some((key) => flags.get(key) === true)) return true;

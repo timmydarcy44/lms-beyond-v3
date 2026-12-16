@@ -161,6 +161,7 @@ export async function GET(request: Request) {
           isStaff: listedSuper,
           orgLogoUrl,
         }),
+      }),
     );
   } catch (error) {
     console.error("[auth/welcome]", error);

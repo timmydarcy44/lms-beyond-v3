@@ -86,22 +86,26 @@ export function saasTrialEndsAtMs(input: SaasAccessInput): number | null {
     const end = Date.parse(input.trial_ends_at);
     return Number.isFinite(end) ? end : null;
   }
+  const cutoff = Date.parse(SAAS_LOCK_CUTOFF_ISO);
   const created = input.created_at ? Date.parse(input.created_at) : NaN;
-  if (!Number.isFinite(created) || created < Date.parse(SAAS_LOCK_CUTOFF_ISO)) return null;
-  return created + SAAS_TRIAL_DAYS * 24 * 60 * 60 * 1000;
+  const start = Number.isFinite(created) && created > cutoff ? created : cutoff;
+  return start + SAAS_TRIAL_DAYS * 24 * 60 * 60 * 1000;
 }
 
-/** Fenêtre d’essai 30 jours, même si Super a déjà ouvert un produit. */
+/** Fenêtre d’essai 30 jours. Un compte client / un aperçu Super ne l’annule pas. */
 export function isSaasTrialWindowOpen(input: SaasAccessInput): boolean {
-  if (input.super_admin_preview) return false;
-  if (hasPaidOffer(input.edge_offer)) return false;
   const end = saasTrialEndsAtMs(input);
-  return end != null && end > clock(input);
+  if (end == null || end <= clock(input)) return false;
+  if (input.trial_ends_at) return true;
+  if (hasPaidOffer(input.edge_offer)) return false;
+  return true;
 }
 
-/** Essai self-serve encore en cours (pas un compte legacy, pas un contrat Super). */
+/** Plafond 25 collab. : essai unpaid self-serve, sans produit déjà ouvert depuis Super. */
 export function isSaasTrialActive(input: SaasAccessInput): boolean {
   if (superOpenedAnyModule(input.features)) return false;
+  if (hasPaidOffer(input.edge_offer)) return false;
+  if (!isPostCutoff(input.created_at) && !input.trial_ends_at) return false;
   return isSaasTrialWindowOpen(input);
 }
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useOptionalEnterpriseOverviewContext } from "@/components/enterprise/enterprise-overview-provider";
 import {
-  isSaasTrialActive,
+  isSaasTrialWindowOpen,
   saasAccessFromOrganisation,
   saasTrialCountdown,
   saasTrialEndsAtMs,
@@ -15,9 +15,9 @@ import {
 export function EntrepriseTrialBanner() {
   const overview = useOptionalEnterpriseOverviewContext();
   const org = overview?.data?.organisation;
-  const access = saasAccessFromOrganisation(org, { super_admin_preview: overview?.data?.super_admin_preview });
+  const access = saasAccessFromOrganisation(org);
   const endsAt = saasTrialEndsAtMs(access);
-  const show = Boolean(overview?.data) && isSaasTrialActive(access) && endsAt != null;
+  const show = Boolean(overview?.data) && isSaasTrialWindowOpen(access) && endsAt != null;
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function EntrepriseTrialBanner() {
 
   return (
     <div
-      className={`sticky top-0 z-20 border-b px-4 py-3 sm:px-6 ${
+      className={`relative z-10 border-b px-4 py-3 sm:px-6 ${
         countdown.urgent
           ? "border-[#E8D2C4] bg-[#2A1A12] text-[#F6EDE6]"
           : "border-[#2A2458] bg-[#12102A] text-white"

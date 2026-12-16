@@ -64,6 +64,20 @@ describe("orgHasSaasAccess", () => {
     expect(saasTrialSeatLimitApplies({ created_at: "2026-11-01T00:00:00.000Z" })).toBe(false);
   });
 
+  it("laisse l’essai 30 jours sur un compte client déjà ouvert", () => {
+    const inolya = {
+      created_at: "2026-11-01T00:00:00.000Z",
+      now: DURING_TRIAL,
+      features: [
+        { feature_key: "beyond_rh", is_enabled: true },
+        { feature_key: "beyond_lms", is_enabled: true },
+      ],
+      super_admin_preview: true,
+    };
+    expect(isSaasTrialWindowOpen(inolya)).toBe(true);
+    expect(saasTrialSeatLimitApplies(inolya)).toBe(false);
+  });
+
   it("ouvre si une offre EDGE est déjà posée", () => {
     expect(
       orgHasSaasAccess({

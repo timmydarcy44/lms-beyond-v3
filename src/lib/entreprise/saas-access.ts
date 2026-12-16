@@ -76,11 +76,17 @@ export function resolveSaasModules(input: {
   const dashboardKeys = Object.values(SAAS_MODULE_FEATURE_KEYS);
   const superHasOpinion = dashboardKeys.some((key) => flags.has(key));
   const trialRecruitment = !fallback && !superHasOpinion;
+  // Un interrupteur Super (même « off ») ferme les autres produits non posés.
+  // Sinon un compte legacy reste ouvert sur LMS / Recrutement alors que Super les affiche coupés.
+  const unset = superHasOpinion ? false : fallback;
   const flag = (key: string, whenUnset: boolean) => (flags.has(key) ? Boolean(flags.get(key)) : whenUnset);
   return {
-    rh: flag(SAAS_MODULE_FEATURE_KEYS.rh, fallback),
-    learning: flag(SAAS_MODULE_FEATURE_KEYS.learning, fallback),
-    recruitment: flag(SAAS_MODULE_FEATURE_KEYS.recruitment, fallback || trialRecruitment),
+    rh: flag(SAAS_MODULE_FEATURE_KEYS.rh, unset),
+    learning: flag(SAAS_MODULE_FEATURE_KEYS.learning, unset),
+    recruitment: flag(
+      SAAS_MODULE_FEATURE_KEYS.recruitment,
+      superHasOpinion ? false : fallback || trialRecruitment,
+    ),
   };
 }
 
@@ -95,9 +101,7 @@ export function orgHasSaasAccess(input: {
   const flags = featureFlagMap(input.features);
   const keys = Object.values(SAAS_MODULE_FEATURE_KEYS);
   if (keys.some((key) => flags.get(key) === true)) return true;
-  if (keys.every((key) => flags.has(key)) && keys.every((key) => flags.get(key) === false)) {
-    return false;
-  }
+  if (keys.some((key) => flags.has(key))) return false;
   return hasLegacyFullAccess(input);
 }
 

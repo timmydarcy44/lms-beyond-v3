@@ -58,6 +58,15 @@ describe("orgHasSaasAccess", () => {
     ).toEqual({ rh: false, learning: false, recruitment: true });
   });
 
+  it("ferme LMS et Recrutement si Super a coupé un produit, même sur un compte existant", () => {
+    const input = {
+      created_at: "2026-11-01T00:00:00.000Z",
+      features: [{ feature_key: "beyond_rh", is_enabled: false }],
+    };
+    expect(resolveSaasModules(input)).toEqual({ rh: false, learning: false, recruitment: false });
+    expect(orgHasSaasAccess(input)).toBe(false);
+  });
+
   it("ferme un module explicitement coupé depuis Super, y compris un compte existant", () => {
     expect(
       resolveSaasModules({

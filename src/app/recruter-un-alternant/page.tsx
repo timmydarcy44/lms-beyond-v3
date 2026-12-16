@@ -42,9 +42,9 @@ const DIPLOMA: Array<{ id: DiplomaLevel; label: string; hint: string }> = [
 ];
 
 const YEAR: Array<{ id: ContractYear; label: string; hint: string }> = [
-  { id: 1, label: "1re année", hint: "L’aide n’est versée que la 1re année de ce contrat" },
-  { id: 2, label: "2e année du même contrat", hint: "Pas d’aide — déjà versée l’année 1 de ce contrat" },
-  { id: 3, label: "3e année du même contrat", hint: "Pas d’aide — déjà versée l’année 1 de ce contrat" },
+  { id: 1, label: "1re année", hint: "Nos titres pro durent 1 an — c’est le cas NTC, MEM, RDC…" },
+  { id: 2, label: "2e année", hint: "Hors titres Byound (contrats plus longs)" },
+  { id: 3, label: "3e année", hint: "Hors titres Byound (contrats plus longs)" },
 ];
 
 const TRACK: Array<{ id: PreparedTrack; label: string; hint: string }> = [
@@ -198,9 +198,9 @@ export default function RecruterUnAlternantPage() {
             {step === 0 && "L’effectif détermine si vous pouvez bénéficier de l’aide à l’embauche."}
             {step === 1 && "L’âge et le dernier diplôme fixent le pourcentage du SMIC versé au jeune."}
             {step === 2 &&
-              "L’aide n’est versée que la 1re année d’un contrat. Un nouveau contrat (autre titre, ex. NTC puis RDC) peut ouvrir une nouvelle aide."}
+              "Nos titres professionnels se préparent en 1 an. NTC puis RDC, c’est un nouveau contrat d’un an, pas une 2e année NTC."}
             {step === 3 &&
-              "Le niveau du diplôme fixe le montant. NTC (Bac+2) puis RDC (Bac+3) = deux certifications, donc deux aides possibles, chacune la 1re année."}
+              "Le niveau du diplôme fixe le montant de l’aide. NTC (Bac+2) puis RDC (Bac+3) : deux titres, deux contrats, deux aides possibles."}
             {step === 4 && "Vous pouvez revenir sur chaque étape pour ajuster le scénario avant de nous écrire."}
           </p>
 
@@ -386,8 +386,9 @@ export default function RecruterUnAlternantPage() {
                 (moins de 250 salariés).
               </p>
               <p className="mt-1 text-white/65">
-                Non pour la 2e année du contrat NTC : l’aide n’est due que la 1re année d’exécution de chaque contrat.
-                Elle est refusée si c’est le même titre avec le même jeune.
+                Le NTC est un titre professionnel en 1 an : il n’y a pas de 2e année NTC. Le RDC est un nouveau
+                contrat d’un an, avec son propre droit à l’aide. Pas de 2e aide si vous recontractualisez le même
+                titre avec le même jeune.
               </p>
             </div>
             <p className="mt-auto pt-6 text-[11px] leading-relaxed text-white/55">

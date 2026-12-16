@@ -64,6 +64,24 @@ export async function PATCH(
     }
 
     if ((SAAS_DASHBOARD_KEYS as readonly string[]).includes(featureKey)) {
+      const { data: existingDashboard } = await supabase
+        .from("organization_features")
+        .select("feature_key")
+        .eq("org_id", orgId)
+        .in("feature_key", [...SAAS_DASHBOARD_KEYS]);
+      const present = new Set((existingDashboard ?? []).map((row) => String(row.feature_key)));
+      for (const key of SAAS_DASHBOARD_KEYS) {
+        if (present.has(key)) continue;
+        const { error: seedError } = await writeOrganizationFeature(supabase, {
+          orgId,
+          featureKey: key,
+          isEnabled: false,
+        });
+        if (seedError) {
+          console.error("[api/super/organisations/features] seed:", seedError);
+        }
+      }
+
       if (isEnabled) {
         const { error: openError } = await supabase
           .from("organizations")

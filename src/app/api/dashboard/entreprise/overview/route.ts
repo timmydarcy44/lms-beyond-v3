@@ -14,6 +14,7 @@ import {
 } from "@/lib/entreprise/psg-demo-enrich";
 import {
   getEntrepriseOverviewServiceClient,
+  loadOrganisationOverviewRow,
   resolveEntrepriseOverviewAccess,
 } from "@/lib/entreprise/overview-route";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
@@ -120,11 +121,7 @@ async function buildOverviewResponse() {
     { data: orgSessions, error: sessionsErr },
     { data: orgFeatures, error: featuresErr },
   ] = await Promise.all([
-    service
-      .from("organizations")
-      .select("id, name, logo_url, formation_only, saas_access, edge_offer, created_at, trial_ends_at")
-      .eq("id", orgId)
-      .maybeSingle(),
+    loadOrganisationOverviewRow(service, orgId),
     service
       .from("employees")
       .select("id, first_name, last_name, email, job_title, department, profile_id, created_at")
@@ -177,7 +174,7 @@ async function buildOverviewResponse() {
       .eq("org_id", orgId),
   ]);
 
-  let orgRow = org as {
+  const orgRow = org as {
     id: string;
     name?: string;
     logo_url?: string | null;
@@ -188,39 +185,15 @@ async function buildOverviewResponse() {
     trial_ends_at?: string | null;
   } | null;
   if (orgErr || !orgRow) {
-    if (
-      orgErr &&
-      (orgErr.code === "42703" || /logo|formation_only|saas_access|edge_offer|trial_ends_at/i.test(orgErr.message))
-    ) {
-      const { data: orgMinimal, error: orgMinimalErr } = await service
-        .from("organizations")
-        .select("id, name, created_at")
-        .eq("id", orgId)
-        .maybeSingle();
-      if (orgMinimalErr || !orgMinimal) {
-        console.error("[dashboard/entreprise/overview] org", orgMinimalErr ?? orgErr);
-        // Soft-fail : éviter « Erreur de chargement » sidebar / layout pour un orgId orphelin
-        return NextResponse.json({
-          configuration_required: true,
-          needsOnboarding: true,
-          viewer: access.viewer,
-          onboarding_href: "/onboarding",
-          ...buildEmptyEntrepriseOverviewPayload(access.viewer),
-          organisation: { id: orgId, name: "Mon organisation", logo_url: null, formation_only: false },
-        });
-      }
-      orgRow = orgMinimal;
-    } else {
-      console.error("[dashboard/entreprise/overview] org", orgErr);
-      return NextResponse.json({
-        configuration_required: true,
-        needsOnboarding: true,
-        viewer: access.viewer,
-        onboarding_href: "/onboarding",
-        ...buildEmptyEntrepriseOverviewPayload(access.viewer),
-        organisation: { id: orgId, name: "Mon organisation", logo_url: null, formation_only: false },
-      });
-    }
+    console.error("[dashboard/entreprise/overview] org", orgErr);
+    return NextResponse.json({
+      configuration_required: true,
+      needsOnboarding: true,
+      viewer: access.viewer,
+      onboarding_href: "/onboarding",
+      ...buildEmptyEntrepriseOverviewPayload(access.viewer),
+      organisation: { id: orgId, name: "Mon organisation", logo_url: null, formation_only: false },
+    });
   }
   if (empErr) console.error("[dashboard/entreprise/overview] employees", empErr);
   if (diagErr) console.error("[dashboard/entreprise/overview] diagnostics", diagErr);

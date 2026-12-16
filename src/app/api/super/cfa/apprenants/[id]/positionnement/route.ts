@@ -4,9 +4,9 @@ import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { sendEmail } from "@/lib/email/resend-client";
 import { EDGE_COCKPIT_FROM } from "@/lib/email/edge-cockpit-from";
-import { buildEdgeEmailShell, edgeEmailParagraph, escapeEdgeEmailHtml } from "@/lib/emails/edge-email-shell";
 import { resolveCursusPositionnement } from "@/lib/cfa/resolve-cursus-positionnement";
 import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
+import { getCfaPositionnementInviteEmail } from "@/lib/emails/templates/cfa-positionnement-invite";
 
 function missingTable(message: string | undefined) {
   return /cfa_positionnement_attempts|schema cache|does not exist/i.test(message ?? "");
@@ -113,19 +113,16 @@ export async function POST(_: Request, context: { params: Promise<{ id: string }
 
   const url = `${BYOUND_PUBLIC_ORIGIN}/positionnement/${token}`;
   const first = String(row.first_name ?? "bonjour");
-  const html = buildEdgeEmailShell({
-    title: "Test de positionnement",
-    preheader: resolved.title,
-    bodyHtml: `${edgeEmailParagraph(`Bonjour ${escapeEdgeEmailHtml(first)},`)}${edgeEmailParagraph(
-      `Byound School vous envoie le test de positionnement « ${escapeEdgeEmailHtml(resolved.title)} ». Répondez aux questions sur votre niveau actuel : cela nous aide à adapter le parcours.`,
-    )}`,
-    cta: { label: "Passer le test", href: url },
+  const invite = getCfaPositionnementInviteEmail({
+    firstName: first,
+    title: resolved.title,
+    url,
   });
   const mail = await sendEmail({
     to: email,
     from: EDGE_COCKPIT_FROM,
-    subject: `Test de positionnement — ${resolved.title}`,
-    html,
+    subject: invite.subject,
+    html: invite.html,
   });
   return NextResponse.json({
     ok: true,

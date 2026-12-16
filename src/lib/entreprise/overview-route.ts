@@ -5,6 +5,7 @@ import { isUniversalAdminRole } from "@/lib/auth/is-admin-role";
 import { readImpersonationContext } from "@/lib/control/session";
 import { EDGEBS_ORG_ID } from "@/lib/entreprise/edgebs-demo-data";
 import { resolveEnterpriseViewerDisplay } from "@/lib/entreprise/resolve-viewer-display";
+import { ORGANISATION_OVERVIEW_SELECTS } from "@/lib/entreprise/organisation-overview-selects";
 import { createSupabaseServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
 const MANAGER_ROLES = new Set(["entreprise", "admin_hr", "rh", "manager", "admin"]);
@@ -190,4 +191,35 @@ export async function resolveEntrepriseOverviewAccess(): Promise<EntrepriseOverv
 
 export function getEntrepriseOverviewServiceClient() {
   return getServiceRoleClient();
+}
+
+export type OrganisationOverviewRow = {
+  id: string;
+  name?: string | null;
+  logo_url?: string | null;
+  formation_only?: boolean | null;
+  saas_access?: boolean | null;
+  edge_offer?: string | null;
+  created_at?: string | null;
+  trial_ends_at?: string | null;
+};
+
+export { ORGANISATION_OVERVIEW_SELECTS };
+
+function missingOrgColumn(message: string | undefined, code?: string) {
+  return code === "42703" || /does not exist|schema cache/i.test(message ?? "");
+}
+
+export async function loadOrganisationOverviewRow(
+  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
+  orgId: string,
+): Promise<{ data: OrganisationOverviewRow | null; error: { message: string; code?: string } | null }> {
+  let lastError: { message: string; code?: string } | null = null;
+  for (const columns of ORGANISATION_OVERVIEW_SELECTS) {
+    const { data, error } = await db.from("organizations").select(columns).eq("id", orgId).maybeSingle();
+    if (!error) return { data: (data as OrganisationOverviewRow | null) ?? null, error: null };
+    lastError = { message: error.message, code: error.code };
+    if (!missingOrgColumn(error.message, error.code)) return { data: null, error: lastError };
+  }
+  return { data: null, error: lastError };
 }

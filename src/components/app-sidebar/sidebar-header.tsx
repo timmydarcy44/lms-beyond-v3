@@ -34,7 +34,7 @@ export function SidebarHeader({
       <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white text-[12px] font-extrabold text-[#0E1230]">
         {logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+          <img src={logoUrl} alt="" className="h-full w-full object-contain p-0.5" />
         ) : (
           initials
         )}

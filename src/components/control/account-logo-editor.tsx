@@ -96,34 +96,41 @@ export function AccountLogoEditor({
         type="button"
         disabled={busy}
         onClick={() => inputRef.current?.click()}
-        className="relative grid h-[72px] w-[72px] place-items-center overflow-hidden rounded-[18px] disabled:opacity-60"
+        className="relative grid h-[72px] w-[72px] place-items-center overflow-hidden rounded-[18px] border border-[#2A3157] bg-white disabled:opacity-60"
         aria-label={preview ? `Modifier le logo de ${organizationName}` : `Ajouter le logo de ${organizationName}`}
         title={preview ? "Changer le logo" : "Ajouter un logo"}
       >
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="" className="h-full w-full object-cover" />
+          <img src={preview} alt="" className="h-[62px] w-[62px] object-contain" />
         ) : (
           <span className="grid h-full w-full place-items-center bg-[linear-gradient(135deg,#6E5BFF,#241C3E)] text-xl font-extrabold text-white">
             {initials}
           </span>
         )}
-        <span className="absolute inset-x-0 bottom-0 bg-[#0A0F1E]/75 py-1 text-center text-[10px] font-semibold text-white">
-          {busy ? "…" : preview ? "Modifier" : "Ajouter"}
-        </span>
       </button>
-      {preview ? (
+      <div className="flex items-center gap-2 text-[11px] font-semibold">
         <button
           type="button"
           disabled={busy}
-          onClick={() => void remove()}
-          className="text-[11px] font-semibold text-[#9AA3BD] hover:text-[#FF8A9B] disabled:opacity-50"
+          onClick={() => inputRef.current?.click()}
+          className="text-[#C4B8FF] disabled:opacity-50"
         >
-          Retirer
+          {busy ? "…" : preview ? "Modifier" : "Ajouter"}
         </button>
-      ) : (
-        <span className="text-[11px] text-[#6C7593]">PNG, JPG · 2 Mo</span>
-      )}
+        {preview ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void remove()}
+            className="text-[#9AA3BD] hover:text-[#FF8A9B] disabled:opacity-50"
+          >
+            Retirer
+          </button>
+        ) : (
+          <span className="font-normal text-[#6C7593]">PNG, JPG · 2 Mo</span>
+        )}
+      </div>
     </div>
   );
 }

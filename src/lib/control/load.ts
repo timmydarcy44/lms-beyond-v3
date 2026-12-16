@@ -308,7 +308,7 @@ export async function loadAccountDetail(orgId: string) {
   const [memberships, employees, activity, outboundEmails, notes, documents, orgCourses, lmsPool, staffAdmins, lmsGrants, dossiersQuery, followupsQuery] = await Promise.all([
     db.from("org_memberships").select("user_id, role, created_at").eq("org_id", orgId),
     db.from("employees").select("id, first_name, last_name, email, phone, job_title, status, created_at").eq("company_id", orgId),
-    db.from("org_activity").select("id, actor_type, action, payload, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(40),
+    db.from("org_activity").select("id, actor_type, action, payload, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(80),
     db
       .from("org_outbound_emails")
       .select("id, kind, label, subject, to_email, status, sent_at, delivered_at, opened_at, resend_id, meta")

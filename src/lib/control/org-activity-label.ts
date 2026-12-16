@@ -20,9 +20,9 @@ const ACTION_FR: Record<string, string> = {
   assign_account_manager: "Chargé de compte assigné",
   account_manager_assigned: "Chargé de compte assigné",
   contact_updated: "Coordonnées du contact mises à jour",
-  impersonation_start: "Ouverture de l’espace client (lecture)",
-  impersonation_write: "Ouverture de l’espace client (écriture)",
-  impersonation_end: "Fermeture de l’espace client",
+  impersonation_start: "A consulté l’espace client (lecture seule)",
+  impersonation_write: "A ouvert l’espace client pour le modifier",
+  impersonation_end: "A quitté l’espace client",
   grant_tutor: "Rôle tuteur activé",
   revoke_tutor: "Rôle tuteur retiré",
   change_role: "Rôle d’un membre modifié",
@@ -54,9 +54,103 @@ export function formatOrgActivityActor(
   actorType: string | null | undefined,
   accountName: string,
 ) {
-  if (actorType === "byound_on_behalf") return `Byound, pour ${accountName}`;
+  if (actorType === "byound_on_behalf") return "Byound";
   if (actorType === "system") return "Système";
-  return "Le client";
+  return accountName?.trim() ? `Le client (${accountName.trim()})` : "Le client";
+}
+
+export function orgActivityKind(actorType: string | null | undefined): "byound" | "client" | "system" {
+  if (actorType === "byound_on_behalf") return "byound";
+  if (actorType === "system") return "system";
+  return "client";
+}
+
+export type OrgActivityRow = {
+  id: string;
+  actor_type?: string | null;
+  action?: string | null;
+  payload?: Record<string, unknown> | null;
+  created_at: string;
+};
+
+export type OrgActivityEntry = {
+  id: string;
+  kind: "byound" | "client" | "system";
+  actorLabel: string;
+  label: string;
+  createdAt: string;
+  endedAt?: string;
+};
+
+const IMPERSONATION = new Set(["impersonation_start", "impersonation_write", "impersonation_end"]);
+const SESSION_GAP_MS = 20 * 60 * 1000;
+
+function isImpersonation(action: string) {
+  return IMPERSONATION.has(action);
+}
+
+function sessionLabel(actions: string[]) {
+  if (actions.includes("impersonation_write")) {
+    return "A travaillé dans l’espace client (modifications possibles)";
+  }
+  if (actions.includes("impersonation_start") && !actions.includes("impersonation_end")) {
+    return "A consulté l’espace client (lecture seule)";
+  }
+  if (actions.every((action) => action === "impersonation_end")) {
+    return "A quitté l’espace client";
+  }
+  return "A consulté l’espace client";
+}
+
+function timeMs(value: string) {
+  const ms = new Date(value).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+/** Regroupe les allers-retours « voir comme le client » et trie du plus récent au plus ancien. */
+export function presentOrgActivityFeed(items: OrgActivityRow[], accountName: string): OrgActivityEntry[] {
+  const sorted = [...items].sort((a, b) => timeMs(a.created_at) - timeMs(b.created_at));
+  const entries: OrgActivityEntry[] = [];
+  let i = 0;
+  while (i < sorted.length) {
+    const row = sorted[i]!;
+    const action = String(row.action ?? "");
+    if (!isImpersonation(action)) {
+      entries.push({
+        id: row.id,
+        kind: orgActivityKind(row.actor_type),
+        actorLabel: formatOrgActivityActor(row.actor_type, accountName),
+        label: formatOrgActivityLabel(action, row.payload),
+        createdAt: row.created_at,
+      });
+      i += 1;
+      continue;
+    }
+    const session = [row];
+    const actions = [action];
+    i += 1;
+    while (i < sorted.length) {
+      const next = sorted[i]!;
+      const nextAction = String(next.action ?? "");
+      if (!isImpersonation(nextAction)) break;
+      if (next.actor_type !== row.actor_type) break;
+      if (timeMs(next.created_at) - timeMs(session[session.length - 1]!.created_at) > SESSION_GAP_MS) break;
+      session.push(next);
+      actions.push(nextAction);
+      i += 1;
+    }
+    const start = session[0]!;
+    const end = session[session.length - 1]!;
+    entries.push({
+      id: start.id,
+      kind: orgActivityKind(row.actor_type),
+      actorLabel: formatOrgActivityActor(row.actor_type, accountName),
+      label: session.length === 1 ? formatOrgActivityLabel(action, row.payload) : sessionLabel(actions),
+      createdAt: start.created_at,
+      endedAt: session.length > 1 ? end.created_at : undefined,
+    });
+  }
+  return entries.reverse();
 }
 
 export function formatOrgActivityLabel(

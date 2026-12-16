@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CrmEmailsClient } from "@/app/super/crm/emails/crm-emails-client";
 import { formatSiretDisplay } from "@/lib/control/address-format";
-import { formatOrgActivityActor, formatOrgActivityLabel } from "@/lib/control/org-activity-label";
+import { AccountActivityTimeline } from "./account-activity-timeline";
 import type { loadAccountDetail } from "@/lib/control/load";
 import { BanAddressAutocomplete } from "@/components/address/ban-address-autocomplete";
 import { AccountContactEditPanel } from "./account-contact-edit-panel";
@@ -588,38 +588,10 @@ function ActivityCard({
   name: string;
   onOpenJournal: () => void;
 }) {
-  const recent = (items ?? []).slice(0, 3);
-  const colors = ["#6E5BFF", "#5EDCC3", "#F2CF6B"];
   return (
     <section className="rounded-[24px] border border-[#1A2340] bg-[#111831] p-5">
       <h2 className="text-lg font-extrabold text-[#F2F4FA]">Activité récente</h2>
-      {recent.length === 0 ? (
-        <p className="mt-3 text-sm text-[#9AA3BD]">Aucune activité pour l’instant.</p>
-      ) : (
-        <ul className="mt-4 space-y-3">
-          {recent.map((item, index) => {
-            const author = formatOrgActivityActor(item.actor_type, name);
-            const label = formatOrgActivityLabel(
-              item.action,
-              item.payload as Record<string, unknown> | null,
-            );
-            return (
-              <li key={item.id} className="flex items-start gap-3">
-                <span
-                  className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ background: colors[index % colors.length] }}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-[#F2F4FA]">{label}</p>
-                  <p className="text-xs text-[#6C7593]">
-                    par {author} · {shortDate(item.created_at)}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <AccountActivityTimeline items={items ?? []} accountName={name} limit={3} />
       <button
         type="button"
         onClick={onOpenJournal}

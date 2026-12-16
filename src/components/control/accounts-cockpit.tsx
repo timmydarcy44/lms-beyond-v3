@@ -334,7 +334,7 @@ export function AccountsCockpit({ data }: { data: ControlCockpit }) {
                   >
                     {account.logoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={account.logoUrl} alt="" className="h-12 w-12 rounded-2xl object-cover" />
+                      <img src={account.logoUrl} alt="" className="h-12 w-12 rounded-2xl bg-white object-contain p-1" />
                     ) : (
                       initials(account.name)
                     )}
@@ -406,7 +406,7 @@ export function AccountsCockpit({ data }: { data: ControlCockpit }) {
               cell: (account) => (
                 <span className="flex items-center gap-3">
                   <span className="grid h-9 w-9 place-items-center rounded-full text-xs font-bold text-[#0A0F1E]" style={{ background: colorFor(account.name) }}>
-                    {account.logoUrl ? <img src={account.logoUrl} alt="" className="h-9 w-9 rounded-full object-cover" /> : initials(account.name)}
+                    {account.logoUrl ? <img src={account.logoUrl} alt="" className="h-9 w-9 rounded-full bg-white object-contain p-0.5" /> : initials(account.name)}
                   </span>
                   <span>
                     <span className="block font-semibold">{account.name}</span>

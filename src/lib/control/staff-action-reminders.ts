@@ -11,6 +11,7 @@ import {
   type StaffActionWave,
 } from "@/lib/control/staff-action-owner";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { runAgendaDailyObjectifMails } from "@/lib/control/agenda/daily-objectif";
 import { notifyAgendaEventScheduled } from "@/lib/control/agenda/notify-scheduled";
 
 export type StaffActionSource =
@@ -478,69 +479,6 @@ function firstNameForOwner(email: string) {
   return email.split("@")[0] || "toi";
 }
 
-async function loadAgendaOptInReminders(
-  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
-  fromDate: string,
-  toDate: string,
-): Promise<StaffDatedAction[]> {
-  const items: StaffDatedAction[] = [];
-  const actionsRes = await db
-    .from("agenda_actions")
-    .select("id, title, with_label, due_date, status, created_by, alert")
-    .eq("status", "a_faire")
-    .eq("alert", true)
-    .gte("due_date", fromDate)
-    .lte("due_date", toDate);
-  const actionRows = actionsRes.error ? [] : actionsRes.data ?? [];
-  const actionIds = actionRows.map((row) => String(row.id));
-  const assigneesRes = actionIds.length
-    ? await db.from("agenda_action_assignees").select("action_id, user_id").in("action_id", actionIds)
-    : { data: [] as Array<{ action_id: string; user_id: string }> };
-  const userIds = new Set<string>();
-  const assignees = new Map<string, string[]>();
-  for (const row of assigneesRes.data ?? []) {
-    const list = assignees.get(String(row.action_id)) ?? [];
-    list.push(String(row.user_id));
-    assignees.set(String(row.action_id), list);
-    userIds.add(String(row.user_id));
-  }
-  for (const row of actionRows) userIds.add(String(row.created_by));
-
-  const profiles = userIds.size
-    ? await db.from("profiles").select("id, email").in("id", [...userIds])
-    : { data: [] as Array<{ id: string; email: string | null }> };
-  const emailById = new Map(
-    (profiles.data ?? []).map((row) => [String(row.id), canonicalStaffOwnerEmail(text(row.email))]),
-  );
-
-  for (const row of actionRows) {
-    const dueDate = dateKeyFromValue(row.due_date);
-    if (!dueDate || !inRange(dueDate, fromDate, toDate)) continue;
-    const owners = assignees.get(String(row.id)) ?? [];
-    const assigneeIds = owners.length ? owners : [String(row.created_by)];
-    for (const userId of assigneeIds) {
-      const ownerEmail = emailById.get(userId) ?? "";
-      if (!ownerEmail) continue;
-      items.push({
-        source: "agenda",
-        sourceId: `${row.id}:${ownerEmail}`,
-        title: text(row.title) || "Action",
-        company: text(row.with_label),
-        contact: "",
-        dueDate,
-        ownerEmail,
-        href: "/super/agenda",
-        phone: "",
-        email: "",
-        linkedin: "",
-        channelHint: text(row.title),
-      });
-    }
-  }
-
-  return items;
-}
-
 async function sendAgendaEventEveReminders(
   db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
   todayKey: string,
@@ -596,11 +534,9 @@ export async function runStaffActionReminders(now = new Date()) {
   if (!db) return { ok: false as const, sent: 0, skipped: "service indisponible" };
   const todayKey = parisTodayKey(now);
   const tomorrowKey = addCalendarDaysKey(todayKey, 1);
-  const actions = [
-    ...(await loadStaffDatedActions(db, { fromDate: todayKey, toDate: tomorrowKey })),
-    ...(await loadAgendaOptInReminders(db, todayKey, tomorrowKey)),
-  ];
+  const actions = await loadStaffDatedActions(db, { fromDate: todayKey, toDate: tomorrowKey });
   const eventReminders = await sendAgendaEventEveReminders(db, todayKey);
+  const agendaObjectif = await runAgendaDailyObjectifMails(now);
   const groups = new Map<string, { wave: StaffActionWave; items: StaffDatedAction[] }>();
 
   for (const action of actions) {
@@ -645,10 +581,11 @@ export async function runStaffActionReminders(now = new Date()) {
 
   return {
     ok: true as const,
-    sent: sent + eventReminders.sent,
+    sent: sent + eventReminders.sent + agendaObjectif.sent,
+    agendaObjectif,
     todayKey,
     tomorrowKey,
     candidates: actions.length,
-    errors: [...errors, ...eventReminders.errors],
+    errors: [...errors, ...eventReminders.errors, ...("errors" in agendaObjectif ? agendaObjectif.errors ?? [] : [])],
   };
 }

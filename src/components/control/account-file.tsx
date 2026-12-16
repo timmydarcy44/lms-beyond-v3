@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { MetalBadgeCard } from "@/components/openbadges/metal-badge-card";
 import { formatEuroDelta, formatEurosHt, summarizeRevenue, type BillingDoc } from "@/lib/control/policy";
-import { formatOrgActivityActor, formatOrgActivityLabel } from "@/lib/control/org-activity-label";
+import { AccountActivityTimeline } from "./account-activity-timeline";
 import { formatEuro } from "@/lib/money/format-euro";
 import { startClientView } from "@/lib/control/start-client-view";
 import type { loadAccountDetail } from "@/lib/control/load";
@@ -1267,7 +1267,8 @@ function JournalTab({ detail, name }: { detail: Detail; name: string }) {
       </section>
       <section className="rounded-[28px] border border-[#1A2340] bg-[#111831] p-5">
         <h2 className="text-lg font-extrabold">Actions</h2>
-        <JournalList items={actions} name={name} />
+        <p className="mt-1 text-sm text-[#8A93AE]">Qui a fait quoi, du plus récent au plus ancien.</p>
+        <AccountActivityTimeline items={actions} accountName={name} />
       </section>
     </div>
   );
@@ -1334,22 +1335,6 @@ function OutboundEmailList({ items }: { items: NonNullable<Detail["outboundEmail
           </li>
         );
       })}
-    </ul>
-  );
-}
-
-function JournalList({ items, name }: { items: Detail["activity"]; name: string }) {
-  if (!items.length) return <p className="mt-3 text-sm text-[#8A93AE]">Aucune action enregistrée.</p>;
-  return (
-    <ul className="mt-3 space-y-3 text-sm">
-      {items.map((item) => (
-        <li key={item.id}>
-          <p className="text-[#F2F4FA]">{formatOrgActivityLabel(item.action, item.payload as Record<string, unknown> | null)}</p>
-          <p className="text-xs text-[#8A93AE]">
-            {formatOrgActivityActor(item.actor_type, name)} · {new Date(item.created_at).toLocaleString("fr-FR")}
-          </p>
-        </li>
-      ))}
     </ul>
   );
 }

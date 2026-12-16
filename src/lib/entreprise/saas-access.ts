@@ -127,6 +127,12 @@ export function isSaasTrialWindowOpen(input: SaasAccessInput): boolean {
   return true;
 }
 
+/** Chip d’essai dans la sidebar : fenêtre 30 jours, pas un accès offert (PPS). */
+export function shouldShowSaasTrialHint(input: SaasAccessInput): boolean {
+  if (isSaasComplimentaryGrant(input)) return false;
+  return isSaasTrialWindowOpen(input);
+}
+
 /** Plafond 25 collab. : essai unpaid self-serve, sans produit déjà ouvert depuis Super. */
 export function isSaasTrialActive(input: SaasAccessInput): boolean {
   if (isSaasComplimentaryGrant(input)) return false;

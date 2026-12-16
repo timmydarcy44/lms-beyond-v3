@@ -14,8 +14,8 @@ import {
   entrepriseRoleLabel,
 } from "@/lib/nav/nav.entreprise";
 import {
-  isSaasTrialActive,
   isSaasTrialWindowOpen,
+  shouldShowSaasTrialHint,
   orgHasSaasAccess,
   resolveSaasModules,
   saasAccessFromOrganisation,
@@ -164,13 +164,14 @@ function useEnterpriseNavModel() {
   }, []);
 
   const trialHint = useMemo(() => {
-    if (!isSaasTrialActive(saasAccessInput)) return null;
+    if (!overviewData?.organisation) return null;
+    if (!shouldShowSaasTrialHint(saasAccessInput)) return null;
     const end = saasTrialEndsAtMs(saasAccessInput);
     if (end == null) return null;
     const countdown = saasTrialCountdown(end, Date.now());
     if (!countdown) return null;
     return { days: Math.max(1, countdown.days), href: SAAS_SUBSCRIBE_HREF };
-  }, [saasAccessInput]);
+  }, [overviewData?.organisation, saasAccessInput]);
 
   const config = useMemo(
     () =>

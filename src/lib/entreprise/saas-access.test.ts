@@ -5,6 +5,7 @@ import {
   isSaasLockedAllowedPath,
   isSaasTrialActive,
   isSaasTrialWindowOpen,
+  shouldShowSaasTrialHint,
   navHrefWithSaasLock,
   orgHasSaasAccess,
   resolveSaasModules,
@@ -77,6 +78,7 @@ describe("orgHasSaasAccess", () => {
       super_admin_preview: true,
     };
     expect(isSaasTrialWindowOpen(inolya)).toBe(true);
+    expect(shouldShowSaasTrialHint(inolya)).toBe(true);
     expect(saasTrialSeatLimitApplies(inolya)).toBe(false);
   });
 
@@ -107,6 +109,7 @@ describe("orgHasSaasAccess", () => {
     expect(isSaasComplimentaryGrant(pps)).toBe(true);
     expect(isSaasComplimentaryGrantActive(pps)).toBe(true);
     expect(isSaasTrialActive(pps)).toBe(false);
+    expect(shouldShowSaasTrialHint(pps)).toBe(false);
     expect(saasTrialSeatLimitApplies(pps)).toBe(false);
     expect(orgHasSaasAccess(pps)).toBe(true);
     expect(resolveSaasModules(pps)).toEqual({ rh: true, learning: true, recruitment: true });

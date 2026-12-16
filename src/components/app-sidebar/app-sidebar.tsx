@@ -231,6 +231,27 @@ export function AppSidebar({
             onOpen={() => setPalette(true)}
           />
         </div>
+        {trialHint ? (
+          collapsed ? (
+            <a
+              href={trialHint.href}
+              onClick={onNavigate}
+              className="mt-3 flex h-10 items-center justify-center rounded-[12px] bg-white/10 text-[11px] font-extrabold text-white"
+              title={`Essai · ${trialHint.days} j`}
+            >
+              {trialHint.days}j
+            </a>
+          ) : (
+            <a
+              href={trialHint.href}
+              onClick={onNavigate}
+              className="mt-3 block rounded-[14px] bg-white/[0.09] px-3 py-2.5"
+            >
+              <p className="text-[12px] font-extrabold text-white">Essai · {trialHint.days}&nbsp;j</p>
+              <p className="mt-0.5 text-[11px] font-semibold text-[#C9C2FF]">Voir les offres</p>
+            </a>
+          )
+        ) : null}
         <nav
           className="mt-3 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto [scrollbar-width:thin]"
           aria-label="Navigation"
@@ -246,27 +267,6 @@ export function AppSidebar({
             <p className="text-[12px] font-extrabold leading-snug text-white">{config.requestCta.title}</p>
             <p className="mt-1 text-[12px] font-semibold text-[#C9C2FF]">{config.requestCta.linkLabel}</p>
           </a>
-        ) : null}
-        {trialHint ? (
-          collapsed ? (
-            <a
-              href={trialHint.href}
-              onClick={onNavigate}
-              className="mt-3 flex h-10 items-center justify-center rounded-[12px] bg-white/10 text-[11px] font-extrabold text-white"
-              title={`Essai · ${trialHint.days} j`}
-            >
-              {trialHint.days}j
-            </a>
-          ) : (
-            <a
-              href={trialHint.href}
-              onClick={onNavigate}
-              className="mt-3 block rounded-[14px] bg-white/[0.07] px-3 py-2.5"
-            >
-              <p className="text-[12px] font-extrabold text-white">Essai · {trialHint.days}&nbsp;j</p>
-              <p className="mt-0.5 text-[11px] font-semibold text-[#C9C2FF]">Voir les offres</p>
-            </a>
-          )
         ) : null}
         <div className="mt-3">
           <ProfileMenu

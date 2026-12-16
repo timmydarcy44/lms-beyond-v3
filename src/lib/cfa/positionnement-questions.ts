@@ -1,26 +1,25 @@
 import { MEM_SKILLS, NTC_SKILLS, type AlternativeSkillBlock } from "@/lib/ecole/alternative-bts";
 import type { AssessmentQuestion } from "@/lib/formation-assessments/types";
 import type { CfaSpecialization } from "@/lib/cfa-applications";
+import {
+  POSITIONNEMENT_BANK,
+  SECTION_LABELS,
+  type PositionnementBankSection,
+  type PositionnementTitre,
+} from "@/lib/cfa/positionnement-question-bank";
 
-export type PositionnementTitre = "ntc" | "mem" | "rem" | "rdc" | "rpms" | "sama";
+export type { PositionnementTitre };
 
 const REM_SKILLS: AlternativeSkillBlock[] = [
   {
     number: "01",
     title: "Pilotage d’équipe",
-    items: [
-      "Objectifs et priorités",
-      "Animation managériale",
-      "Feedback et développement",
-      "Organisation du travail",
-      "Délégation",
-      "Conduite de réunion",
-    ],
+    items: ["Objectifs et priorités", "Animation managériale", "Feedback et développement", "Organisation du travail"],
   },
   {
     number: "02",
     title: "Performance",
-    items: ["Indicateurs et reporting", "Analyse des écarts", "Plan d’actions", "Suivi budgétaire", "Prise de décision"],
+    items: ["Indicateurs et reporting", "Analyse des écarts", "Plan d’actions", "Suivi budgétaire"],
   },
   {
     number: "03",
@@ -33,24 +32,17 @@ const RDC_SKILLS: AlternativeSkillBlock[] = [
   {
     number: "01",
     title: "Acquisition",
-    items: ["Prospection", "Qualification", "Pipeline commercial", "Négociation", "Closing"],
+    items: ["Prospection", "Qualification", "Pipeline commercial", "Négociation"],
   },
   {
     number: "02",
     title: "Partenariats",
-    items: ["Cartographie des acteurs", "Proposition de valeur", "Suivi des comptes", "Account-based"],
+    items: ["Cartographie des acteurs", "Proposition de valeur", "Suivi des comptes"],
   },
   {
     number: "03",
     title: "Croissance",
-    items: [
-      "Canaux d’acquisition",
-      "Expérimentations",
-      "Mesure du ROI",
-      "Alignement marketing-ventes",
-      "Brief et preuve sociale",
-      "Mesure d’attribution",
-    ],
+    items: ["Canaux d’acquisition", "Expérimentations", "Mesure du ROI", "Alignement marketing-ventes"],
   },
 ];
 
@@ -64,16 +56,9 @@ const RPMS_SKILLS: AlternativeSkillBlock[] = [
       "Qualité et risques",
       "Coordination des équipes",
       "RH de proximité",
-      "Gestion administrative",
-      "Relation partenaires",
       "Budget de service",
-      "Communication interne",
-      "Droit du travail de base",
-      "Qualité de vie au travail",
-      "Tableaux de bord",
-      "Gestion des stocks",
       "Accueil des familles",
-      "Traçabilité des actes",
+      "Droit des usagers",
     ],
   },
 ];
@@ -87,17 +72,8 @@ const SAMA_SKILLS: AlternativeSkillBlock[] = [
       "Dossier usager",
       "Planning et coordination",
       "Confidentialité",
-      "Prise de rendez-vous",
-      "Courrier et e-mails",
-      "Logiciels métier",
       "Secret professionnel",
-      "Accueil téléphonique",
-      "Gestion des agendas",
-      "Facturation",
-      "Orientation des publics",
       "Gestion documentaire",
-      "Relation avec les prescripteurs",
-      "Traçabilité",
     ],
   },
 ];
@@ -126,9 +102,22 @@ export function titreFromCursusCode(code: string | null | undefined): Positionne
   if (c.includes("rdc")) return "rdc";
   if (c.includes("rem")) return "rem";
   if (c.includes("sama")) return "sama";
-  if (c.includes("rpms")) return "rpms";
+  if (c.includes("rpms") || c.includes("medico") || c.includes("médico")) return "rpms";
   if (c.includes("ntc")) return "ntc";
   return "ntc";
+}
+
+export function titreFromCursus(code?: string | null, name?: string | null): PositionnementTitre {
+  const fromCode = titreFromCursusCode(code);
+  if (fromCode !== "ntc" || String(code ?? "").toLowerCase().includes("ntc")) return fromCode;
+  const n = String(name ?? "").toLowerCase();
+  if (n.includes("mem")) return "mem";
+  if (n.includes("rdc")) return "rdc";
+  if (n.includes("rem")) return "rem";
+  if (n.includes("sama") || n.includes("secrétariat") || n.includes("secretariat")) return "sama";
+  if (n.includes("rpms") || n.includes("médico") || n.includes("medico")) return "rpms";
+  if (n.includes("ntc")) return "ntc";
+  return fromCode;
 }
 
 export function titreFromSpecialization(value: string | null | undefined): PositionnementTitre {
@@ -143,25 +132,65 @@ export function titreFromSpecialization(value: string | null | undefined): Posit
   return "rpms";
 }
 
-export const MIN_POSITIONNEMENT_QUESTIONS = 15;
+export const MIN_POSITIONNEMENT_QUESTIONS = 10;
+export const MAX_POSITIONNEMENT_QUESTIONS = 15;
 
 export function scaleQuestionCount(questions: AssessmentQuestion[]): number {
   return questions.filter((question) => question.type !== "section").length;
 }
 
-function pushScale(questions: AssessmentQuestion[], n: number, prompt: string) {
+/** Ancien gabarit : une échelle par compétence, sans QCM métier / secteur. */
+export function isLegacyScalePositionnement(questions: AssessmentQuestion[]): boolean {
+  const asked = questions.filter((question) => question.type !== "section");
+  return asked.length > 0 && asked.every((question) => question.type === "scale");
+}
+
+function hashSeed(value: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function shuffleOptions(seed: string, options: string[]): string[] {
+  const out = [...options];
+  let hash = hashSeed(seed);
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+    const j = hash % (i + 1);
+    const current = out[i]!;
+    out[i] = out[j]!;
+    out[j] = current;
+  }
+  return out;
+}
+
+function familyTitles(titre: PositionnementTitre): string[] {
+  const titles = SKILLS[titre].map((block) => block.title);
+  while (titles.length < 3) titles.push("Socle professionnel");
+  return titles.slice(0, 3);
+}
+
+function pushChoice(
+  questions: AssessmentQuestion[],
+  id: string,
+  prompt: string,
+  options: string[],
+  section: PositionnementBankSection,
+) {
   questions.push({
-    id: `q${n}`,
-    type: "scale",
+    id,
+    type: "single",
     prompt,
-    min: 1,
-    max: 5,
-    labels: ["Débutant", "Autonome"],
+    options: shuffleOptions(id, options),
+    sectionLabel: SECTION_LABELS[section],
     required: true,
   });
 }
 
-/** Questions issues du référentiel du titre, plus les modules du cursus, au moins 15. */
+/** 10 à 15 QCM : culture générale, secteur, métier — issus du référentiel du titre. */
 export function buildPositionnementQuestions(
   titre: PositionnementTitre,
   extraItems: string[] = [],
@@ -171,65 +200,62 @@ export function buildPositionnementQuestions(
       id: "intro",
       type: "section",
       prompt: `Test de positionnement — ${TITRE_LABELS[titre]}`,
-      sectionLabel: "Pour chaque compétence du référentiel, indiquez votre niveau actuel.",
+      sectionLabel: "Culture générale, secteur et métier. 10 à 15 questions, sans note affichée.",
     },
   ];
+
+  let lastSection: PositionnementBankSection | null = null;
+  for (const item of POSITIONNEMENT_BANK[titre]) {
+    if (item.section !== lastSection) {
+      questions.push({
+        id: `sec-${item.section}`,
+        type: "section",
+        prompt: SECTION_LABELS[item.section],
+        sectionLabel: SECTION_LABELS[item.section],
+      });
+      lastSection = item.section;
+    }
+    pushChoice(questions, item.id, item.prompt, item.options, item.section);
+  }
+
+  const families = familyTitles(titre);
+  const distractors = [...families, "Un savoir-être uniquement personnel"];
+  const extras = extraItems.map((item) => item.trim()).filter(Boolean);
   const seen = new Set<string>();
-  let n = 0;
-  for (const block of SKILLS[titre]) {
-    questions.push({
-      id: `sec-${block.number}`,
-      type: "section",
-      prompt: block.title,
-      sectionLabel: `Bloc ${block.number}`,
-    });
-    for (const item of block.items) {
-      const key = item.trim().toLowerCase();
-      if (!key || seen.has(key)) continue;
-      seen.add(key);
-      n += 1;
-      pushScale(questions, n, item);
+  let extraIndex = 0;
+  for (const item of extras) {
+    if (scaleQuestionCount(questions) >= MAX_POSITIONNEMENT_QUESTIONS) break;
+    const key = item.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    extraIndex += 1;
+    if (extraIndex === 1) {
+      questions.push({
+        id: "sec-modules",
+        type: "section",
+        prompt: "Modules du cursus",
+        sectionLabel: "Référentiel du cursus",
+      });
     }
+    pushChoice(
+      questions,
+      `mod-${extraIndex}`,
+      `Dans le référentiel de ce cursus, « ${item} » relève plutôt de :`,
+      distractors.slice(0, 4),
+      "metier",
+    );
   }
-  const extras = extraItems.map((item) => item.trim()).filter((item) => item && !seen.has(item.toLowerCase()));
-  if (extras.length) {
-    questions.push({
-      id: "sec-modules",
-      type: "section",
-      prompt: "Modules du cursus",
-      sectionLabel: "Référentiel du cursus",
-    });
-    for (const item of extras) {
-      seen.add(item.toLowerCase());
-      n += 1;
-      pushScale(questions, n, item);
+
+  while (scaleQuestionCount(questions) > MAX_POSITIONNEMENT_QUESTIONS) {
+    let removed = false;
+    for (let i = questions.length - 1; i >= 0; i -= 1) {
+      if (questions[i]?.type !== "single") continue;
+      questions.splice(i, 1);
+      removed = true;
+      break;
     }
+    if (!removed) break;
   }
-  if (n < MIN_POSITIONNEMENT_QUESTIONS) {
-    questions.push({
-      id: "sec-socle",
-      type: "section",
-      prompt: "Socle professionnel",
-      sectionLabel: "Complément référentiel",
-    });
-    const pad = [
-      "Organisation personnelle",
-      "Communication écrite",
-      "Communication orale",
-      "Travail en équipe",
-      "Respect des délais",
-      "Utilisation des outils numériques",
-      "Analyse d’une situation professionnelle",
-      "Relation avec un client ou un usager",
-    ];
-    for (const item of pad) {
-      if (n >= MIN_POSITIONNEMENT_QUESTIONS) break;
-      const key = item.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      n += 1;
-      pushScale(questions, n, item);
-    }
-  }
+
   return questions;
 }

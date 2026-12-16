@@ -114,6 +114,35 @@ export async function GET() {
           };
         });
 
+  const { titreFromCursus, isLegacyScalePositionnement } = await import("@/lib/cfa/positionnement-questions");
+  const { normalizeAssessmentQuestions } = await import("@/lib/formation-assessments/normalize-questions");
+  const rpmsLegacyIds: string[] = [];
+  for (const curriculum of curricula ?? []) {
+    const titre = titreFromCursus(
+      String((curriculum as { code?: string | null }).code ?? ""),
+      String((curriculum as { name?: string }).name ?? ""),
+    );
+    const existing = normalizeAssessmentQuestions(
+      (curriculum as { positionnement_questions?: unknown }).positionnement_questions,
+    );
+    if (titre === "rpms" && isLegacyScalePositionnement(existing)) {
+      rpmsLegacyIds.push(String((curriculum as { id: string }).id));
+      (curriculum as { positionnement_questions?: unknown }).positionnement_questions = [];
+      (curriculum as { positionnement_title?: string | null }).positionnement_title = "";
+    }
+  }
+  if (rpmsLegacyIds.length > 0) {
+    await db
+      .from("school_curricula")
+      .update({
+        positionnement_title: null,
+        positionnement_questions: null,
+        updated_at: new Date().toISOString(),
+      })
+      .in("id", rpmsLegacyIds)
+      .eq("school_id", schoolId);
+  }
+
   const payload = (curricula ?? []).map((curriculum) => {
     const curriculumClasses = (classes ?? []).filter((row) => row.curriculum_id === curriculum.id);
     const classIdSet = new Set(curriculumClasses.map((row) => row.id));
@@ -345,10 +374,36 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, name: personName(profile) });
   }
 
+  if (action === "clear_positionnement") {
+    const curriculumId = String(body?.curriculumId ?? "");
+    if (!curriculumId) return NextResponse.json({ error: "Cursus manquant." }, { status: 400 });
+    const cleared = await db
+      .from("school_curricula")
+      .update({
+        positionnement_title: null,
+        positionnement_questions: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", curriculumId)
+      .eq("school_id", schoolId);
+    if (cleared.error) {
+      if (/positionnement_|schema cache|does not exist/i.test(cleared.error.message)) {
+        return NextResponse.json({ error: "Migration cursus positionnement non appliquée." }, { status: 503 });
+      }
+      return NextResponse.json({ error: cleared.error.message }, { status: 400 });
+    }
+    return NextResponse.json({ ok: true });
+  }
+
   if (action === "save_positionnement") {
     const { normalizeAssessmentQuestions } = await import("@/lib/formation-assessments/normalize-questions");
-    const { buildPositionnementQuestions, titreFromCursusCode, TITRE_LABELS, MIN_POSITIONNEMENT_QUESTIONS } =
-      await import("@/lib/cfa/positionnement-questions");
+    const {
+      buildPositionnementQuestions,
+      titreFromCursus,
+      TITRE_LABELS,
+      MIN_POSITIONNEMENT_QUESTIONS,
+      MAX_POSITIONNEMENT_QUESTIONS,
+    } = await import("@/lib/cfa/positionnement-questions");
     const curriculumId = String(body?.curriculumId ?? "");
     if (!curriculumId) return NextResponse.json({ error: "Cursus manquant." }, { status: 400 });
     const { data: curriculum } = await db
@@ -361,7 +416,10 @@ export async function POST(request: Request) {
 
     let questions = normalizeAssessmentQuestions(body?.questions);
     if (!questions.length && body?.seed === true) {
-      const titre = titreFromCursusCode(String((curriculum as { code?: string | null }).code ?? ""));
+      const titre = titreFromCursus(
+        String((curriculum as { code?: string | null }).code ?? ""),
+        String((curriculum as { name?: string }).name ?? ""),
+      );
       const modules = await db
         .from("school_curriculum_modules")
         .select("name")
@@ -373,13 +431,18 @@ export async function POST(request: Request) {
       questions = buildPositionnementQuestions(titre, extra);
     }
     const asked = questions.filter((question) => question.type !== "section").length;
-    if (asked < MIN_POSITIONNEMENT_QUESTIONS) {
+    if (asked < MIN_POSITIONNEMENT_QUESTIONS || asked > MAX_POSITIONNEMENT_QUESTIONS) {
       return NextResponse.json(
-        { error: `Le test doit contenir au moins ${MIN_POSITIONNEMENT_QUESTIONS} questions issues du référentiel.` },
+        {
+          error: `Le test doit contenir entre ${MIN_POSITIONNEMENT_QUESTIONS} et ${MAX_POSITIONNEMENT_QUESTIONS} questions (culture générale, métier, secteur).`,
+        },
         { status: 400 },
       );
     }
-    const titre = titreFromCursusCode(String((curriculum as { code?: string | null }).code ?? ""));
+    const titre = titreFromCursus(
+      String((curriculum as { code?: string | null }).code ?? ""),
+      String((curriculum as { name?: string }).name ?? ""),
+    );
     const title =
       String(body?.title ?? "").trim() ||
       `Positionnement — ${String((curriculum as { name?: string }).name ?? TITRE_LABELS[titre])}`;

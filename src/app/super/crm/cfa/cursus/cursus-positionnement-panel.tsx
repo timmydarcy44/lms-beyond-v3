@@ -15,10 +15,8 @@ function blankQuestion(): AssessmentQuestion {
   return {
     id: `q${Date.now().toString(36)}`,
     prompt: "",
-    type: "scale",
-    min: 1,
-    max: 5,
-    labels: ["Débutant", "Autonome"],
+    type: "single",
+    options: ["", "", "", ""],
   };
 }
 
@@ -56,25 +54,38 @@ export function CursusPositionnementPanel({ curriculumId, title, questions, onSa
     <div>
       <h3 className="text-xs font-semibold text-slate-400">Test de positionnement</h3>
       <p className="mt-1 text-sm text-slate-500">
-        Gabarit du référentiel du cursus (15 questions minimum). Prévisualisez-le comme l’apprenant avant de le
-        valider.
+        10 à 15 questions tirées du référentiel : culture générale, métier et secteur. Ouvrez « Voir comme l’apprenant »
+        avant de valider.
       </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <a
+          href={previewHref}
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800"
+          onClick={() => setPreviewed(true)}
+        >
+          Voir comme l’apprenant
+        </a>
+        {count === 0 && !editing ? (
+          <button
+            type="button"
+            disabled={busy}
+            className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+            onClick={() => void save({ seed: true })}
+          >
+            {busy ? "Création…" : "Créer le test de positionnement"}
+          </button>
+        ) : null}
+      </div>
       {count > 0 && !editing ? (
         <div className="mt-3 rounded-2xl bg-slate-50 px-4 py-3">
           <p className="font-semibold text-slate-900">{title || "Test de positionnement"}</p>
           <p className="mt-1 text-xs text-slate-500">
-            {count} question(s){count < 15 ? " — 15 minimum" : ""}
+            {count} question(s)
+            {count < 10 ? " — 10 minimum" : count > 15 ? " — 15 maximum" : ""}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <a
-              href={previewHref}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800"
-              onClick={() => setPreviewed(true)}
-            >
-              Voir comme l’apprenant
-            </a>
             <button
               type="button"
               className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
@@ -86,18 +97,16 @@ export function CursusPositionnementPanel({ curriculumId, title, questions, onSa
             >
               Modifier le test
             </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-40"
+              onClick={() => void save({ action: "clear_positionnement" })}
+            >
+              Supprimer le test
+            </button>
           </div>
         </div>
-      ) : null}
-      {count === 0 && !editing ? (
-        <button
-          type="button"
-          disabled={busy}
-          className="mt-3 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
-          onClick={() => void save({ seed: true })}
-        >
-          {busy ? "Création…" : "Créer le test de positionnement"}
-        </button>
       ) : null}
       {editing ? (
         <div className="mt-3 space-y-3 rounded-2xl border border-slate-200 p-4">
@@ -134,6 +143,20 @@ export function CursusPositionnementPanel({ curriculumId, title, questions, onSa
                     )
                   }
                 />
+                {question.type === "single" ? (
+                  <textarea
+                    className={`${INPUT} mt-2 min-h-[88px]`}
+                    value={(question.options ?? []).join("\n")}
+                    placeholder="Une proposition par ligne"
+                    onChange={(event) =>
+                      setDraft((prev) =>
+                        prev.map((item, i) =>
+                          i === index ? { ...item, options: event.target.value.split("\n") } : item,
+                        ),
+                      )
+                    }
+                  />
+                ) : null}
               </div>
             ),
           )}

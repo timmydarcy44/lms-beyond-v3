@@ -16,9 +16,12 @@ export async function GET(req: NextRequest) {
   const curriculumId = String(url.searchParams.get("curriculumId") || "").trim();
 
   if (kind === "positionnement" && curriculumId) {
-    const { titreFromCursusCode, buildPositionnementQuestions, TITRE_LABELS } = await import(
-      "@/lib/cfa/positionnement-questions"
-    );
+    const {
+      titreFromCursus,
+      buildPositionnementQuestions,
+      TITRE_LABELS,
+      isLegacyScalePositionnement,
+    } = await import("@/lib/cfa/positionnement-questions");
     const { normalizeAssessmentQuestions } = await import("@/lib/formation-assessments/normalize-questions");
     const found = await service
       .from("school_curricula")
@@ -29,8 +32,12 @@ export async function GET(req: NextRequest) {
     let questions = normalizeAssessmentQuestions(
       (found.data as { positionnement_questions?: unknown }).positionnement_questions,
     );
-    const titre = titreFromCursusCode(String((found.data as { code?: string | null }).code ?? ""));
-    if (!questions.length) {
+    const titre = titreFromCursus(
+      String((found.data as { code?: string | null }).code ?? ""),
+      String((found.data as { name?: string }).name ?? ""),
+    );
+    const replaceLegacy = titre === "rpms" && isLegacyScalePositionnement(questions);
+    if (!questions.length || replaceLegacy) {
       const modules = await service
         .from("school_curriculum_modules")
         .select("name")
@@ -40,10 +47,22 @@ export async function GET(req: NextRequest) {
         titre,
         (modules.data ?? []).map((row) => String((row as { name?: string }).name ?? "").trim()).filter(Boolean),
       );
+      if (replaceLegacy) {
+        await service
+          .from("school_curricula")
+          .update({
+            positionnement_title: null,
+            positionnement_questions: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", curriculumId);
+      }
     }
     const title =
-      String((found.data as { positionnement_title?: string | null }).positionnement_title ?? "").trim() ||
-      `Positionnement — ${String((found.data as { name?: string }).name ?? TITRE_LABELS[titre])}`;
+      replaceLegacy
+        ? `Positionnement — ${String((found.data as { name?: string }).name ?? TITRE_LABELS[titre])}`
+        : String((found.data as { positionnement_title?: string | null }).positionnement_title ?? "").trim() ||
+          `Positionnement — ${String((found.data as { name?: string }).name ?? TITRE_LABELS[titre])}`;
     return NextResponse.json({
       kind,
       title,

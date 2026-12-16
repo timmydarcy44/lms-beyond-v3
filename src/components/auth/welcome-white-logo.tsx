@@ -44,6 +44,10 @@ export function WelcomeWhiteLogo({ src }: { src: string }) {
   const [mark, setMark] = useState<string | null>(null);
 
   useEffect(() => {
+    if (src.startsWith("/brand/logo-byound") || src.includes("logo-byound-blanc")) {
+      setMark(src);
+      return;
+    }
     let cancelled = false;
     const image = new Image();
     image.crossOrigin = "anonymous";

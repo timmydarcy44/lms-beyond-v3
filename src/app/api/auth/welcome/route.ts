@@ -9,6 +9,7 @@ import {
   safeWelcomeNext,
   welcomeFirstName,
   welcomeInitials,
+  welcomeLogoUrl,
   welcomeSpaceLabel,
 } from "@/lib/auth/welcome-space";
 import { getRequestAuthUser } from "@/lib/auth/request-user";
@@ -154,14 +155,20 @@ export async function GET(request: Request) {
         returning,
         destination: resolved,
         companyName,
-        orgLogoUrl,
-      }),
+        orgLogoUrl: welcomeLogoUrl({
+          email: loginEmail || profile?.email || emailValue,
+          destination: resolved,
+          isStaff: listedSuper,
+          orgLogoUrl,
+        }),
     );
   } catch (error) {
     console.error("[auth/welcome]", error);
     if (userId) {
       const dest = "/dashboard";
-      return NextResponse.json(payload({ userId, firstName: null, destination: dest }));
+      return NextResponse.json(
+        payload({ userId, firstName: null, destination: dest, orgLogoUrl: welcomeLogoUrl({ destination: dest }) }),
+      );
     }
     return NextResponse.json({ error: "Nous n’avons pas trouvé votre espace." }, { status: 500 });
   }

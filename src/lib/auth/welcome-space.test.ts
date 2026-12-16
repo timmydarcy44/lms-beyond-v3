@@ -7,8 +7,12 @@ import {
   sanitizeSpaceHref,
   welcomeFirstName,
   welcomeHeadline,
+  welcomeMomentMessage,
   welcomeInitials,
+  welcomeLogoUrl,
   welcomeSpaceLabel,
+  welcomeUsesOrgLogo,
+  BYOUND_WELCOME_LOGO_URL,
 } from "./welcome-space";
 
 describe("welcome-space", () => {
@@ -22,6 +26,61 @@ describe("welcome-space", () => {
     expect(welcomeHeadline(true, null)).toBe("Bon retour");
     expect(welcomeHeadline(false, "Timmy")).toBe("Bonjour Timmy");
     expect(welcomeHeadline(true, "Stéphanie")).toBe("Bonjour Stéphanie");
+  });
+
+  it("choisit le message selon l’heure à Paris", () => {
+    expect(welcomeMomentMessage(new Date("2026-12-16T08:00:00+01:00"))).toBe("Belle journée.");
+    expect(welcomeMomentMessage(new Date("2026-12-16T14:00:00+01:00"))).toBe("Bon après-midi.");
+    expect(welcomeMomentMessage(new Date("2026-12-16T20:00:00+01:00"))).toBe("Bonne soirée.");
+    expect(welcomeMomentMessage(new Date("2026-12-16T23:30:00+01:00"))).toBe("Bonne nuit.");
+  });
+
+  it("met Byound pour Timmy, Jérôme, Jessica et l’école, le logo client pour les collabs", () => {
+    const inolya = "https://example.test/inolya.png";
+    expect(
+      welcomeLogoUrl({
+        email: "timmydarcy44@gmail.com",
+        destination: "/super",
+        isStaff: true,
+        orgLogoUrl: inolya,
+      }),
+    ).toBe(BYOUND_WELCOME_LOGO_URL);
+    expect(
+      welcomeLogoUrl({
+        email: "jerome.picot@byound.fr",
+        destination: "/dashboard/entreprise",
+        orgLogoUrl: inolya,
+      }),
+    ).toBe(BYOUND_WELCOME_LOGO_URL);
+    expect(
+      welcomeLogoUrl({
+        email: "contentin.cabinet@gmail.com",
+        destination: "/super",
+        orgLogoUrl: inolya,
+      }),
+    ).toBe(BYOUND_WELCOME_LOGO_URL);
+    expect(
+      welcomeLogoUrl({
+        email: "ines@example.fr",
+        destination: "/dashboard/apprenant",
+        orgLogoUrl: inolya,
+      }),
+    ).toBe(BYOUND_WELCOME_LOGO_URL);
+    expect(
+      welcomeLogoUrl({
+        email: "stephanie.postel@inolya.fr",
+        destination: "/dashboard/entreprise",
+        orgLogoUrl: inolya,
+      }),
+    ).toBe(inolya);
+    expect(
+      welcomeLogoUrl({
+        email: "collab@inolya.fr",
+        destination: "/dashboard/salarie",
+        orgLogoUrl: inolya,
+      }),
+    ).toBe(inolya);
+    expect(welcomeUsesOrgLogo({ email: "ines@example.fr", destination: "/dashboard/ecole" })).toBe(false);
   });
 
   it("étiquette l’espace de destination", () => {

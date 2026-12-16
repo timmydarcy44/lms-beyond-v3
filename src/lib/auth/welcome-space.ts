@@ -1,8 +1,8 @@
-import { parisDateKey } from "@/lib/care/working-days";
+import { isJeromePicotEmail, JEROME_PICOT_BCC_EMAIL } from "@/lib/auth/jerome-picot";
 
-export const WELCOME_MIN_MS = 2200;
-export const WELCOME_SLOW_MS = 5000;
-export const WELCOME_EXIT_MS = 400;
+export const WELCOME_MIN_MS = 4800;
+export const WELCOME_SLOW_MS = 7000;
+export const WELCOME_EXIT_MS = 900;
 export const LAST_SPACE_COOKIE = "byound_last_space";
 
 export const WELCOME_SPACE_HREFS = [
@@ -35,7 +35,12 @@ export function welcomeEverStorageKey(userId: string) {
 }
 
 export function parisTodayKey(now = new Date()) {
-  return parisDateKey(now.toISOString());
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
 }
 
 export function hasShownWelcomeToday(userId: string, today: string, storage: StorageLike): boolean {
@@ -131,12 +136,74 @@ export function welcomeInitials(firstName: string | null, lastName: string | nul
   return "B";
 }
 
+export function parisHour(now = new Date()) {
+  const hour = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris",
+    hour: "numeric",
+    hourCycle: "h23",
+  })
+    .formatToParts(now)
+    .find((part) => part.type === "hour")?.value;
+  return Number(hour);
+}
+
+export function welcomeMomentMessage(now = new Date()) {
+  const hour = parisHour(now);
+  if (hour >= 5 && hour < 12) return "Belle journée.";
+  if (hour < 18) return "Bon après-midi.";
+  if (hour < 22) return "Bonne soirée.";
+  return "Bonne nuit.";
+}
+
 export function welcomeHeadline(returning: boolean, firstName: string | null): string {
   if (firstName) return `Bonjour ${firstName}`;
   return returning ? "Bon retour" : "Bienvenue";
 }
 
-/** Aperçu visuel (Stéphanie Postel · Inolya) — pas une session réelle. */
+export const BYOUND_WELCOME_LOGO_URL = "/brand/logo-byound-blanc.png";
+
+const TIMMY_WELCOME_EMAILS = new Set(["timmydarcy44@gmail.com", "timmy.darcy@byound.fr"]);
+const JESSICA_WELCOME_EMAILS = new Set(["contentin.cabinet@gmail.com", "jessica.contentin@byound.fr"]);
+
+export function isByoundCoreStaffEmail(email: string | null | undefined): boolean {
+  const value = email?.trim().toLowerCase() ?? "";
+  if (!value) return false;
+  if (TIMMY_WELCOME_EMAILS.has(value) || JESSICA_WELCOME_EMAILS.has(value)) return true;
+  if (isJeromePicotEmail(value) || value === JEROME_PICOT_BCC_EMAIL.toLowerCase()) return true;
+  return false;
+}
+
+export function welcomeUsesOrgLogo(input: {
+  email?: string | null;
+  destination: string;
+  isStaff?: boolean;
+}): boolean {
+  if (input.isStaff || isByoundCoreStaffEmail(input.email)) return false;
+  const href = String(input.destination ?? "");
+  if (
+    href.startsWith("/super") ||
+    href.startsWith("/dashboard/apprenant") ||
+    href.startsWith("/dashboard/student") ||
+    href.startsWith("/dashboard/ecole") ||
+    href.startsWith("/dashboard/tuteur")
+  ) {
+    return false;
+  }
+  return href.startsWith("/dashboard/entreprise") || href.startsWith("/dashboard/salarie");
+}
+
+export function welcomeLogoUrl(input: {
+  email?: string | null;
+  destination: string;
+  isStaff?: boolean;
+  orgLogoUrl?: string | null;
+}): string {
+  const org = String(input.orgLogoUrl ?? "").trim();
+  if (welcomeUsesOrgLogo(input) && org) return org;
+  return BYOUND_WELCOME_LOGO_URL;
+}
+
+/** Aperçus visuels — pas une session réelle. */
 export const WELCOME_PREVIEW_INOLYA = {
   key: "inolya",
   firstName: "Stéphanie",
@@ -144,6 +211,22 @@ export const WELCOME_PREVIEW_INOLYA = {
   spaceLabel: "Espace entreprise · INOLYA",
   orgLogoUrl:
     "https://zmcefidiiqqppowymoqb.supabase.co/storage/v1/object/public/avatars/org-logos/c66a6460-fd37-4f42-9e93-4a00a82dca0f/1797422003732.png",
+} as const;
+
+export const WELCOME_PREVIEW_TIMMY = {
+  key: "timmy",
+  firstName: "Timmy",
+  initials: "TD",
+  spaceLabel: "Byound Control",
+  orgLogoUrl: BYOUND_WELCOME_LOGO_URL,
+} as const;
+
+export const WELCOME_PREVIEW_APPRENANT = {
+  key: "apprenant",
+  firstName: "Inès",
+  initials: "IS",
+  spaceLabel: "Espace apprenant · Byound",
+  orgLogoUrl: BYOUND_WELCOME_LOGO_URL,
 } as const;
 
 export function welcomeSpaceLabel(href: string, companyName: string | null): string {

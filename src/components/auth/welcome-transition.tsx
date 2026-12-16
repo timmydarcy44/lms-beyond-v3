@@ -1,16 +1,21 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { WelcomeConnectBar } from "@/components/auth/welcome-connect-mark";
 import { WelcomeWhiteLogo } from "@/components/auth/welcome-white-logo";
-import { welcomeHeadline, WELCOME_EXIT_MS } from "@/lib/auth/welcome-space";
+import { welcomeHeadline, welcomeMomentMessage, WELCOME_EXIT_MS } from "@/lib/auth/welcome-space";
+
+const LOGO_FADE_MS = 1100;
+const BAR_FADE_MS = 900;
+const GREETING_FADE_MS = 1600;
+const MOMENT_FADE_MS = 1800;
 
 export function WelcomeTransition({
   firstName,
   returning,
-  initials,
-  avatarUrl,
   orgLogoUrl,
-  spaceLabel,
+  spaceLabel: _spaceLabel,
   progress,
   reducedMotion,
   holding,
@@ -19,8 +24,6 @@ export function WelcomeTransition({
 }: {
   firstName: string | null;
   returning: boolean;
-  initials: string;
-  avatarUrl: string | null;
   orgLogoUrl?: string | null;
   spaceLabel: string;
   progress: number;
@@ -30,9 +33,23 @@ export function WelcomeTransition({
   exiting: boolean;
 }) {
   const title = welcomeHeadline(returning, firstName);
-  const subtitle = holding ? "Encore un instant…" : spaceLabel;
+  const moment = welcomeMomentMessage();
   const p = Math.max(0, Math.min(100, progress));
   const animate = !reducedMotion;
+  const [barDone, setBarDone] = useState(reducedMotion);
+  const [greetingOn, setGreetingOn] = useState(reducedMotion);
+  const onBarComplete = useCallback(() => setBarDone(true), []);
+  const readyForGreeting = barDone && (reducedMotion || p >= 66);
+
+  useEffect(() => {
+    if (!readyForGreeting) return;
+    if (!animate) {
+      setGreetingOn(true);
+      return;
+    }
+    const t = window.setTimeout(() => setGreetingOn(true), 240);
+    return () => window.clearTimeout(t);
+  }, [readyForGreeting, animate]);
 
   if (error) {
     return (
@@ -59,90 +76,62 @@ export function WelcomeTransition({
     >
       <Halos />
       <style>{`
-        @keyframes welcome-avatar {
-          from { opacity: 0; transform: scale(0.92); }
-          to { opacity: 1; transform: scale(1); }
-        }
-        @keyframes welcome-up {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
+        @keyframes welcome-logo-in {
+          from { opacity: 0; }
+          to { opacity: 1; }
         }
       `}</style>
-      <div className="relative z-[1] flex flex-col items-center" style={{ gap: 18 }}>
-        {orgLogoUrl ? (
+      <div className="relative z-[1] flex flex-col items-center" style={{ gap: 28 }}>
+        <div
+          className="relative flex flex-col items-center"
+          style={{
+            minHeight: 72,
+            opacity: animate ? 0 : 1,
+            animation: animate ? `welcome-logo-in ${LOGO_FADE_MS}ms ease forwards` : undefined,
+          }}
+        >
+          {orgLogoUrl?.trim() ? <WelcomeWhiteLogo src={orgLogoUrl.trim()} /> : <div className="h-[72px] w-[200px]" aria-hidden />}
+        </div>
+
+        <div className="relative flex w-full items-center justify-center" style={{ minHeight: 128 }}>
           <div
-            className="relative flex flex-col items-center"
-            style={{ animation: animate ? "welcome-avatar 400ms ease forwards" : undefined }}
-          >
-            <WelcomeWhiteLogo src={orgLogoUrl} />
-            <div className="mt-8 h-[2px] w-[120px] overflow-hidden rounded-full bg-white/10" aria-hidden>
-              <div
-                className="h-full rounded-full bg-white"
-                style={{ width: `${p}%`, transition: "width 280ms ease" }}
-              />
-            </div>
-          </div>
-        ) : (
-          <div
-            className="relative grid place-items-center"
+            className="absolute inset-x-0 top-[28px] flex justify-center"
             style={{
-              width: 156,
-              height: 156,
-              animation: animate ? "welcome-avatar 400ms ease forwards" : undefined,
+              opacity: readyForGreeting ? 0 : 1,
+              transition: animate ? `opacity ${BAR_FADE_MS}ms ease` : undefined,
+              pointerEvents: "none",
             }}
           >
-            {reducedMotion ? (
-              <span className="absolute bottom-1 h-2 w-2 rounded-full bg-[#C9C2FF]" aria-hidden />
-            ) : (
-              <span
-                aria-hidden
-                className="absolute inset-0 rounded-full"
-                style={{
-                  background: `conic-gradient(#C9C2FF 0deg, #6E5BFF ${p * 3.6}deg, #FFFFFF14 ${p * 3.6}deg 360deg)`,
-                }}
-              />
-            )}
-            <div className="relative grid h-[144px] w-[144px] place-items-center rounded-full bg-[#0A0D24]">
-              <div className="grid h-[132px] w-[132px] place-items-center overflow-hidden rounded-full bg-gradient-to-b from-[#8B7BFF] to-[#5B48E8] text-[38px] font-extrabold text-white">
-                {avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  initials
-                )}
-              </div>
-            </div>
+            <WelcomeConnectBar reducedMotion={reducedMotion} onComplete={onBarComplete} />
           </div>
-        )}
-
-        <p
-          className="text-[14px] font-extrabold uppercase text-[#C9C2FF]"
-          style={{
-            letterSpacing: 2,
-            animation: animate ? "welcome-up 400ms ease 80ms both" : undefined,
-          }}
-        >
-          Connexion réussie
-        </p>
-        <h1
-          role="status"
-          aria-live="polite"
-          className="text-center text-[64px] font-extrabold leading-[1.05] text-white"
-          style={{
-            letterSpacing: -2.4,
-            animation: animate ? "welcome-up 400ms ease 160ms both" : undefined,
-          }}
-        >
-          {title}
-        </h1>
-        <p
-          role="status"
-          aria-live="polite"
-          className="text-center text-[18px] text-[#AEB4D6]"
-          style={{ animation: animate ? "welcome-up 400ms ease 240ms both" : undefined }}
-        >
-          {subtitle}
-        </p>
+          <div className="flex flex-col items-center" style={{ gap: 14 }}>
+            <h1
+              role="status"
+              aria-live="polite"
+              className="text-center text-[64px] font-extrabold leading-[1.05] text-white"
+              style={{
+                letterSpacing: -2.4,
+                opacity: greetingOn ? 1 : 0,
+                transition: animate ? `opacity ${GREETING_FADE_MS}ms ease` : undefined,
+              }}
+            >
+              {title}
+            </h1>
+            <p
+              role="status"
+              aria-live="polite"
+              className="text-center text-[18px] text-[#AEB4D6]"
+              style={{
+                opacity: greetingOn ? 1 : 0,
+                transition: animate
+                  ? `opacity ${MOMENT_FADE_MS}ms ease ${greetingOn ? 280 : 0}ms`
+                  : undefined,
+              }}
+            >
+              {holding ? "Encore un instant…" : moment}
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

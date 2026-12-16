@@ -120,6 +120,8 @@ export type PipelineDeal = PipelineDealCommercial & {
   catalog_email_opened_at?: string | null;
   offers_business?: boolean | null;
   offers_school?: boolean | null;
+  company_size?: string | null;
+  interests?: string[] | null;
   created_at: string;
   updated_at: string;
 };

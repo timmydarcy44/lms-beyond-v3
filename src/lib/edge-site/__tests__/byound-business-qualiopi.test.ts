@@ -33,5 +33,7 @@ describe("shouldShowPublicQualiopiSection", () => {
     expect(shouldInjectQualiopiInPremiumShell("/")).toBe(false);
     expect(shouldInjectQualiopiInPremiumShell("/business")).toBe(true);
     expect(shouldInjectQualiopiInPremiumShell("/business/formations/ia-generative-equipe")).toBe(false);
+    expect(shouldInjectQualiopiInPremiumShell("/business/demo")).toBe(false);
+    expect(shouldInjectQualiopiInPremiumShell("/edge-lab/business/demo")).toBe(false);
   });
 });

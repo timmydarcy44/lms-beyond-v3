@@ -42,6 +42,7 @@ export function shouldShowPublicQualiopiSection(pathname: string): boolean {
 export function shouldInjectQualiopiInPremiumShell(pathname: string): boolean {
   const path = normalizePublicPath(pathname);
   if (path === "/") return false;
+  if (path === "/business/demo") return false;
   return shouldShowPublicQualiopiSection(pathname);
 }
 

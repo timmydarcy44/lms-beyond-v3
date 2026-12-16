@@ -11,6 +11,11 @@ import {
   snapshotFromInput,
 } from "@/lib/edge-site/pricing/quote-request";
 import { formatEurHt } from "@/lib/edge-site/pricing/format";
+import {
+  demoCompanySizeLabel,
+  demoInterestLabels,
+  parseDemoCallbackBody,
+} from "@/lib/edge-site/demo-request";
 
 export const dynamic = "force-dynamic";
 
@@ -49,25 +54,32 @@ export async function POST(request: Request) {
   if (!body) return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
   if (String(body.website ?? "").trim()) return NextResponse.json({ ok: true });
 
-  const companyName = String(body.companyName ?? body.company_name ?? "").trim();
-  const contactName = String(body.contactName ?? body.contact_name ?? "").trim();
-  const email = String(body.email ?? "").trim().toLowerCase();
-  const phone = String(body.phone ?? "").trim();
-  const role = String(body.role ?? "").trim();
-  const message = String(body.message ?? "").trim();
-  if (!companyName) return NextResponse.json({ error: "Indiquez le nom de l’entreprise." }, { status: 400 });
-  if (!contactName) return NextResponse.json({ error: "Indiquez un contact." }, { status: 400 });
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return NextResponse.json({ error: "Indiquez un e-mail professionnel valide." }, { status: 400 });
-  }
-  if (phone.replace(/\D/g, "").length < 8) {
-    return NextResponse.json({ error: "Indiquez un numéro de téléphone pour le rappel." }, { status: 400 });
+  const parsed = parseDemoCallbackBody({
+    companyName: body.companyName ?? body.company_name,
+    contactName: body.contactName ?? body.contact_name,
+    email: body.email,
+    phone: body.phone,
+    role: body.role,
+    message: body.message,
+    website: body.website,
+    companySize: body.companySize ?? body.company_size,
+    interests: body.interests,
+    quote: body.quote,
+  });
+  if (!parsed.ok) {
+    return NextResponse.json(
+      { error: parsed.error, fieldErrors: parsed.fieldErrors },
+      { status: 400 },
+    );
   }
 
-  const input = parseQuoteInputFromUnknown(body.quote ?? null);
+  const { companyName, contactName, email, phone, role, message, companySize, interests } = parsed.data;
+  const input = parseQuoteInputFromUnknown(body.quote ?? parsed.data.quote ?? null);
   const snapshot = input ? snapshotFromInput(input) : null;
   const firstName = contactName.split(/\s+/)[0] ?? contactName;
   const lastName = contactName.split(/\s+/).slice(1).join(" ");
+  const sizeLabel = demoCompanySizeLabel(companySize);
+  const interestLabels = demoInterestLabels(interests);
 
   let dealId: string | null = null;
   const service = getServiceRoleClient();
@@ -98,14 +110,24 @@ export async function POST(request: Request) {
       contact_last_name: lastName || null,
       email,
       phone,
+      contact_role: role || null,
       amount_cents: snapshot?.quote.yearlyCents ?? 0,
       notes,
       source: "demo",
       next_action: "Rappeler pour fixer la démonstration",
       next_action_date: parisTodayKey(),
       sort_order: Number(maxOrder?.sort_order ?? -1) + 1,
+      company_size: companySize,
+      interests: interests.length ? interests : null,
     };
-    const inserted = await service.from("crm_pipeline_deals").insert(insertRow).select("id").single();
+    let inserted = await service.from("crm_pipeline_deals").insert(insertRow).select("id").single();
+    if (inserted.error && /company_size|interests|contact_role/.test(inserted.error.message)) {
+      const fallback = { ...insertRow };
+      delete fallback.company_size;
+      delete fallback.interests;
+      delete fallback.contact_role;
+      inserted = await service.from("crm_pipeline_deals").insert(fallback).select("id").single();
+    }
     if (!inserted.error) dealId = inserted.data?.id ? String(inserted.data.id) : null;
     else console.warn("[demo-callback] deal", inserted.error.message);
   }
@@ -131,6 +153,8 @@ ${row("Contact", contactName)}
 ${row("Téléphone", phone)}
 ${row("E-mail", email)}
 ${role ? row("Fonction", role) : ""}
+${sizeLabel ? row("Effectif", sizeLabel) : ""}
+${interestLabels.length ? row("Intérêts", interestLabels.join(" · ")) : ""}
 ${snapshot ? row("Collaborateurs", String(snapshot.input.employees)) : ""}
 ${snapshot ? row("Indication tarif", `${formatEurHt(snapshot.quote.monthlyCents)} HT / mois`) : ""}
 ${message ? row("Message", message) : ""}

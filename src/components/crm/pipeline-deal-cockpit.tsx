@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CatalogueEmailOpenIndicator } from "@/components/crm/catalogue-email-open-indicator";
+import { DemoRequestExtras } from "@/components/crm/demo-request-extras";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
@@ -176,6 +177,8 @@ export function PipelineDealCockpit({
     created_at?: string;
     catalog_email_sent_at?: string | null;
     catalog_email_opened_at?: string | null;
+    company_size?: string | null;
+    interests?: string[] | null;
   };
   siretLoading: boolean;
   onLookupSiret: () => void;
@@ -562,6 +565,12 @@ export function PipelineDealCockpit({
               ) : null}
             </div>
           </div>
+
+          <DemoRequestExtras
+            companySize={editingDealMeta.company_size}
+            interests={editingDealMeta.interests}
+            className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-slate-200 space-y-1"
+          />
 
           <div className="grid gap-2 sm:grid-cols-3">
             <div className="rounded-xl border border-white/10 bg-white/5 p-3">

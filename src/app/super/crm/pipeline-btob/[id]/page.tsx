@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DemoRequestExtras } from "@/components/crm/demo-request-extras";
 import { CreateOrganisationModal } from "@/components/onboarding/create-organisation-modal";
 import type { PipelineDeal } from "@/lib/crm/pipeline-shared";
 import { pipelineOwnerLabel } from "@/lib/crm/pipeline-btob-owners";
@@ -86,6 +87,11 @@ export default function PipelineBtobDealPage() {
           </p>
         ) : null}
         <p className="mt-1 text-xs text-gray-500">Étape : {deal.stage_slug}</p>
+        <DemoRequestExtras
+          companySize={deal.company_size}
+          interests={deal.interests}
+          className="mt-3 space-y-1 text-sm text-gray-700"
+        />
 
         <div className="mt-6 flex flex-wrap gap-3">
           {showCreate ? (

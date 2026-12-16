@@ -151,6 +151,8 @@ export const PipelineBoardClient = forwardRef<
     updated_at?: string;
     catalog_email_sent_at?: string | null;
     catalog_email_opened_at?: string | null;
+    company_size?: string | null;
+    interests?: string[] | null;
   }>({});
   const [stageLabelDraft, setStageLabelDraft] = useState("");
   const [siretLoading, setSiretLoading] = useState(false);
@@ -445,6 +447,8 @@ export const PipelineBoardClient = forwardRef<
       updated_at: deal.updated_at,
       catalog_email_sent_at: deal.catalog_email_sent_at,
       catalog_email_opened_at: deal.catalog_email_opened_at,
+      company_size: deal.company_size ?? null,
+      interests: deal.interests ?? null,
     });
     setOriginalStageSlug(deal.stage_slug);
     setAiProspectSummary(deal.ai_prospect_summary ?? null);

@@ -1,5 +1,6 @@
 import { Inter } from "next/font/google";
 import { headers } from "next/headers";
+import { ByoundDemoQualiopiBanner } from "@/components/edge-site/tarifs/byound-demo-qualiopi-banner";
 import { ByoundDemoRequestPage } from "@/components/edge-site/tarifs/byound-demo-request-page";
 import { EdgePremiumShell } from "@/components/edge-site/premium/edge-premium-shell";
 import { getEdgeMarketingRoutes } from "@/lib/edge-site/marketing-routes";
@@ -21,7 +22,12 @@ export default async function Page() {
 
   return (
     <EdgePremiumShell overlayNav={false} navChrome="light">
-      <ByoundDemoRequestPage className={`${inter.className} min-h-screen bg-[#F7F8FC] text-[#0B1220]`} tarifsHref={routes.tarifs} />
+      <ByoundDemoRequestPage
+        className={`${inter.className} bg-[#F4F6FB] text-[#0B1220]`}
+        tarifsHref={routes.tarifs}
+        platformHref={routes.business}
+      />
+      <ByoundDemoQualiopiBanner />
     </EdgePremiumShell>
   );
 }

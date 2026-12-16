@@ -57,7 +57,7 @@ export function InviteCollaboratorsStep({
     <div>
       <h1 className="text-[36px] font-extrabold leading-tight tracking-[-1.2px]">{title}</h1>
       <p className="mt-3 text-[16px] leading-relaxed text-[#6B6F7A]">
-        Ils reçoivent un email pour activer leur compte. Vous pourrez relancer à tout moment.
+        Ils reçoivent un email pour activer leur compte. Essai d’un mois, jusqu’à 25 collaborateurs. Vous pourrez relancer à tout moment.
       </p>
 
       <div className="mt-8 rounded-[24px] border border-[#E3E0D8] bg-white p-6">

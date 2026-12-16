@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { MetalBadgeCard } from "@/components/openbadges/metal-badge-card";
 import { formatEuroDelta, formatEurosHt, summarizeRevenue, type BillingDoc } from "@/lib/control/policy";
+import { formatOrgActivityActor, formatOrgActivityLabel } from "@/lib/control/org-activity-label";
 import { formatEuro } from "@/lib/money/format-euro";
 import { startClientView } from "@/lib/control/start-client-view";
 import type { loadAccountDetail } from "@/lib/control/load";
@@ -24,6 +25,7 @@ import { defaultBuyerKindForAccount } from "@/lib/billing/installments";
 import type { QuoteToInvoice } from "@/lib/billing/quotes-to-invoice";
 import { AccountBesoinsTab } from "./account-besoins-tab";
 import { AccountAlternanceTab } from "./account-alternance-tab";
+import { AccountLogoEditor } from "./account-logo-editor";
 import { OrganizationFeaturesPanel } from "@/components/super-admin/organization-features-panel";
 import { SuperPulseToggle } from "@/components/pulse/super-pulse-toggle";
 import { formatPersonName } from "@/lib/control/account-participants-format";
@@ -296,6 +298,15 @@ export function AccountFile({
 
       {embedded ? (
         <div className="mb-4 flex flex-wrap items-center gap-2">
+          {account.id ? (
+            <AccountLogoEditor
+              organizationId={account.id}
+              organizationName={account.name}
+              initialLogoUrl={account.logoUrl}
+              initials={initials(account.name)}
+              onNotice={setNotice}
+            />
+          ) : null}
           <AccountManagerPicker detail={detail} onNotice={setNotice} />
           {adminEmail ? (
             <button
@@ -338,18 +349,13 @@ export function AccountFile({
         >
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex min-w-0 items-start gap-4">
-              {account.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={account.logoUrl}
-                  alt=""
-                  className="h-[72px] w-[72px] rounded-[18px] object-cover"
-                />
-              ) : (
-                <span className="grid h-[72px] w-[72px] place-items-center rounded-[18px] bg-[linear-gradient(135deg,#6E5BFF,#241C3E)] text-xl font-extrabold text-white">
-                  {initials(account.name)}
-                </span>
-              )}
+              <AccountLogoEditor
+                organizationId={account.id}
+                organizationName={account.name}
+                initialLogoUrl={account.logoUrl}
+                initials={initials(account.name)}
+                onNotice={setNotice}
+              />
               <div className="min-w-0">
                 <h1 className="text-[38px] font-extrabold leading-none tracking-[-1.2px] text-[#F2F4FA]">
                   {account.name}
@@ -1335,9 +1341,14 @@ function OutboundEmailList({ items }: { items: NonNullable<Detail["outboundEmail
 function JournalList({ items, name }: { items: Detail["activity"]; name: string }) {
   if (!items.length) return <p className="mt-3 text-sm text-[#8A93AE]">Aucune action enregistrée.</p>;
   return (
-    <ul className="mt-3 space-y-2 text-sm">
+    <ul className="mt-3 space-y-3 text-sm">
       {items.map((item) => (
-        <li key={item.id}><span className="text-[#C4B8FF]">{item.actor_type === "byound_on_behalf" ? `Byound pour ${name}` : "Client"}</span> · {item.action} · {new Date(item.created_at).toLocaleString("fr-FR")}</li>
+        <li key={item.id}>
+          <p className="text-[#F2F4FA]">{formatOrgActivityLabel(item.action, item.payload as Record<string, unknown> | null)}</p>
+          <p className="text-xs text-[#8A93AE]">
+            {formatOrgActivityActor(item.actor_type, name)} · {new Date(item.created_at).toLocaleString("fr-FR")}
+          </p>
+        </li>
       ))}
     </ul>
   );

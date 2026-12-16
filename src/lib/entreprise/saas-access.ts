@@ -1,7 +1,9 @@
 /** Compte entreprise sans abonnement SaaS : RH, LMS et recrutement verrouillés. */
 
-/** Inscriptions à partir de cette date : verrouillées tant qu’il n’y a pas d’offre / flag. */
+/** Inscriptions à partir de cette date : essai 30 jours, puis verrouillage. */
 export const SAAS_LOCK_CUTOFF_ISO = "2026-12-13T00:00:00.000Z";
+
+export const SAAS_TRIAL_DAYS = 30;
 
 export const SAAS_MODULE_FEATURE_KEYS = {
   rh: "beyond_rh",
@@ -20,6 +22,17 @@ export type SaasFeatureInput =
   | Array<{ feature_key?: string | null; is_enabled?: boolean | null } | string>
   | null
   | undefined;
+
+export type SaasAccessInput = {
+  saas_access?: boolean | null;
+  edge_offer?: string | null;
+  created_at?: string | null;
+  trial_ends_at?: string | null;
+  super_admin_preview?: boolean;
+  features?: SaasFeatureInput;
+  /** Tests uniquement. */
+  now?: number;
+};
 
 function featureFlagMap(features: SaasFeatureInput): Map<string, boolean> {
   const map = new Map<string, boolean>();
@@ -44,65 +57,108 @@ function featureFlagMap(features: SaasFeatureInput): Map<string, boolean> {
   return map;
 }
 
+function clock(input: SaasAccessInput) {
+  return typeof input.now === "number" ? input.now : Date.now();
+}
+
 function isPostCutoff(createdAt?: string | null): boolean {
   const created = createdAt ? Date.parse(createdAt) : NaN;
   return Number.isFinite(created) && created >= Date.parse(SAAS_LOCK_CUTOFF_ISO);
 }
 
-function hasLegacyFullAccess(input: {
-  saas_access?: boolean | null;
-  edge_offer?: string | null;
-  created_at?: string | null;
-}): boolean {
-  const offer = String(input.edge_offer ?? "").trim().toLowerCase();
-  if (offer === "skills" || offer === "learning" || offer === "learning-plus") return true;
+function hasPaidOffer(edgeOffer?: string | null): boolean {
+  const offer = String(edgeOffer ?? "").trim().toLowerCase();
+  return offer === "skills" || offer === "learning" || offer === "learning-plus";
+}
+
+function superHasDashboardOpinion(features: SaasFeatureInput): boolean {
+  const flags = featureFlagMap(features);
+  return Object.values(SAAS_MODULE_FEATURE_KEYS).some((key) => flags.has(key));
+}
+
+function superOpenedAnyModule(features: SaasFeatureInput): boolean {
+  const flags = featureFlagMap(features);
+  return Object.values(SAAS_MODULE_FEATURE_KEYS).some((key) => flags.get(key) === true);
+}
+
+export function saasTrialEndsAtMs(input: SaasAccessInput): number | null {
+  if (input.trial_ends_at) {
+    const end = Date.parse(input.trial_ends_at);
+    return Number.isFinite(end) ? end : null;
+  }
+  const created = input.created_at ? Date.parse(input.created_at) : NaN;
+  if (!Number.isFinite(created) || created < Date.parse(SAAS_LOCK_CUTOFF_ISO)) return null;
+  return created + SAAS_TRIAL_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/** Essai self-serve encore en cours (pas un compte legacy, pas un contrat Super). */
+export function isSaasTrialActive(input: SaasAccessInput): boolean {
+  if (input.super_admin_preview) return false;
+  if (hasPaidOffer(input.edge_offer)) return false;
+  if (superOpenedAnyModule(input.features)) return false;
+  const end = saasTrialEndsAtMs(input);
+  return end != null && end > clock(input);
+}
+
+function hasLegacyFullAccess(input: SaasAccessInput): boolean {
+  if (hasPaidOffer(input.edge_offer)) return true;
   if (isPostCutoff(input.created_at)) return false;
   if (input.saas_access === false) return false;
   return true;
 }
 
-export function resolveSaasModules(input: {
-  saas_access?: boolean | null;
-  edge_offer?: string | null;
-  created_at?: string | null;
-  super_admin_preview?: boolean;
-  features?: SaasFeatureInput;
-}): SaasModuleFlags {
+export function resolveSaasModules(input: SaasAccessInput): SaasModuleFlags {
   if (input.super_admin_preview) {
     return { rh: true, learning: true, recruitment: true };
   }
   const flags = featureFlagMap(input.features);
-  const fallback = hasLegacyFullAccess(input);
-  const dashboardKeys = Object.values(SAAS_MODULE_FEATURE_KEYS);
-  const superHasOpinion = dashboardKeys.some((key) => flags.has(key));
-  const trialRecruitment = !fallback && !superHasOpinion;
-  // Un interrupteur Super (même « off ») ferme les autres produits non posés.
-  // Sinon un compte legacy reste ouvert sur LMS / Recrutement alors que Super les affiche coupés.
+  const fallback = hasLegacyFullAccess(input) || isSaasTrialActive(input);
+  const superHasOpinion = superHasDashboardOpinion(input.features);
   const unset = superHasOpinion ? false : fallback;
   const flag = (key: string, whenUnset: boolean) => (flags.has(key) ? Boolean(flags.get(key)) : whenUnset);
   return {
     rh: flag(SAAS_MODULE_FEATURE_KEYS.rh, unset),
     learning: flag(SAAS_MODULE_FEATURE_KEYS.learning, unset),
-    recruitment: flag(
-      SAAS_MODULE_FEATURE_KEYS.recruitment,
-      superHasOpinion ? false : fallback || trialRecruitment,
-    ),
+    recruitment: flag(SAAS_MODULE_FEATURE_KEYS.recruitment, unset),
   };
 }
 
-export function orgHasSaasAccess(input: {
-  saas_access?: boolean | null;
-  edge_offer?: string | null;
-  created_at?: string | null;
-  super_admin_preview?: boolean;
-  features?: SaasFeatureInput;
-}): boolean {
+export function saasAccessFromOrganisation(
+  org:
+    | {
+        saas_access?: boolean | null;
+        edge_offer?: string | null;
+        created_at?: string | null;
+        trial_ends_at?: string | null;
+        saas_features?: SaasFeatureInput;
+      }
+    | null
+    | undefined,
+  extra?: { super_admin_preview?: boolean; features?: SaasFeatureInput },
+): SaasAccessInput {
+  return {
+    saas_access: org?.saas_access,
+    edge_offer: org?.edge_offer,
+    created_at: org?.created_at,
+    trial_ends_at: org?.trial_ends_at,
+    super_admin_preview: extra?.super_admin_preview,
+    features: extra?.features ?? org?.saas_features,
+  };
+}
+
+export function orgHasSaasAccess(input: SaasAccessInput): boolean {
   if (input.super_admin_preview) return true;
   const flags = featureFlagMap(input.features);
   const keys = Object.values(SAAS_MODULE_FEATURE_KEYS);
   if (keys.some((key) => flags.get(key) === true)) return true;
   if (keys.some((key) => flags.has(key))) return false;
-  return hasLegacyFullAccess(input);
+  if (hasLegacyFullAccess(input)) return true;
+  return isSaasTrialActive(input);
+}
+
+/** Plafond d’invitations pendant l’essai unpaid — pas après paiement / flags Super. */
+export function saasTrialSeatLimitApplies(input: SaasAccessInput): boolean {
+  return isSaasTrialActive(input);
 }
 
 export const SAAS_LOCK_HOME = "/dashboard/entreprise";
@@ -114,10 +170,10 @@ export function navHrefWithSaasLock(href: string, lock?: boolean) {
   return lock ? SAAS_SUBSCRIBE_HREF : href;
 }
 
-/** Essai self-serve : 3 collègues (RH / Manager) pour les tests. */
-export const SAAS_TRIAL_COLLABORATOR_LIMIT = 3;
+/** Essai self-serve : 25 collaborateurs pour vivre le produit, pas toute l’entreprise. */
+export const SAAS_TRIAL_COLLABORATOR_LIMIT = 25;
 export const SAAS_TRIAL_LIMIT_MESSAGE =
-  "Sans abonnement, vous pouvez inviter jusqu’à 3 collègues (RH ou Manager) pour les tests.";
+  "Pendant l’essai d’un mois, vous pouvez inviter jusqu’à 25 collaborateurs. L’abonnement lève cette limite.";
 
 function isExactEntrepriseHome(pathname: string): boolean {
   return pathname === "/dashboard/entreprise" || pathname === "/dashboard/entreprise/";
@@ -167,7 +223,7 @@ const RECRUITMENT_PATHS = [
   "/dashboard/entreprise/radar",
 ];
 
-/** Routes autorisées sans abonnement : accueil, 3 collègues, offres, canal « Avec Byound », compte. */
+/** Routes autorisées sans abonnement : accueil, équipe, canal « Avec Byound », compte. */
 export function isSaasLockedAllowedPath(pathname: string, modules?: SaasModuleFlags | null): boolean {
   if (isExactEntrepriseHome(pathname)) return true;
   if (pathMatches(pathname, ALWAYS_ALLOWED)) return true;

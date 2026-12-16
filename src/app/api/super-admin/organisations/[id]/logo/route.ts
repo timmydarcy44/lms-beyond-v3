@@ -1,5 +1,7 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
+import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +36,15 @@ async function updateOrgLogo(
   return { ok: false, error: error.message };
 }
 
+function revalidateOrg(orgId: string) {
+  revalidatePath("/super/organisations");
+  revalidatePath(`/super/organisations/${orgId}`);
+  revalidatePath(`/super/entreprises/${orgId}`);
+}
+
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const _sa = await requireSuperAdmin();
+  if (!_sa.ok) return _sa.response;
   const allowed = await isSuperAdmin();
   if (!allowed) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
 
@@ -56,6 +66,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   if (remove) {
     const result = await updateOrgLogo(supabase, orgId, null);
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 500 });
+    revalidateOrg(orgId);
     return NextResponse.json({ ok: true, logo_url: null });
   }
 
@@ -129,5 +140,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     );
   }
 
+  revalidateOrg(orgId);
   return NextResponse.json({ ok: true, logo_url: logoUrl, bucket: usedBucket });
 }

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CrmEmailsClient } from "@/app/super/crm/emails/crm-emails-client";
 import { formatSiretDisplay } from "@/lib/control/address-format";
+import { formatOrgActivityActor, formatOrgActivityLabel } from "@/lib/control/org-activity-label";
 import type { loadAccountDetail } from "@/lib/control/load";
 import { BanAddressAutocomplete } from "@/components/address/ban-address-autocomplete";
 import { AccountContactEditPanel } from "./account-contact-edit-panel";
@@ -19,19 +20,6 @@ const SAAS_PRODUCTS = [
   { key: "beyond_connect", label: "Recrutement" },
   { key: "beyond_care", label: "Byound Care" },
 ] as const;
-
-const ACTIVITY_LABELS: Record<string, string> = {
-  account_created: "Compte créé",
-  address_updated: "Adresse renseignée",
-  member_joined: "A rejoint le compte",
-  invite_sent: "Invitation envoyée",
-  grant_lms_course: "Parcours LMS mis à disposition",
-  assign_course: "Formation assignée",
-  unassign_course: "Formation retirée",
-  note_updated: "Note interne mise à jour",
-  account_manager_assigned: "Chargé de compte assigné",
-  contact_updated: "Coordonnées du contact mises à jour",
-};
 
 function shortDate(value: string | null | undefined) {
   if (!value) return "";
@@ -610,8 +598,11 @@ function ActivityCard({
       ) : (
         <ul className="mt-4 space-y-3">
           {recent.map((item, index) => {
-            const author = item.actor_type === "byound_on_behalf" ? `Byound pour ${name}` : "Client";
-            const label = ACTIVITY_LABELS[String(item.action)] || String(item.action).replace(/_/g, " ");
+            const author = formatOrgActivityActor(item.actor_type, name);
+            const label = formatOrgActivityLabel(
+              item.action,
+              item.payload as Record<string, unknown> | null,
+            );
             return (
               <li key={item.id} className="flex items-start gap-3">
                 <span

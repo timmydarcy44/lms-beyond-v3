@@ -1,18 +1,56 @@
 import { describe, expect, it } from "vitest";
 import {
   isSaasLockedAllowedPath,
+  isSaasTrialActive,
   navHrefWithSaasLock,
   orgHasSaasAccess,
   resolveSaasModules,
+  saasTrialSeatLimitApplies,
   SAAS_SUBSCRIBE_HREF,
 } from "@/lib/entreprise/saas-access";
 
+const DURING_TRIAL = Date.parse("2026-12-16T12:00:00.000Z");
+const AFTER_TRIAL = Date.parse("2027-02-01T12:00:00.000Z");
+const NEW_ORG = {
+  saas_access: true as const,
+  created_at: "2026-12-13T14:00:00.000Z",
+};
+
 describe("orgHasSaasAccess", () => {
-  it("verrouille une inscription self-serve récente, même si saas_access est encore true", () => {
+  it("ouvre un vrai essai de 30 jours pour une inscription récente", () => {
+    expect(orgHasSaasAccess({ ...NEW_ORG, now: DURING_TRIAL })).toBe(true);
+    expect(resolveSaasModules({ ...NEW_ORG, now: DURING_TRIAL })).toEqual({
+      rh: true,
+      learning: true,
+      recruitment: true,
+    });
+    expect(isSaasTrialActive({ ...NEW_ORG, now: DURING_TRIAL })).toBe(true);
+    expect(saasTrialSeatLimitApplies({ ...NEW_ORG, now: DURING_TRIAL })).toBe(true);
+  });
+
+  it("verrouille RH, LMS et recrutement à la fin de l’essai", () => {
+    expect(orgHasSaasAccess({ ...NEW_ORG, now: AFTER_TRIAL })).toBe(false);
+    expect(resolveSaasModules({ ...NEW_ORG, now: AFTER_TRIAL })).toEqual({
+      rh: false,
+      learning: false,
+      recruitment: false,
+    });
+    expect(isSaasTrialActive({ ...NEW_ORG, now: AFTER_TRIAL })).toBe(false);
+  });
+
+  it("respecte trial_ends_at s’il est posé", () => {
     expect(
       orgHasSaasAccess({
-        saas_access: true,
-        created_at: "2026-12-13T14:00:00.000Z",
+        ...NEW_ORG,
+        trial_ends_at: "2026-12-20T00:00:00.000Z",
+        now: Date.parse("2026-12-19T12:00:00.000Z"),
+      }),
+    ).toBe(true);
+    expect(
+      orgHasSaasAccess({
+        ...NEW_ORG,
+        trial_ends_at: "2026-12-20T00:00:00.000Z",
+        now: Date.parse("2026-12-21T12:00:00.000Z"),
       }),
     ).toBe(false);
   });
@@ -20,6 +58,7 @@ describe("orgHasSaasAccess", () => {
   it("ouvre les organisations existantes (avant le 13/12/2026)", () => {
     expect(orgHasSaasAccess({ created_at: "2026-11-01T00:00:00.000Z" })).toBe(true);
     expect(orgHasSaasAccess({})).toBe(true);
+    expect(saasTrialSeatLimitApplies({ created_at: "2026-11-01T00:00:00.000Z" })).toBe(false);
   });
 
   it("ouvre si une offre EDGE est déjà posée", () => {
@@ -28,8 +67,16 @@ describe("orgHasSaasAccess", () => {
         saas_access: false,
         edge_offer: "learning",
         created_at: "2026-12-13T14:00:00.000Z",
+        now: AFTER_TRIAL,
       }),
     ).toBe(true);
+    expect(
+      saasTrialSeatLimitApplies({
+        edge_offer: "learning",
+        created_at: "2026-12-13T14:00:00.000Z",
+        now: DURING_TRIAL,
+      }),
+    ).toBe(false);
   });
 
   it("ouvre un module posé depuis Super, même sans paiement plateforme", () => {
@@ -37,6 +84,7 @@ describe("orgHasSaasAccess", () => {
       orgHasSaasAccess({
         saas_access: false,
         created_at: "2026-12-13T14:00:00.000Z",
+        now: AFTER_TRIAL,
         features: [{ feature_key: "beyond_rh", is_enabled: true }],
       }),
     ).toBe(true);
@@ -44,18 +92,20 @@ describe("orgHasSaasAccess", () => {
       resolveSaasModules({
         saas_access: false,
         created_at: "2026-12-13T14:00:00.000Z",
+        now: AFTER_TRIAL,
         features: [{ feature_key: "beyond_rh", is_enabled: true }],
       }),
     ).toEqual({ rh: true, learning: false, recruitment: false });
   });
 
-  it("garde l’essai recrutement tant qu’aucun module n’est posé depuis Super", () => {
-    expect(
-      resolveSaasModules({
-        saas_access: false,
-        created_at: "2026-12-13T14:00:00.000Z",
-      }),
-    ).toEqual({ rh: false, learning: false, recruitment: true });
+  it("ferme LMS et Recrutement si Super a coupé un produit, même pendant l’essai", () => {
+    const input = {
+      created_at: "2026-12-13T14:00:00.000Z",
+      now: DURING_TRIAL,
+      features: [{ feature_key: "beyond_rh", is_enabled: false }],
+    };
+    expect(resolveSaasModules(input)).toEqual({ rh: false, learning: false, recruitment: false });
+    expect(orgHasSaasAccess(input)).toBe(false);
   });
 
   it("ferme LMS et Recrutement si Super a coupé un produit, même sur un compte existant", () => {
@@ -100,7 +150,7 @@ describe("isSaasLockedAllowedPath", () => {
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/abonnement")).toBe(true);
   });
 
-  it("laisse l’accueil, les 3 collègues et les offres", () => {
+  it("laisse l’accueil, l’équipe et les offres hors modules", () => {
     expect(isSaasLockedAllowedPath("/dashboard/entreprise")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/salaries")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/salaries/abc")).toBe(true);

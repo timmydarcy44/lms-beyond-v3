@@ -3,7 +3,8 @@ import { buildEmployeeInsertRow } from "@/lib/entreprise/employees-insert";
 import { deliverCollaboratorInvite } from "@/lib/entreprise/deliver-collaborator-invite";
 import { resolveEntrepriseOverviewAccess } from "@/lib/entreprise/overview-route";
 import {
-  orgHasSaasAccess,
+  saasAccessFromOrganisation,
+  saasTrialSeatLimitApplies,
   SAAS_TRIAL_COLLABORATOR_LIMIT,
   SAAS_TRIAL_LIMIT_MESSAGE,
 } from "@/lib/entreprise/saas-access";
@@ -62,19 +63,19 @@ export async function POST(request: NextRequest) {
   const [{ data: org }, { data: orgFeatures }] = await Promise.all([
     service
       .from("organizations")
-      .select("name, saas_access, edge_offer, created_at")
+      .select("name, saas_access, edge_offer, created_at, trial_ends_at")
       .eq("id", orgId)
       .maybeSingle(),
     service.from("organization_features").select("feature_key, is_enabled").eq("org_id", orgId),
   ]);
 
-  const saasOpen = orgHasSaasAccess({
-    saas_access: (org as { saas_access?: boolean | null } | null)?.saas_access,
-    edge_offer: (org as { edge_offer?: string | null } | null)?.edge_offer,
-    created_at: (org as { created_at?: string | null } | null)?.created_at,
-    features: orgFeatures,
-  });
-  if (!saasOpen) {
+  const accessInput = saasAccessFromOrganisation(org as {
+    saas_access?: boolean | null;
+    edge_offer?: string | null;
+    created_at?: string | null;
+    trial_ends_at?: string | null;
+  } | null, { features: orgFeatures });
+  if (saasTrialSeatLimitApplies(accessInput)) {
     const { count } = await service
       .from("employees")
       .select("id", { count: "exact", head: true })

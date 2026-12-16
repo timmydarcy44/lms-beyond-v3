@@ -21,7 +21,13 @@ import { EnterpriseEmployeeCsvActions } from "@/components/enterprise/enterprise
 import { useSupabase } from "@/components/providers/supabase-provider";
 import { useEntrepriseOverview } from "@/hooks/use-entreprise-overview";
 import { filterRealEntrepriseEmployees } from "@/lib/entreprise/demo-employee-id";
-import { orgHasSaasAccess, SAAS_TRIAL_COLLABORATOR_LIMIT } from "@/lib/entreprise/saas-access";
+import {
+  isSaasTrialActive,
+  saasAccessFromOrganisation,
+  saasTrialEndsAtMs,
+  SAAS_TRIAL_COLLABORATOR_LIMIT,
+  SAAS_SUBSCRIBE_HREF,
+} from "@/lib/entreprise/saas-access";
 import { JADE_ENTREPRISE_OFFERS, JADE_ORG_COURSES } from "@/lib/demo/jade-dashboard-mocks";
 import type { EntrepriseEmployee } from "@/lib/entreprise/overview-types";
 import { ConnectionPresenceDot } from "@/components/ui/connection-presence-dot";
@@ -239,6 +245,14 @@ export function TeamDirectoryPage() {
         ? employees.reduce((sum, employee) => sum + (employee.badge_count ?? 0), 0)
         : null;
   const badgesThisMonth = data?.kpis?.badges_this_month;
+  const saasInput = saasAccessFromOrganisation(data?.organisation, {
+    super_admin_preview: data?.super_admin_preview,
+  });
+  const trialActive = Boolean(data) && isSaasTrialActive(saasInput);
+  const trialEndMs = saasTrialEndsAtMs(saasInput);
+  const trialEndLabel = trialEndMs
+    ? new Date(trialEndMs).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
+    : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -429,18 +443,14 @@ export function TeamDirectoryPage() {
             <p className="mt-2 text-[15px] text-[#3A3D45]">
               Suivez les diagnostics, formations et compétences de vos collaborateurs.
             </p>
-            {data &&
-            !orgHasSaasAccess({
-              saas_access: data.organisation?.saas_access,
-              edge_offer: data.organisation?.edge_offer,
-              created_at: data.organisation?.created_at,
-              super_admin_preview: data.super_admin_preview,
-              features: data.organisation?.saas_features,
-            }) ? (
+            {trialActive ? (
               <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-[#4A5468]">
-                Sans abonnement : invitez jusqu’à {SAAS_TRIAL_COLLABORATOR_LIMIT} collègues (RH ou
-                Manager) pour les tests, et publiez vos offres. Le reste du SaaS reste dans
-                l’abonnement.
+                Essai d’un mois{trialEndLabel ? ` jusqu’au ${trialEndLabel}` : ""}. Jusqu’à{" "}
+                {SAAS_TRIAL_COLLABORATOR_LIMIT} collaborateurs. Ensuite,{" "}
+                <Link href={SAAS_SUBSCRIBE_HREF} className="font-semibold text-[#4B3BD1] underline">
+                  l’abonnement
+                </Link>{" "}
+                est requis.
               </p>
             ) : null}
           </div>

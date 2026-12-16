@@ -157,7 +157,7 @@ function ReadyStep({
         {companyName || "Votre entreprise"} est prêt.
       </h1>
       <p className="mt-3 text-[16px] leading-relaxed text-[#6B6F7A]">
-        Votre essai de 30 jours commence aujourd&apos;hui. Par quoi voulez-vous commencer ?
+        Votre essai d&apos;un mois commence aujourd&apos;hui : dashboard RH ouvert, jusqu&apos;à 25 collaborateurs. Ensuite, c&apos;est l&apos;abonnement. Par quoi voulez-vous commencer ?
       </p>
       <div className="mt-8 space-y-3">
         {cards.map(([label, href, primary]) => (

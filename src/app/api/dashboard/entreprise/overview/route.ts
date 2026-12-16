@@ -122,7 +122,7 @@ async function buildOverviewResponse() {
   ] = await Promise.all([
     service
       .from("organizations")
-      .select("id, name, logo_url, formation_only, saas_access, edge_offer, created_at")
+      .select("id, name, logo_url, formation_only, saas_access, edge_offer, created_at, trial_ends_at")
       .eq("id", orgId)
       .maybeSingle(),
     service
@@ -185,11 +185,12 @@ async function buildOverviewResponse() {
     saas_access?: boolean | null;
     edge_offer?: string | null;
     created_at?: string | null;
+    trial_ends_at?: string | null;
   } | null;
   if (orgErr || !orgRow) {
     if (
       orgErr &&
-      (orgErr.code === "42703" || /logo|formation_only|saas_access|edge_offer/i.test(orgErr.message))
+      (orgErr.code === "42703" || /logo|formation_only|saas_access|edge_offer|trial_ends_at/i.test(orgErr.message))
     ) {
       const { data: orgMinimal, error: orgMinimalErr } = await service
         .from("organizations")
@@ -381,6 +382,7 @@ async function buildOverviewResponse() {
       saas_access: typeof orgRow?.saas_access === "boolean" ? orgRow.saas_access : null,
       edge_offer: orgRow?.edge_offer ?? null,
       created_at: orgRow?.created_at ?? null,
+      trial_ends_at: orgRow?.trial_ends_at ?? null,
       saas_features: ((featuresErr ? [] : orgFeatures) ?? []).map((row) => ({
         feature_key: String(row.feature_key ?? ""),
         is_enabled: Boolean(row.is_enabled),

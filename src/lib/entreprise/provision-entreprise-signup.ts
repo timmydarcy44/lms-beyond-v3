@@ -38,6 +38,7 @@ export async function provisionEntrepriseSignup(
       slug,
       onboarding_step: "account_activated",
       saas_access: false,
+      trial_ends_at: trialEndsAt,
     })
     .select("id")
     .single();
@@ -90,7 +91,7 @@ export async function provisionEntrepriseSignup(
 
   await supabase
     .from("organizations")
-    .update({ edge_profile_completed: false })
+    .update({ edge_profile_completed: false, trial_ends_at: trialEndsAt })
     .eq("id", organizationId);
 
   const membership = await supabase.from("org_memberships").upsert(

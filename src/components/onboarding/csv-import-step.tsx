@@ -109,7 +109,8 @@ export function CsvImportStep({ organisationId, onBack, onComplete }: Props) {
     <div>
       <h1 className="text-[36px] font-extrabold leading-tight tracking-[-1.2px]">Importez vos collaborateurs</h1>
       <p className="mt-3 text-[16px] leading-relaxed text-[#6B6F7A]">
-        Un fichier suffit : les équipes sont créées à partir de la colonne Département.
+        Un fichier suffit : les équipes sont créées à partir de la colonne Département. Pendant l’essai, jusqu’à 25
+        personnes.
       </p>
 
       {!preview ? (

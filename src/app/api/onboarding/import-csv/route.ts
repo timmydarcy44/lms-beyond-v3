@@ -8,7 +8,8 @@ import {
 } from "@/lib/onboarding/import-employees";
 import { parseEmployeeFile, previewStats } from "@/lib/onboarding/parse-file";
 import {
-  orgHasSaasAccess,
+  saasAccessFromOrganisation,
+  saasTrialSeatLimitApplies,
   SAAS_TRIAL_COLLABORATOR_LIMIT,
   SAAS_TRIAL_LIMIT_MESSAGE,
 } from "@/lib/entreprise/saas-access";
@@ -94,18 +95,13 @@ export async function POST(request: NextRequest) {
     const [{ data: org }, { data: orgFeatures }] = await Promise.all([
       service
         .from("organizations")
-        .select("saas_access, edge_offer, created_at")
+        .select("saas_access, edge_offer, created_at, trial_ends_at")
         .eq("id", organisationId)
         .maybeSingle(),
       service.from("organization_features").select("feature_key, is_enabled").eq("org_id", organisationId),
     ]);
-    const saasOpen = orgHasSaasAccess({
-      saas_access: org?.saas_access,
-      edge_offer: org?.edge_offer,
-      created_at: org?.created_at,
-      features: orgFeatures,
-    });
-    if (!saasOpen) {
+    const accessInput = saasAccessFromOrganisation(org, { features: orgFeatures });
+    if (saasTrialSeatLimitApplies(accessInput)) {
       const { count } = await service
         .from("employees")
         .select("id", { count: "exact", head: true })

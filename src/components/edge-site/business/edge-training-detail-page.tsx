@@ -63,6 +63,11 @@ const NAV_SECTIONS = [
 
 type BadgeMeta = { name?: string | null; imageUrl?: string | null };
 
+type RequestCta = {
+  label: string;
+  onClick: () => void;
+};
+
 type Props = {
   course: TrainingCoursePublic;
   badgeMeta?: BadgeMeta | null;
@@ -75,6 +80,10 @@ type Props = {
   backHref?: string;
   backLabel?: string;
   shareUrl?: string | null;
+  /** CTA dashboard (remplace « Demander un devis »). */
+  requestCta?: RequestCta;
+  hideDiagnosticCta?: boolean;
+  otherFormationsHref?: string;
 };
 
 function TrainingSectionNav({ items }: { items: { id: string; label: string }[] }) {
@@ -123,16 +132,57 @@ function TrainingSectionNav({ items }: { items: { id: string; label: string }[] 
   );
 }
 
+function FormationRequestCta({
+  course,
+  intraPrice,
+  requestCta,
+  triggerVariant,
+  fullWidth,
+}: {
+  course: TrainingCoursePublic;
+  intraPrice: string;
+  requestCta?: RequestCta;
+  triggerVariant?: "white" | "outline-white" | "secondary-light";
+  fullWidth?: boolean;
+}) {
+  if (requestCta) {
+    return (
+      <EdgePremiumButton
+        type="button"
+        variant={triggerVariant}
+        shape="revolut"
+        className={fullWidth ? "w-full" : undefined}
+        onClick={requestCta.onClick}
+      >
+        {requestCta.label}
+      </EdgePremiumButton>
+    );
+  }
+  return (
+    <PublicFormationRequestModal
+      courseId={course.id}
+      courseTitle={course.title}
+      intraPriceLabel={intraPrice}
+      triggerVariant={triggerVariant}
+      fullWidth={fullWidth}
+    />
+  );
+}
+
 function PricingCards({
   course,
   detail,
   demoHref,
   compact,
+  requestCta,
+  hideDiagnosticCta,
 }: {
   course: TrainingCoursePublic;
   detail: TrainingCourseDetail;
   demoHref: string;
   compact?: boolean;
+  requestCta?: RequestCta;
+  hideDiagnosticCta?: boolean;
 }) {
   // Offre publique : intra uniquement (tarif total groupe, pas /jour ni /participant).
   const intraPrice = formatIntraPrice(course);
@@ -148,13 +198,15 @@ function PricingCards({
       </div>
       {!compact ? (
         <div className="flex flex-col gap-2.5">
-          <EdgePremiumButton href={demoHref} shape="revolut" className="w-full">
-            Commencer par un test Byound
-          </EdgePremiumButton>
-          <PublicFormationRequestModal
-            courseId={course.id}
-            courseTitle={course.title}
-            intraPriceLabel={intraPrice}
+          {hideDiagnosticCta ? null : (
+            <EdgePremiumButton href={demoHref} shape="revolut" className="w-full">
+              Commencer par un test Byound
+            </EdgePremiumButton>
+          )}
+          <FormationRequestCta
+            course={course}
+            intraPrice={intraPrice}
+            requestCta={requestCta}
             triggerVariant="secondary-light"
             fullWidth
           />
@@ -168,16 +220,26 @@ function PricingSidebar({
   course,
   detail,
   demoHref,
+  requestCta,
+  hideDiagnosticCta,
 }: {
   course: TrainingCoursePublic;
   detail: TrainingCourseDetail;
   demoHref: string;
+  requestCta?: RequestCta;
+  hideDiagnosticCta?: boolean;
 }) {
   return (
     <aside className="sticky top-[9.5rem]">
       <div className="rounded-[24px] border border-[#050505]/8 bg-white p-6 shadow-[0_8px_32px_rgba(5,5,5,0.06)]">
         <h2 className="text-lg font-semibold tracking-[-0.02em]">Tarifs</h2>
-        <PricingCards course={course} detail={detail} demoHref={demoHref} />
+        <PricingCards
+          course={course}
+          detail={detail}
+          demoHref={demoHref}
+          requestCta={requestCta}
+          hideDiagnosticCta={hideDiagnosticCta}
+        />
         <div className="mt-5 space-y-2 border-t border-[#050505]/8 pt-4 text-xs text-[#050505]/50">
           {course.duration ? (
             <p className="flex items-center gap-2">
@@ -300,13 +362,16 @@ export function EdgeTrainingDetailPage({
   backHref,
   backLabel,
   shareUrl,
+  requestCta,
+  hideDiagnosticCta,
+  otherFormationsHref,
 }: Props) {
   const { links } = useEdgePremiumConfig();
   const detail = useMemo(
     () => buildTrainingCourseDetail(course, badgeMeta ?? undefined),
     [course, badgeMeta],
   );
-  const catalogHref = edgeMarketingHref("/business/former-vos-equipes");
+  const catalogHref = otherFormationsHref ?? edgeMarketingHref("/business/former-vos-equipes");
   const leadTrainer = detail.trainers.find((t) => t.role === "primary") ?? detail.trainers[0];
   const heroImage = course.cover_url;
   const showPricing = isBlockVisible(detail, "pricing");
@@ -398,14 +463,16 @@ export function EdgeTrainingDetailPage({
               </p>
 
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <EdgePremiumButton href={links.demo} variant="white" shape="revolut">
-                  Commencer par un test Byound
-                </EdgePremiumButton>
-                <PublicFormationRequestModal
-                  courseId={course.id}
-                  courseTitle={course.title}
-                  intraPriceLabel={formatIntraPrice(course)}
-                  triggerVariant="outline-white"
+                {hideDiagnosticCta ? null : (
+                  <EdgePremiumButton href={links.demo} variant="white" shape="revolut">
+                    Commencer par un test Byound
+                  </EdgePremiumButton>
+                )}
+                <FormationRequestCta
+                  course={course}
+                  intraPrice={formatIntraPrice(course)}
+                  requestCta={requestCta}
+                  triggerVariant={hideDiagnosticCta ? "white" : "outline-white"}
                 />
               </div>
               {shareUrl ? <PublicShareBar url={shareUrl} label="Partager" /> : null}
@@ -743,7 +810,13 @@ export function EdgeTrainingDetailPage({
             {showPricing ? (
               <div className="rounded-[24px] border border-[#050505]/8 bg-white p-6 lg:hidden">
                 <h3 className="text-lg font-semibold">Tarifs</h3>
-                <PricingCards course={course} detail={detail} demoHref={links.demo} />
+                <PricingCards
+                  course={course}
+                  detail={detail}
+                  demoHref={links.demo}
+                  requestCta={requestCta}
+                  hideDiagnosticCta={hideDiagnosticCta}
+                />
               </div>
             ) : null}
           </section>
@@ -957,7 +1030,13 @@ export function EdgeTrainingDetailPage({
 
         {showPricing ? (
           <div className="hidden lg:block">
-            <PricingSidebar course={course} detail={detail} demoHref={links.demo} />
+            <PricingSidebar
+              course={course}
+              detail={detail}
+              demoHref={links.demo}
+              requestCta={requestCta}
+              hideDiagnosticCta={hideDiagnosticCta}
+            />
           </div>
         ) : null}
       </div>
@@ -972,13 +1051,15 @@ export function EdgeTrainingDetailPage({
             Tout commence par un test Byound — réponse sous 24 h.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <EdgePremiumButton href={links.demo} variant="white" shape="revolut">
-              Commencer par un test Byound
-            </EdgePremiumButton>
-            <PublicFormationRequestModal
-              courseId={course.id}
-              courseTitle={course.title}
-              intraPriceLabel={formatIntraPrice(course)}
+            {hideDiagnosticCta ? null : (
+              <EdgePremiumButton href={links.demo} variant="white" shape="revolut">
+                Commencer par un test Byound
+              </EdgePremiumButton>
+            )}
+            <FormationRequestCta
+              course={course}
+              intraPrice={formatIntraPrice(course)}
+              requestCta={requestCta}
               triggerVariant="outline-white"
             />
             <EdgePremiumButton href={catalogHref} variant="outline-white" shape="revolut">

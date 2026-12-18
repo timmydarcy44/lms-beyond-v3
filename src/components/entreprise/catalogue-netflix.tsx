@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { entrepriseCatalogDetailPath } from "@/lib/entreprise/catalog-detail-path";
 import {
   BUSINESS_TRAINING_CATEGORIES,
   BUSINESS_TRAINING_ITEMS,
@@ -38,17 +40,14 @@ export function NetflixPosterCard({
   item,
   featured = false,
   coverUrl,
-  onRequest,
 }: {
   item: BusinessTrainingItem;
   featured?: boolean;
   coverUrl?: string | null;
-  onRequest: (item: BusinessTrainingItem) => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={() => onRequest(item)}
+    <Link
+      href={entrepriseCatalogDetailPath(item.id)}
       className={cn(
         "group relative shrink-0 snap-start overflow-hidden rounded-md text-left shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition duration-300 hover:z-10 hover:scale-[1.06] hover:shadow-[0_18px_40px_rgba(0,0,0,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white",
         featured ? "aspect-[16/9] w-[min(92vw,560px)]" : "aspect-[2/3] w-[148px] sm:w-[168px]",
@@ -78,10 +77,10 @@ export function NetflixPosterCard({
           {item.duration} · {item.level}
         </p>
         <span className="mt-3 inline-flex rounded-full bg-white px-3 py-1 text-[11px] font-bold text-black opacity-0 transition group-hover:opacity-100">
-          Demander
+          Voir la formation
         </span>
       </div>
-    </button>
+    </Link>
   );
 }
 
@@ -89,12 +88,10 @@ function Rail({
   title,
   items,
   covers,
-  onRequest,
 }: {
   title: string;
   items: BusinessTrainingItem[];
   covers: Record<string, string>;
-  onRequest: (item: BusinessTrainingItem) => void;
 }) {
   const listRef = useRef<HTMLDivElement | null>(null);
   if (items.length === 0) return null;
@@ -134,7 +131,6 @@ function Rail({
               key={item.id}
               item={item}
               coverUrl={covers[item.id]}
-              onRequest={onRequest}
             />
           ))}
         </div>
@@ -146,11 +142,9 @@ function Rail({
 export function CatalogueNetflix({
   category,
   onCategory,
-  onRequest,
 }: {
   category: string;
   onCategory: (category: string) => void;
-  onRequest: (item: BusinessTrainingItem) => void;
 }) {
   const [covers, setCovers] = useState<Record<string, string>>(() =>
     businessCatalogCoverMap(BUSINESS_TRAINING_ITEMS),
@@ -255,20 +249,18 @@ export function CatalogueNetflix({
               <p className="mt-2 text-xs text-white/50">
                 {featured.duration} · {featured.level} · {featured.format}
               </p>
-              <button
-                type="button"
-                onClick={() => onRequest(featured)}
+              <Link
+                href={entrepriseCatalogDetailPath(featured.id)}
                 className="mt-6 inline-flex rounded-md bg-white px-5 py-2.5 text-sm font-bold text-black hover:bg-white/90"
               >
-                Demander cette formation
-              </button>
+                Voir la formation
+              </Link>
             </div>
             <div className="hidden justify-end lg:flex">
               <NetflixPosterCard
                 item={featured}
                 featured
                 coverUrl={covers[featured.id]}
-                onRequest={onRequest}
               />
             </div>
           </div>
@@ -276,11 +268,11 @@ export function CatalogueNetflix({
       ) : null}
 
       {category === "Tous" ? (
-        <Rail title="Les plus demandées" items={popular} covers={covers} onRequest={onRequest} />
+        <Rail title="Les plus demandées" items={popular} covers={covers} />
       ) : null}
 
       {rails.map((rail) => (
-        <Rail key={rail.title} title={rail.title} items={rail.items} covers={covers} onRequest={onRequest} />
+        <Rail key={rail.title} title={rail.title} items={rail.items} covers={covers} />
       ))}
     </div>
   );

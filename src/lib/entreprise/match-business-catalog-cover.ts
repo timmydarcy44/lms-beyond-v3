@@ -40,20 +40,31 @@ function titleScore(itemTitle: string, courseTitle: string): number {
   return hits / left.length;
 }
 
+export function matchBusinessCatalogCourse<T extends CatalogCoverSource>(
+  item: Pick<BusinessTrainingItem, "id" | "title">,
+  courses: T[],
+): T | null {
+  const id = fold(item.id);
+  const title = fold(item.title);
+  const bySlug = courses.find((course) => fold(String(course.slug ?? "")) === id);
+  if (bySlug) return bySlug;
+  const byTitle = courses.find((course) => fold(String(course.title ?? "")) === title);
+  if (byTitle) return byTitle;
+  let best: { score: number; course: T } | null = null;
+  for (const course of courses) {
+    const score = titleScore(item.title, String(course.title ?? ""));
+    if (score >= 0.55 && (!best || score > best.score)) best = { score, course };
+  }
+  return best?.course ?? null;
+}
+
 export function matchBusinessCatalogCover(
   item: Pick<BusinessTrainingItem, "id" | "title">,
   courses: CatalogCoverSource[],
 ): string | null {
-  const id = fold(item.id);
-  const title = fold(item.title);
-  const bySlug = courses.find((course) => fold(String(course.slug ?? "")) === id);
-  if (bySlug) {
-    const cover = coverFromCourse(bySlug);
-    if (cover) return cover;
-  }
-  const byTitle = courses.find((course) => fold(String(course.title ?? "")) === title);
-  if (byTitle) {
-    const cover = coverFromCourse(byTitle);
+  const matched = matchBusinessCatalogCourse(item, courses);
+  if (matched) {
+    const cover = coverFromCourse(matched);
     if (cover) return cover;
   }
   let best: { score: number; cover: string } | null = null;

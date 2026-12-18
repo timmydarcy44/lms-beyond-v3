@@ -145,11 +145,11 @@ export function proposedFormationToDemanderHref(proposal: ProposedGapFormation, 
   params.set("metier", meta.metier_title);
   params.set("format", proposal.preferred_format);
   params.set("title", proposal.title);
-  if (proposal.catalog_id) {
-    params.set("training", proposal.catalog_id);
-  } else {
-    params.set("surmesure", "1");
-  }
   params.set("rationale", proposal.rationale);
+  if (proposal.catalog_id) {
+    params.set("request", "1");
+    return `/dashboard/entreprise/formations/demander/${encodeURIComponent(proposal.catalog_id)}?${params.toString()}`;
+  }
+  params.set("surmesure", "1");
   return `/dashboard/entreprise/formations/demander?${params.toString()}`;
 }

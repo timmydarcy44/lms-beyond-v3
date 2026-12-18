@@ -58,8 +58,8 @@ export type TrainingCourseRow = {
   is_active: boolean | null;
   /** Compte client si formation Sur-mesure ; null = catalogue public. */
   organization_id?: string | null;
-  /** catalogue | surmesure */
-  source?: "catalogue" | "surmesure" | null;
+  /** catalogue | surmesure | module */
+  source?: "catalogue" | "surmesure" | "module" | null;
   /** Besoins spécifiques / adaptations (Qualiopi). */
   specific_needs?: string | null;
   /** Qualiopi ind.1 — type de reconnaissance. */

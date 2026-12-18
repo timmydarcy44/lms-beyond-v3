@@ -1,0 +1,60 @@
+import EnterpriseSidebar from "@/components/EnterpriseSidebar";
+import { AvecByoundTabs } from "@/components/entreprise/avec-byound-tabs";
+import { EntrepriseSurmesureRequestForm } from "@/components/entreprise/surmesure-request-form";
+import { filterRealEntrepriseEmployees } from "@/lib/entreprise/demo-employee-id";
+import { requireEntrepriseOrgId } from "@/lib/org/require-dashboard-org";
+import { loadSurMesureOrgContext } from "@/lib/training-courses/surmesure-org-context";
+import { getServiceRoleClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export default async function EntrepriseDemanderSurmesureZeroPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ title?: string }>;
+}) {
+  const { orgId } = await requireEntrepriseOrgId("/dashboard/entreprise/formations/demander-surmesure/zero");
+  const sp = (await searchParams) ?? {};
+  const service = getServiceRoleClient();
+  const company = service ? await loadSurMesureOrgContext(service, orgId) : null;
+  const employeesQuery = service
+    ? await service
+        .from("employees")
+        .select("id, first_name, last_name, email, job_title")
+        .eq("company_id", orgId)
+        .order("last_name", { ascending: true })
+    : {
+        data: [] as Array<{
+          id: string;
+          first_name: string | null;
+          last_name: string | null;
+          email: string | null;
+          job_title: string | null;
+        }>,
+      };
+  const collaborators = filterRealEntrepriseEmployees(employeesQuery.data ?? []);
+
+  return (
+    <div className="flex min-h-screen bg-[#f6f3fb] text-gray-900">
+      <EnterpriseSidebar />
+      <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
+        <header className="mx-auto mb-2 max-w-3xl">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-violet-500">Avec Byound</p>
+          <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-gray-950">Créer à partir de zéro</h1>
+          <p className="mt-3 text-sm leading-6 text-gray-600">
+            Pistes métier selon votre secteur, puis cadrage Qualiopi (objectifs, public, programme). Vous envoyez le
+            dossier à Byound : ce n’est pas une formation que vous publiez vous-même.
+          </p>
+        </header>
+        <div className="mx-auto max-w-3xl">
+          <AvecByoundTabs variant="light" />
+          <EntrepriseSurmesureRequestForm
+            company={company}
+            initialTitle={typeof sp.title === "string" ? sp.title : ""}
+            collaborators={collaborators}
+          />
+        </div>
+      </main>
+    </div>
+  );
+}

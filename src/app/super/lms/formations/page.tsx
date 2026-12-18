@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
+import { isByoundLmsFormation } from "@/lib/courses/byound-lms-kind";
 import { SuperLmsFormationsBoard } from "./formations-board";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,14 @@ type CourseRow = {
   cover_image: string | null;
   updated_at: string | null;
   builder_snapshot?: {
-    general?: { publisher?: string; title?: string; subtitle?: string; cover_image?: string; heroImage?: string };
+    general?: {
+      publisher?: string;
+      content_kind?: string;
+      title?: string;
+      subtitle?: string;
+      cover_image?: string;
+      heroImage?: string;
+    };
   } | null;
 };
 
@@ -26,9 +34,7 @@ export default async function SuperLmsFormationsPage() {
       .select("id, title, slug, status, cover_image, updated_at, builder_snapshot")
       .order("updated_at", { ascending: false })
       .limit(400);
-    courses = ((data ?? []) as CourseRow[]).filter(
-      (course) => course.builder_snapshot?.general?.publisher === "byound",
-    );
+    courses = ((data ?? []) as CourseRow[]).filter((course) => isByoundLmsFormation(course.builder_snapshot));
   }
 
   return (

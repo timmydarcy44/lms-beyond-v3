@@ -18,6 +18,16 @@ describe("buildSuperNav", () => {
     expect(hidden.some((item) => item.href.startsWith("/super/care"))).toBe(false);
   });
 
+  it("ajoute Créer un module dans le thème Formation, sans retirer la création LMS", () => {
+    const items = flattenNavItems(buildSuperNav({ showHandicap: false, showCare: false }).entries);
+    expect(items.find((item) => item.id === "creer-module")).toMatchObject({
+      href: "/super/modules",
+      label: "Créer un module",
+      accent: "create",
+    });
+    expect(items.find((item) => item.id === "lms")?.href).toBe("/super/lms/formations");
+  });
+
   it("ouvre Open Badges sur la liste des badge classes", () => {
     const items = flattenNavItems(buildSuperNav({ showHandicap: false, showCare: false }).entries);
     expect(items.find((item) => item.id === "badges")?.href).toBe("/super/open-badges/badgeclasses");

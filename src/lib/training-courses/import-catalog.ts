@@ -182,6 +182,7 @@ export function parseCatalogImportJson(raw: unknown): CatalogImportRow[] {
   if (raw && typeof raw === "object") {
     const obj = raw as Record<string, unknown>;
     if (Array.isArray(obj.courses)) return obj.courses as CatalogImportRow[];
+    if (Array.isArray(obj.modules)) return obj.modules as CatalogImportRow[];
     if (obj.title || obj.titre || obj.slug) return [obj as CatalogImportRow];
   }
   throw new Error("JSON invalide : attendu un tableau, { courses: [...] }, ou un objet formation");
@@ -191,7 +192,7 @@ export function parseCatalogImportJson(raw: unknown): CatalogImportRow[] {
 export function parseCatalogImportExcel(buffer: ArrayBuffer | Buffer): CatalogImportRow[] {
   const book = XLSX.read(buffer, { type: "buffer" });
   const sheetName =
-    book.SheetNames.find((n) => /catalogue|formations|courses/i.test(n)) ?? book.SheetNames[0];
+    book.SheetNames.find((n) => /modules|catalogue|formations|courses/i.test(n)) ?? book.SheetNames[0];
   if (!sheetName) throw new Error("Fichier Excel vide");
   const sheet = book.Sheets[sheetName];
   const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });

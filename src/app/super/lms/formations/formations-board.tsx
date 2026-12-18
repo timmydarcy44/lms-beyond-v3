@@ -15,7 +15,14 @@ type CourseCard = {
 type Cursus = { id: string; name: string; modules: { onlineCourseId: string | null }[] };
 type Candidate = { id: string; name: string; email: string; status: string };
 
-export function SuperLmsFormationsBoard({ courses: initialCourses }: { courses: CourseCard[] }) {
+export function SuperLmsFormationsBoard({
+  courses: initialCourses,
+  entity = "formation",
+}: {
+  courses: CourseCard[];
+  entity?: "formation" | "module";
+}) {
+  const isModule = entity === "module";
   const [courses, setCourses] = useState(initialCourses);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | "published" | "draft">("all");
@@ -62,7 +69,13 @@ export function SuperLmsFormationsBoard({ courses: initialCourses }: { courses: 
     });
     const payload = await response.json().catch(() => ({}));
     setBusy(false);
-    setMessage(response.ok ? "Formation rattachée au cursus." : payload.error || "Rattachement impossible");
+    setMessage(
+      response.ok
+        ? isModule
+          ? "Module rattaché au cursus."
+          : "Formation rattachée au cursus."
+        : payload.error || "Rattachement impossible",
+    );
   };
 
   const assign = async (targetEmail: string) => {
@@ -86,7 +99,7 @@ export function SuperLmsFormationsBoard({ courses: initialCourses }: { courses: 
 
   const removeCourse = async (course: CourseCard) => {
     const ok = window.confirm(
-      `Supprimer « ${course.title} » du LMS Byound ?\n\nSans inscription : suppression définitive.\nSinon : archivage (retirée de la liste).`,
+      `Supprimer « ${course.title} » du LMS Byound ?\n\nSans inscription : suppression définitive.\nSinon : archivage (retiré${isModule ? "" : "e"} de la liste).`,
     );
     if (!ok) return;
     setDeletingId(course.id);
@@ -99,8 +112,10 @@ export function SuperLmsFormationsBoard({ courses: initialCourses }: { courses: 
       if (active?.id === course.id) setActive(null);
       setMessage(
         payload.mode === "soft"
-          ? payload.reason || "Formation archivée et retirée de la liste."
-          : "Formation supprimée.",
+          ? payload.reason || (isModule ? "Module archivé et retiré de la liste." : "Formation archivée et retirée de la liste.")
+          : isModule
+            ? "Module supprimé."
+            : "Formation supprimée.",
       );
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Suppression impossible");
@@ -115,7 +130,7 @@ export function SuperLmsFormationsBoard({ courses: initialCourses }: { courses: 
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Rechercher une formation"
+          placeholder={isModule ? "Rechercher un module" : "Rechercher une formation"}
           className="h-11 min-w-[240px] flex-1 rounded-full border border-slate-200 bg-white px-4 text-sm outline-none"
         />
         {(["all", "published", "draft"] as const).map((value) => (
@@ -134,8 +149,12 @@ export function SuperLmsFormationsBoard({ courses: initialCourses }: { courses: 
 
       {visible.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-          <p className="text-lg font-semibold">Aucune formation Byound</p>
-          <p className="mt-2 text-sm text-slate-500">Créez la première avec le même éditeur que l’espace formateur.</p>
+          <p className="text-lg font-semibold">{isModule ? "Aucun module Byound" : "Aucune formation Byound"}</p>
+          <p className="mt-2 text-sm text-slate-500">
+            {isModule
+              ? "Créez le premier depuis la sidebar Formation → Créer un module."
+              : "Créez la première avec le même éditeur que l’espace formateur."}
+          </p>
         </div>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">

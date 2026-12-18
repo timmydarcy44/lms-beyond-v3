@@ -1,9 +1,11 @@
 import EnterpriseSidebar from "@/components/EnterpriseSidebar";
 import { AvecByoundTabs } from "@/components/entreprise/avec-byound-tabs";
-import { EntrepriseSurmesureRequestForm } from "@/components/entreprise/surmesure-request-form";
-import { filterRealEntrepriseEmployees } from "@/lib/entreprise/demo-employee-id";
+import {
+  CreerEtDemanderLanding,
+  type LandingDraft,
+  type LandingModuleChip,
+} from "@/components/entreprise/creer-et-demander-landing";
 import { requireEntrepriseOrgId } from "@/lib/org/require-dashboard-org";
-import { loadSurMesureOrgContext } from "@/lib/training-courses/surmesure-org-context";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -15,44 +17,67 @@ export default async function EntrepriseDemanderSurmesurePage({
 }) {
   const { orgId } = await requireEntrepriseOrgId("/dashboard/entreprise/formations/demander-surmesure");
   const sp = (await searchParams) ?? {};
+  const title = typeof sp.title === "string" ? sp.title.trim() : "";
+  const zeroHref = title
+    ? `/dashboard/entreprise/formations/demander-surmesure/zero?title=${encodeURIComponent(title)}`
+    : "/dashboard/entreprise/formations/demander-surmesure/zero";
+
   const service = getServiceRoleClient();
-  const company = service ? await loadSurMesureOrgContext(service, orgId) : null;
-  const employeesQuery = service
-    ? await service
-        .from("employees")
-        .select("id, first_name, last_name, email, job_title")
-        .eq("company_id", orgId)
-        .order("last_name", { ascending: true })
-    : { data: [] as Array<{
-        id: string;
-        first_name: string | null;
-        last_name: string | null;
-        email: string | null;
-        job_title: string | null;
-      }> };
-  const collaborators = filterRealEntrepriseEmployees(employeesQuery.data ?? []);
+  let modules: LandingModuleChip[] = [];
+  let drafts: LandingDraft[] = [];
+  if (service) {
+    const [moduleRes, draftRes] = await Promise.all([
+      service
+        .from("training_courses")
+        .select("id, title, domain")
+        .eq("source", "module")
+        .is("organization_id", null)
+        .eq("is_active", true)
+        .order("created_at", { ascending: true })
+        .limit(3),
+      service
+        .from("training_courses")
+        .select("id, title, updated_at")
+        .eq("organization_id", orgId)
+        .eq("source", "surmesure")
+        .eq("proposal_status", "draft")
+        .order("updated_at", { ascending: false })
+        .limit(3),
+    ]);
+    if (!moduleRes.error) {
+      modules = (moduleRes.data ?? []).map((row) => ({
+        id: String(row.id),
+        title: String(row.title ?? "").trim() || "Module",
+        domain: String(row.domain ?? "").trim(),
+      }));
+    }
+    if (!draftRes.error) {
+      drafts = (draftRes.data ?? []).map((row) => ({
+        id: String(row.id),
+        title: String(row.title ?? "").trim() || "Demande",
+        updatedAt: String(row.updated_at ?? ""),
+      }));
+    }
+  }
 
   return (
-    <div className="flex min-h-screen bg-[#f6f3fb] text-gray-900">
+    <div className="flex min-h-screen bg-[#F4F5FA] text-[#0B1220]">
       <EnterpriseSidebar />
-      <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
-        <header className="mx-auto mb-2 max-w-3xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-violet-500">Avec Byound</p>
-          <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-gray-950">
-            Créer ma formation et en faire la demande à Byound
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-gray-600">
-            Pistes métier selon votre secteur, puis cadrage Qualiopi (objectifs, public, programme). Vous envoyez le
-            dossier à Byound : ce n’est pas une formation que vous publiez vous-même. Le suivi est dans l’onglet
-            dédié.
-          </p>
-        </header>
-        <div className="mx-auto max-w-3xl">
+      <main className="min-h-screen flex-1">
+        <div className="mx-auto max-w-[1180px] px-4 py-12 sm:px-8 lg:px-16">
+          <header className="mb-6">
+            <p className="text-[12.5px] font-extrabold uppercase tracking-[2px] text-[#6E4BFF]">Avec Byound</p>
+            <h1 className="mt-3 text-[32px] font-extrabold leading-[1.05] tracking-[-1.8px] text-[#0B1220] sm:text-[44px]">
+              Créez votre formation.
+              <span className="mt-1 block text-[#9AA0B8]">Byound s’occupe du reste.</span>
+            </h1>
+          </header>
           <AvecByoundTabs variant="light" />
-          <EntrepriseSurmesureRequestForm
-            company={company}
-            initialTitle={typeof sp.title === "string" ? sp.title : ""}
-            collaborators={collaborators}
+          <CreerEtDemanderLanding
+            zeroHref={zeroHref}
+            modulesHref="/dashboard/entreprise/formations/demander-surmesure/modules"
+            modules={modules}
+            drafts={drafts}
           />
         </div>
       </main>

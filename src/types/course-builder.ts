@@ -212,6 +212,8 @@ export type CourseBuilderGeneralInfo = {
   instructor_ids?: string[];
   /** Formation créée depuis /super : elle appartient à Byound, pas à un formateur. */
   publisher?: "byound";
+  /** Contenu Byound de type module (même builder qu’une formation, listé à part). */
+  content_kind?: "module";
   objectifs?: string[];
   prerequisites?: string[];
   target_audience?: "pro" | "apprenant" | "all";

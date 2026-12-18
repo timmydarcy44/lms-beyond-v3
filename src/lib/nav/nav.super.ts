@@ -73,6 +73,9 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
   const formation: NavItemConfig[] = [
     item("catalogue", "Catalogue", "/super/formations", { match: "prefix" }),
     item("lms", "LMS", "/super/lms/formations"),
+    item("creer-module", "Créer un module", "/super/modules", {
+      accent: "create",
+    }),
     item("cursus", "Cursus LMS", "/super/crm/cfa/cursus"),
     item("admission-questions", "Questions candidature", "/super/admissions/questions"),
     item("badges", "Open Badges", "/super/open-badges/badgeclasses", {

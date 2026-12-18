@@ -187,6 +187,8 @@ describe("isSaasLockedAllowedPath", () => {
   it("laisse le canal Avec Byound et le compte", () => {
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/demander")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/demander-surmesure")).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/demander-surmesure/modules")).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/demander-surmesure/zero")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/suivi")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/compte")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/abonnement")).toBe(true);

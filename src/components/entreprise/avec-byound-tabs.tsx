@@ -2,62 +2,109 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Clapperboard, ListChecks, PenLine } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   {
     href: "/dashboard/entreprise/formations/demander",
     label: "Catalogue Byound",
-    icon: Clapperboard,
   },
   {
     href: "/dashboard/entreprise/formations/demander-surmesure",
     label: "Créer et demander",
-    icon: PenLine,
   },
   {
     href: "/dashboard/entreprise/formations/suivi",
     label: "Suivi des formations",
-    icon: ListChecks,
   },
 ] as const;
 
+function isTabActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function allowIndicatorMotion() {
+  if (typeof window === "undefined") return false;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  if (document.documentElement.getAttribute("data-neuro") === "on") return false;
+  return true;
+}
+
 export function AvecByoundTabs({ variant = "dark" }: { variant?: "dark" | "light" }) {
   const pathname = usePathname();
-  const dark = variant === "dark";
+  const light = variant === "light";
+  const trackRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
+  const [motion, setMotion] = useState(false);
+
+  const activeIndex = TABS.findIndex((tab) => isTabActive(pathname, tab.href));
+
+  useLayoutEffect(() => {
+    setMotion(allowIndicatorMotion());
+    const track = trackRef.current;
+    const el = itemRefs.current[activeIndex];
+    if (!track || !el) return;
+    setIndicator({
+      left: el.offsetLeft,
+      width: el.offsetWidth,
+      ready: true,
+    });
+  }, [pathname, activeIndex, light]);
 
   return (
     <nav
-      className={cn(
-        "mb-8 flex flex-wrap gap-2 border-b pb-3",
-        dark ? "border-white/10" : "border-black/10",
-      )}
+      className="mb-8 max-w-full overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       aria-label="Catalogue, création et suivi"
     >
-      {TABS.map((tab) => {
-        const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
-        const Icon = tab.icon;
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
+      <div
+        ref={trackRef}
+        className={cn(
+          "relative inline-flex min-w-max rounded-full p-[5px]",
+          light ? "bg-[#E9EBF2]" : "bg-white/10",
+        )}
+      >
+        {indicator.ready ? (
+          <span
+            aria-hidden
             className={cn(
-              "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition",
-              active
-                ? dark
-                  ? "bg-white text-black"
-                  : "bg-[#0E1230] text-white"
-                : dark
-                  ? "bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
-                  : "bg-black/[0.04] text-black/60 hover:bg-black/[0.08] hover:text-black",
+              "pointer-events-none absolute top-[5px] bottom-[5px] rounded-full",
+              light
+                ? "bg-white shadow-[0_2px_8px_rgba(11,18,32,.1)]"
+                : "bg-white shadow-[0_2px_8px_rgba(0,0,0,.25)]",
+              motion && "transition-[left,width] duration-200 ease-out",
             )}
-          >
-            <Icon className="h-4 w-4" />
-            {tab.label}
-          </Link>
-        );
-      })}
+            style={{ left: indicator.left, width: indicator.width }}
+          />
+        ) : null}
+        {TABS.map((tab, index) => {
+          const active = index === activeIndex;
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              ref={(node) => {
+                itemRefs.current[index] = node;
+              }}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "relative z-[1] rounded-full px-4 py-[9px] text-[14px] font-bold outline-none",
+                "focus-visible:ring-2 focus-visible:ring-[#6E4BFF] focus-visible:ring-offset-2",
+                active
+                  ? light
+                    ? "text-[#0B1220]"
+                    : "text-[#0B1220]"
+                  : light
+                    ? "text-[#5B6478] hover:text-[#0B1220]"
+                    : "text-white/65 hover:text-white",
+              )}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

@@ -122,6 +122,7 @@ const MAX_BASE64_COVER_CHARS = 120_000;
 function prepareSnapshotForSaveApi(
   snapshot: CourseBuilderSnapshot,
   byoundOwned = false,
+  asModule = false,
 ): CourseBuilderSnapshot {
   let copy: CourseBuilderSnapshot;
   try {
@@ -168,6 +169,7 @@ function prepareSnapshotForSaveApi(
       ...copy.general,
       publisher: "byound",
       instructor_ids: [],
+      ...(asModule ? { content_kind: "module" as const } : {}),
       ...(surfaces.length
         ? {
             target_audience: learner && company ? "all" : learner ? "apprenant" : company ? "pro" : undefined,
@@ -186,6 +188,7 @@ export function FormateurFormationBuilderWhite({
   embed = false,
   byoundOwned = false,
   editorBase = null,
+  asModule = false,
 }: {
   initialCourseId?: string;
   /** Force la formation dans cette organisation (création école / entreprise). */
@@ -196,6 +199,8 @@ export function FormateurFormationBuilderWhite({
   byoundOwned?: boolean;
   /** Préfixe des URLs d'édition, ex. /super/lms/formations */
   editorBase?: string | null;
+  /** Même builder, libellé et snapshot « module » (en plus des formations). */
+  asModule?: boolean;
 }) {
   const router = useRouter();
   const updateGeneral = useCourseBuilder((s) => s.updateGeneral);
@@ -710,6 +715,12 @@ export function FormateurFormationBuilderWhite({
   }, [initialCourseId, resetBuilder]);
 
   useEffect(() => {
+    if (!asModule) return;
+    if (snapshot.general.content_kind === "module") return;
+    updateGeneral({ content_kind: "module" });
+  }, [asModule, snapshot.general.content_kind, updateGeneral]);
+
+  useEffect(() => {
     if (!initialCourseId) return;
     let ignore = false;
 
@@ -858,7 +869,7 @@ export function FormateurFormationBuilderWhite({
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      const snapshotForApi = prepareSnapshotForSaveApi(snapshot, byoundOwned);
+      const snapshotForApi = prepareSnapshotForSaveApi(snapshot, byoundOwned, asModule);
       // Normaliser validated_by_peer_id (évite "" côté API)
       if ((snapshotForApi.general as any)?.validated_by_peer_id === "") {
         (snapshotForApi.general as any).validated_by_peer_id = null;
@@ -948,7 +959,7 @@ export function FormateurFormationBuilderWhite({
         return id;
       }
       if (!silent) {
-        toast.success("Formation enregistrée");
+        toast.success(asModule ? "Module enregistré" : "Formation enregistrée");
       }
       return true;
     } catch (e) {
@@ -1088,7 +1099,7 @@ export function FormateurFormationBuilderWhite({
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      const snapshotForApi = prepareSnapshotForSaveApi(snapshot, byoundOwned);
+      const snapshotForApi = prepareSnapshotForSaveApi(snapshot, byoundOwned, asModule);
       if ((snapshotForApi.general as any)?.validated_by_peer_id === "") {
         (snapshotForApi.general as any).validated_by_peer_id = null;
       }
@@ -1162,7 +1173,7 @@ export function FormateurFormationBuilderWhite({
         setPublishSuccessOpen(true);
       } else {
         toast.success("Publié", {
-          description: "La formation est maintenant publiée.",
+          description: asModule ? "Le module est maintenant publié." : "La formation est maintenant publiée.",
         });
       }
     } catch (e) {
@@ -1184,15 +1195,29 @@ export function FormateurFormationBuilderWhite({
 
   return (
     <DashboardShell
-      title="Création de formation"
+      title={asModule ? "Création de module" : "Création de formation"}
       breadcrumbs={[
         { label: "Dashboard", href: backHref },
         {
           label: byoundOwned ? "Byound" : orgIsLocked ? "Entreprise" : "Formateur",
-          href: byoundOwned ? "/super/lms/formations" : orgIsLocked ? "/dashboard/entreprise" : "/dashboard/formateur",
+          href: byoundOwned
+            ? asModule
+              ? "/super/lms/modules"
+              : "/super/lms/formations"
+            : orgIsLocked
+              ? "/dashboard/entreprise"
+              : "/dashboard/formateur",
         },
-        { label: "Formations", href: formationsHref },
-        { label: initialCourseId ? "Formation" : "Nouvelle formation" },
+        { label: asModule ? "Modules" : "Formations", href: formationsHref },
+        {
+          label: initialCourseId
+            ? asModule
+              ? "Module"
+              : "Formation"
+            : asModule
+              ? "Nouveau module"
+              : "Nouvelle formation",
+        },
       ]}
       initialCollapsed
       forcedTheme="light"
@@ -1214,6 +1239,7 @@ export function FormateurFormationBuilderWhite({
           validators={validators}
           isTimmy={isTimmy}
           byoundOwned={byoundOwned}
+          asModule={asModule}
           saving={isPersisting}
           publishing={isPublishing}
           backHref={backHref}

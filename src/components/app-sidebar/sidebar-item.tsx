@@ -87,11 +87,16 @@ export function SidebarItem({
     "group relative flex items-center gap-2 rounded-[11px] text-[13.5px] font-semibold text-[#C9CDDA] outline-none",
     "transition duration-200 motion-reduce:transition-none",
     "focus-visible:ring-2 focus-visible:ring-[#6E5BFF]",
-    collapsed ? "h-[34px] w-10 justify-center" : item.icon ? "h-[34px] px-2" : "h-[34px] px-2",
-    active && "bg-[#FFFFFF14] font-extrabold text-white shadow-[inset_0_1px_0_#FFFFFF22]",
+    collapsed ? "h-[34px] w-10 justify-center" : create ? "h-[34px] px-1.5" : "h-[34px] px-2",
+    active && !create && "bg-[#FFFFFF14] font-extrabold text-white shadow-[inset_0_1px_0_#FFFFFF22]",
     create &&
       !collapsed &&
+      !active &&
       "border border-dashed border-[#6E5BFF88] bg-[#6E5BFF1F] font-extrabold text-white",
+    create &&
+      !collapsed &&
+      active &&
+      "bg-[rgba(255,255,255,.08)] font-bold text-white",
     create && collapsed && "bg-[#6E5BFF] text-white",
   );
 
@@ -109,7 +114,9 @@ export function SidebarItem({
       ) : item.icon ? (
         <NavIcon name={item.icon} className={cn("h-5 w-5 shrink-0", active ? "text-[#C9C2FF]" : "text-current")} />
       ) : null}
-      {!collapsed ? <span className="min-w-0 flex-1 truncate">{item.label}</span> : null}
+      {!collapsed ? (
+        <span className={cn("min-w-0 flex-1", create ? "whitespace-nowrap" : "truncate")}>{item.label}</span>
+      ) : null}
       {!collapsed && item.lock ? (
         <Lock className="h-3.5 w-3.5 shrink-0 text-white/50" aria-label="Inclus dans l’abonnement" />
       ) : null}

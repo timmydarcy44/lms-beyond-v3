@@ -12,8 +12,6 @@ import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 
 export const dynamic = "force-dynamic";
 
-const SELECT_SLUG = "id, slug";
-
 /**
  * Import 1..N formations (JSON ou Excel).
  * - JSON : application/json body OU fichier .json
@@ -30,6 +28,8 @@ export async function POST(request: NextRequest) {
   if (!supabase) {
     return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
   }
+
+  const asModule = new URL(request.url).searchParams.get("source") === "module";
 
   try {
     const contentType = request.headers.get("content-type") ?? "";
@@ -83,9 +83,11 @@ export async function POST(request: NextRequest) {
       const row = normalized.row;
       const slug = String(row.slug);
 
+      if (asModule) row.source = "module";
+
       const existing = await supabase
         .from("training_courses")
-        .select(SELECT_SLUG)
+        .select("id, slug, source")
         .eq("slug", slug)
         .maybeSingle();
 
@@ -100,6 +102,25 @@ export async function POST(request: NextRequest) {
       }
 
       if (existing.data?.id) {
+        const existingSource = String((existing.data as { source?: string }).source ?? "catalogue");
+        if (asModule && existingSource !== "module") {
+          result.errors.push({
+            index: i,
+            slug,
+            title: String(row.title),
+            error: "Ce slug appartient déjà au catalogue formations.",
+          });
+          continue;
+        }
+        if (!asModule && existingSource === "module") {
+          result.errors.push({
+            index: i,
+            slug,
+            title: String(row.title),
+            error: "Ce slug appartient déjà aux modules.",
+          });
+          continue;
+        }
         // Update : ne pas écraser avec null les champs absents du fichier
         const patch: Record<string, unknown> = { updated_at: row.updated_at };
         for (const [k, v] of Object.entries(row)) {

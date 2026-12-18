@@ -7,10 +7,14 @@ import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 const SELECT_COLS_LEGACY =
   "id,slug,title,short_description,long_description,domain,cover_url,duration,level,formats,objectives,skills,program,program_structure,prerequisites,audience,intra_price,inter_price,max_intra_participants,badge_name,badge_class_id,meta_description,seo_tags,faq,why_choose,instructors,page_blocks,sessions,benefits,case_studies,deliverables,methodology,illustrations,trainer_id,trainer_name,trainer_headline,trainer_photo_url,is_active,created_at,updated_at";
 const SELECT_COLS_BASE = `${SELECT_COLS_LEGACY},recognition_type,recognition_detail,pedagogical_modality,pedagogical_modality_detail,financing_modalities,price_on_quote,results_method_override`;
-const SELECT_COLS = `${SELECT_COLS_BASE},lms_course_id,catalog_surfaces`;
-const SELECT_COLS_NO_LMS = `${SELECT_COLS_BASE},catalog_surfaces`;
+const SELECT_COLS = `${SELECT_COLS_BASE},lms_course_id,catalog_surfaces,source`;
+const SELECT_COLS_NO_LMS = `${SELECT_COLS_BASE},catalog_surfaces,source`;
 
-export async function GET() {
+function isCatalogSource(source: unknown) {
+  return source == null || source === "catalogue";
+}
+
+export async function GET(request: NextRequest) {
   const _sa = await requireSuperAdmin();
   if (!_sa.ok) return _sa.response;
   const isAdmin = await isSuperAdmin();
@@ -23,6 +27,8 @@ export async function GET() {
     return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
   }
 
+  const wantModule = new URL(request.url).searchParams.get("source") === "module";
+
   // Catalogue OF uniquement (exclure les Sur-mesure client).
   let selectCols = SELECT_COLS;
   let { data, error } = await supabase
@@ -32,7 +38,7 @@ export async function GET() {
     .order("title", { ascending: true });
 
   if (error && /recognition_type|pedagogical_modality|financing_modalities|price_on_quote|results_method_override/i.test(error.message)) {
-    selectCols = `${SELECT_COLS_LEGACY},lms_course_id`;
+    selectCols = `${SELECT_COLS_LEGACY},lms_course_id,source`;
     ({ data, error } = await supabase
       .from("training_courses")
       .select(selectCols)
@@ -58,6 +64,15 @@ export async function GET() {
       .order("title", { ascending: true }));
   }
 
+  if (error && /source/i.test(error.message)) {
+    selectCols = selectCols.replace(/,?source/, "");
+    ({ data, error } = await supabase
+      .from("training_courses")
+      .select(selectCols)
+      .is("organization_id", null)
+      .order("title", { ascending: true }));
+  }
+
   if (error && /organization_id/i.test(error.message)) {
     ({ data, error } = await supabase
       .from("training_courses")
@@ -70,8 +85,11 @@ export async function GET() {
   }
 
   const courses = (data ?? []).filter(
-    (row: { organization_id?: string | null; source?: string | null }) =>
-      !row.organization_id && (row.source == null || row.source === "catalogue"),
+    (row: { organization_id?: string | null; source?: string | null }) => {
+      if (row.organization_id) return false;
+      if (wantModule) return row.source === "module";
+      return isCatalogSource(row.source);
+    },
   );
 
   return NextResponse.json({ courses });
@@ -115,6 +133,7 @@ export async function POST(request: NextRequest) {
         sessions: [],
         updated_at: new Date().toISOString(),
       };
+      if (body.source === "module") insertRow.source = "module";
       if (surfaces?.length) insertRow.catalog_surfaces = surfaces;
 
       let { data, error } = await supabase
@@ -126,6 +145,11 @@ export async function POST(request: NextRequest) {
       if (error && /catalog_surfaces/i.test(error.message)) {
         const { catalog_surfaces: _surfaces, ...withoutSurfaces } = insertRow;
         ({ data, error } = await supabase.from("training_courses").insert(withoutSurfaces).select(SELECT_COLS).single());
+      }
+
+      if (error && /source/i.test(error.message)) {
+        const { source: _source, ...withoutSource } = insertRow;
+        ({ data, error } = await supabase.from("training_courses").insert(withoutSource).select(SELECT_COLS).single());
       }
 
       if (error && /lms_course_id/i.test(error.message)) {

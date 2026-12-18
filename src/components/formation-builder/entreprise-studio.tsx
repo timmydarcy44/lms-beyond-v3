@@ -21,6 +21,8 @@ import { emptyWorkshop, workshopActivityLabel, workshopMode } from "@/lib/worksh
 import type { CourseBuilderChapter, CourseBuilderSubchapter } from "@/types/course-builder";
 
 const ACCESSIBILITY_TEXT = "Formation accessible aux personnes en situation de handicap. Notre LMS est neuroadapté.";
+const MODULE_ACCESSIBILITY_TEXT =
+  "Module accessible aux personnes en situation de handicap. Notre LMS est neuroadapté.";
 
 const STUDIO_MODALITY_LABELS: Record<string, string> = {
   qcm: "QCM",
@@ -236,6 +238,7 @@ export function EntrepriseFormationStudio({
   openBadges,
   isTimmy,
   byoundOwned,
+  asModule = false,
   saving,
   publishing,
   backHref,
@@ -253,6 +256,7 @@ export function EntrepriseFormationStudio({
   openBadges: OpenBadgeLink[];
   isTimmy: boolean;
   byoundOwned: boolean;
+  asModule?: boolean;
   saving: boolean;
   publishing: boolean;
   backHref: string;
@@ -290,6 +294,7 @@ export function EntrepriseFormationStudio({
   const skipAutosave = useRef(true);
 
   const general = snapshot.general;
+  const accessibilityText = asModule ? MODULE_ACCESSIBILITY_TEXT : ACCESSIBILITY_TEXT;
   const linkedBadge = useMemo(() => {
     const id = courseId?.trim();
     if (!id) return null;
@@ -298,9 +303,9 @@ export function EntrepriseFormationStudio({
   const modalitiesText = useMemo(() => badgeModalitiesLabel(linkedBadge), [linkedBadge]);
 
   useEffect(() => {
-    if ((general.accessibility ?? "") === ACCESSIBILITY_TEXT) return;
-    updateGeneral({ accessibility: ACCESSIBILITY_TEXT });
-  }, [general.accessibility, updateGeneral]);
+    if ((general.accessibility ?? "") === accessibilityText) return;
+    updateGeneral({ accessibility: accessibilityText });
+  }, [accessibilityText, general.accessibility, updateGeneral]);
 
   useEffect(() => {
     if (!modalitiesText || (general.evaluation_modalities ?? "") === modalitiesText) return;
@@ -462,14 +467,18 @@ export function EntrepriseFormationStudio({
                       const saved = await onSave(true);
                       const id = typeof saved === "string" ? saved : courseId;
                       if (!id) {
-                        toast.message("Enregistrez la formation pour la tester.");
+                        toast.message(
+                          asModule
+                            ? "Enregistrez le module pour le tester."
+                            : "Enregistrez la formation pour la tester.",
+                        );
                         return;
                       }
                       window.open(`/super/lms/formations/${id}/tester`, "_blank", "noopener,noreferrer");
                     })();
                   }}
                 >
-                  Tester la formation
+                  {asModule ? "Tester le module" : "Tester la formation"}
                 </button>
               ) : null}
               <button
@@ -493,7 +502,7 @@ export function EntrepriseFormationStudio({
             </div>
           </div>
           <h1 className="max-w-3xl text-center text-3xl font-extrabold tracking-tight text-[#07080B] md:text-4xl">
-            {general.title?.trim() || "Nouvelle formation"}
+            {general.title?.trim() || (asModule ? "Nouveau module" : "Nouvelle formation")}
           </h1>
           <div className="flex rounded-full bg-[#ECE9E1] p-1" role="tablist" aria-label="Fiche ou contenu">
             {(["fiche", "contenu"] as const).map((key) => (
@@ -540,8 +549,11 @@ export function EntrepriseFormationStudio({
                     <input className={fieldClass} value={general.title ?? ""} onChange={(e) => updateGeneral({ title: e.target.value })} />
                   </Field>
                   {byoundOwned ? (
-                    <Field label="Où la formation apparaît">
-                      <p className="mb-2 text-sm text-[#6B6F7A]">Cochez les espaces. L&apos;espace expert met la formation en vente sur le dashboard expert.</p>
+                    <Field label={asModule ? "Où le module apparaît" : "Où la formation apparaît"}>
+                      <p className="mb-2 text-sm text-[#6B6F7A]">
+                        Cochez les espaces. L&apos;espace expert met {asModule ? "le module" : "la formation"} en vente
+                        sur le dashboard expert.
+                      </p>
                       <div className="flex flex-wrap gap-2">
                         {(
                           [
@@ -854,7 +866,9 @@ export function EntrepriseFormationStudio({
                     Progression linéaire
                   </label>
                   <Field label="Modalités d'évaluation">
-                    <p className="text-sm text-[#6B6F7A]">Celles de l&apos;Open Badge lié à la formation.</p>
+                    <p className="text-sm text-[#6B6F7A]">
+                      Celles de l&apos;Open Badge lié {asModule ? "au module" : "à la formation"}.
+                    </p>
                     {linkedBadge ? (
                       <div className="rounded-2xl border border-[#E3E0D8] bg-[#F7F6F2] px-4 py-3 text-sm">
                         <p className="font-semibold">{linkedBadge.name || linkedBadge.title || "Open Badge"}</p>
@@ -864,12 +878,12 @@ export function EntrepriseFormationStudio({
                       </div>
                     ) : (
                       <p className="rounded-2xl border border-[#E3E0D8] bg-[#F7F6F2] px-4 py-3 text-sm">
-                        Aucun Open Badge n&apos;est lié à cette formation.
+                        Aucun Open Badge n&apos;est lié {asModule ? "à ce module" : "à cette formation"}.
                       </p>
                     )}
                   </Field>
                   <Field label="Accessibilité">
-                    <p className="rounded-2xl border border-[#E3E0D8] bg-[#F7F6F2] px-4 py-3 text-sm">{ACCESSIBILITY_TEXT}</p>
+                    <p className="rounded-2xl border border-[#E3E0D8] bg-[#F7F6F2] px-4 py-3 text-sm">{accessibilityText}</p>
                   </Field>
                 </div>
               ) : null}

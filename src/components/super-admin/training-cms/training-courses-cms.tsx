@@ -212,13 +212,15 @@ function stateToPayload(state: CmsState) {
   };
 }
 
-type Catalog = "business" | "online" | "care";
+type Catalog = "business" | "online" | "care" | "modules";
 
 export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const online = catalog === "online";
   const care = catalog === "care";
+  const modules = catalog === "modules";
+  const sourceQuery = modules ? "?source=module" : "";
   const [courses, setCourses] = useState<TrainingCourseRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -249,7 +251,7 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/super/training-courses");
+      const res = await fetch(`/api/super/training-courses${sourceQuery}`);
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Erreur de chargement");
       setCourses(json.courses ?? []);
@@ -258,7 +260,7 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [sourceQuery]);
 
   useEffect(() => {
     void loadCourses();
@@ -350,7 +352,7 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
     setExporting(true);
     setError(null);
     try {
-      const res = await fetch("/api/super/training-courses/export");
+      const res = await fetch(`/api/super/training-courses/export${sourceQuery}`);
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
         throw new Error(json.error || "Export impossible");
@@ -359,10 +361,16 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `catalogue-formations-byound-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      a.download = modules
+        ? `modules-byound-${new Date().toISOString().slice(0, 10)}.xlsx`
+        : `catalogue-formations-byound-${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
-      setMessage(`Catalogue exporté · ${courses.length} formation(s).`);
+      setMessage(
+        modules
+          ? `Modules exportés · ${courses.length} module(s).`
+          : `Catalogue exporté · ${courses.length} formation(s).`,
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Export impossible");
     } finally {
@@ -445,7 +453,7 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
       if (!res.ok) throw new Error(json.error ?? "Erreur de sauvegarde");
       setCourses((prev) => prev.map((c) => (c.id === selected.id ? json.course : c)));
       setState(courseToState(json.course));
-      setMessage("Formation enregistrée.");
+      setMessage(modules ? "Module enregistré." : "Formation enregistrée.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur de sauvegarde");
     } finally {
@@ -454,7 +462,10 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
   };
 
   const handleCreate = async () => {
-    const title = window.prompt("Titre de la nouvelle formation", "Nouvelle formation");
+    const title = window.prompt(
+      modules ? "Titre du nouveau module" : "Titre de la nouvelle formation",
+      modules ? "Nouveau module" : "Nouvelle formation",
+    );
     if (!title?.trim()) return;
     setCreating(true);
     setError(null);
@@ -465,6 +476,7 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
         body: JSON.stringify({
           action: "create-blank",
           title: title.trim(),
+          ...(modules ? { source: "module" } : {}),
           ...(care ? { catalog_surfaces: ["care"] } : {}),
         }),
       });
@@ -473,7 +485,9 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
       setCourses((prev) => [...prev, json.course]);
       setSelectedId(json.course.id);
       setMessage(
-        "Formation créée. Pensez à créer un test de positionnement (bouton dans Contenu).",
+        modules
+          ? "Module créé. Complétez la fiche (objectifs, prérequis, programme)."
+          : "Formation créée. Pensez à créer un test de positionnement (bouton dans Contenu).",
       );
       setTab("content");
     } catch (e) {
@@ -490,7 +504,7 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
     try {
       const form = new FormData();
       form.append("file", file);
-      const res = await fetch("/api/super/training-courses/import", {
+      const res = await fetch(`/api/super/training-courses/import${sourceQuery}`, {
         method: "POST",
         body: form,
       });
@@ -508,7 +522,9 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
           ? `Import OK — ${parts.join(", ")}${errCount ? ` (${errCount} erreur${errCount > 1 ? "s" : ""})` : ""}.`
           : errCount
             ? `Import échoué — ${errCount} erreur${errCount > 1 ? "s" : ""}.`
-            : "Aucune formation importée.",
+            : modules
+              ? "Aucun module importé."
+              : "Aucune formation importée.",
       );
       if (errCount && json.errors?.[0]?.error) {
         setError(json.errors.map((e: { error: string }) => e.error).slice(0, 3).join(" · "));
@@ -722,18 +738,32 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
           <div className="flex items-center gap-2 text-[#635BFF]">
             <BookOpen className="h-5 w-5" />
             <span className="text-xs font-semibold uppercase tracking-wider">
-              {care ? "CMS Care" : online ? "CMS Online" : "CMS Formations Byound"}
+              {care
+                ? "CMS Care"
+                : online
+                  ? "CMS Online"
+                  : modules
+                    ? "CMS Modules Byound"
+                    : "CMS Formations Byound"}
             </span>
           </div>
           <h1 className="mt-2 text-2xl font-semibold text-gray-900">
-            {care ? "Formations Care" : online ? "Formations Online" : "Gestion des formations"}
+            {care
+              ? "Formations Care"
+              : online
+                ? "Formations Online"
+                : modules
+                  ? "Gestion des modules"
+                  : "Gestion des formations"}
           </h1>
           <p className="mt-1 text-sm text-gray-500">
             {care
               ? "Catalogue Byound Care : formations destinées aux patients, familles et coachs."
               : online
               ? "Reprenez toutes les formations accessibles aux particuliers : programme, durée, prix et prochaines dates."
-              : "Créez des fiches formation professionnelles — structure publique, sans contenu LMS."}
+              : modules
+                ? "Même fiche que le catalogue (objectifs, prérequis, programme). Import JSON / Excel pour aller plus vite."
+                : "Créez des fiches formation professionnelles — structure publique, sans contenu LMS."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -744,7 +774,7 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
             className="inline-flex items-center gap-2 rounded-xl bg-[#635BFF] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#7B74FF] disabled:opacity-50"
           >
             {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            Nouvelle formation
+            {modules ? "Nouveau module" : "Nouvelle formation"}
           </button>
           <button
             type="button"
@@ -753,7 +783,7 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
             className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
           >
             {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            Exporter catalogue
+            {modules ? "Exporter modules" : "Exporter catalogue"}
           </button>
           <input
             ref={importFileRef}
@@ -769,7 +799,11 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
             type="button"
             onClick={() => importFileRef.current?.click()}
             disabled={importing}
-            title="Importer 1 ou plusieurs formations (.json / .xlsx)"
+            title={
+              modules
+                ? "Importer 1 ou plusieurs modules (.json / .xlsx)"
+                : "Importer 1 ou plusieurs formations (.json / .xlsx)"
+            }
             className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
           >
             {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
@@ -960,7 +994,9 @@ export function TrainingCoursesCms({ catalog = "business" }: { catalog?: Catalog
                     />
                     {online
                       ? "Visible dans Formations courtes"
-                      : "Formation active (visible sur le site public)"}
+                      : modules
+                        ? "Module actif (proposé aux entreprises pour assembler un parcours)"
+                        : "Formation active (visible sur le site public)"}
                   </label>
                 </div>
               )}

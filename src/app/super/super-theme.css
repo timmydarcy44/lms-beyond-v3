@@ -80,6 +80,17 @@
   background-color: rgba(17, 39, 73, 0.78) !important;
 }
 
+/* Cartes/surfaces passent en navy ; les CTAs `bg-white` doivent rester blancs
+   (sinon texte sombre sur fond sombre — ex. « Voir comme le client »). */
+.super-theme :is(button, a, [data-slot="button"], input[type="submit"]).bg-white {
+  background-color: #ffffff !important;
+  color: #0a0f1e !important;
+}
+
+.super-theme :is(button, a, [data-slot="button"], input[type="submit"]).bg-white:hover:not(:disabled) {
+  background-color: #e8ecf8 !important;
+}
+
 .super-theme .jessica-invoice-sheet.bg-white {
   background-color: transparent !important;
 }

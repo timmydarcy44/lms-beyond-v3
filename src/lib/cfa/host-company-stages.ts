@@ -66,9 +66,18 @@ export const CFA_HOST_STAGES: CfaHostStage[] = [
     dbStatuses: ["recruited"],
     label: "Recrutement réussi",
     color: "#6BE39B",
-    emptyHint: "Les recrutements réussis apparaissent ici.",
+    emptyHint: "Les recrutements réussis passent dans Entreprises d’accueil.",
   },
 ];
+
+/** Pipeline commercial CFA : hors entreprises déjà recruteuses. */
+export const CFA_PROSPECT_STAGES: CfaHostStage[] = CFA_HOST_STAGES.filter((stage) => stage.id !== "recruited");
+
+export function cfaHostCompanyHref(company: { id: string; organization_id?: string | null }) {
+  const orgId = String(company.organization_id ?? "").trim();
+  if (orgId) return `/super/organisations/${orgId}?tab=alternance`;
+  return `/super/cfa/entreprises/${company.id}`;
+}
 
 const STAGE_BY_DB = new Map<CfaCompanyStatus, CfaHostStageId>();
 for (const stage of CFA_HOST_STAGES) {

@@ -77,7 +77,14 @@ const CFA_LINKS: CrmNavLink[] = [
   },
   {
     href: "/super/crm/cfa/entreprises",
-    label: "CRM Entreprise",
+    label: "Prospect entreprise",
+    icon: Building2,
+    featured: true,
+    section: "commercial",
+  },
+  {
+    href: "/super/crm/cfa/entreprises-accueil",
+    label: "Entreprises d'accueil",
     icon: Building2,
     featured: true,
     section: "commercial",
@@ -192,7 +199,13 @@ function isLinkActive(
     return pathname === "/super/crm/cfa";
   }
   if (item.href === "/super/crm/cfa/entreprises") {
-    return pathname.startsWith("/super/crm/cfa/entreprises");
+    return (
+      pathname.startsWith("/super/crm/cfa/entreprises") &&
+      !pathname.startsWith("/super/crm/cfa/entreprises-accueil")
+    );
+  }
+  if (item.href === "/super/crm/cfa/entreprises-accueil") {
+    return pathname.startsWith("/super/crm/cfa/entreprises-accueil");
   }
   if (item.href === "/super/crm/cfa/agent-business-dev") {
     return pathname.startsWith("/super/crm/cfa/agent-business-dev");

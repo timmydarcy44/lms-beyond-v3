@@ -28,6 +28,18 @@ describe("buildSuperNav", () => {
     expect(items.find((item) => item.id === "lms")?.href).toBe("/super/lms/formations");
   });
 
+  it("sépare Prospect entreprise et Entreprises d'accueil dans le thème École", () => {
+    const items = flattenNavItems(buildSuperNav({ showHandicap: false, showCare: false }).entries);
+    expect(items.find((item) => item.id === "prospect-entreprise")).toMatchObject({
+      href: "/super/crm/cfa/entreprises",
+      label: "Prospect entreprise",
+    });
+    expect(items.find((item) => item.id === "accueil")).toMatchObject({
+      href: "/super/crm/cfa/entreprises-accueil",
+      label: "Entreprises d'accueil",
+    });
+  });
+
   it("ouvre Open Badges sur la liste des badge classes", () => {
     const items = flattenNavItems(buildSuperNav({ showHandicap: false, showCare: false }).entries);
     expect(items.find((item) => item.id === "badges")?.href).toBe("/super/open-badges/badgeclasses");

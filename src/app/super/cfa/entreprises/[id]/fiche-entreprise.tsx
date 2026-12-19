@@ -116,10 +116,13 @@ export function FicheEntreprise({ id, listQuery = "" }: { id: string; listQuery?
   const [managerBusy, setManagerBusy] = useState(false);
   const opcoRetries = useRef(0);
 
-  const listHref = useMemo(
-    () => `/super/crm/cfa/entreprises${listQuery ? `?${listQuery}` : ""}`,
-    [listQuery],
-  );
+  const listHref = useMemo(() => {
+    const path =
+      hostStageFromStatus(company?.status) === "recruited"
+        ? "/super/crm/cfa/entreprises-accueil"
+        : "/super/crm/cfa/entreprises";
+    return `${path}${listQuery ? `?${listQuery}` : ""}`;
+  }, [listQuery, company?.status]);
 
   async function load() {
     const response = await fetch(`/api/super-admin/crm/cfa/companies/${id}`, { cache: "no-store" });
@@ -324,7 +327,9 @@ export function FicheEntreprise({ id, listQuery = "" }: { id: string; listQuery?
       <div className="mx-auto max-w-[1240px]">
         <p className="text-sm text-[#9AA3BD]">
           <Link href={listHref} className="font-semibold text-[#B7BED3] hover:text-white">
-            ‹ Entreprises d&apos;accueil
+            {hostStageFromStatus(company.status) === "recruited"
+              ? "‹ Entreprises d'accueil"
+              : "‹ Prospect entreprise"}
           </Link>
           <span> / {displayName}</span>
         </p>
@@ -357,6 +362,14 @@ export function FicheEntreprise({ id, listQuery = "" }: { id: string; listQuery?
                     {stageMeta.label}
                   </span>
                   <span className="rounded-full bg-[#0E2A28] px-3 py-1 text-[#5EDCC3]">CFA</span>
+                  {company.organization_id ? (
+                    <Link
+                      href={`/super/organisations/${company.organization_id}?tab=alternance`}
+                      className="rounded-full bg-[#6E5BFF]/25 px-3 py-1 text-[#C4BAFF] hover:bg-[#6E5BFF]/40"
+                    >
+                      Compte client B2B
+                    </Link>
+                  ) : null}
                   {wanted > 0 ? (
                     <span className="rounded-full bg-[#1A2340] px-3 py-1 text-[#B7BED3]">{wantedLabel(wanted)}</span>
                   ) : null}

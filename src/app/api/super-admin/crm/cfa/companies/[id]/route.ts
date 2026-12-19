@@ -883,5 +883,17 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     newValue: nextStatus,
   });
   if (logged && !logged.includes("20261026160000")) return NextResponse.json({ error: logged }, { status: 400 });
-  return NextResponse.json({ company: saved.data });
+  let company = saved.data;
+  if (nextStatus === "recruited" && saved.data) {
+    const organizationId = await linkCompanyByExactSiret(db, {
+      id,
+      siret: (saved.data as { siret?: string | null }).siret,
+      organization_id: (saved.data as { organization_id?: string | null }).organization_id,
+    }, actor);
+    if (organizationId) {
+      const refreshed = await db.from("cfa_companies").select("*").eq("id", id).single();
+      if (refreshed.data) company = refreshed.data;
+    }
+  }
+  return NextResponse.json({ company });
 }

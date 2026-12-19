@@ -128,11 +128,20 @@ export const CONTROL_NAV_SECTIONS: ControlNavSection[] = [
         match: under("/super/competences-preuves"),
       },
       {
-        id: "accueil",
-        label: "Entreprises d'accueil",
+        id: "prospect-entreprise",
+        label: "Prospect entreprise",
         href: "/super/crm/cfa/entreprises",
         match: (pathname) =>
-          pathname.startsWith("/super/crm/cfa/entreprises") || pathname.startsWith("/super/cfa/entreprises"),
+          pathname.startsWith("/super/crm/cfa/entreprises") &&
+          !pathname.startsWith("/super/crm/cfa/entreprises-accueil"),
+      },
+      {
+        id: "accueil",
+        label: "Entreprises d'accueil",
+        href: "/super/crm/cfa/entreprises-accueil",
+        match: (pathname) =>
+          pathname.startsWith("/super/crm/cfa/entreprises-accueil") ||
+          pathname.startsWith("/super/cfa/entreprises"),
       },
       {
         id: "apprentis",

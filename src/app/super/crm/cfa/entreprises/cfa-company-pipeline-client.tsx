@@ -13,6 +13,7 @@ import {
 } from "@dnd-kit/core";
 import { useDraggable } from "@dnd-kit/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CFA_SPECIALIZATIONS, getCfaSpecializationLabel } from "@/lib/cfa-applications";
 import { formatCompanyName, formatPersonName } from "@/lib/cfa/format-org-name";
@@ -20,6 +21,8 @@ import {
   CFA_HOST_MAIL_REMINDER_DAYS,
   CFA_HOST_OFFER_REMINDER_DAYS,
   CFA_HOST_STAGES,
+  CFA_PROSPECT_STAGES,
+  cfaHostCompanyHref,
   daysSince,
   dbStatusForHostStage,
   hostStageFromStatus,
@@ -64,6 +67,7 @@ type CfaCompany = {
   candidates_proposed?: number;
   apprentices_recruited?: number;
   offer_with_client?: boolean;
+  organization_id?: string | null;
 };
 
 const fieldClass =
@@ -303,19 +307,34 @@ export function CfaCompanyPipelineClient({
     });
   }, [companies, showTest, track, remindOnly, query]);
 
+  const prospects = useMemo(
+    () => visible.filter((company) => hostStageFromStatus(company.status) !== "recruited"),
+    [visible],
+  );
+  const hostCount = useMemo(
+    () => visible.filter((company) => hostStageFromStatus(company.status) === "recruited").length,
+    [visible],
+  );
+
   const remindCount = useMemo(
-    () => companies.filter((c) => (showTest || !isTestCompany(c)) && isOverdue(c)).length,
+    () =>
+      companies.filter(
+        (c) =>
+          (showTest || !isTestCompany(c)) &&
+          hostStageFromStatus(c.status) !== "recruited" &&
+          isOverdue(c),
+      ).length,
     [companies, showTest],
   );
 
   const stageCounts = useMemo(() => {
-    const map = Object.fromEntries(CFA_HOST_STAGES.map((s) => [s.id, 0])) as Record<CfaHostStageId, number>;
-    for (const company of visible) {
+    const map = Object.fromEntries(CFA_PROSPECT_STAGES.map((s) => [s.id, 0])) as Record<CfaHostStageId, number>;
+    for (const company of prospects) {
       const stage = hostStageFromStatus(company.status);
       if (stage) map[stage] += 1;
     }
     return map;
-  }, [visible]);
+  }, [prospects]);
 
   const openPosts = useMemo(
     () =>
@@ -351,6 +370,9 @@ export function CfaCompanyPipelineClient({
       setCompanies((current) =>
         current.map((item) => (item.id === company.id ? { ...item, ...result.company } : item)),
       );
+      if (status === "recruited") {
+        setNotice("Entreprise déplacée vers Entreprises d’accueil.");
+      }
       return true;
     } catch (updateError) {
       setCompanies((current) =>
@@ -430,9 +452,14 @@ export function CfaCompanyPipelineClient({
 
   function openCompany(company: CfaCompany) {
     if (readOnly) return;
+    const href = cfaHostCompanyHref(company);
+    if (href.startsWith("/super/organisations/")) {
+      router.push(href);
+      return;
+    }
     const url = new URL(window.location.href);
     const back = url.searchParams.toString();
-    router.push(`/super/cfa/entreprises/${company.id}${back ? `?${back}` : ""}`);
+    router.push(`${href}${back ? `?${back}` : ""}`);
   }
 
   function runAction(company: CfaCompany, e: React.MouseEvent) {
@@ -505,18 +532,31 @@ export function CfaCompanyPipelineClient({
       CfaHostStageId,
       CfaCompany[]
     >;
-    for (const company of visible) {
+    for (const company of prospects) {
       const stage = hostStageFromStatus(company.status);
       if (stage) map[stage].push(company);
     }
     return map;
-  }, [visible]);
+  }, [prospects]);
 
   return (
     <div className="space-y-5 px-3 py-6 text-[#F2F4FA] sm:px-6 sm:py-8">
       <PageTitle
-        title="Entreprises d'accueil"
-        subtitle={`${visible.length} entreprise${visible.length > 1 ? "s" : ""} · ${remindCount} relance${remindCount > 1 ? "s" : ""} à faire cette semaine`}
+        title="Prospect entreprise"
+        subtitle={
+          <>
+            {prospects.length} prospect{prospects.length > 1 ? "s" : ""} · {remindCount} relance
+            {remindCount > 1 ? "s" : ""} à faire cette semaine
+            {hostCount > 0 ? (
+              <>
+                {" · "}
+                <Link href="/super/crm/cfa/entreprises-accueil" className="font-semibold text-[#5EDCC3] hover:underline">
+                  {hostCount} entreprise{hostCount > 1 ? "s" : ""} d’accueil
+                </Link>
+              </>
+            ) : null}
+          </>
+        }
         actions={
           readOnly ? null : (
             <button
@@ -536,7 +576,7 @@ export function CfaCompanyPipelineClient({
       <StageStrip
         title="Du premier contact au recrutement"
         meta={`${openPosts} poste${openPosts > 1 ? "s" : ""} ouvert${openPosts > 1 ? "s" : ""} au total · ${recruitedCount} alternant${recruitedCount > 1 ? "s" : ""} recruté${recruitedCount > 1 ? "s" : ""}`}
-        items={CFA_HOST_STAGES.map((stage) => ({
+        items={CFA_PROSPECT_STAGES.map((stage) => ({
           id: stage.id,
           label: stage.label,
           count: stageCounts[stage.id],
@@ -597,7 +637,7 @@ export function CfaCompanyPipelineClient({
         </div>
       ) : view === "list" ? (
         <ListView
-          companies={visible}
+          companies={prospects}
           onOpen={openCompany}
           onAction={runAction}
           menuId={menuId}
@@ -844,6 +884,14 @@ function StageColumn({
         {companies.length === 0 ? (
           <div className="rounded-[18px] border border-dashed border-[#2E3860] px-3 py-8 text-center text-xs text-[#6C7593]">
             {stage.emptyHint}
+            {stageId === "recruited" ? (
+              <Link
+                href="/super/crm/cfa/entreprises-accueil"
+                className="mt-2 block font-semibold text-[#5EDCC3] hover:underline"
+              >
+                Ouvrir Entreprises d’accueil
+              </Link>
+            ) : null}
           </div>
         ) : (
           companies.map((company) => (
@@ -859,7 +907,7 @@ function StageColumn({
           ))
         )}
       </div>
-      {readOnly ? null : (
+      {readOnly || stageId === "recruited" ? null : (
         <button
           type="button"
           onClick={onAdd}

@@ -215,7 +215,19 @@ export async function PATCH(request: NextRequest) {
     }
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
+  let company = data;
   if (nextStatus && data) {
+    if (nextStatus === "recruited") {
+      const organizationId = await linkCompanyByExactSiret(db, {
+        id,
+        siret: (data as { siret?: string | null }).siret,
+        organization_id: (data as { organization_id?: string | null }).organization_id,
+      }, null);
+      if (organizationId) {
+        const refreshed = await db.from("cfa_companies").select("*").eq("id", id).single();
+        if (refreshed.data) company = refreshed.data;
+      }
+    }
     const client = await getServerClient();
     const user = client ? await client.auth.getUser() : { data: { user: null } };
     const logged = await logCompanyEvent(db, {
@@ -229,5 +241,5 @@ export async function PATCH(request: NextRequest) {
     });
     if (logged && !logged.includes("20261026160000")) return NextResponse.json({ error: logged }, { status: 400 });
   }
-  return NextResponse.json({ company: data });
+  return NextResponse.json({ company });
 }

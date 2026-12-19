@@ -43,7 +43,10 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
     item("pages-cursus", "Pages cursus", "/super/formations-byound"),
     item("skills-review", "Compétences à classer", "/super/competences-a-classer"),
     item("skills-proofs", "Preuves compétences", "/super/competences-preuves"),
-    item("accueil", "Entreprises d'accueil", "/super/crm/cfa/entreprises"),
+    item("prospect-entreprise", "Prospect entreprise", "/super/crm/cfa/entreprises", {
+      excludePrefix: ["/super/crm/cfa/entreprises-accueil"],
+    }),
+    item("accueil", "Entreprises d'accueil", "/super/crm/cfa/entreprises-accueil"),
     item("apprentis", "Apprentis", "/super/crm/cfa/admis"),
     item("contrats", "Contrats", "/super/crm/cfa/contrats", { soon: true }),
     item("tuteurs", "Tuteurs", "/super/crm/cfa/tuteurs"),

@@ -264,6 +264,7 @@ body:has(.jc-site) {
   margin: 0 0 0 10px;
   font-size: 16px;
   color: #DDD3CF;
+  text-decoration: none;
 }
 .jc-site .jc-avis-bouton {
   min-height: 46px;

@@ -42,13 +42,9 @@ export default function Entete() {
       </div>
       {ouvert && (
         <nav id="menu-jessica" className="m-menu jc-menu-nav" aria-label="Menu" onClick={fermer}>
-          <Link className="jc-menu-lien" href="/">Accueil</Link>
-          <Link className="jc-menu-lien" href="/jessica-contentin/cabinet">Le cabinet</Link>
-          <Link className="jc-menu-lien" href="/#seances">Consultations</Link>
           <Link className="jc-menu-lien" href="/jessica-contentin/consultations">Tarifs</Link>
-          <Link className="jc-menu-lien" href="/jessica-contentin/methode">Ma méthode</Link>
-          <Link className="jc-menu-lien" href="/#ressources">Nevo</Link>
-          <Link className="jc-menu-lien" href="/#contact">Contact</Link>
+          <Link className="jc-menu-lien" href="/jessica-contentin/methode">Méthode</Link>
+          <Link className="jc-menu-lien" href="/jessica-contentin/cabinet">Cabinet</Link>
           <div className="jc-menu-bloc"><a className="b-d jc-menu-lien-2" href={RDV}>Prendre rendez-vous</a></div>
         </nav>
       )}

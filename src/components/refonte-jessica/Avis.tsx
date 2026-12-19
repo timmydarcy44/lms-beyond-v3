@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT, GOOGLE_REVIEWS_URL } from "@/lib/jessica-contentin/google-reviews-data";
 
 const AVIS = [
   { nom: "Camille", texte: "Dès la première séance, je me suis sentie de suite en confiance, écoutée, comprise et épaulée." },
@@ -32,7 +33,9 @@ export default function Avis() {
             {avis.nom}
           </button>
         ))}
-        <p className="jc-avis-texte">Avis Google</p>
+        <a className="jc-avis-texte" href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer">
+          {`Avis Google · ${GOOGLE_RATING}/5 · ${GOOGLE_REVIEW_COUNT}\u00a0avis`}
+        </a>
       </div>
     </div>
   );

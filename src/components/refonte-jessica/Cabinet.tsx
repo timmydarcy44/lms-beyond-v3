@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import Cadre from "./Cadre";
+import PhotoMasquee from "./PhotoMasquee";
 import VideoCabinet from "./VideoCabinet";
 import { RDV } from "./config";
 import "./cabinet.css";
@@ -47,7 +47,7 @@ export default function Cabinet() {
       <section id="lieu" className="cab-expertise-fond">
         <div className="cab-nv cab-bloc-2-2">
           <div className="cab-nv-i cab-nevo-bloc-2">
-            <Image
+            <PhotoMasquee
               src="/refonte-jessica/cabinet-espace-enfant.jpg"
               alt="L’espace enfant du cabinet : une petite chaise, une table basse, des crayons et un tableau"
               width={1100}
@@ -193,9 +193,9 @@ export default function Cabinet() {
             <a className="cab-b-d cab-menu-lien-2" href={RDV}>Prendre rendez-vous</a>
           </div>
           <div className="cab-ct-i cab-bloc-9">
-            <Image
+            <PhotoMasquee
               src="/refonte-jessica/cabinet-bureau.jpg"
-              alt="Des formes en bois clair et des fiches blanches sur un bureau"
+              alt=""
               width={1122}
               height={898}
               sizes="(max-width: 620px) 100vw, 45vw"

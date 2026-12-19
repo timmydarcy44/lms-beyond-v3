@@ -1,5 +1,10 @@
 import { isPulseWindowOpen, pulseMondayOf } from "@/lib/pulse/week";
 
+/** Entrée sidebar : Pulse activé pour l’org. Le check-in reste bloqué sans CSE. */
+export function employeePulseNavVisible(input: { enabled: boolean }): boolean {
+  return input.enabled === true;
+}
+
 export function employeePulseCardVisible(input: {
   enabled: boolean;
   cseConfirmed: boolean;

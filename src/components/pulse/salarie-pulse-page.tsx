@@ -21,6 +21,7 @@ type Me = {
   cseConfirmed?: boolean;
   windowOpen?: boolean;
   hasAnswered?: boolean;
+  preview?: boolean;
   remindersEnabled?: boolean;
   rotating?: { key: string; prompt: string };
   history?: HistoryRow[];
@@ -140,8 +141,24 @@ export function SalariePulsePage() {
               </>
             ) : (
               <div className="py-8 text-center">
-                <p className="text-xl font-extrabold text-white">{thanks ? "Merci, à lundi prochain" : "Prochain check-in lundi"}</p>
-                <p className="mt-2 text-sm text-white/55">Répondre est facultatif. Pas de série, pas de compteur.</p>
+                <p className="text-xl font-extrabold text-white">
+                  {thanks
+                    ? "Merci, à lundi prochain"
+                    : !me?.enabled
+                      ? "Pulse n’est pas encore ouvert"
+                      : !me?.cseConfirmed
+                        ? "Pulse arrive"
+                        : me?.hasAnswered
+                          ? "Merci, à lundi prochain"
+                          : "Prochain check-in lundi"}
+                </p>
+                <p className="mt-2 text-sm text-white/55">
+                  {!me?.enabled
+                    ? "Votre organisation n’a pas encore activé le check-in hebdomadaire."
+                    : !me?.cseConfirmed
+                      ? "Le check-in s’ouvrira dès que votre organisation aura confirmé le lancement. Répondre restera facultatif."
+                      : "Répondre est facultatif. Pas de série, pas de compteur."}
+                </p>
               </div>
             )}
           </section>

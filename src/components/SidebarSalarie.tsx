@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { GraduationCap, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { employeePulseNavVisible } from "@/lib/pulse/visibility";
 import { SALARIE_NAV_ITEMS, type SalarieNavItem } from "@/lib/salarie/connect-nav";
 
 export default function SidebarSalarie() {
@@ -32,8 +33,8 @@ export default function SidebarSalarie() {
       .catch(() => undefined);
     void fetch("/api/pulse/me", { credentials: "include", cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((json: { enabled?: boolean; cseConfirmed?: boolean } | null) => {
-        if (!cancelled) setPulseNav(Boolean(json?.enabled && json?.cseConfirmed));
+      .then((json: { enabled?: boolean } | null) => {
+        if (!cancelled) setPulseNav(employeePulseNavVisible({ enabled: Boolean(json?.enabled) }));
       })
       .catch(() => undefined);
     return () => {

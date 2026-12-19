@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const ctx = await requireSalariePulseContext();
   if (!ctx.ok) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: ctx.status });
+  if (ctx.preview) return NextResponse.json({ error: "PREVIEW_READONLY" }, { status: 403 });
   const body = (await request.json().catch(() => null)) as { message?: string } | null;
   const message = String(body?.message ?? "").trim().slice(0, 2000);
   if (!message) return NextResponse.json({ error: "MESSAGE" }, { status: 400 });

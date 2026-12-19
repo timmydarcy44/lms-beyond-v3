@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyKAndSubtraction, PULSE_K, suppressIfBelowK } from "@/lib/pulse/k-anonymity";
-import { launchAndCardsBlockedByCse, sharedIdentityColumns, employeePulseCardVisible, enterprisePulseCardVisible } from "@/lib/pulse/visibility";
+import { resolvePulseOrgId } from "@/lib/pulse/org";
+import { launchAndCardsBlockedByCse, sharedIdentityColumns, employeePulseCardVisible, employeePulseNavVisible, enterprisePulseCardVisible } from "@/lib/pulse/visibility";
 import { pulseHistoryReadableBy, pulseResponsesReadableByAuthenticated, PULSE_TABLES_WITHOUT_AUTH_SELECT } from "@/lib/pulse/rls";
 import { PULSE_FIXED_QUESTIONS, PULSE_FORBIDDEN_TOPICS, PULSE_ROTATING_QUESTIONS } from "@/lib/pulse/questions";
 import { encryptPulseHistory, decryptPulseHistory } from "@/lib/pulse/crypto";
@@ -57,6 +58,20 @@ describe("CSE", () => {
     expect(
       employeePulseCardVisible({ enabled: true, cseConfirmed: false, hasAnswered: false, now: new Date("2026-12-07T10:00:00+01:00") }),
     ).toBe(false);
+  });
+
+  it("montre Pulse dans la nav collaborateur dès que l’org l’a activé", () => {
+    expect(employeePulseNavVisible({ enabled: true })).toBe(true);
+    expect(employeePulseNavVisible({ enabled: false })).toBe(false);
+  });
+});
+
+describe("org Pulse collaborateur", () => {
+  it("retombe sur la fiche employé ou le membership si company_id profil est vide", () => {
+    expect(resolvePulseOrgId({ profileCompanyId: "org-a" })).toBe("org-a");
+    expect(resolvePulseOrgId({ profileCompanyId: null, employeeCompanyId: "org-b" })).toBe("org-b");
+    expect(resolvePulseOrgId({ membershipOrgId: "org-c" })).toBe("org-c");
+    expect(resolvePulseOrgId({})).toBe(null);
   });
 });
 

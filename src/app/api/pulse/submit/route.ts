@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const ctx = await requireSalariePulseContext();
   if (!ctx.ok) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: ctx.status });
+  if (ctx.preview) return NextResponse.json({ error: "PREVIEW_READONLY" }, { status: 403 });
   if (!ctx.settings?.enabled || !ctx.settings.cse_confirmed) {
     return NextResponse.json({ error: "INACTIVE" }, { status: 403 });
   }

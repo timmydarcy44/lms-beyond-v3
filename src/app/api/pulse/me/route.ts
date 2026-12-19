@@ -60,6 +60,7 @@ export async function GET() {
     week: window.week,
     windowOpen: window.open,
     hasAnswered,
+    preview: ctx.preview,
     cardVisible,
     remindersEnabled: prefs?.reminders_enabled !== false,
     rotating,

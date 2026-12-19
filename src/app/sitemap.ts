@@ -1,9 +1,16 @@
 import type { MetadataRoute } from "next";
+import { headers } from "next/headers";
 import { BYOUND_PUBLIC_ORIGIN } from "@/lib/edge-site/byound-host";
 import { loadPublishedPublicExpertPaths } from "@/lib/expert/public-expert-page";
 import { byoundSeoCatalog, loadSeoOverrides } from "@/lib/seo/byound-seo";
+import { isJessicaContentinMarketingHostname } from "@/lib/tenant/config";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const host = (await headers()).get("host") ?? "";
+  if (isJessicaContentinMarketingHostname(host)) {
+    const { buildJessicaContentinSitemap } = await import("@/lib/seo/jessica-contentin-sitemap");
+    return buildJessicaContentinSitemap();
+  }
   const overrides = await loadSeoOverrides();
   const pages = byoundSeoCatalog()
     .filter((item) => overrides.get(item.path)?.noindex !== true)

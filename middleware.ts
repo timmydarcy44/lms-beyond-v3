@@ -118,6 +118,7 @@ const JESSICA_ALIAS_PREFIXES = [
   "/consultations",
   "/a-propos",
   "/methode",
+  "/cabinet",
   "/specialites",
   "/programmes",
   "/parcours-guide",
@@ -346,6 +347,16 @@ async function runMiddleware(request: NextRequest) {
 
   if (isJessica && startsWithAnyPrefix(url.pathname, BEYOND_ONLY_PREFIXES)) {
     return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  if (
+    isJessica &&
+    isJessicaPublicHost &&
+    (url.pathname === "/specialites/therapie" || url.pathname === "/jessica-contentin/specialites/therapie")
+  ) {
+    const next = request.nextUrl.clone();
+    next.pathname = "/specialites/regulation-emotionnelle";
+    return NextResponse.redirect(next, 308);
   }
 
   if (isJessica && isJessicaPublicHost && url.pathname === "/jessica-contentin") {

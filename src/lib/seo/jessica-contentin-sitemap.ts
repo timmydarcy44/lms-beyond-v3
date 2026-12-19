@@ -3,7 +3,7 @@ import { JESSICA_BLOG_POSTS } from "@/lib/jessica-contentin/jessica-blog-catalog
 import { PARCOURS_GUIDES } from "@/lib/jessica-contentin/parcours-guide-catalog";
 import { programmeSlugs } from "@/lib/jessica-contentin/programmes-catalog";
 
-export const JESSICA_SITEMAP_BASE_URL = "https://jessicacontentin.fr";
+export const JESSICA_SITEMAP_BASE_URL = "https://www.jessicacontentin.fr";
 
 /** Slugs publics des fiches spécialités (alignés sur `specialites/[slug]/page.tsx`). */
 export const JESSICA_SPECIALITE_SLUGS = [
@@ -19,7 +19,6 @@ export const JESSICA_SPECIALITE_SLUGS = [
   "tests",
   "harcelement",
   "orientation-professionnelle",
-  "therapie",
   "neuroeducation",
   "strategie-apprentissage",
   "methodologie-de-travail",
@@ -42,6 +41,7 @@ const STATIC_PAGES: SitemapPathConfig[] = [
   { path: "/a-propos", priority: 0.8, changeFrequency: "monthly" },
   { path: "/specialites", priority: 0.9, changeFrequency: "monthly" },
   { path: "/consultations", priority: 0.9, changeFrequency: "monthly" },
+  { path: "/cabinet", priority: 0.8, changeFrequency: "monthly" },
   { path: "/orientation", priority: 0.85, changeFrequency: "monthly" },
   { path: "/ressources", priority: 0.85, changeFrequency: "weekly" },
   { path: "/ressources/application-neuro-adaptee", priority: 0.8, changeFrequency: "monthly" },

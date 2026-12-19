@@ -38,8 +38,11 @@ export async function generateMetadata(): Promise<Metadata> {
   }
   if ((tenant?.id === "jessica-contentin" || isJessicaContentinMarketingHostname(hostname)) && !isLocalhost) {
     return {
-      ...generateSEOMetadata("home"),
-      metadataBase: new URL("https://jessicacontentin.fr"),
+      title: { absolute: "Jessica Contentin | Neuroéducation & Psychopédagogie à Caen" },
+      description:
+        "Professeure certifiée en santé, spécialisée en neuroéducation et certifiée en psychopédagogie. Fonctionnement cognitif, apprentissages et neurodéveloppement à Bretteville-sur-Odon, près de Caen.",
+      metadataBase: new URL("https://www.jessicacontentin.fr"),
+      alternates: { canonical: "https://www.jessicacontentin.fr" },
     };
   }
 

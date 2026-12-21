@@ -17,6 +17,8 @@ export type OrgFormationSuiviItem = {
   createdAt: string | null;
   step: ClientSuiviStepId;
   note: string;
+  trainingCourseId: string | null;
+  href: string;
 };
 
 export function clientSuiviStepFromDossierStatus(status: string | null | undefined): ClientSuiviStepId {

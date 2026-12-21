@@ -63,6 +63,11 @@ const FULL_ENTRIES: NavEntryConfig[] = [
           href: "/dashboard/entreprise/formations/suivi",
         },
         {
+          id: "pilotage",
+          label: "Pilotage",
+          href: "/dashboard/entreprise/pilotage",
+        },
+        {
           id: "propositions",
           label: "Propositions",
           href: "/dashboard/entreprise/formations/propositions",
@@ -137,6 +142,11 @@ const FORMATION_ONLY_ENTRIES: NavEntryConfig[] = [
           id: "suivi",
           label: "Suivi des formations",
           href: "/dashboard/entreprise/formations/suivi",
+        },
+        {
+          id: "pilotage",
+          label: "Pilotage",
+          href: "/dashboard/entreprise/pilotage",
         },
         {
           id: "propositions",

@@ -29,7 +29,7 @@ export async function listProposedSurMesureForOrg(
   return { courses: (data ?? []) as SurMesureCourse[] };
 }
 
-export async function getProposedSurMesureForOrg(
+export async function getOrgSurMesureCourseForOrg(
   orgId: string,
   courseId: string,
 ): Promise<{ course: SurMesureCourse | null; error?: string }> {
@@ -42,7 +42,6 @@ export async function getProposedSurMesureForOrg(
     .eq("id", courseId)
     .eq("organization_id", orgId)
     .eq("source", "surmesure")
-    .not("proposed_at", "is", null)
     .maybeSingle();
 
   if (error) {
@@ -53,4 +52,14 @@ export async function getProposedSurMesureForOrg(
   }
 
   return { course: (data as SurMesureCourse | null) ?? null };
+}
+
+export async function getProposedSurMesureForOrg(
+  orgId: string,
+  courseId: string,
+): Promise<{ course: SurMesureCourse | null; error?: string }> {
+  const result = await getOrgSurMesureCourseForOrg(orgId, courseId);
+  if (result.error || !result.course) return result;
+  if (!result.course.proposed_at) return { course: null };
+  return result;
 }

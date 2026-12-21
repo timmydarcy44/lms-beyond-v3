@@ -61,6 +61,13 @@ function StatusChip({
       </span>
     );
   }
+  if (status === "draft") {
+    return (
+      <span className="rounded-full bg-white/14 px-3 py-1 text-[12px] font-extrabold text-white">
+        {label}
+      </span>
+    );
+  }
   return (
     <span className="rounded-full bg-[#F2CF6B] px-3 py-1 text-[12px] font-extrabold text-[#3A2800]">
       {label}
@@ -108,10 +115,14 @@ export function OrgSurMesureProposalFiche({
   course: initialCourse,
   organizationName,
   readOnly = false,
+  backHref = "/dashboard/entreprise/formations/propositions",
+  backLabel = "Toutes les propositions",
 }: {
   course: SurMesureCourse;
   organizationName: string;
   readOnly?: boolean;
+  backHref?: string;
+  backLabel?: string;
 }) {
   const [course, setCourse] = useState(initialCourse);
   const [message, setMessage] = useState("");
@@ -155,7 +166,7 @@ export function OrgSurMesureProposalFiche({
   const status = resolveProposalUiStatus(course);
   const accepted = status === "accepted";
   const expired = status === "expired";
-  const canAccept = !accepted && !expired && status !== "refused";
+  const canAccept = !accepted && !expired && status !== "refused" && status !== "draft";
   const structure = course.program_structure ?? [];
   const sessionPlan = useMemo(
     () => buildSessionPlan(structure, course.duration),
@@ -305,10 +316,10 @@ export function OrgSurMesureProposalFiche({
         <div className="relative grid gap-8 min-[1100px]:grid-cols-[1fr_340px]">
           <div>
             <Link
-              href="/dashboard/entreprise/formations/propositions"
+              href={backHref}
               className="text-sm font-semibold text-white/70 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
             >
-              ‹ Toutes les propositions
+              ‹ {backLabel}
             </Link>
             <div className="mt-4 flex flex-wrap gap-2">
               <StatusChip status={status} />
@@ -329,7 +340,7 @@ export function OrgSurMesureProposalFiche({
                 {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                 Télécharger le PDF
               </button>
-              {readOnly ? null : (
+              {readOnly || status === "draft" ? null : (
               <button type="button" onClick={() => setRequestOpen(true)} className={secondaryBtn}>
                 <MessageSquarePlus className="h-4 w-4" /> Demander une modification
               </button>

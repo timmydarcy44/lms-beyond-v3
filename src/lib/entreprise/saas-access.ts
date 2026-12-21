@@ -274,6 +274,7 @@ const ALWAYS_ALLOWED = [
   "/dashboard/entreprise/formations/demander",
   "/dashboard/entreprise/formations/demander-surmesure",
   "/dashboard/entreprise/formations/suivi",
+  "/dashboard/entreprise/pilotage",
   "/dashboard/entreprise/formations/propositions",
   "/dashboard/entreprise/formations/documents",
 ];

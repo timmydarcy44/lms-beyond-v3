@@ -1,12 +1,13 @@
 import { parseFormationDuration } from "@/lib/training-courses/surmesure-planning";
 import type { SurMesureCourse } from "@/lib/training-courses/surmesure-ui";
 
-export type ProposalUiStatus = "pending" | "accepted" | "refused" | "expired";
+export type ProposalUiStatus = "draft" | "pending" | "accepted" | "refused" | "expired";
 
 export function resolveProposalUiStatus(course: SurMesureCourse, now = new Date()): ProposalUiStatus {
   if (course.proposal_status === "accepted") return "accepted";
   if (course.proposal_status === "refused") return "refused";
   if (course.proposal_status === "expired") return "expired";
+  if (!course.proposed_at || course.proposal_status === "draft") return "draft";
   const until = course.proposal_valid_until?.trim();
   if (until) {
     const d = new Date(until);
@@ -19,6 +20,7 @@ export function proposalChipLabel(status: ProposalUiStatus): string {
   if (status === "accepted") return "Acceptée";
   if (status === "refused") return "Refusée";
   if (status === "expired") return "Expirée";
+  if (status === "draft") return "Fiche formation";
   return "En attente de votre réponse";
 }
 

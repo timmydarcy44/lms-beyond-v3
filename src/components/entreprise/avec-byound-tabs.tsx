@@ -18,6 +18,10 @@ const TABS = [
     href: "/dashboard/entreprise/formations/suivi",
     label: "Suivi des formations",
   },
+  {
+    href: "/dashboard/entreprise/pilotage",
+    label: "Pilotage",
+  },
 ] as const;
 
 function isTabActive(pathname: string, href: string) {

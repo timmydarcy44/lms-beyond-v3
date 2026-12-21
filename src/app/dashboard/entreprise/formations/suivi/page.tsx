@@ -71,8 +71,18 @@ export default async function EntrepriseFormationsSuiviPage() {
                           {item.kindLabel}
                           {item.createdAt ? ` · ${formatWhen(item.createdAt)}` : ""}
                         </p>
-                        <h2 className="mt-2 text-xl font-extrabold tracking-tight">{item.title}</h2>
+                        <h2 className="mt-2 text-xl font-extrabold tracking-tight">
+                          <Link href={item.href} className="hover:text-violet-200">
+                            {item.title}
+                          </Link>
+                        </h2>
                         <p className="mt-2 text-sm text-white/60">{item.note}</p>
+                        <Link
+                          href={item.href}
+                          className="mt-3 inline-flex text-sm font-semibold text-violet-300 hover:text-white"
+                        >
+                          Voir la fiche et le PDF →
+                        </Link>
                       </div>
                       {(item.step === "devis" || item.step === "convention" || item.step === "realisee") && (
                         <Link

@@ -190,6 +190,7 @@ describe("isSaasLockedAllowedPath", () => {
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/demander-surmesure/modules")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/demander-surmesure/zero")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/formations/suivi")).toBe(true);
+    expect(isSaasLockedAllowedPath("/dashboard/entreprise/pilotage")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/compte")).toBe(true);
     expect(isSaasLockedAllowedPath("/dashboard/entreprise/abonnement")).toBe(true);
   });

@@ -5,7 +5,7 @@ import {
   buildSurMesureProposalPdf,
   proposalPdfFilename,
 } from "@/lib/training-courses/surmesure-proposal-pdf";
-import { getProposedSurMesureForOrg } from "@/lib/training-courses/surmesure-proposals-server";
+import { getOrgSurMesureCourseForOrg } from "@/lib/training-courses/surmesure-proposals-server";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +16,9 @@ export async function GET(_request: Request, context: Ctx) {
   const access = await resolveEntrepriseAssistantAccess();
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  const result = await getProposedSurMesureForOrg(access.organizationId, courseId);
+  const result = await getOrgSurMesureCourseForOrg(access.organizationId, courseId);
   if (result.error) return NextResponse.json({ error: result.error }, { status: 500 });
-  if (!result.course) return NextResponse.json({ error: "Proposition introuvable" }, { status: 404 });
+  if (!result.course) return NextResponse.json({ error: "Fiche formation introuvable" }, { status: 404 });
 
   const service = getServiceRoleClient();
   const { data: org } = service

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { scormSnapshot } from "./import-scorm-course";
 import { parseScormManifest, normalizePackagePath } from "./scorm-package";
 
 describe("parseScormManifest", () => {
@@ -15,6 +16,17 @@ describe("parseScormManifest", () => {
       title: "Accueil client",
       launchPath: "shared/index.html",
     });
+  });
+});
+
+describe("scormSnapshot", () => {
+  it("pose un niveau autorisé par check_course_level", () => {
+    const snapshot = scormSnapshot({
+      title: "Accueil",
+      format: "scorm12",
+      launchPath: "index.html",
+    });
+    expect(snapshot.general.level).toBe("Débutant");
   });
 });
 

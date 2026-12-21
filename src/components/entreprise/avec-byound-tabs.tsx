@@ -9,18 +9,22 @@ const TABS = [
   {
     href: "/dashboard/entreprise/formations/demander",
     label: "Catalogue Byound",
+    shortLabel: "Catalogue",
   },
   {
     href: "/dashboard/entreprise/formations/demander-surmesure",
     label: "Créer et demander",
+    shortLabel: "Créer et demander",
   },
   {
     href: "/dashboard/entreprise/formations/suivi",
     label: "Suivi des formations",
+    shortLabel: "Suivi",
   },
   {
     href: "/dashboard/entreprise/pilotage",
     label: "Pilotage",
+    shortLabel: "Pilotage",
   },
 ] as const;
 
@@ -35,7 +39,15 @@ function allowIndicatorMotion() {
   return true;
 }
 
-export function AvecByoundTabs({ variant = "dark" }: { variant?: "dark" | "light" }) {
+export function AvecByoundTabs({
+  variant = "dark",
+  compact = false,
+  className,
+}: {
+  variant?: "dark" | "light";
+  compact?: boolean;
+  className?: string;
+}) {
   const pathname = usePathname();
   const light = variant === "light";
   const trackRef = useRef<HTMLDivElement>(null);
@@ -59,7 +71,11 @@ export function AvecByoundTabs({ variant = "dark" }: { variant?: "dark" | "light
 
   return (
     <nav
-      className="mb-8 max-w-full overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className={cn(
+        "max-w-full overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        !className && "mb-8",
+        className,
+      )}
       aria-label="Catalogue, création et suivi"
     >
       <div
@@ -104,7 +120,7 @@ export function AvecByoundTabs({ variant = "dark" }: { variant?: "dark" | "light
                     : "text-white/65 hover:text-white",
               )}
             >
-              {tab.label}
+              {compact ? tab.shortLabel : tab.label}
             </Link>
           );
         })}

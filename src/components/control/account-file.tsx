@@ -25,6 +25,7 @@ import { defaultBuyerKindForAccount } from "@/lib/billing/installments";
 import type { QuoteToInvoice } from "@/lib/billing/quotes-to-invoice";
 import { AccountBesoinsTab } from "./account-besoins-tab";
 import { AccountAlternanceTab } from "./account-alternance-tab";
+import { EntreprisePilotageClient } from "@/components/entreprise/entreprise-pilotage-client";
 import { AccountLogoEditor } from "./account-logo-editor";
 import { OrganizationFeaturesPanel } from "@/components/super-admin/organization-features-panel";
 import { SuperPulseToggle } from "@/components/pulse/super-pulse-toggle";
@@ -56,6 +57,7 @@ type Tab =
   | "badges"
   | "revenue"
   | "funding"
+  | "pilotage"
   | "documents"
   | "journal"
   | "modules"
@@ -69,6 +71,7 @@ type NavId =
   | "saas"
   | "members"
   | "revenue"
+  | "pilotage"
   | "documents"
   | "journal";
 
@@ -80,6 +83,7 @@ const NAV_ITEMS: Array<{ id: NavId; label: string }> = [
   { id: "members", label: "Membres" },
   { id: "saas", label: "Produits SaaS" },
   { id: "revenue", label: "Chiffre d'affaires" },
+  { id: "pilotage", label: "Pilotage" },
   { id: "documents", label: "Coffre Qualiopi" },
   { id: "journal", label: "Journal" },
 ];
@@ -90,11 +94,6 @@ const FORMATIONS_SUB: Array<{ id: Tab; label: string }> = [
   { id: "surmesure", label: "Sur-mesure" },
   { id: "courses", label: "Accès LMS" },
   { id: "badges", label: "Open Badges" },
-];
-
-const REVENUE_SUB: Array<{ id: Tab; label: string }> = [
-  { id: "revenue", label: "Chiffre d'affaires" },
-  { id: "funding", label: "Financement" },
 ];
 
 const LEGACY_TAB_IDS: Tab[] = [
@@ -109,6 +108,7 @@ const LEGACY_TAB_IDS: Tab[] = [
   "badges",
   "revenue",
   "funding",
+  "pilotage",
   "documents",
   "journal",
   "modules",
@@ -121,7 +121,8 @@ function navFromTab(tab: Tab): NavId {
   if (tab === "besoins") return "besoins";
   if (tab === "alternance") return "alternance";
   if (tab === "modules") return "saas";
-  if (tab === "revenue" || tab === "funding") return "revenue";
+  if (tab === "revenue") return "revenue";
+  if (tab === "funding" || tab === "pilotage") return "pilotage";
   if (tab === "members") return "members";
   if (tab === "documents") return "documents";
   if (tab === "journal") return "journal";
@@ -134,6 +135,7 @@ function defaultTabForNav(nav: NavId): Tab {
   if (nav === "alternance") return "alternance";
   if (nav === "saas") return "modules";
   if (nav === "revenue") return "revenue";
+  if (nav === "pilotage") return "pilotage";
   if (nav === "members") return "members";
   if (nav === "documents") return "documents";
   if (nav === "journal") return "journal";
@@ -158,6 +160,7 @@ export function AccountFile({
   const [tab, setTab] = useState<Tab>(() => {
     if (isTab(initialTab)) {
       if (initialTab === "tests") return "overview";
+      if (initialTab === "funding") return "pilotage";
       return initialTab;
     }
     return "overview";
@@ -546,7 +549,19 @@ export function AccountFile({
       {tab === "alternance" ? <AccountAlternanceTab organizationId={account.id} /> : null}
       {tab === "badges" ? <BadgesTab detail={detail} onCreate={() => setPanel("badge")} /> : null}
       {tab === "revenue" ? <RevenueTab detail={detail} /> : null}
-      {tab === "funding" ? <EmptyState title="Aucun dossier de financement pour ce compte." /> : null}
+      {tab === "pilotage" || tab === "funding" ? (
+        <div className="mt-6">
+          <EntreprisePilotageClient
+            apiPath={`/api/super/comptes-clients/${account.id}/pilotage`}
+            employees={(detail.employees ?? []).map((row) => ({
+              id: String((row as { id?: string }).id ?? ""),
+              first_name: (row as { first_name?: string | null }).first_name ?? null,
+              last_name: (row as { last_name?: string | null }).last_name ?? null,
+              email: (row as { email?: string | null }).email ?? null,
+            }))}
+          />
+        </div>
+      ) : null}
       {tab === "documents" ? <AccountQualiopiCoffre organizationId={account.id} /> : null}
       {tab === "modules" ? <SaasOffersTab orgId={account.id} modules={account.modules} /> : null}
       {tab === "journal" ? <JournalTab detail={detail} name={account.name} /> : null}
@@ -627,7 +642,7 @@ function TabBar({
   onNavChange: (nav: NavId) => void;
   onTabChange: (tab: Tab) => void;
 }) {
-  const subItems = nav === "formations" ? FORMATIONS_SUB : nav === "revenue" ? REVENUE_SUB : null;
+  const subItems = nav === "formations" ? FORMATIONS_SUB : null;
 
   return (
     <div className="mt-6 space-y-3">

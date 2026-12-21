@@ -55,7 +55,6 @@ const FULL_ENTRIES: NavEntryConfig[] = [
           id: "demander-surmesure",
           label: "Créer et demander",
           href: "/dashboard/entreprise/formations/demander-surmesure",
-          accent: "create",
         },
         {
           id: "suivi",
@@ -93,7 +92,6 @@ const FULL_ENTRIES: NavEntryConfig[] = [
           id: "creer",
           label: "Créer une formation",
           href: "/dashboard/entreprise/formations/creer",
-          accent: "create",
         },
         {
           id: "catalogue-online",
@@ -136,7 +134,6 @@ const FORMATION_ONLY_ENTRIES: NavEntryConfig[] = [
           id: "demander-surmesure",
           label: "Créer et demander",
           href: "/dashboard/entreprise/formations/demander-surmesure",
-          accent: "create",
         },
         {
           id: "suivi",

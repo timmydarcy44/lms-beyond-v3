@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ courseId: string }> };
 
-export async function GET(_request: Request, context: Ctx) {
+export async function GET(request: Request, context: Ctx) {
   const service = getServiceRoleClient();
   if (!service) return NextResponse.json({ error: "Service indisponible" }, { status: 503 });
   const { courseId } = await context.params;
@@ -17,9 +17,14 @@ export async function GET(_request: Request, context: Ctx) {
     return NextResponse.json({ error: "Métadonnées SCORM introuvables." }, { status: 404 });
   }
   const meta = JSON.parse(await downloaded.data.text()) as { launchPath?: string; format?: string };
+  const requested = new URL(request.url).searchParams.get("path");
+  const launchPath =
+    requested && !requested.includes("..") && !requested.startsWith("/")
+      ? requested
+      : meta.launchPath ?? "";
   return NextResponse.json({
-    launchPath: meta.launchPath,
+    launchPath,
     format: meta.format,
-    src: `/api/lms/scorm/${courseId}/files/${meta.launchPath ?? ""}`,
+    src: `/api/lms/scorm/${courseId}/files/${launchPath}`,
   });
 }

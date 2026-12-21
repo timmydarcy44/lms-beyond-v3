@@ -11,8 +11,95 @@ export type ParsedScormPackage = {
   format: "scorm12" | "scorm2004" | "xapi" | "cmi5" | "html5";
   title: string;
   launchPath: string;
+  outline: ScormOutlineNode[];
   files: ScormZipFile[];
 };
+
+export type ScormOutlineNode = {
+  title: string;
+  identifier: string;
+  href: string | null;
+  children: ScormOutlineNode[];
+};
+
+export function isScormMediaUrl(url: string | null | undefined): boolean {
+  return String(url ?? "").startsWith("scorm://package");
+}
+
+export function scormMediaUrl(launchPath: string): string {
+  const path = normalizePackagePath(launchPath);
+  return path ? `scorm://package/${path}` : "scorm://package";
+}
+
+export function launchPathFromScormMedia(url: string | null | undefined): string | null {
+  const raw = String(url ?? "");
+  if (!raw.startsWith("scorm://package/")) return null;
+  return normalizePackagePath(raw.slice("scorm://package/".length)) || null;
+}
+
+function decodeXmlText(value: string) {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .trim();
+}
+
+export function parseResourceMap(xml: string): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const match of xml.matchAll(/<resource\b([^>]*)>/gi)) {
+    const attrs = match[1] ?? "";
+    const id = attrs.match(/\bidentifier=["']([^"']+)["']/i)?.[1];
+    const href = attrs.match(/\bhref=["']([^"']+)["']/i)?.[1];
+    if (id && href) map.set(id, normalizePackagePath(href));
+  }
+  return map;
+}
+
+export function parseScormOutline(xml: string): ScormOutlineNode[] {
+  const resources = parseResourceMap(xml);
+  const org = xml.match(/<organizations\b[\s\S]*?<\/organizations>/i)?.[0] ?? xml;
+  const root: ScormOutlineNode[] = [];
+  const stack: ScormOutlineNode[] = [];
+  let fallback = 0;
+  const tokenRe = /<item\b([^>]*)\/?>|<\/item>|<title[^>]*>([^<]*)<\/title>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = tokenRe.exec(org))) {
+    const full = match[0];
+    if (/^<item\b/i.test(full)) {
+      const attrs = match[1] ?? "";
+      const identifier = attrs.match(/\bidentifier=["']([^"']+)["']/i)?.[1] ?? `item-${++fallback}`;
+      const ref = attrs.match(/\bidentifierref=["']([^"']+)["']/i)?.[1] ?? null;
+      const href = ref ? resources.get(ref) ?? null : null;
+      const node: ScormOutlineNode = { title: "", identifier, href, children: [] };
+      if (stack.length) stack[stack.length - 1].children.push(node);
+      else root.push(node);
+      if (!/\/\s*>$/.test(full)) stack.push(node);
+    } else if (/^<\/item>/i.test(full)) {
+      const node = stack.pop();
+      if (node && !node.title) node.title = node.identifier;
+    } else if (match[2] != null && stack.length && !stack[stack.length - 1].title) {
+      const title = decodeXmlText(match[2]);
+      if (title && !/^ims|adl|scorm$/i.test(title)) stack[stack.length - 1].title = title;
+    }
+  }
+  return root;
+}
+
+export function outlineDepth(nodes: ScormOutlineNode[]): number {
+  if (!nodes.length) return 0;
+  return 1 + Math.max(0, ...nodes.map((node) => outlineDepth(node.children)));
+}
+
+export function outlineLeaves(node: ScormOutlineNode): ScormOutlineNode[] {
+  if (!node.children.length) return [node];
+  return node.children.flatMap(outlineLeaves);
+}
 
 function readU16(bytes: Uint8Array, offset: number): number {
   return bytes[offset] + (bytes[offset + 1] << 8);
@@ -117,6 +204,7 @@ export function parseScormZip(bytes: Uint8Array, fileName: string): ParsedScormP
     format: classified.format,
     title: parsed.title || titleFromFile || "Formation SCORM",
     launchPath,
+    outline: parseScormOutline(manifest),
     files,
   };
 }

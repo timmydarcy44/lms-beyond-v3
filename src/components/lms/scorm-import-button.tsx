@@ -27,7 +27,7 @@ export function ScormImportButton({
       const res = await fetch("/api/lms/scorm/import", { method: "POST", body: form });
       const json = (await res.json()) as { courseId?: string; title?: string; error?: string };
       if (!res.ok || !json.courseId) throw new Error(json.error ?? "Import impossible");
-      toast.success(`« ${json.title} » importée. Vous pouvez l’assigner aux collaborateurs.`);
+      toast.success(`« ${json.title} » importée. Vous pouvez retoucher sections et chapitres dans le builder.`);
       if (publisher === "byound") router.push(`/super/lms/formations/${json.courseId}`);
       else router.push(`/dashboard/entreprise/formations/creer?courseId=${json.courseId}`);
       router.refresh();

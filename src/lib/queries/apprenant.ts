@@ -1277,7 +1277,7 @@ export async function getLearnerContentDetail(
                     const isQuiz = subchapter.kind === "quiz" || Boolean(subchapter.quiz_id);
                     const isScorm =
                       subchapter.kind === "scorm" ||
-                      String(subchapter.mediaUrl ?? "") === "scorm://package";
+                      String(subchapter.mediaUrl ?? "").startsWith("scorm://package");
                     const resourceId = subchapter.resource_id
                       ? String(subchapter.resource_id)
                       : undefined;

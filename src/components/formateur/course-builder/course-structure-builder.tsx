@@ -33,6 +33,7 @@ import {
   MessageCircle,
   Library,
   NotebookPen,
+  Package,
 } from "lucide-react";
 
 import { WorkshopEditorForm } from "@/components/formation-builder/workshop-editor-form";
@@ -1085,6 +1086,9 @@ function SubchapterRow({
   const isWorkshop = isWorkshopBlock(subchapter);
   const isResourceBlock =
     (subchapter as any).kind === "resource" || Boolean((subchapter as any).resource_id);
+  const isScormBlock =
+    (subchapter as any).kind === "scorm" ||
+    String(subchapter.mediaUrl ?? "").startsWith("scorm://package");
   const subStatus = arborescenceNodeStatus({
     content: subchapter.content,
     summary: subchapter.summary,
@@ -1171,6 +1175,11 @@ function SubchapterRow({
               </span>
             ) : isWorkshop ? (
               <NotebookPen className="h-5 w-5 shrink-0 text-[#6E5BFF]" aria-hidden />
+            ) : isScormBlock ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EEEBFF] px-2 py-0.5 text-xs font-semibold text-[#4B3BD1]">
+                <Package className="h-3.5 w-3.5" aria-hidden />
+                SCORM
+              </span>
             ) : subchapter.type === "interactive_game" ? (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1e2130] px-2 py-0.5 text-xs font-semibold text-[#c9c2ff]">
                 <Gamepad2 className="h-3.5 w-3.5" aria-hidden />
@@ -1656,6 +1665,9 @@ function EditorPanel({
     const isWorkshopEditor = isWorkshopBlock(nodes.subchapter);
     const isQuizEditor =
       (nodes.subchapter as { kind?: string }).kind === "quiz" || Boolean((nodes.subchapter as { quiz_id?: string }).quiz_id);
+    const isScormEditor =
+      (nodes.subchapter as { kind?: string }).kind === "scorm" ||
+      String(nodes.subchapter.mediaUrl ?? "").startsWith("scorm://package");
     const quizTestId = quizDatabaseId(nodes.subchapter);
 
     if (isWorkshopEditor) {
@@ -1703,6 +1715,29 @@ function EditorPanel({
           >
             Modifier les questions
           </Button>
+        </EditorLayout>
+      );
+    } else if (isScormEditor) {
+      content = (
+        <EditorLayout title="Module SCORM" badge="Package importé" isLight={isLight}>
+          <p className={cn("text-sm leading-relaxed", isLight ? "text-slate-600" : "text-white/65")}>
+            Ce sous-chapitre lance une leçon du package SCORM. Vous pouvez renommer, réordonner, ajouter des
+            chapitres ou du contenu Byound autour. Le fichier du package lui-même n&apos;est pas éditable ici.
+          </p>
+          <Input
+            value={nodes.subchapter.title}
+            onChange={(event) =>
+              updateSubchapter(selection.sectionId, selection.chapterId, selection.subchapterId, {
+                title: event.target.value,
+              })
+            }
+            placeholder="Titre affiché"
+            className={
+              isLight
+                ? "rounded-xl border border-slate-200 bg-white text-sm text-slate-950 shadow-sm"
+                : "rounded-xl border border-white/10 bg-white/5 text-sm text-white"
+            }
+          />
         </EditorLayout>
       );
     } else if (isInterviewEditor) {

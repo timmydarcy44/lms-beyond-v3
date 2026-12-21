@@ -49,6 +49,7 @@ import {
 import { GameBlockPlayer } from "@/components/serious-games/GameBlockPlayer";
 import { GameIntroCard } from "@/components/lms/game-intro-card";
 import { ScormPlayer } from "@/components/lms/scorm-player";
+import { isScormMediaUrl, launchPathFromScormMedia } from "@/lib/lms/scorm-package";
 import { setDashboardSpace, type DashboardSpace } from "@/lib/dashboard/space";
 import { extractStandaloneHtmlDocument, isHtmlGameUrl, toInteractiveGameFrameSrc } from "@/lib/course-builder/html-game";
 import { cn } from "@/lib/utils";
@@ -1142,8 +1143,7 @@ export function LessonPlayView({
     () => extractStandaloneHtmlDocument(rawContent),
     [rawContent],
   );
-  const isScormLesson =
-    activeLesson.kind === "scorm" || String(videoSrc ?? "") === "scorm://package";
+  const isScormLesson = activeLesson.kind === "scorm" || isScormMediaUrl(videoSrc);
   const isInteractiveGame =
     !isScormLesson &&
     (activeLesson.type === "interactive_game" ||
@@ -2098,7 +2098,11 @@ export function LessonPlayView({
           </div>}
 
           {isScormLesson ? (
-            <ScormPlayer courseId={courseId} title={activeLesson.title || "Module SCORM"} />
+            <ScormPlayer
+              courseId={courseId}
+              title={activeLesson.title || "Module SCORM"}
+              launchPath={launchPathFromScormMedia(videoSrc)}
+            />
           ) : null}
 
           {!isAtelierLesson && isInteractiveGame ? (

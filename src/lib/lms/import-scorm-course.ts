@@ -1,5 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { parseScormZip, type ParsedScormPackage } from "@/lib/lms/scorm-package";
+import {
+  outlineDepth,
+  outlineLeaves,
+  parseScormZip,
+  scormMediaUrl,
+  type ParsedScormPackage,
+  type ScormOutlineNode,
+} from "@/lib/lms/scorm-package";
 import type { CourseBuilderSnapshot } from "@/types/course-builder";
 
 export const SCORM_BUCKET = "scorm-packages";
@@ -14,15 +21,102 @@ function slugify(value: string) {
     .slice(0, 60);
 }
 
+function scormSubchapter(node: ScormOutlineNode, fallbackLaunch: string) {
+  return {
+    id: crypto.randomUUID(),
+    title: node.title || "Module SCORM",
+    duration: "",
+    type: "interactive_game" as const,
+    kind: "scorm",
+    mediaUrl: scormMediaUrl(node.href || fallbackLaunch),
+  };
+}
+
+export function outlineToBuilderSections(
+  nodes: ScormOutlineNode[],
+  fallbackTitle: string,
+  fallbackLaunch: string,
+): CourseBuilderSnapshot["sections"] {
+  const fallbackSub = {
+    id: crypto.randomUUID(),
+    title: fallbackTitle,
+    duration: "",
+    type: "interactive_game" as const,
+    kind: "scorm",
+    mediaUrl: scormMediaUrl(fallbackLaunch),
+  };
+  if (!nodes.length) {
+    return [
+      {
+        id: crypto.randomUUID(),
+        title: "Contenu",
+        chapters: [
+          {
+            id: crypto.randomUUID(),
+            title: fallbackTitle,
+            duration: "",
+            type: "text",
+            subchapters: [fallbackSub],
+          },
+        ],
+      },
+    ];
+  }
+  const depth = outlineDepth(nodes);
+  if (depth <= 1) {
+    return [
+      {
+        id: crypto.randomUUID(),
+        title: "Contenu",
+        chapters: [
+          {
+            id: crypto.randomUUID(),
+            title: fallbackTitle,
+            duration: "",
+            type: "text",
+            subchapters: nodes.map((node) => scormSubchapter(node, fallbackLaunch)),
+          },
+        ],
+      },
+    ];
+  }
+  if (depth === 2) {
+    return [
+      {
+        id: crypto.randomUUID(),
+        title: "Contenu",
+        chapters: nodes.map((chapter) => ({
+          id: crypto.randomUUID(),
+          title: chapter.title || fallbackTitle,
+          duration: "",
+          type: "text" as const,
+          subchapters: (chapter.children.length ? chapter.children : [chapter]).map((node) =>
+            scormSubchapter(node, fallbackLaunch),
+          ),
+        })),
+      },
+    ];
+  }
+  return nodes.map((section) => ({
+    id: crypto.randomUUID(),
+    title: section.title || "Contenu",
+    chapters: (section.children.length ? section.children : [section]).map((chapter) => ({
+      id: crypto.randomUUID(),
+      title: chapter.title || section.title || fallbackTitle,
+      duration: "",
+      type: "text" as const,
+      subchapters: outlineLeaves(chapter).map((node) => scormSubchapter(node, fallbackLaunch)),
+    })),
+  }));
+}
+
 export function scormSnapshot(input: {
   title: string;
   format: ParsedScormPackage["format"];
   launchPath: string;
+  outline?: ScormOutlineNode[];
   publisher?: "byound";
 }): CourseBuilderSnapshot {
-  const lessonId = crypto.randomUUID();
-  const chapterId = crypto.randomUUID();
-  const sectionId = crypto.randomUUID();
   return {
     general: {
       title: input.title,
@@ -40,30 +134,7 @@ export function scormSnapshot(input: {
     } as CourseBuilderSnapshot["general"],
     objectives: [],
     skills: [],
-    sections: [
-      {
-        id: sectionId,
-        title: "Module SCORM",
-        chapters: [
-          {
-            id: chapterId,
-            title: input.title,
-            duration: "",
-            type: "text",
-            subchapters: [
-              {
-                id: lessonId,
-                title: input.title,
-                duration: "",
-                type: "interactive_game",
-                kind: "scorm",
-                mediaUrl: "scorm://package",
-              },
-            ],
-          },
-        ],
-      },
-    ],
+    sections: outlineToBuilderSections(input.outline ?? [], input.title, input.launchPath),
     resources: [],
     tests: [],
   };
@@ -82,6 +153,7 @@ export async function importScormCourse(input: {
     title: parsed.title,
     format: parsed.format,
     launchPath: parsed.launchPath,
+    outline: parsed.outline,
     publisher: input.publisher,
   });
   const slugBase = slugify(parsed.title) || "scorm";

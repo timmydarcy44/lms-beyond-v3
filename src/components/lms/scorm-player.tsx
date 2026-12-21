@@ -45,7 +45,15 @@ function createApi(store: RuntimeStore) {
   return { api12, api2004, store };
 }
 
-export function ScormPlayer({ courseId, title }: { courseId: string; title: string }) {
+export function ScormPlayer({
+  courseId,
+  title,
+  launchPath,
+}: {
+  courseId: string;
+  title: string;
+  launchPath?: string | null;
+}) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +71,8 @@ export function ScormPlayer({ courseId, title }: { courseId: string; title: stri
     const w = window as unknown as { API?: typeof api12; API_1484_11?: typeof api2004 };
     w.API = api12;
     w.API_1484_11 = api2004;
-    void fetch(`/api/lms/scorm/${courseId}/meta`)
+    const query = launchPath ? `?path=${encodeURIComponent(launchPath)}` : "";
+    void fetch(`/api/lms/scorm/${courseId}/meta${query}`)
       .then(async (res) => {
         const json = (await res.json()) as { src?: string; error?: string };
         if (!res.ok) throw new Error(json.error || "Package SCORM illisible.");
@@ -75,7 +84,7 @@ export function ScormPlayer({ courseId, title }: { courseId: string; title: stri
     return () => {
       cancelled = true;
     };
-  }, [courseId]);
+  }, [courseId, launchPath]);
 
   if (error) {
     return <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>;

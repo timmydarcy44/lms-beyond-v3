@@ -21,6 +21,27 @@ export type ProfileRoutingInput = {
   roles?: string[] | null;
 };
 
+const ENTREPRISE_PROFILE_ROLES = new Set([
+  "admin_hr",
+  "rh",
+  "entreprise",
+  "manager",
+  "client",
+  "owner",
+]);
+
+/** Plusieurs lignes profil / même email : on privilégie le compte RH. */
+export function pickPreferredProfileForLogin<T extends ProfileRoutingInput>(
+  userId: string,
+  rows: T[],
+): T | null {
+  if (!rows.length) return null;
+  const isHr = (row: T) =>
+    ENTREPRISE_PROFILE_ROLES.has(normalize(row.role)) ||
+    ENTREPRISE_PROFILE_ROLES.has(normalize(row.role_type));
+  return rows.find(isHr) ?? rows.find((row) => String(row.id ?? "") === userId) ?? rows[0] ?? null;
+}
+
 const normalize = (value: unknown) =>
   String(value ?? "")
     .trim()
@@ -244,11 +265,22 @@ export async function resolveDashboardSpaces(
     }
   }
 
-  const [{ data: expertRow }, { data: praticienRow }, { data: userRoleRows }] = await Promise.all([
-    service.from("experts").select("id").eq("id", userId).maybeSingle(),
-    service.from("praticiens_bct").select("id").eq("user_id", userId).maybeSingle(),
-    service.from("user_roles").select("role").eq("user_id", userId),
+  const ORG_MEMBERSHIP_ENTREPRISE_ROLES = new Set([
+    "admin",
+    "admin_hr",
+    "rh",
+    "manager",
+    "entreprise",
+    "owner",
   ]);
+
+  const [{ data: expertRow }, { data: praticienRow }, { data: userRoleRows }, membershipsResult] =
+    await Promise.all([
+      service.from("experts").select("id").eq("id", userId).maybeSingle(),
+      service.from("praticiens_bct").select("id").eq("user_id", userId).maybeSingle(),
+      service.from("user_roles").select("role").eq("user_id", userId),
+      service.from("org_memberships").select("role").eq("user_id", userId),
+    ]);
 
   if (expertRow) addSpace(spaces, seen, "expert");
   if (praticienRow) addSpace(spaces, seen, "praticien_bct");
@@ -260,6 +292,15 @@ export async function resolveDashboardSpaces(
       .toLowerCase();
     const spaceKey = ROLE_TO_SPACE_KEY[rk];
     if (spaceKey) addSpace(spaces, seen, spaceKey);
+  }
+
+  for (const row of membershipsResult.data ?? []) {
+    const rk = String((row as { role?: string }).role ?? "")
+      .trim()
+      .toLowerCase();
+    if (ORG_MEMBERSHIP_ENTREPRISE_ROLES.has(rk)) {
+      addSpace(spaces, seen, "entreprise");
+    }
   }
 
   return { spaces, isDemo };

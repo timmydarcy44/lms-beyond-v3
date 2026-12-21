@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { resolveDashboardSpaces, type ProfileRoutingInput } from "@/lib/auth/dashboard-routing";
+import {
+  pickPreferredProfileForLogin,
+  resolveDashboardSpaces,
+  type ProfileRoutingInput,
+} from "@/lib/auth/dashboard-routing";
 import { resolveDestinationFromProfile } from "@/lib/auth/post-login-redirect";
 import {
   canServeClubPartenaireDashboards,
@@ -9,7 +13,10 @@ import {
 import { isListedSuperAdminUser } from "@/lib/auth/super-admins-table";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { afterSuccessfulAuth } from "@/lib/cfa/sync-tutor-assignment";
-import { pickPostLoginDestination } from "@/lib/auth/pick-post-login-destination";
+import {
+  isCollaboratorLoginDestination,
+  pickPostLoginDestination,
+} from "@/lib/auth/pick-post-login-destination";
 import { lastSpaceFromCookieHeader } from "@/lib/auth/welcome-space";
 import { getRequestAuthUser } from "@/lib/auth/request-user";
 import { getServiceRoleClient, getServiceRoleClientOrFallback } from "@/lib/supabase/server";
@@ -42,14 +49,26 @@ export async function POST(request: Request) {
   let profile = profileById as ProfileRoutingInput | null;
   const loginEmail = String(user.email ?? "").trim().toLowerCase();
   const emailValue = loginEmail || String(profileById?.email ?? "").trim().toLowerCase();
-  if (!profile && emailValue) {
+  if (emailValue) {
     const { data: profileByEmail } = await service
       .from("profiles")
       .select("id, email, role, role_type, school_id, company_id")
       .eq("email", emailValue)
       .limit(10);
     const rows = (profileByEmail as ProfileRoutingInput[] | null) ?? [];
-    profile = rows.find((row) => String(row.id ?? "") === user.id) ?? rows[0] ?? null;
+    const preferred = pickPreferredProfileForLogin(user.id, rows);
+    if (preferred) {
+      if (!profile) {
+        profile = preferred;
+      } else if (preferred.id !== profile.id) {
+        profile = {
+          ...profile,
+          role: preferred.role ?? profile.role,
+          role_type: preferred.role_type ?? profile.role_type,
+          company_id: preferred.company_id ?? profile.company_id,
+        };
+      }
+    }
   }
 
   const listedSuper = await isListedSuperAdminUser(service, user.id);
@@ -68,7 +87,11 @@ export async function POST(request: Request) {
     company_id: profile?.company_id,
     email: loginEmail || profile?.email || emailValue,
   }, listedSuper);
-  if (roleDestination && (clubPartenaireEnabled || !isClubPartenaireHref(roleDestination))) {
+  if (
+    roleDestination &&
+    !isCollaboratorLoginDestination(roleDestination) &&
+    (clubPartenaireEnabled || !isClubPartenaireHref(roleDestination))
+  ) {
     return NextResponse.json({ destination: roleDestination });
   }
 
@@ -78,7 +101,7 @@ export async function POST(request: Request) {
     : spaces.filter((space) => !isClubPartenaireHref(space.href));
 
   const destination = pickPostLoginDestination({
-    roleDestination: null,
+    roleDestination,
     hrefs: visibleSpaces.map((space) => space.href),
     lastUsed: lastSpaceFromCookieHeader(request.headers.get("cookie")),
     isSuperAdmin: listedSuper,

@@ -95,6 +95,16 @@ describe("pickPostLoginDestination", () => {
     ).toBe("/dashboard/salarie");
   });
 
+  it("priorise l’espace entreprise si le même compte a aussi l’espace salarié", () => {
+    expect(
+      pickPostLoginDestination({
+        roleDestination: "/dashboard/salarie",
+        hrefs: ["/dashboard/salarie", "/dashboard/entreprise"],
+        lastUsed: "/dashboard/salarie",
+      }),
+    ).toBe("/dashboard/entreprise");
+  });
+
   it("refuse un chemin hors des espaces du compte", () => {
     expect(userCanAccessPath(["/dashboard/entreprise"], "/dashboard/salarie")).toBe(false);
     expect(userCanAccessPath(["/dashboard/salarie"], "/dashboard/salarie/tests")).toBe(true);

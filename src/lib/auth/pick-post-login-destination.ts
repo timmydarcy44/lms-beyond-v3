@@ -29,9 +29,23 @@ export function userCanAccessPath(hrefs: string[], path: string | null | undefin
   return hrefs.includes(root);
 }
 
+const COLLAB_SPACE_ROOTS = new Set(["/dashboard/salarie", "/dashboard/apprenant"]);
+
+export function isCollaboratorLoginDestination(roleDestination: string | null): boolean {
+  const root = spaceRootOf(roleDestination);
+  return Boolean(root && COLLAB_SPACE_ROOTS.has(root));
+}
+
+/** RH + collaborateur sur le même email : l’espace entreprise gagne à la connexion. */
+export function entrepriseWinsOverCollaborator(roleDestination: string | null, hrefs: string[]): boolean {
+  if (!hrefs.includes("/dashboard/entreprise")) return false;
+  const root = spaceRootOf(roleDestination);
+  return !root || COLLAB_SPACE_ROOTS.has(root);
+}
+
 /**
  * Destination post-login.
- * Le rôle profil gagne toujours (RH → entreprise, salarié → salarié).
+ * Le rôle profil gagne, sauf salarié/apprenant si l’espace entreprise est aussi disponible.
  * `next` et le cookie dernier espace ne s’appliquent que s’il n’y a pas de rôle connu.
  */
 export function pickPostLoginDestination(input: {
@@ -43,6 +57,10 @@ export function pickPostLoginDestination(input: {
 }): string | null {
   const hrefs = [...new Set(input.hrefs.filter(Boolean))];
   const role = String(input.roleDestination ?? "").trim() || null;
+
+  if (entrepriseWinsOverCollaborator(role, hrefs)) {
+    return "/dashboard/entreprise";
+  }
 
   if (role) return role;
 

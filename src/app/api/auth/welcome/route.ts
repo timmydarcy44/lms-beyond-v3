@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { resolveDashboardSpaces, type ProfileRoutingInput } from "@/lib/auth/dashboard-routing";
+import {
+  pickPreferredProfileForLogin,
+  resolveDashboardSpaces,
+  type ProfileRoutingInput,
+} from "@/lib/auth/dashboard-routing";
 import { resolveDestinationFromProfile } from "@/lib/auth/post-login-redirect";
 import { isListedSuperAdminUser } from "@/lib/auth/super-admins-table";
 import { isUuid } from "@/lib/ids/uuid";
@@ -75,14 +79,26 @@ export async function GET(request: Request) {
 
     let profile = (profileRes.data as WelcomeProfile | null) ?? null;
     emailValue = loginEmail || String(profile?.email ?? "").trim().toLowerCase();
-    if (!profile && emailValue) {
+    if (emailValue) {
       const { data: byEmail } = await service
         .from("profiles")
         .select(PROFILE_SELECT_MIN)
         .eq("email", emailValue)
         .limit(10);
       const rows = (byEmail as WelcomeProfile[] | null) ?? [];
-      profile = rows.find((row) => String(row?.id ?? "") === user.id) ?? rows[0] ?? null;
+      const preferred = pickPreferredProfileForLogin(user.id, rows);
+      if (preferred) {
+        if (!profile) {
+          profile = preferred;
+        } else if (preferred.id !== profile.id) {
+          profile = {
+            ...profile,
+            role: preferred.role ?? profile.role,
+            role_type: preferred.role_type ?? profile.role_type,
+            company_id: preferred.company_id ?? profile.company_id,
+          };
+        }
+      }
     }
 
     const meta = (user.user_metadata ?? {}) as Record<string, unknown>;

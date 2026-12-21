@@ -143,7 +143,7 @@ export async function resolveEntrepriseOverviewAccess(): Promise<EntrepriseOverv
         .from("org_memberships")
         .select("org_id, role")
         .eq("user_id", user.id)
-        .in("role", ["admin", "manager"])
+        .in("role", ["admin", "manager", "admin_hr", "rh", "entreprise", "owner"])
         .limit(1)
         .maybeSingle();
       if (!membership?.org_id) {

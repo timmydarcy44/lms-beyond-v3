@@ -4,10 +4,15 @@ import { ArrowRight, BookOpen, BriefcaseBusiness, HeartPulse, Sparkles } from "l
 import type { ComponentType } from "react";
 import {
   collectProfileRoleKeys,
+  pickPreferredProfileForLogin,
   resolveDashboardSpaces,
   type DashboardSpace,
 } from "@/lib/auth/dashboard-routing";
 import { resolveDestinationFromProfile } from "@/lib/auth/post-login-redirect";
+import {
+  isCollaboratorLoginDestination,
+  pickPostLoginDestination,
+} from "@/lib/auth/pick-post-login-destination";
 import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/auth/session";
 import { headers } from "next/headers";
@@ -42,14 +47,26 @@ export default async function DashboardPage() {
     .maybeSingle();
 
   let profile = (byId as ProfileAccessRow | null) ?? null;
-  if (!profile && session.email) {
+  if (session.email) {
     const { data: byEmail } = await service
       .from("profiles")
       .select(profileSelect)
       .eq("email", session.email)
       .limit(10);
     const rows = (byEmail as ProfileAccessRow[] | null) ?? [];
-    profile = rows.find((row) => row.id === session.id) ?? rows[0] ?? null;
+    const preferred = pickPreferredProfileForLogin(session.id, rows);
+    if (preferred) {
+      if (!profile) {
+        profile = preferred;
+      } else if (preferred.id !== profile.id) {
+        profile = {
+          ...profile,
+          role: preferred.role ?? profile.role,
+          role_type: preferred.role_type ?? profile.role_type,
+          company_id: preferred.company_id ?? profile.company_id,
+        };
+      }
+    }
   }
 
   const roleKeys = collectProfileRoleKeys(profile);
@@ -70,7 +87,12 @@ export default async function DashboardPage() {
     profile ? { ...profile, email: profile.email ?? session.email } : session.email ? { email: session.email } : null,
     listedSuperAdmin,
   );
-  if (!isDemoOnly && roleDestination && (clubPartenaireEnabled || !isClubPartenaireHref(roleDestination))) {
+  if (
+    !isDemoOnly &&
+    roleDestination &&
+    !isCollaboratorLoginDestination(roleDestination) &&
+    (clubPartenaireEnabled || !isClubPartenaireHref(roleDestination))
+  ) {
     redirect(roleDestination);
   }
 
@@ -85,6 +107,14 @@ export default async function DashboardPage() {
     const visibleSpaces = clubPartenaireEnabled
       ? spaces
       : spaces.filter((space) => !isClubPartenaireHref(space.href));
+    const destination = pickPostLoginDestination({
+      roleDestination,
+      hrefs: visibleSpaces.map((space) => space.href),
+      isSuperAdmin: listedSuperAdmin,
+    });
+    if (destination) {
+      redirect(destination);
+    }
     if (visibleSpaces.length === 1) {
       redirect(visibleSpaces[0].href);
     }

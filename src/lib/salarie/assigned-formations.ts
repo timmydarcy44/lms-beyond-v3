@@ -168,7 +168,7 @@ export async function listSalarieAssignedFormations(
       builder_snapshot?: unknown;
     };
     const status = String(row.status ?? "").toLowerCase();
-    if (status === "draft" || status === "archived" || status === "deleted") continue;
+    if (status === "archived" || status === "deleted") continue;
     out.push({
       id: row.id,
       title: String(row.title ?? "Formation").trim() || "Formation",

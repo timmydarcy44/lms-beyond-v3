@@ -208,7 +208,8 @@ export async function generateSpeech(
  */
 export async function extractTextWithVision(
   imageBuffer: Buffer,
-  mimeType: string = "image/jpeg"
+  mimeType: string = "image/jpeg",
+  options?: { prompt?: string; maxTokens?: number },
 ): Promise<string | null> {
   const client = getOpenAIClient();
   if (!client) {
@@ -220,6 +221,9 @@ export async function extractTextWithVision(
     // Convertir le buffer en base64
     const base64Image = imageBuffer.toString("base64");
     const dataUrl = `data:${mimeType};base64,${base64Image}`;
+    const prompt =
+      options?.prompt ||
+      "Extrais tout le texte visible dans cette image ou ce document. Retourne uniquement le texte extrait, sans commentaires ni explications. Préserve la structure et les sauts de ligne du texte original.";
 
     const response = await client.chat.completions.create({
       model: "gpt-4o", // gpt-4o supporte les images
@@ -229,7 +233,7 @@ export async function extractTextWithVision(
           content: [
             {
               type: "text",
-              text: "Extrais tout le texte visible dans cette image ou ce document. Retourne uniquement le texte extrait, sans commentaires ni explications. Préserve la structure et les sauts de ligne du texte original.",
+              text: prompt,
             },
             {
               type: "image_url",
@@ -240,7 +244,7 @@ export async function extractTextWithVision(
           ],
         },
       ],
-      max_tokens: 4000,
+      max_tokens: options?.maxTokens || 4000,
     });
 
     const extractedText = response.choices[0]?.message?.content;

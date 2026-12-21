@@ -21,5 +21,5 @@ export function sanitizeInterviewTextForAi(text: string) {
       if (/manager|responsable/i.test(prefix)) return `${prefix}: le manager`;
       return line;
     })
-    .slice(0, 20_000);
+    .slice(0, 40_000);
 }

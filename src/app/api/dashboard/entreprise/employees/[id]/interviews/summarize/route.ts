@@ -27,6 +27,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   const prompt = `Tu rédiges la synthèse d'un entretien RH déjà tenu. Tutoiement interdit : registre professionnel, vouvoiement si besoin.
 N'invente aucun score de test, aucun résultat DISC/IDMC/soft skills, aucune décision qui n'est pas dans les notes.
+Si les notes contiennent une grille d'évaluation (critères, notes, cases cochées), tu dois la relire : citer les écarts et les points forts, et en faire le fil des faits et des prochaines étapes. N'invente aucune note absente de la grille.
 Titre : ${body?.title || "Entretien"}
 Ce que dit la RH :
 ${hr || "—"}

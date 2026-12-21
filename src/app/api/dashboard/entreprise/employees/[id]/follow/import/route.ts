@@ -10,6 +10,7 @@ import {
   rememberDemoFollowImport,
   type DemoFollowItem,
 } from "@/lib/entreprise/follow-demo-store";
+import { INTERVIEW_EXTRACT_PROMPT, normalizeInterviewExtract } from "@/lib/entreprise/interview-cr-extract";
 import { sanitizeInterviewTextForAi } from "@/lib/entreprise/follow-progress";
 import { loadEmployeeTestResults } from "@/lib/entreprise/employee-profile-diagnostics";
 import { buildLeanFollowContext, leanContextPromptBlock } from "@/lib/entreprise/follow-lean-context";
@@ -23,24 +24,6 @@ import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-
-const EXTRACT_PROMPT = `Tu extrais un compte rendu d'entretien RH déjà réalisé, pour reconstruire le suivi et le plan d'action lean.
-N'invente jamais un champ : si tu ne le trouves pas, mets null ou [].
-Ne recopie jamais d'email, de téléphone ou d'adresse.
-Ne propose JAMAIS de recréer, modifier ou remplacer un test DISC, IDMC ou soft skills : ces résultats existent déjà et doivent seulement orienter le plan.
-Types possibles : entretien_professionnel, entretien_parcours, entretien_annuel, point_etape.
-Extrais les décisions : objectifs, missions / actions, besoins de formation, alignés sur les écarts des tests fournis.
-JSON :
-{
-  "type": string|null,
-  "date": "YYYY-MM-DD"|null,
-  "manager_name": string|null,
-  "wishes": string|null,
-  "signed": boolean|null,
-  "objectives": [{"title": string, "metric": string|null, "target": number|null}],
-  "missions": [{"title": string, "description": string|null}],
-  "training_needs": [{"title": string}]
-}`;
 
 const DOC_TYPES = [
   "entretien_annuel",
@@ -136,12 +119,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         : null;
     const lean = buildLeanFollowContext(tests, { title: "plan d'action issu de l'entretien" });
     const extracted = await generateJSON(
-      `Compte rendu (anonymisé) :\n${sanitized}\n\n${leanContextPromptBlock(lean)}`,
+      `Compte rendu (anonymisé) :\n${sanitized}\n\n${leanContextPromptBlock(lean)}\n\nSi une grille d'évaluation (tableau de critères / notes / cases cochées) est présente, transcris-la et fonde le plan d'action sur ses écarts. N'invente aucune note.`,
       undefined,
-      EXTRACT_PROMPT,
+      INTERVIEW_EXTRACT_PROMPT,
     );
     if (!extracted) return NextResponse.json({ error: "Analyse indisponible pour le moment." }, { status: 503 });
-    const parsed = normalizeExtract(extracted);
+    const parsed = normalizeInterviewExtract(extracted);
     let periodYears = 4;
     if (!virtual) {
       const { data: org } = await service
@@ -156,12 +139,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       lastProfessionalDate: parsed.date,
       periodYears,
     });
-    return NextResponse.json({ extracted: parsed, nextLegal, text: raw.slice(0, 20_000) });
+    return NextResponse.json({ extracted: parsed, nextLegal, text: raw.slice(0, 40_000) });
   }
 
   if (payload.action !== "commit") return NextResponse.json({ error: "Action inconnue" }, { status: 400 });
 
-  const extracted = normalizeExtract(payload.extracted);
+  const extracted = normalizeInterviewExtract(payload.extracted);
   const createItems = Array.isArray(payload.create_items) ? payload.create_items.map(String) : [];
   const docType = extracted.type || "entretien_importe";
   const date = extracted.date || new Date().toISOString().slice(0, 10);
@@ -204,6 +187,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         participants: extracted.manager_name || "",
         extra_notes: extracted.wishes || "",
         signed_name: extracted.signed ? "Oui" : "",
+        evaluation_grid: extracted.evaluation_grid,
+        grid_insights: extracted.grid_insights,
       }),
     };
     const items: DemoFollowItem[] = [];
@@ -286,6 +271,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         participants: extracted.manager_name || "",
         extra_notes: extracted.wishes || "",
         signed_name: extracted.signed ? "Oui" : "",
+        evaluation_grid: extracted.evaluation_grid,
+        grid_insights: extracted.grid_insights,
       }),
     })
     .select("id")
@@ -359,40 +346,4 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   const nextDue = extracted.date ? addYearsIso(extracted.date, 4) : null;
   return NextResponse.json({ ok: true, documentId: doc.id, nextDue });
-}
-
-function normalizeExtract(raw: unknown) {
-  const row = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const list = (value: unknown, keys: string[]) =>
-    Array.isArray(value)
-      ? value
-          .map((item) => {
-            if (!item || typeof item !== "object") return null;
-            const obj = item as Record<string, unknown>;
-            const title = String(obj.title ?? obj.name ?? "").trim();
-            if (!title) return null;
-            const out: Record<string, unknown> = { title };
-            for (const key of keys) {
-              if (key === "title") continue;
-              const v = obj[key];
-              out[key] = v == null || v === "" ? null : v;
-            }
-            return out;
-          })
-          .filter(Boolean)
-      : [];
-  return {
-    type: row.type ? String(row.type) : null,
-    date: row.date ? String(row.date).slice(0, 10) : null,
-    manager_name: row.manager_name ? String(row.manager_name) : null,
-    wishes: row.wishes ? String(row.wishes) : null,
-    signed: typeof row.signed === "boolean" ? row.signed : null,
-    objectives: list(row.objectives, ["title", "metric", "target"]) as Array<{
-      title: string;
-      metric: string | null;
-      target: number | null;
-    }>,
-    missions: list(row.missions, ["title", "description"]) as Array<{ title: string; description: string | null }>,
-    training_needs: list(row.training_needs, ["title"]) as Array<{ title: string }>,
-  };
 }

@@ -10,6 +10,14 @@ type Extracted = {
   manager_name: string | null;
   wishes: string | null;
   signed: boolean | null;
+  evaluation_grid?: Array<{
+    criterion: string;
+    score?: string | null;
+    scale?: string | null;
+    comment?: string | null;
+    level?: "strength" | "ok" | "gap" | null;
+  }>;
+  grid_insights?: { strengths?: string[]; gaps?: string[]; summary?: string | null };
   objectives: Array<{ title: string; metric?: string | null; target?: number | null }>;
   missions: Array<{ title: string; description?: string | null }>;
   training_needs: Array<{ title: string }>;
@@ -162,7 +170,9 @@ export function ImportInterviewModal({
                   {file ? file.name : "PDF, Word, image ou texte"}
                 </p>
                 <p className="mt-1 text-sm text-[#6B7185]">
-                  {file ? `${Math.round(file.size / 1024)} Ko · cliquez pour changer` : "Glissez-déposez ou cliquez · 8 Mo max"}
+                  {file
+                    ? `${Math.round(file.size / 1024)} Ko · cliquez pour changer`
+                    : "Glissez-déposez ou cliquez · 8 Mo max · grilles d’évaluation lues"}
                 </p>
               </button>
             ) : (
@@ -207,6 +217,40 @@ export function ImportInterviewModal({
                 Importez un compte rendu déjà réalisé, puis cliquez sur Analyser.
               </p>
             )}
+            {extracted?.evaluation_grid && extracted.evaluation_grid.length > 0 ? (
+              <div className="mt-4 rounded-2xl border border-[#E7E6E1] bg-[#FBFBF8] p-3">
+                <p className="text-sm font-extrabold text-[#0B0F1E]">Grille d&apos;évaluation</p>
+                {extracted.grid_insights?.summary ? (
+                  <p className="mt-1 text-sm text-[#3D4456]">{extracted.grid_insights.summary}</p>
+                ) : null}
+                <ul className="mt-2 space-y-1.5 text-sm">
+                  {extracted.evaluation_grid.map((row) => (
+                    <li key={row.criterion} className="flex justify-between gap-3">
+                      <span className="text-[#0B0F1E]">
+                        {row.criterion}
+                        {row.comment ? <span className="block text-xs text-[#6B7185]">{row.comment}</span> : null}
+                      </span>
+                      <span
+                        className={
+                          row.level === "gap"
+                            ? "shrink-0 font-semibold text-[#B42318]"
+                            : row.level === "strength"
+                              ? "shrink-0 font-semibold text-[#1E8E4E]"
+                              : "shrink-0 font-semibold text-[#0B0F1E]"
+                        }
+                      >
+                        {row.score || "—"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {extracted.grid_insights?.gaps?.length ? (
+                  <p className="mt-2 text-xs text-[#6B7185]">
+                    Écarts retenus pour le plan : {extracted.grid_insights.gaps.join(" · ")}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             {extracted ? (
               <div className="mt-4 space-y-2">
                 <p className="text-sm font-extrabold">Plan d&apos;action à suivre</p>

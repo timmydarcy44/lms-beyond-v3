@@ -442,7 +442,7 @@ export function DeclareSkillFlow() {
               : null;
         setSoftError(
           apiError ||
-            `Preuve non analysée (${proofRes.status}). Ta déclaration est enregistrée — tu pourras compléter.`,
+            `Preuve non analysée (${proofRes.status}). Votre déclaration est enregistrée — vous pourrez compléter.`,
         );
         // Déclaration déjà sauvée : on laisse accéder à la liste
         setTimeout(() => {
@@ -466,17 +466,17 @@ export function DeclareSkillFlow() {
       : step === 2
         ? "Quelle compétence ?"
         : step === 3 || step === 4
-          ? displayLabel || "Ta compétence"
+          ? displayLabel || "Votre compétence"
           : "";
 
   const stepSubtitle =
     step === 1
-      ? "Dis-nous quel type de compétence tu veux déclarer."
+      ? "Dites-nous quel type de compétence vous voulez déclarer."
       : step === 2
-        ? "Écris-la avec tes mots, on s'occupe de la retrouver."
+        ? "Écrivez-la avec vos mots, on s'occupe de la retrouver."
         : step === 3
-          ? "Choisis le niveau qui te ressemble le plus aujourd'hui."
-          : "Une preuve rend ta compétence plus crédible. Elle reste facultative.";
+          ? "Choisissez le niveau qui vous ressemble le plus aujourd'hui."
+          : "Une preuve rend votre compétence plus crédible. Elle reste facultative.";
 
   return (
     <div className="mx-auto w-full max-w-[1040px] pb-20 pt-1">
@@ -551,7 +551,7 @@ export function DeclareSkillFlow() {
                     {
                       id: "hard" as const,
                       title: "Compétence métier",
-                      desc: "Un savoir-faire lié à ton métier, ta formation ou tes projets.",
+                      desc: "Un savoir-faire lié à votre métier, votre formation ou vos projets.",
                       Icon: Briefcase,
                     },
                     {
@@ -592,7 +592,7 @@ export function DeclareSkillFlow() {
               <div className="space-y-6">
                 <div>
                   <label htmlFor="declare-raw" className="text-[13px] font-medium text-white">
-                    Ta compétence, avec tes mots
+                    Votre compétence, avec vos mots
                   </label>
                   <div className="relative mt-2">
                     <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/30" />
@@ -670,7 +670,7 @@ export function DeclareSkillFlow() {
                       On ne l&apos;a pas encore dans notre liste…
                     </p>
                     <p className="mt-1 text-[13px] text-white/50">
-                      Pas de souci : tu peux déclarer exactement ce que tu as vécu (ex. accueil en restaurant).
+                      Pas de souci : vous pouvez déclarer exactement ce que vous avez vécu (ex. accueil en restaurant).
                       On classera ça ensuite.
                     </p>
                     <button type="button" className={cn(primaryBtn, "mt-4")} onClick={keepRawWords}>
@@ -720,7 +720,7 @@ export function DeclareSkillFlow() {
                 {frequent.length > 0 ? (
                   <div>
                     <p className="text-[13px] font-medium text-white">
-                      Compétences fréquentes dans ta formation
+                      Compétences fréquentes dans votre formation
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {frequent.map((f) => (
@@ -758,7 +758,7 @@ export function DeclareSkillFlow() {
             {step === 3 && (
               <div className="space-y-8">
                 <div>
-                  <p className="text-[16px] font-semibold text-white">Quel est ton niveau ?</p>
+                  <p className="text-[16px] font-semibold text-white">Quel est votre niveau ?</p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {DECLARE_LEVELS.map((l) => {
                       const selected = level === l.id;
@@ -782,13 +782,13 @@ export function DeclareSkillFlow() {
                     })}
                   </div>
                   <p className="mt-3 text-[12px] text-white/40">
-                    Pas de bonne ou mauvaise réponse. Tu pourras la modifier plus tard.
+                    Pas de bonne ou mauvaise réponse. Vous pourrez la modifier plus tard.
                   </p>
                 </div>
 
                 <div>
                   <p className="text-[14px] font-semibold text-white">
-                    Où l&apos;as-tu pratiquée ? <span className="font-normal text-white/40">· facultatif</span>
+                    Où l&apos;avez-vous pratiquée ? <span className="font-normal text-white/40">· facultatif</span>
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {DECLARE_CONTEXTS.map((c) => {
@@ -935,11 +935,11 @@ export function DeclareSkillFlow() {
           <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
             <div className="rounded-2xl border p-5" style={{ background: C.card, borderColor: C.border }}>
               <p className="border-b pb-3 text-[14px] font-semibold text-white" style={{ borderColor: C.border }}>
-                Ta déclaration
+                Votre déclaration
               </p>
               <RecapRow label="Type" value={kindLabel} />
               <RecapRow label="Compétence" value={skill?.label ?? null} />
-              <RecapRow label="Tes mots" value={rawLabel.trim() || null} />
+              <RecapRow label="Vos mots" value={rawLabel.trim() || null} />
               <RecapRow label="Niveau" value={declareLevelLabel(level)} />
               <RecapRow label="Pratiquée" value={declareContextLabel(context)} />
               <RecapRow
@@ -960,8 +960,8 @@ export function DeclareSkillFlow() {
               <span aria-hidden>💡</span>
               <p>
                 {step === 2
-                  ? "Tu n’es pas limité au catalogue. Si on ne trouve pas, tu continues avec tes mots : ta déclaration reste visible, on la classera ensuite."
-                  : "Byound lit ta preuve. « Prouvée » seulement si le contenu démontre vraiment la compétence — un PDF n’importe quoi est refusé."}
+                  ? "Vous n’êtes pas limité au catalogue. Si on ne trouve pas, vous continuez avec vos mots : votre déclaration reste visible, on la classera ensuite."
+                  : "Byound lit votre preuve. « Prouvée » seulement si le contenu démontre vraiment la compétence — un PDF n’importe quoi est refusé."}
               </p>
             </div>
           </aside>
@@ -1045,7 +1045,7 @@ function CatalogBrowser({
         <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           {!catalog ? (
             <p className="text-[13px] text-white/45">
-              Le catalogue n&apos;est pas disponible pour l&apos;instant. Tu peux garder tes mots à l&apos;étape précédente.
+              Le catalogue n&apos;est pas disponible pour l&apos;instant. Vous pouvez garder vos mots à l&apos;étape précédente.
             </p>
           ) : kind === "soft" ? (
             soft.length === 0 ? (

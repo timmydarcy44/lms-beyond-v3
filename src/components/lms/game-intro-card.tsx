@@ -66,14 +66,14 @@ export function GameIntroCard({
   const character = meta?.character?.name?.trim() ? meta.character : null;
   const hook =
     meta?.hook?.trim() ||
-    "Tu vas mettre en pratique ce que tu viens de voir. Chaque situation te demande un choix.";
+    "Vous allez mettre en pratique ce que vous venez de voir. Chaque situation vous demande un choix.";
   const opening = meta?.opening?.trim() || hook;
   const cover = meta?.cover_url?.trim() || "";
   const attempts =
     meta?.max_attempts && meta.max_attempts > 0
       ? `${meta.max_attempts} essai${meta.max_attempts > 1 ? "s" : ""}`
       : "Libre";
-  const attemptHint = meta?.max_attempts && meta.max_attempts > 0 ? "essais possibles" : "tu peux recommencer";
+  const attemptHint = meta?.max_attempts && meta.max_attempts > 0 ? "essais possibles" : "vous pouvez recommencer";
 
   return (
     <LmsScreen>

@@ -773,7 +773,7 @@ function AddFollowModal({
         <textarea
           value={why}
           onChange={(e) => setWhy(e.target.value)}
-          placeholder="Pourquoi, selon toi (visible par le collaborateur)"
+          placeholder="Pourquoi, selon vous (visible par le collaborateur)"
           className="mt-3 w-full rounded-2xl border border-[#E7E6E1] px-3 py-2 text-sm"
           rows={2}
         />

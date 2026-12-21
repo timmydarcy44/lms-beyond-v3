@@ -102,7 +102,7 @@ export function SoftSkillsTest() {
               </ResponsiveContainer>
             </div>
             <p className="text-sm text-[#9CA3AF]">
-              Ton profil révèle un leadership collaboratif avec une forte résilience. Tu communiques clairement tout en
+              Votre profil révèle un leadership collaboratif avec une forte résilience. Vous communiquez clairement tout en
               gardant un esprit critique affûté.
             </p>
             <a

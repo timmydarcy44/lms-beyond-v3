@@ -343,7 +343,7 @@ export function MonEntrepriseClient() {
       {selected.instructions ? (
         <div className="mt-4">
           <p className="text-xs font-semibold" style={{ color: C.tertiary }}>
-            Ce qu’on attend de toi
+            Ce qu’on attend de vous
           </p>
           <p className="mt-1 text-sm leading-relaxed" style={{ color: C.secondary }}>
             {selected.instructions}
@@ -385,7 +385,7 @@ export function MonEntrepriseClient() {
               setDraftSaved(false);
             }}
             rows={5}
-            placeholder="Ce que tu as fait, en quelques lignes. Ex. : 180 entreprises listées, 64 appels, 9 rendez-vous pris…"
+            placeholder="Ce que vous avez fait, en quelques lignes. Ex. : 180 entreprises listées, 64 appels, 9 rendez-vous pris…"
             className="mt-3 w-full resize-none rounded-xl border bg-transparent p-3 text-sm text-white outline-none placeholder:text-white/25"
             style={{ borderColor: C.border, background: C.bg }}
           />
@@ -490,7 +490,7 @@ export function MonEntrepriseClient() {
             </button>
           ) : (
             <p className="text-xs" style={{ color: C.tertiary }}>
-              Ton tuteur a déjà ouvert la preuve.
+              Votre tuteur a déjà ouvert la preuve.
             </p>
           )}
         </div>
@@ -515,7 +515,7 @@ export function MonEntrepriseClient() {
           {selected.learnerNote ? (
             <div className="rounded-xl p-3" style={{ background: C.inner }}>
               <p className="text-xs font-semibold" style={{ color: C.tertiary }}>
-                Ta preuve
+                Votre preuve
               </p>
               <p className="mt-1 whitespace-pre-wrap text-sm text-white">{selected.learnerNote}</p>
             </div>
@@ -569,7 +569,7 @@ export function MonEntrepriseClient() {
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold">{tutor.shortName || tutor.name}</p>
                 <p className="text-[11px]" style={{ color: C.tertiary }}>
-                  Ton tuteur
+                  Votre tuteur
                 </p>
               </div>
               {writeHref ? (
@@ -590,7 +590,7 @@ export function MonEntrepriseClient() {
         {[
           {
             n: String(counts.todoByYou),
-            label: "À faire par toi",
+            label: "À faire par vous",
             hint: counts.todoByYou ? "Ajouter une preuve" : "Rien pour l’instant",
           },
           {

@@ -53,7 +53,7 @@ export function ChallengeReviewStep({
       <div className="rounded-[28px] border border-[#1F2850] bg-[#0E1430] p-6 sm:p-8">
         <h2 className="text-2xl font-bold tracking-tight">Relisez votre candidature.</h2>
         <p className="mt-2 text-sm text-[#9AA3BD]">
-          Filière {getCfaSpecializationLabel(specialization)}. Tu peux encore modifier avant l’envoi.
+          Filière {getCfaSpecializationLabel(specialization)}. Vous pouvez encore modifier avant l’envoi.
         </p>
 
         <div className="mt-8 space-y-4">
@@ -96,7 +96,7 @@ export function ChallengeReviewStep({
 
           <div className="rounded-[22px] border border-[#1F2850] bg-[#151C3A]/40 p-5">
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-semibold">Ton parcours</p>
+              <p className="text-sm font-semibold">Votre parcours</p>
               <button type="button" onClick={onEdit} className="text-sm font-semibold text-[#A99BFF]">
                 Modifier
               </button>

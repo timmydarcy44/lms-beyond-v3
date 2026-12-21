@@ -350,7 +350,7 @@ export function SalarieHome({ variant = "home" }: { variant?: "home" | "bilans" 
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-extrabold">Mes objectifs</h2>
-            <p className="mt-1 text-sm text-[#B5BAC6]">Ce que tu as décidé avec ton entreprise, et où tu en es.</p>
+            <p className="mt-1 text-sm text-[#B5BAC6]">Ce que vous avez décidé avec votre entreprise, et où vous en êtes.</p>
           </div>
           <Link href="/dashboard/salarie/objectifs" className="text-sm font-semibold text-[#C9C2FF]">
             Tout voir

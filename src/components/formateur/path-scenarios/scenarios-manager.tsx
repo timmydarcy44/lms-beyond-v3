@@ -666,9 +666,9 @@ export function ScenariosManager({
 
       {autoOpenBuilder ? (
         <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-4 text-sm text-cyan-100">
-          <p className="font-semibold text-cyan-50">Configure ton 1er scénario maintenant (optionnel)</p>
+          <p className="font-semibold text-cyan-50">Configurez votre 1er scénario maintenant (optionnel)</p>
           <p className="mt-1 text-cyan-100/70">
-            Tu peux enregistrer ce scénario automatiquement ou revenir plus tard depuis la page « Scénarios ».
+            Vous pouvez enregistrer ce scénario automatiquement ou revenir plus tard depuis la page « Scénarios ».
           </p>
         </div>
       ) : null}

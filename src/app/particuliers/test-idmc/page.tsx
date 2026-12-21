@@ -291,7 +291,7 @@ function ParticuliersIdmcTestInner() {
           ) : (
             <div className="space-y-4">
               <h1 className="text-3xl font-semibold tracking-tight text-black sm:text-4xl">
-                Ton profil IDMC est prêt.
+                Votre profil IDMC est prêt.
               </h1>
               <p className="text-[14px] text-black/70">
                 Score global IDMC :{" "}

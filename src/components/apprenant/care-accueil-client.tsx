@@ -240,8 +240,8 @@ export function CareAccueilClient() {
                 Besoin de souffler ou d’y voir plus clair ?
               </h1>
               <p className="mt-3 max-w-[470px] text-[14px] leading-relaxed" style={{ color: "var(--care-text-muted)" }}>
-                Des professionnels t’accompagnent sur les sujets qui pèsent ou qui bloquent. Ni ton
-                école ni ton entreprise ne savent que tu as pris rendez-vous.
+                Des professionnels vous accompagnent sur les sujets qui pèsent ou qui bloquent. Ni votre
+                école ni votre entreprise ne savent que vous avez pris rendez-vous.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {["🔒 Confidentiel", "◉ En visio ou en cabinet", "€ Tarifs sur chaque profil"].map(
@@ -314,7 +314,7 @@ export function CareAccueilClient() {
               className="order-2 text-[13px] leading-relaxed max-[899px]:order-2"
               style={{ color: "var(--care-text-secondary)" }}
             >
-              Tu as moins de 18 ans ? Parles-en à tes parents : ils pourront t’aider à réserver et
+              Vous avez moins de 18 ans ? Parlez-en à vos parents : ils pourront vous aider à réserver et
               régler la séance.
             </p>
           ) : null}
@@ -325,7 +325,7 @@ export function CareAccueilClient() {
           {/* 3.2 Sujets */}
           <section className="order-4 space-y-4">
             <h2 className="text-[20px] font-extrabold tracking-[-0.02em]" style={{ color: "var(--care-text)" }}>
-              De quoi as-tu besoin ?
+              De quoi avez-vous besoin ?
             </h2>
             <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-3">
               {CARE_LMS_SUBJECTS.map((item) => {
@@ -384,7 +384,7 @@ export function CareAccueilClient() {
               </div>
             ) : filtered.length === 0 ? (
               <p className="text-[14px]" style={{ color: "var(--care-text-secondary)" }}>
-                Aucun professionnel pour ce sujet pour le moment. Tu peux en découvrir d’autres sur{" "}
+                Aucun professionnel pour ce sujet pour le moment. Vous pouvez en découvrir d’autres sur{" "}
                 <a
                   href={directoryUrl}
                   target="_blank"
@@ -500,7 +500,7 @@ function RdvCard({ careHomeUrl, className = "" }: { careHomeUrl: string; classNa
         Mes rendez-vous
       </h3>
       <p className="mt-2 text-[13.5px] leading-relaxed" style={{ color: "var(--care-text-secondary)" }}>
-        Tes réservations, paiements et messages se trouvent dans ton espace sur byoundcare.fr.
+        Vos réservations, paiements et messages se trouvent dans votre espace sur byoundcare.fr.
       </p>
       <a
         href={careHomeUrl}
@@ -524,7 +524,7 @@ function HowItWorksCard({ className = "" }: { className?: string }) {
     },
     {
       title: "Réserve et règle en ligne",
-      text: "Toi ou tes parents. Ce que tu dis reste entre toi et le professionnel.",
+      text: "Vous ou vos parents. Ce que vous dites reste entre vous et le professionnel.",
     },
   ];
   return (
@@ -569,7 +569,7 @@ function EmergencyCard({ className = "" }: { className?: string }) {
         Si ça ne va vraiment pas
       </h3>
       <p className="mt-2 text-[13.5px] leading-relaxed" style={{ color: "var(--care-text-secondary)" }}>
-        Tu peux appeler le{" "}
+        Vous pouvez appeler le{" "}
         <a href="tel:3114" className="font-bold min-[900px]:pointer-events-none" style={{ color: "var(--care-text)" }}>
           3114
         </a>

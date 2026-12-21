@@ -232,7 +232,7 @@ export default function TestFlow({
   const validate = () => {
     if (!currentQuestion) return;
     if (!ensureAnswered(currentQuestion)) {
-      toast.error(currentQuestion.type === "text" ? "Ta réponse doit contenir au moins 3 caractères." : "Choisis une réponse avant de valider.");
+      toast.error(currentQuestion.type === "text" ? "Votre réponse doit contenir au moins 3 caractères." : "Choisis une réponse avant de valider.");
       return;
     }
     setValidated((prev) => ({ ...prev, [currentQuestion.id]: true }));
@@ -399,7 +399,7 @@ export default function TestFlow({
           ) : currentQuestion.type === "text" ? (
             <textarea
               value={localTextAnswers[currentQuestion.id] || (typeof selectedRaw === "string" ? selectedRaw : "")}
-              placeholder={currentQuestion.placeholder ?? "Ta réponse"}
+              placeholder={currentQuestion.placeholder ?? "Votre réponse"}
               onChange={(event) => handleTextChange(currentQuestion.id, event.target.value)}
             />
           ) : currentQuestion.helper ? (

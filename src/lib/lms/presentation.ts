@@ -97,11 +97,11 @@ export function synthesisLine(
     .sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
   if (mastered.length && weak) {
     const names = mastered.slice(0, 2).join(" et ");
-    return `Tu distingues bien ${names}. ${weak.label} mérite un petit retour.`;
+    return `Vous distinguez bien ${names}. ${weak.label} mérite un petit retour.`;
   }
   if (mastered.length && !weak) {
-    return `Tu maîtrises ${mastered.slice(0, 3).join(", ")}.`;
+    return `Vous maîtrisez ${mastered.slice(0, 3).join(", ")}.`;
   }
   if (weak) return `${weak.label} mérite un petit retour.`;
-  return "Chaque réponse est enregistrée. Tu peux relire le détail ci-contre.";
+  return "Chaque réponse est enregistrée. Vous pouvez relire le détail ci-contre.";
 }

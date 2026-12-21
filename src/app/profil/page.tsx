@@ -12,7 +12,7 @@ export default function ProfilPage() {
           <p className="text-xs uppercase tracking-[0.4em] text-white/50">Profil</p>
           <h1 className="text-4xl font-semibold sm:text-5xl">Identité Beyond</h1>
           <p className="max-w-2xl text-lg text-white/70">
-            Ton profil centralise tes preuves et donne accès à la synchronisation Beyond Connect.
+            Votre profil centralise vos preuves et donne accès à la synchronisation Beyond Connect.
           </p>
         </div>
       </section>

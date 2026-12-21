@@ -285,7 +285,7 @@ export function LearnerCompetencesV2() {
                       <p className="truncate font-semibold">{r.pending ? r.raw : r.name}</p>
                       {r.showRaw && !r.pending ? (
                         <p className="text-xs" style={{ color: C.tertiary }}>
-                          Tes mots : {r.raw}
+                          Vos mots : {r.raw}
                         </p>
                       ) : null}
                       {r.pending ? (

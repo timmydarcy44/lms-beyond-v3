@@ -101,7 +101,7 @@ export function LearnerParcoursV2() {
             {data.resume ? "Reprendre où vous vous êtes arrêté·e" : "Commencer"}
           </p>
           <h2 className="mt-2 text-2xl font-extrabold">
-            {data.resume?.title || "Ton premier module"}
+            {data.resume?.title || "Votre premier module"}
           </h2>
           {data.resume ? (
             <p className="mt-2 text-sm" style={{ color: C.secondary }}>

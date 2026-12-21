@@ -131,7 +131,7 @@ function channelOf(action: string, approach: string): TodayChannel {
 export async function loadTodayHome(user: { email?: string | null; user_metadata?: Record<string, unknown> }): Promise<TodayHome> {
   const email = canonicalStaffOwnerEmail(text(user.email));
   const metaName = text(user.user_metadata?.full_name) || text(user.user_metadata?.name);
-  const firstName = (metaName || email.split("@")[0] || "toi").split(/[\s.]+/)[0] || "toi";
+  const firstName = (metaName || email.split("@")[0] || "").split(/[\s.]+/)[0] || "";
   const db = getServiceRoleClient();
   const todayKey = parisTodayKey();
   const tomorrowKey = addCalendarDaysKey(todayKey, 1);

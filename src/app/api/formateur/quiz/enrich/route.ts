@@ -63,7 +63,7 @@ export async function POST(request: Request) {
         role: "system",
         content: `Tu complètes des questions de quiz déjà écrites. Tu ne réécris pas l'énoncé.
 Retourne {"items":[{"index":0,"explication":"...","concept":"nom de la notion"}]}.
-L'explication fait 2 ou 3 phrases, tutoiement, situation concrète. La notion est un nom court.
+L'explication fait 2 ou 3 phrases, vouvoiement, situation concrète. La notion est un nom court.
 Ne remplis un champ que s'il est demandé.`,
       },
       { role: "user", content: JSON.stringify({ items: missing }) },

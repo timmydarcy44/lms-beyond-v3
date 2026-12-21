@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
         orgId: settings.org_id,
         userId: person.id,
         email: person.email,
-        firstName: person.first_name || "toi",
+        firstName: person.first_name || "",
       });
       if (launch && "success" in launch && launch.success) launched += 1;
 
@@ -96,7 +96,7 @@ export async function GET(request: NextRequest) {
           orgId: settings.org_id,
           userId: person.id,
           email: person.email,
-          firstName: person.first_name || "toi",
+          firstName: person.first_name || "",
           week: window.week,
           expiresAt: friday.toISOString(),
         });

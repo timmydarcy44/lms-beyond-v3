@@ -20,7 +20,7 @@ export default function DashboardApprenantResultsPage() {
         <h1 className={APPRENANT_PAGE_TITLE}>Suivi de progression & validations</h1>
         <p className={APPRENANT_PAGE_LEAD}>
           Parcours e-learning sur cette plateforme, suivi LMS et certifications depuis Beyond Connect —
-          alignés avec ce que ton établissement consulte sur ta fiche.
+          alignés avec ce que votre établissement consulte sur votre fiche.
         </p>
       </section>
 
@@ -43,8 +43,8 @@ export default function DashboardApprenantResultsPage() {
       </section>
 
       <section className={APPRENANT_CARD_NOTE}>
-        Les liens externes s’ouvrent sur Beyond Connect ou le catalogue Byound selon ta configuration. En cas
-        d’anomalie, contacte ta direction ou le support Byound.
+        Les liens externes s’ouvrent sur Beyond Connect ou le catalogue Byound selon votre configuration. En cas
+        d’anomalie, contactez votre direction ou le support Byound.
       </section>
     </div>
   );

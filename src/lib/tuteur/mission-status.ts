@@ -33,7 +33,7 @@ export function learnerMissionLabel(
   opts?: { dueDate?: string | null; started?: boolean },
 ): LearnerMissionLabel {
   if (status === "submitted") {
-    return { key: status, label: "Chez ton tuteur", color: "blue" };
+    return { key: status, label: "Chez votre tuteur", color: "blue" };
   }
   if (status === "changes_requested") {
     return { key: status, label: "À reprendre", color: "amber" };

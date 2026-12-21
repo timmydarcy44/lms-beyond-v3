@@ -45,7 +45,7 @@ type DB = SupabaseClient;
 
 function firstNameFromProfile(row: { first_name?: string | null } | null): string {
   const raw = String(row?.first_name ?? "").trim();
-  return raw || "toi";
+  return raw || "";
 }
 
 function daysSince(iso: string): number {
@@ -135,31 +135,31 @@ export function enrichCoachMemoryWithMatching(
 }
 
 export function buildCoachGreeting(memory: CoachMemory, skillToday: string): string {
-  const name = memory.firstName === "toi" ? "" : ` ${memory.firstName}`;
+  const name = memory.firstName ? ` ${memory.firstName}` : "";
   const last = memory.lastMission;
 
   if (!last) {
-    return `Bonjour${name}.\n\nJe suis ravi de t'accompagner. Aujourd'hui, j'ai préparé une mission sur ${skillToday} — c'est un excellent point de départ pour progresser.`;
+    return `Bonjour${name}.\n\nJe suis ravi de vous accompagner. Aujourd'hui, j'ai préparé une mission sur ${skillToday} — c'est un excellent point de départ pour progresser.`;
   }
 
   const when = relativeDayLabel(last.completedAt);
   const success =
     last.strengths[0] ??
-    (last.summary ? last.summary.slice(0, 80) : `ta mission ${last.title}`);
+    (last.summary ? last.summary.slice(0, 80) : `votre mission ${last.title}`);
 
   if (memory.avoidedSkills.includes(skillToday)) {
-    return `Bonjour${name}.\n\nJ'ai remarqué que tu évites souvent les situations de ${skillToday}. Je pense que c'est justement là que tu peux énormément progresser — j'ai donc préparé quelque chose d'adapté pour toi aujourd'hui.`;
+    return `Bonjour${name}.\n\nJ'ai remarqué que vous évitez souvent les situations de ${skillToday}. Je pense que c'est justement là que vous pouvez énormément progresser — j'ai donc préparé quelque chose d'adapté pour vous aujourd'hui.`;
   }
 
   if (last.skill.toLowerCase() === skillToday.toLowerCase()) {
-    return `Bonjour${name}.\n\n${when.charAt(0).toUpperCase() + when.slice(1)}, tu as très bien réussi ta mission ${last.skill}. Aujourd'hui j'aimerais te proposer quelque chose d'un peu plus difficile sur cette même compétence.`;
+    return `Bonjour${name}.\n\n${when.charAt(0).toUpperCase() + when.slice(1)}, vous avez très bien réussi votre mission ${last.skill}. Aujourd'hui j'aimerais vous proposer quelque chose d'un peu plus difficile sur cette même compétence.`;
   }
 
   if (memory.strongSkills.some((s) => s.toLowerCase() === skillToday.toLowerCase())) {
-    return `Bonjour${name}.\n\nJe retrouve la même dynamique que lors de tes missions en ${skillToday}. Continuons sur cette lancée — j'ai une nouvelle situation pour toi.`;
+    return `Bonjour${name}.\n\nJe retrouve la même dynamique que lors de vos missions en ${skillToday}. Continuons sur cette lancée — j'ai une nouvelle situation pour vous.`;
   }
 
-  return `Bonjour${name}.\n\n${when.charAt(0).toUpperCase() + when.slice(1)}, ${success}. Aujourd'hui j'ai préparé une mission sur ${skillToday} pour poursuivre ta progression.`;
+  return `Bonjour${name}.\n\n${when.charAt(0).toUpperCase() + when.slice(1)}, ${success}. Aujourd'hui j'ai préparé une mission sur ${skillToday} pour poursuivre votre progression.`;
 }
 
 export function buildDailyMissionPreview(

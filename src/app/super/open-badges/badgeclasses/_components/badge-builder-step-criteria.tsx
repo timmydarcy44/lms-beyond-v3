@@ -253,7 +253,7 @@ export function BadgeBuilderStepCriteria({
           <h2 className="text-lg font-semibold">Critères</h2>
           <p className="mt-1 text-sm text-[#8C94B2]">
             {courseId
-              ? "La formation déduit les compétences. Les compétences rédigent ces critères. Tu peux les modifier."
+              ? "La formation déduit les compétences. Les compétences rédigent ces critères. Vous pouvez les modifier."
               : "Le titre est publié sur le badge. L'attendu reste pour l'expert."}
           </p>
           {proposal === "short" ? (

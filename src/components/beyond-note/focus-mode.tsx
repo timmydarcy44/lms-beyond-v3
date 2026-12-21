@@ -106,7 +106,7 @@ export function FocusMode({ text, onClose }: FocusModeProps) {
         ) : isComplete ? (
           <div className={`transition-opacity duration-200 ${isVisible ? "opacity-100" : "opacity-0"}`}>
             <p className="text-2xl sm:text-3xl leading-relaxed mb-6">
-              Bravo, tu as lu tout le cours !
+              Bravo, vous avez lu tout le cours !
             </p>
             <Button
               onClick={onClose}

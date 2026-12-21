@@ -355,7 +355,7 @@ export function AiAssistant({ hideLauncher = false }: { hideLauncher?: boolean }
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ta demande CRM…"
+              placeholder="Votre demande CRM…"
               disabled={loading}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {

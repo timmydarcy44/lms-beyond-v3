@@ -143,7 +143,7 @@ export function ObjectifDetailPage() {
         <Link href="/dashboard/salarie/objectifs" className="text-sm font-semibold text-white/45">
           ‹ Mes objectifs
         </Link>
-        <p className="mt-4 text-sm text-white/70">{missing}. Cet objectif n&apos;est pas disponible dans ton espace.</p>
+        <p className="mt-4 text-sm text-white/70">{missing}. Cet objectif n&apos;est pas disponible dans votre espace.</p>
       </div>
     );
   }
@@ -172,7 +172,7 @@ export function ObjectifDetailPage() {
           </div>
           <h1 className="mt-3 text-3xl font-extrabold text-white">{item.title}</h1>
           <p className="mt-2 text-sm text-white/45">
-            Décidé avec {item.manager_name || "ton manager"}
+            Décidé avec {item.manager_name || "votre manager"}
             {item.decided_at ? ` le ${new Date(item.decided_at).toLocaleDateString("fr-FR")}` : ""} · point tous les{" "}
             {item.checkpoint_months === 3 ? "trimestres" : "mois"}
           </p>
@@ -217,7 +217,7 @@ export function ObjectifDetailPage() {
         </section>
       ) : (
         <section className="mt-6 rounded-[24px] border border-[#1C2443] bg-[#0F1428] p-5 text-sm text-white/55">
-          Objectif sans mesure : à préciser avec ton manager.
+          Objectif sans mesure : à préciser avec votre manager.
         </section>
       )}
 
@@ -232,7 +232,7 @@ export function ObjectifDetailPage() {
           </dl>
           {item.manager_why ? (
             <div className="mt-4 rounded-2xl bg-[#151C3A] px-4 py-3 text-sm text-white/70">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-white/35">Pourquoi, selon {item.manager_name || "ton manager"}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-white/35">Pourquoi, selon {item.manager_name || "votre manager"}</p>
               <p className="mt-1">« {item.manager_why} »</p>
             </div>
           ) : null}
@@ -255,7 +255,7 @@ export function ObjectifDetailPage() {
             value={comment}
             onChange={(event) => setComment(event.target.value)}
             rows={3}
-            placeholder="Ce que tu as fait ce mois — facultatif"
+            placeholder="Ce que vous avez fait ce mois — facultatif"
             className="mt-3 w-full rounded-2xl border border-[#1C2443] bg-[#151C3A] px-3 py-2 text-sm text-white"
           />
           <div className="mt-3 flex flex-wrap gap-2">
@@ -291,7 +291,7 @@ export function ObjectifDetailPage() {
           </Link>
         </section>
         <section className="rounded-[24px] border border-[#1C2443] bg-[#0F1428] p-5">
-          <h2 className="text-lg font-extrabold text-white">Échanges avec {item.manager_name || "ton manager"}</h2>
+          <h2 className="text-lg font-extrabold text-white">Échanges avec {item.manager_name || "votre manager"}</h2>
           <ul className="mt-3 space-y-3">
             {thread.map((entry) => (
               <li key={entry.id} className="rounded-2xl bg-[#151C3A] px-3 py-2 text-sm">

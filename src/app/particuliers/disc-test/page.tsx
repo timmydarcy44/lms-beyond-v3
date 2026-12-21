@@ -47,7 +47,7 @@ function ParticuliersDiscTestInner() {
       if (!supabase) throw new Error("Supabase non configuré.");
       const { data: userData, error: userError } = await supabase.auth.getUser();
       if (userError || !userData?.user?.id) {
-        window.alert("Connecte-toi pour sauvegarder tes résultats.");
+        window.alert("Connectez-vous pour sauvegarder vos résultats.");
         return;
       }
       const userId = userData.user.id;

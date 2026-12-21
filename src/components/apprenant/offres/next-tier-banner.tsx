@@ -11,7 +11,7 @@ export function NextTierBanner({ tier }: { tier: NextTierDto | null }) {
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-bold leading-snug text-[#F2F4FA]">
           Prouve {tier.count} compétence{tier.count > 1 ? "s" : ""} de plus pour dépasser {tier.palier} %{" "}
-          sur ton meilleur match
+          sur votre meilleur match
         </p>
         <p className="mt-0.5 truncate text-[12px] text-[#C9C2FF]">
           {tier.title}

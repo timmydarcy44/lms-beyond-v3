@@ -114,7 +114,7 @@ export function QuizResults({
         }
       } catch {
         if (!ignore) {
-          setStrengths(["Tu as terminé l’ensemble du quiz.", "Tes réponses sont enregistrées pour le suivi pédagogique."]);
+          setStrengths(["Vous avez terminé l’ensemble du quiz.", "Vos réponses sont enregistrées pour le suivi pédagogique."]);
           setImprovements(["Relire les questions avec erreur et leurs explications.", "Cibler les thèmes les moins maîtrisés."]);
           setAnalysisComment("Analyse Byound momentanément indisponible — voici une synthèse par défaut.");
         }
@@ -237,7 +237,7 @@ export function QuizResults({
               <i>+</i>
               <div>
                 <strong>
-                  {cardsAdded} carte{cardsAdded > 1 ? "s" : ""} ajoutée{cardsAdded > 1 ? "s" : ""} à tes Byound Cards
+                  {cardsAdded} carte{cardsAdded > 1 ? "s" : ""} ajoutée{cardsAdded > 1 ? "s" : ""} à vos Byound Cards
                 </strong>
                 <small>Pour réviser {wrongItems[0]?.conceptLabel || "ce qui a coincé"}.</small>
               </div>
@@ -275,11 +275,11 @@ export function QuizResults({
                   </strong>
                 </p>
                 {row.correct ? (
-                  <p>Ta réponse : {row.userAnswerDisplay}</p>
+                  <p>Votre réponse : {row.userAnswerDisplay}</p>
                 ) : (
                   <>
                     <p>
-                      Ta réponse : <s>{row.userAnswerDisplay}</s>
+                      Votre réponse : <s>{row.userAnswerDisplay}</s>
                     </p>
                     <p>Bonne réponse : {row.expectedDisplay}</p>
                     {row.explanation ? (

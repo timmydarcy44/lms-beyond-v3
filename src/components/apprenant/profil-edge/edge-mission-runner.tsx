@@ -680,7 +680,7 @@ function Stat({
 function CoachInsightBubble({ insight }: { insight: CoachInsight }) {
   const [open, setOpen] = useState(false);
   const rows = [
-    { label: "Pourquoi je t'ai posé cette question", value: insight.whyAsked },
+    { label: "Pourquoi je vous ai posé cette question", value: insight.whyAsked },
     { label: "Ce que j'ai observé", value: insight.whatObserved },
     { label: "Pourquoi je pense cela", value: insight.whyThink },
     { label: "Comment je l'ai évalué", value: insight.howEvaluated },

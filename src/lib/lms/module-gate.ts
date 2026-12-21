@@ -87,7 +87,7 @@ export function unmetGateForLesson(
 }
 
 export function moduleGateMessage(gate: ModuleGate): string {
-  return `Ce module s’ouvre quand tu atteins ${gate.minPercent} % de bonnes réponses au quiz « ${gate.title} ».`;
+  return `Ce module s’ouvre quand vous atteignez ${gate.minPercent} % de bonnes réponses au quiz « ${gate.title} ».`;
 }
 
 export function quizScoreStorageKey(testId: string): string {

@@ -201,7 +201,7 @@ export function ChallengeParcoursStep(props: Props) {
                               text: e.target.value.slice(0, TEXT_MAX_CHARS),
                             })
                           }
-                          placeholder={q.starter_hint || "Ta réponse…"}
+                          placeholder={q.starter_hint || "Votre réponse…"}
                           className="min-h-[104px] w-full rounded-2xl border border-[#1F2850] bg-[#151C3A] px-4 py-3 text-sm text-[#F2F4FA] outline-none placeholder:text-[#6C7593] focus:border-[#6E5BFF]"
                         />
                         <p className="mt-2 text-[12.5px] text-[#6C7593]">
@@ -265,7 +265,7 @@ export function ChallengeParcoursStep(props: Props) {
           <p className="text-xs font-semibold text-[#A99BFF]">Partie 2 sur 3</p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight">Sans lettre de motivation.</h2>
           <p className="mt-2 text-sm text-[#9AA3BD]">
-            Quelques infos rapides. Tu en parleras plus en détail à l’entretien.
+            Quelques infos rapides. Vous en parlerez plus en détail à l’entretien.
           </p>
 
           <div className="mt-8 grid gap-5 sm:grid-cols-2">
@@ -337,7 +337,7 @@ export function ChallengeParcoursStep(props: Props) {
           </div>
 
           <p className="mt-8 text-sm font-semibold">
-            Tes expériences <span className="font-normal text-[#6C7593]">(facultatif)</span>
+            Vos expériences <span className="font-normal text-[#6C7593]">(facultatif)</span>
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {PARCOURS_EXPERIENCE_OPTIONS.map((o) => {
@@ -580,7 +580,7 @@ export function ChallengeParcoursStep(props: Props) {
         ) : null}
 
         <div className={cn("rounded-[22px] border border-[#1F2850] bg-[#0E1430] p-5", narrow && "hidden")}>
-          <p className="text-sm font-semibold">Ta progression</p>
+          <p className="text-sm font-semibold">Votre progression</p>
           <p className="mt-1 text-2xl font-bold">
             {doneCount} / {checklist.length}
           </p>

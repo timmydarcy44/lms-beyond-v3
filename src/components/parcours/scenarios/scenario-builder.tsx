@@ -77,7 +77,7 @@ export const getDefaultActionConfig = (
     case "send_message":
       return {
         message:
-          "Bravo 🎉 Tu viens de débloquer une nouvelle étape du parcours. Continue à ton rythme, on reste à tes côtés !",
+          "Bravo 🎉 Vous venez de débloquer une nouvelle étape du parcours. Continuez à votre rythme, on reste à vos côtés !",
       };
     default:
       return {};

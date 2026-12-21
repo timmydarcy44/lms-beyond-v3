@@ -173,13 +173,13 @@ export function pickHomeNextStep(input: {
 }): HomeNextStep {
   if (input.testsDone < input.testsTotal) {
     return {
-      title: "Passe tes tests",
-      body: `Il te reste ${input.testsTotal - input.testsDone} test${
+      title: "Passez vos tests",
+      body: `Il vous reste ${input.testsTotal - input.testsDone} test${
         input.testsTotal - input.testsDone > 1 ? "s" : ""
-      } pour mieux choisir ton parcours et ta façon d’apprendre.`,
+      } pour mieux choisir votre parcours et votre façon d’apprendre.`,
       ctaLabel: "Ouvrir Mes tests →",
       ctaHref: "/dashboard/apprenant/tests",
-      nextHint: "Ensuite : compléter ton profil",
+      nextHint: "Ensuite : compléter votre profil",
       ringLabel: `${input.testsDone}/${input.testsTotal} tests`,
       ringFilled: input.testsDone,
       ringTotal: input.testsTotal,
@@ -189,13 +189,13 @@ export function pickHomeNextStep(input: {
   if (input.profileFilled < input.profileTotal) {
     const miss = input.missingLabels.slice(0, 2).join(" et ");
     return {
-      title: "Complète ton profil",
+      title: "Complétez votre profil",
       body: miss
         ? `Il manque ${miss}. Ça prend 2 minutes et ça débloque les recommandations.`
-        : "Quelques infos manquent encore pour affiner ton parcours.",
+        : "Quelques infos manquent encore pour affiner votre parcours.",
       ctaLabel: "Compléter mon profil →",
       ctaHref: "/dashboard/apprenant/profil",
-      nextHint: "Ensuite : définir ton objectif",
+      nextHint: "Ensuite : définir votre objectif",
       ringLabel: `${input.profileFilled}/${input.profileTotal} infos du profil`,
       ringFilled: input.profileFilled,
       ringTotal: input.profileTotal,
@@ -204,11 +204,11 @@ export function pickHomeNextStep(input: {
 
   if (!input.hasObjective) {
     return {
-      title: "Définis ton objectif",
-      body: "Choisis le métier que tu vises pour que Byound aligne compétences et formation.",
+      title: "Définissez votre objectif",
+      body: "Choisissez le métier que vous visez pour que Byound aligne compétences et formation.",
       ctaLabel: "Choisir mon objectif →",
       ctaHref: "/dashboard/apprenant/profil-comportemental/projet",
-      nextHint: "Ensuite : construire ton parcours avec un expert",
+      nextHint: "Ensuite : construire votre parcours avec un expert",
       ringLabel: "Objectif",
       ringFilled: 0,
       ringTotal: 1,
@@ -217,11 +217,11 @@ export function pickHomeNextStep(input: {
 
   if (!input.hasExpertParcours) {
     return {
-      title: "Construis ton parcours avec un expert",
-      body: "Un échange de 30 min pour prioriser les modules et ton premier badge.",
+      title: "Construisez votre parcours avec un expert",
+      body: "Un échange de 30 min pour prioriser les modules et votre premier badge.",
       ctaLabel: "Prendre rendez-vous →",
       ctaHref: "/dashboard/apprenant/mon-projet-expert",
-      nextHint: "Ensuite : continuer ton module",
+      nextHint: "Ensuite : continuer votre module",
       ringLabel: "Parcours expert",
       ringFilled: 0,
       ringTotal: 1,
@@ -230,15 +230,15 @@ export function pickHomeNextStep(input: {
 
   if (input.resumeHref) {
     return {
-      title: "Reprends où tu t’es arrêté·e",
+      title: "Reprenez où vous vous êtes arrêté·e",
       body: input.resumeTitle
-        ? `Continue « ${input.resumeTitle} » — quelques minutes suffisent pour avancer.`
-        : "Ton module t’attend dans le Training center.",
+        ? `Continuez « ${input.resumeTitle} » — quelques minutes suffisent pour avancer.`
+        : "Votre module vous attend dans le Training center.",
       ctaLabel: "Continuer →",
       ctaHref: input.resumeHref,
       nextHint: input.badgeReadyName
         ? `Ensuite : préparer « ${input.badgeReadyName} »`
-        : "Ensuite : préparer ton badge",
+        : "Ensuite : préparer votre badge",
       ringLabel: "Module",
       ringFilled: 1,
       ringTotal: 1,
@@ -248,7 +248,7 @@ export function pickHomeNextStep(input: {
   return {
     title: input.badgeReadyName
       ? `Prépare « ${input.badgeReadyName} »`
-      : "Prépare ton premier Open Badge",
+      : "Préparez votre premier Open Badge",
     body: "Un badge certifie une compétence, vérifiable par n’importe quelle entreprise.",
     ctaLabel: "Ouvrir Mes compétences →",
     ctaHref: "/dashboard/apprenant/skills",

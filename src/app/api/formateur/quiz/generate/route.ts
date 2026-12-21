@@ -145,7 +145,7 @@ Retourne UNIQUEMENT un objet JSON valide avec cette structure :
       "question": "string",
       "options": ["option A", "option B", "option C", "option D"],
       "correct": 0,
-      "explication": "2 ou 3 phrases, tutoiement",
+      "explication": "2 ou 3 phrases, vouvoiement",
       "concept_ref": { "label": "nom court de la notion" }
     }
   ]

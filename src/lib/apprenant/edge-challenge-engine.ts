@@ -63,7 +63,7 @@ Règles :
 - Pose UNE seule question ou consigne à la fois, courte (2-4 phrases max).
 - Ne répète jamais une question déjà posée ; rebondis toujours sur la réponse précédente.
 - Reste concret : demande des exemples, des chiffres, des situations réelles.
-- Français, ton chaleureux et motivant, tutoiement.
+- Français, ton chaleureux et motivant, vouvoiement.
 - Ne donne PAS le débrief final ici (il sera généré séparément).`;
 }
 
@@ -75,34 +75,34 @@ function buildOpeningPrompt(ctx: ChallengeContext): string {
 
 const FALLBACK_QUESTIONS: Record<ChallengeFormatId, string[]> = {
   story: [
-    "Raconte-moi une situation récente où tu as mobilisé cette compétence. Que s'est-il passé ?",
-    "Quelles actions précises as-tu menées, étape par étape ?",
-    "Quel a été le résultat concret, et qu'en as-tu retiré ?",
+    "Racontez-moi une situation récente où vous avez mobilisé cette compétence. Que s'est-il passé ?",
+    "Quelles actions précises avez-vous menées, étape par étape ?",
+    "Quel a été le résultat concret, et qu'en avez-vous retiré ?",
   ],
   situation: [
-    "Voici une situation : un dossier important prend du retard et l'équipe est tendue. Comment réagis-tu ?",
-    "Et si un collègue conteste ta décision devant les autres, que fais-tu ?",
-    "Quel indicateur te dirait que tu as bien géré la situation ?",
+    "Voici une situation : un dossier important prend du retard et l'équipe est tendue. Comment réagissez-vous ?",
+    "Et si un collègue conteste votre décision devant les autres, que faites-vous ?",
+    "Quel indicateur vous dirait que vous avez bien géré la situation ?",
   ],
   proof: [
-    "Décris une réalisation concrète qui démontre cette compétence (projet, résultat chiffré…).",
+    "Décrivez une réalisation concrète qui démontre cette compétence (projet, résultat chiffré…).",
     "En quoi cette réalisation prouve-t-elle précisément la compétence ?",
-    "Qu'aurais-tu pu améliorer pour aller encore plus loin ?",
+    "Qu'auriez-vous pu améliorer pour aller encore plus loin ?",
   ],
   video: [
-    "Présente-toi en 30 secondes comme si tu passais un entretien pour un poste clé.",
-    "Structure maintenant ton argument principal en 3 points.",
-    "Conclus par un message fort et mémorable.",
+    "Présentez-vous en 30 secondes comme si vous passiez un entretien pour un poste clé.",
+    "Structurez maintenant votre argument principal en 3 points.",
+    "Concluez par un message fort et mémorable.",
   ],
   ai: [
-    "Pour commencer, comment définirais-tu cette compétence avec tes propres mots ?",
-    "Donne-moi un exemple concret où elle a fait la différence pour toi.",
-    "Qu'est-ce qui te reste le plus difficile sur ce sujet aujourd'hui ?",
+    "Pour commencer, comment définiriez-vous cette compétence avec vos propres mots ?",
+    "Donnez-moi un exemple concret où elle a fait la différence pour vous.",
+    "Qu'est-ce qui vous reste le plus difficile sur ce sujet aujourd'hui ?",
   ],
   quickchallenge: [
-    "Défi 10 min : tu dois convaincre un décideur en 3 arguments. Quel est ton premier argument ?",
-    "Bien. Quel serait le contre-argument le plus dur, et comment y réponds-tu ?",
-    "Termine par ta phrase de closing la plus percutante.",
+    "Défi 10 min : vous devez convaincre un décideur en 3 arguments. Quel est votre premier argument ?",
+    "Bien. Quel serait le contre-argument le plus dur, et comment y répondez-vous ?",
+    "Terminez par votre phrase de closing la plus percutante.",
   ],
 };
 
@@ -110,7 +110,7 @@ function fallbackReply(ctx: ChallengeContext, messages: ChallengeChatMessage[]):
   const userTurns = messages.filter((m) => m.role === "user").length;
   const questions = FALLBACK_QUESTIONS[ctx.format];
   if (messages.length === 0) {
-    return `Prêt pour ton Défi Byound sur « ${ctx.skillName} » ? ${questions[0]}`;
+    return `Prêt pour votre Défi Byound sur « ${ctx.skillName} » ? ${questions[0]}`;
   }
   const idx = Math.min(userTurns, questions.length - 1);
   return questions[idx];
@@ -180,12 +180,12 @@ function fallbackDebrief(
   const validated = richness > 500 && estimated !== "Débutant";
   return {
     strengths: [
-      "Tu as pris le temps d'illustrer avec des éléments concrets.",
-      "Ton raisonnement est structuré et orienté résultat.",
+      "Vous avez pris le temps d'illustrer avec des éléments concrets.",
+      "Votre raisonnement est structuré et orienté résultat.",
     ],
     improvements: [
-      "Quantifie davantage tes résultats (chiffres, impact).",
-      "Anticipe les objections pour renforcer ta démonstration.",
+      "Quantifiez davantage vos résultats (chiffres, impact).",
+      "Anticipez les objections pour renforcer votre démonstration.",
     ],
     levelEstimated: estimated,
     confidence,

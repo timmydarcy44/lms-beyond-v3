@@ -85,7 +85,7 @@ export function ExpertCrmTestResults({
       if (!res.ok) throw new Error(json.error || "Envoi impossible");
       toast.success(
         mode === "test"
-          ? "Copie envoyée dans ta boîte mail"
+          ? "Copie envoyée dans votre boîte mail"
           : "Demande envoyée au formateur (copie BCC)",
       );
     } catch (error) {

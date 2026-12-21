@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         role: "system",
         content: `Tu proposes la fiche d'annonce d'un jeu pédagogique. Réponds en JSON :
 {"title":"","hook":"","duration_min":8,"steps_count":5,"skills":["notion"],"character":{"name":"","role":"","intro_line":""},"opening":""}
-Le titre n'est jamais "Jeu interactif". L'accroche fait deux phrases, tutoiement. N'invente pas un personnage s'il n'apparaît pas dans l'extrait : laisse ses champs vides.`,
+Le titre n'est jamais "Jeu interactif". L'accroche fait deux phrases, vouvoiement. N'invente pas un personnage s'il n'apparaît pas dans l'extrait : laisse ses champs vides.`,
       },
       { role: "user", content: JSON.stringify({ extrait: excerpt, deja_rempli: current }) },
     ],

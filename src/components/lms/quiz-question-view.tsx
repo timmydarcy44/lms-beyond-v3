@@ -145,7 +145,7 @@ export function QuizQuestionView({
         <div className="quiz-confirm" role="dialog" aria-modal="true" aria-labelledby="quit-title">
           <section>
             <h3 id="quit-title">Quitter le quiz ?</h3>
-            <p>Tu reprendras à cette question en revenant.</p>
+            <p>Vous reprendrez à cette question en revenant.</p>
             <div>
               <button type="button" onClick={() => setConfirmQuit(false)}>
                 Rester

@@ -269,7 +269,7 @@ export function CfaCreateProspectModal({
           </select>
         </label>
 
-        <p className="mb-2 mt-6 text-sm font-semibold">Comment l&apos;as-tu rencontré ? *</p>
+        <p className="mb-2 mt-6 text-sm font-semibold">Comment l&apos;avez-vous rencontré ? *</p>
         <div className="flex flex-wrap gap-2">
           {CFA_HUMAN_CHANNELS.map((channel) => {
             const meta = CFA_CHANNEL_META[channel];

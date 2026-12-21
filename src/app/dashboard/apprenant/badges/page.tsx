@@ -21,7 +21,7 @@ export default async function DashboardApprenantWalletPage() {
         <p className={APPRENANT_PAGE_KICKER}>Wallet</p>
         <h1 className={APPRENANT_PAGE_TITLE}>Mes Open Badges obtenus</h1>
         <p className={APPRENANT_PAGE_LEAD}>
-          Retrouve ici tes badges Byound. Rends un badge public quand tu veux le montrer, choisis les
+          Retrouvez ici vos badges Byound. Rendez un badge public quand vous voulez le montrer, choisissez les
           livrables visibles, puis partage-le sur LinkedIn.
         </p>
       </section>

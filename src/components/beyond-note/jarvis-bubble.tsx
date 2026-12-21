@@ -30,7 +30,7 @@ export function NeoBubble({
 }: NeoBubbleProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([
-    { role: "assistant", content: "Bonjour, je suis Neo, ton assistant d'apprentissage." },
+    { role: "assistant", content: "Bonjour, je suis Neo, votre assistant d'apprentissage." },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -164,7 +164,7 @@ export function NeoBubble({
     });
 
     if (nameMatch && onOpenDocument) {
-      const response = `J'ouvre ${nameMatch.file_name} pour toi !`;
+      const response = `J'ouvre ${nameMatch.file_name} pour vous !`;
       setMessages((prev) => [...prev, { role: "assistant", content: response }]);
       speak(response);
       setTimeout(() => onOpenDocument(nameMatch.id), 1500);
@@ -177,7 +177,7 @@ export function NeoBubble({
     });
 
     if (contentMatch && onOpenDocument) {
-      const response = `J'ai trouvé quelque chose dans "${contentMatch.file_name}" qui correspond à ta recherche !`;
+      const response = `J'ai trouvé quelque chose dans "${contentMatch.file_name}" qui correspond à votre recherche !`;
       setMessages((prev) => [...prev, { role: "assistant", content: response }]);
       speak(response);
       setTimeout(() => onOpenDocument(contentMatch.id), 1500);
@@ -316,7 +316,7 @@ export function NeoBubble({
   const handleOpen = () => {
     setIsOpen(true);
     if (messages.length === 1) {
-      const welcome = "Bonjour, je suis Neo, ton assistant d'apprentissage.";
+      const welcome = "Bonjour, je suis Neo, votre assistant d'apprentissage.";
       setMessages((prev) => [...prev, { role: "assistant", content: welcome }]);
       setTimeout(() => speak(welcome), 500);
     }
@@ -359,7 +359,7 @@ export function NeoBubble({
           <p className="text-white text-lg font-semibold mb-2">
             {isListening ? "Je t'écoute..." : "Neo parle..."}
           </p>
-          <p className="text-white/60 text-sm mb-8">{isListening ? "Pose ta question" : ""}</p>
+          <p className="text-white/60 text-sm mb-8">{isListening ? "Posez votre question" : ""}</p>
 
           <button
             onClick={() => {
@@ -503,7 +503,7 @@ export function NeoBubble({
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-                  placeholder="Pose ta question..."
+                  placeholder="Posez votre question..."
                   className="flex-1 bg-transparent text-white placeholder-white/40 outline-none text-sm"
                 />
                 <button
@@ -618,7 +618,7 @@ export function NeoBubble({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-                placeholder="Pose ta question..."
+                placeholder="Posez votre question..."
                 className="flex-1 text-sm bg-[#F8F9FC] border border-[#E8E9F0] rounded-full px-4 py-2 outline-none focus:border-[#be1354] text-[#0F1117]"
               />
               <button

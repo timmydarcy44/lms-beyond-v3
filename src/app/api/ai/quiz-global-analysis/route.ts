@@ -75,10 +75,10 @@ ${wrongLines}
 Réponds STRICTEMENT au format JSON suivant, sans markdown ni texte hors JSON :
 {"strengths":["…"],"improvements":["…"],"comment":"…"}
 
-Règles (français, tutoiement, aucun pourcentage, n’emploie pas le mot diagnostic) :
+Règles (français, vouvoiement, aucun pourcentage, n’emploie pas le mot diagnostic) :
 - strengths : 2 à 4 puces courtes, précises, basées sur les thèmes ou questions réellement réussies ci-dessus (nomme les thèmes ou notions quand c’est possible). Évite les compliments vagues.
 - improvements : 2 à 5 puces courtes ; chaque puce doit correspondre à une erreur listée ou à un thème faible du radar (cite le concept ou le type de question). Interdit les formulations génériques sans lien (ex. « améliorer la compréhension globale » sans préciser quoi).
-- comment : une phrase de synthèse bienveillante, au tutoiement, sans pourcentage.
+- comment : une phrase de synthèse bienveillante, au vouvoiement, sans pourcentage.
 Si aucune erreur n’est listée mais qu’il reste des réponses fausses, propose une consolidation sur les thèmes les moins maîtrisés.`;
 
     const raw = await generateText(prompt, { maxTokens: 900 });

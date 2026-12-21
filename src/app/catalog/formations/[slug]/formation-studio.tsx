@@ -847,7 +847,7 @@ export function FormationStudio({
                 {activity?.streakDays ?? 0}
                 <span>{(activity?.streakDays ?? 0) > 1 ? "jours" : "jour"}</span>
               </p>
-              <p className="formation-studio__context">Reviens demain pour continuer ta série</p>
+              <p className="formation-studio__context">Revenez demain pour continuer votre série</p>
             </>
           ) : (
             <>
@@ -1134,7 +1134,7 @@ export function FormationStudio({
                 }}
               >
                 {coachFeedback ? <p>{coachFeedback}</p> : null}
-                <p>{coachBusy && !coachQuestion ? "Préparation d'une question…" : coachQuestion || "Le coach prépare une question sur ce que tu as déjà lu."}</p>
+                <p>{coachBusy && !coachQuestion ? "Préparation d'une question…" : coachQuestion || "Le coach prépare une question sur ce que vous avez déjà lu."}</p>
                 <textarea
                   value={coachAnswer}
                   onChange={(event) => setCoachAnswer(event.target.value)}

@@ -6,7 +6,7 @@ export function OfferSkillsPanel({ offer }: { offer: LearnerOfferDto }) {
     <div className="grid gap-6 border-t border-[#1C2443] px-4 py-4 md:grid-cols-2 md:px-5">
       <div>
         <p className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#6BE39B]">
-          Tu as déjà · {offer.have.length}
+          Vous avez déjà · {offer.have.length}
         </p>
         {offer.have.length ? (
           <div className="flex flex-wrap gap-2">

@@ -294,7 +294,7 @@ export function AccountAlternanceTab({ organizationId }: { organizationId: strin
           <p className="text-xs text-[#AEB6CC]">
             {designating || unassigned.length === 1
               ? "Le tuteur sera rattaché à l’alternant et recevra un code."
-              : "Sans alternant sélectionné, tu devras l’assigner juste après."}
+              : "Sans alternant sélectionné, vous devrez l’assigner juste après."}
           </p>
           <button
             type="submit"

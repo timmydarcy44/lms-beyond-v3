@@ -44,16 +44,6 @@ function monthsSince(iso: string | null) {
   return (Date.now() - t) / (1000 * 60 * 60 * 24 * 30);
 }
 
-function toTutoiement(text: string) {
-  return text
-    .replace(/\bVotre\b/g, "Ton")
-    .replace(/\bvotre\b/g, "ton")
-    .replace(/\bVous\b/g, "Tu")
-    .replace(/\bvous\b/g, "tu")
-    .replace(/\bvos\b/g, "tes")
-    .replace(/\bVos\b/g, "Tes");
-}
-
 function stripPercents(text: string) {
   return text
     .replace(/\s*\(\s*\d+\s*%\s*\)/g, "")
@@ -125,7 +115,7 @@ export function LearnerTestsV2() {
             headline: formatDiscProfileSentence(scores)
               .replace(/^Votre profil comportemental est principalement /i, "")
               .replace(/\.$/, ""),
-            explanation: toTutoiement(buildDiscObservation(scores)),
+            explanation: buildDiscObservation(scores),
             pills: sorted.slice(0, 3).map(([k]) => labels[k] || k),
             pillColor: C.blue,
             detailHref: "/dashboard/apprenant/profil-comportemental",
@@ -156,11 +146,11 @@ export function LearnerTestsV2() {
           const top = ranked[0];
           next.push({
             id: "idmc",
-            name: "Ta façon d’apprendre",
+            name: "Votre façon d’apprendre",
             sub: "IDMC",
             done: true,
             headline: top ? String(AXES_LABELS[top[0]] || top[0]) : "Profil IDMC disponible",
-            explanation: toTutoiement(stripPercents(buildIdmcObservation(axes))),
+            explanation: stripPercents(buildIdmcObservation(axes)),
             pills: ranked.slice(0, 3).map(([k]) => AXES_LABELS[k] || k),
             pillColor: C.violet,
             detailHref: "/dashboard/apprenant/profil-comportemental",
@@ -169,7 +159,7 @@ export function LearnerTestsV2() {
         } else {
           next.push({
             id: "idmc",
-            name: "Ta façon d’apprendre",
+            name: "Votre façon d’apprendre",
             sub: "IDMC",
             done: false,
             headline: "Pas encore passé",
@@ -191,11 +181,11 @@ export function LearnerTestsV2() {
           const top = [...items].sort((a, b) => b.score - a.score).slice(0, 3);
           next.push({
             id: "soft",
-            name: "Tes soft skills",
+            name: "Vos soft skills",
             sub: null,
             done: true,
             headline: top[0] ? `${top[0].skill} en tête` : "Soft skills disponibles",
-            explanation: toTutoiement(buildSoftSkillsObservation(items)),
+            explanation: buildSoftSkillsObservation(items),
             pills: top.map((t) => t.skill),
             pillColor: C.turquoise,
             detailHref: "/dashboard/apprenant/profil-comportemental",
@@ -204,7 +194,7 @@ export function LearnerTestsV2() {
         } else {
           next.push({
             id: "soft",
-            name: "Tes soft skills",
+            name: "Vos soft skills",
             sub: null,
             done: false,
             headline: "Pas encore passé",
@@ -255,7 +245,7 @@ export function LearnerTestsV2() {
       <header>
         <h1 className="text-[34px] font-extrabold tracking-tight sm:text-[40px]">Mes tests</h1>
         <p className="mt-1 text-sm" style={{ color: C.secondary }}>
-          Ce qu’ils disent de toi, pour mieux choisir et mieux apprendre
+          Ce qu’ils disent de vous, pour mieux choisir et mieux apprendre
         </p>
         <Link
           href="/dashboard/apprenant/referentiel-soft-skills"
@@ -344,7 +334,7 @@ export function LearnerTestsV2() {
         style={{ background: C.card, borderColor: C.border }}
       >
         <div>
-          <h3 className="text-lg font-extrabold">Ton profil a évolué ?</h3>
+          <h3 className="text-lg font-extrabold">Votre profil a évolué ?</h3>
           <p className="mt-1 text-sm" style={{ color: C.secondary }}>
             {canRetake
               ? "Vous pouvez repasser un test pour actualiser votre profil."

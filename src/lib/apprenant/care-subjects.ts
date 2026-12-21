@@ -4,7 +4,7 @@ import type { CareSubjectColorId } from "@/lib/apprenant/care-theme";
 import { CARE_THEME } from "@/lib/apprenant/care-theme";
 
 /**
- * Sujets LMS « De quoi as-tu besoin ? ».
+ * Sujets LMS « De quoi avez-vous besoin ? ».
  * Filtrage local sur l’annuaire care_profiles (même source que byoundcare.fr),
  * via domaines Care + mots-clés — jamais persisté en base.
  */
@@ -92,7 +92,7 @@ export const CARE_LMS_SUBJECTS: CareLmsSubject[] = [
   {
     id: "orienter",
     label: "Je ne sais pas trop",
-    description: "Un premier échange pour t’orienter",
+    description: "Un premier échange pour vous orienter",
     color: CARE_THEME.subjects.orienter,
     colorVar: "orienter",
     domains: [],

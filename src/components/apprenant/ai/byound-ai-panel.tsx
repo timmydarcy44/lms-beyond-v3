@@ -33,7 +33,7 @@ export const BYOUND_AI_ACTIONS = [
   { id: "schema" as const, short: "Schéma", aria: "Transformer en schéma", hint: "Schéma visuel du sous-chapitre", icon: Shapes, tint: "#0F3330", vivid: "#14A38B", ink: "#5EDCC3", dys: "#DDF5F0" },
   { id: "audio" as const, short: "Audio", aria: "Transformer en audio", hint: "Version audio du sous-chapitre", icon: AudioLines, tint: "#3A2414", vivid: "#E7782C", ink: "#FFAA6B", dys: "#FDEBDD" },
   { id: "mindmap" as const, short: "Map", aria: "Transformer en carte mentale", hint: "Carte mentale du sous-chapitre", icon: Map, tint: "#3A1832", vivid: "#D9459E", ink: "#FF8AD0", dys: "#FBE3F1" },
-  { id: "translate" as const, short: "Traduire", aria: "Traduire", hint: "Dans la langue de ton choix", icon: Languages, tint: "#36301A", vivid: "#C99A12", ink: "#F2CF6B", dys: "#FBF1D6" },
+  { id: "translate" as const, short: "Traduire", aria: "Traduire", hint: "Dans la langue de votre choix", icon: Languages, tint: "#36301A", vivid: "#C99A12", ink: "#F2CF6B", dys: "#FBF1D6" },
   { id: "insights" as const, short: "Analyser", aria: "Analyser", hint: "Mots-clés du sous-chapitre", icon: ScanSearch, tint: "#12301F", vivid: "#1F9D57", ink: "#6BE39B", dys: "#DEF5E7" },
 ];
 
@@ -349,7 +349,7 @@ export function ByoundAiPanel(props: Props) {
             {!props.historyLoading && props.history.length === 0 ? (
               <div className="byound-ai__empty">
                 <i aria-hidden />
-                <p>Tes transformations apparaîtront ici</p>
+                <p>Vos transformations apparaîtront ici</p>
               </div>
             ) : (
               <div className="byound-ai__groups">

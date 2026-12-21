@@ -29,7 +29,7 @@ export async function POST(request: Request) {
             Commencer mon test DISC
           </a>
           <p style="margin-top:16px;color:#94a3b8;font-size:12px;">
-            Tu recevras ensuite le lien vers tes résultats DISC et ton profil public.
+            Vous recevrez ensuite le lien vers vos résultats DISC et votre profil public.
           </p>
         </div>
       </div>

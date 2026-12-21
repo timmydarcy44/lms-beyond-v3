@@ -132,8 +132,8 @@ export default function SoftSkillsResultsPage() {
   }, [scores]);
 
   const topTwo = useMemo(() => ranking.slice(0, 2), [ranking]);
-  const topOne = topTwo[0]?.label ?? "ta force principale";
-  const topTwoLabel = topTwo[1]?.label ?? "ta force secondaire";
+  const topOne = topTwo[0]?.label ?? "votre force principale";
+  const topTwoLabel = topTwo[1]?.label ?? "votre force secondaire";
   const lowest = ranking.length ? ranking[ranking.length - 1] : null;
   const totalScore = useMemo(() => Object.values(scores).reduce((sum, value) => sum + value, 0), [scores]);
   const shareText = useMemo(() => {
@@ -163,8 +163,8 @@ export default function SoftSkillsResultsPage() {
       return {
         title: "Explorateur",
         text:
-          "Tu possèdes un profil d'Explorateur, capable de voir des opportunités là où d'autres voient des impasses. " +
-          "Ta curiosité nourrit l'innovation et t'aide à transformer les idées en pistes concrètes.",
+          "Vous possédez un profil d'Explorateur, capable de voir des opportunités là où d'autres voient des impasses. " +
+          "Votre curiosité nourrit l'innovation et vous aide à transformer les idées en pistes concrètes.",
       };
     }
 
@@ -172,16 +172,16 @@ export default function SoftSkillsResultsPage() {
       return {
         title: "Bâtisseur",
         text:
-          "Ton profil révèle un tempérament de Bâtisseur, orienté vers l'action et l'impact collectif. " +
-          "Tu mobilises l'énergie du groupe et avances avec clarté vers des objectifs ambitieux.",
+          "Votre profil révèle un tempérament de Bâtisseur, orienté vers l'action et l'impact collectif. " +
+          "Vous mobilisez l'énergie du groupe et avancez avec clarté vers des objectifs ambitieux.",
       };
     }
 
     return {
       title: "Équilibré",
       text:
-        "Ton profil montre une intelligence relationnelle solide et une capacité d'adaptation précieuse. " +
-        "Tu sais écouter, ajuster et progresser avec constance dans des environnements exigeants.",
+        "Votre profil montre une intelligence relationnelle solide et une capacité d'adaptation précieuse. " +
+        "Vous savez écouter, ajuster et progresser avec constance dans des environnements exigeants.",
     };
   }, [topTwo]);
 
@@ -210,10 +210,10 @@ export default function SoftSkillsResultsPage() {
               Résultats soft skills
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl lg:text-5xl">
-              Voici ton empreinte
+              Voici votre empreinte
             </h1>
             <p className="mt-3 text-sm text-white/55 sm:text-base">
-              Ton potentiel relationnel, cartographié et certifié.
+              Votre potentiel relationnel, cartographié et certifié.
             </p>
           </div>
 
@@ -260,7 +260,7 @@ export default function SoftSkillsResultsPage() {
           </div>
 
           <section className={`space-y-4 ${APPRENANT_CARD_BODY}`}>
-            <h3 className="text-sm font-semibold text-white">Ton ADN en détails</h3>
+            <h3 className="text-sm font-semibold text-white">Votre ADN en détails</h3>
             <div className="space-y-3">
               {ranking.map((skill, index) => (
                 <div
@@ -321,7 +321,7 @@ export default function SoftSkillsResultsPage() {
                 Top 1
               </div>
               <div className="mt-3 text-sm font-semibold text-white">
-                Ta plus grande force : {topOne}
+                Votre plus grande force : {topOne}
               </div>
             </div>
             <div className={APPRENANT_CARD_BODY}>
@@ -331,7 +331,7 @@ export default function SoftSkillsResultsPage() {
               <div className="mt-3 text-sm text-white/80">
                 {lowest
                   ? `À renforcer : ${lowest.label}. Planifie un objectif simple cette semaine pour progresser.`
-                  : "Poursuis sur ta dynamique actuelle pour renforcer tes acquis."}
+                  : "Poursuivez sur votre dynamique actuelle pour renforcer vos acquis."}
               </div>
             </div>
           </div>

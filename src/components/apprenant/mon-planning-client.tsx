@@ -141,7 +141,7 @@ export function MonPlanningClient() {
       return {
         kind: "before" as const,
         gradient: "radial-gradient(120% 160% at 0% 0%, #2A2270 0%, #10233A 50%, #0F1428 100%)",
-        leftTitle: `Ton année commence le ${formatFrDayLong(parseIsoDate(starts))}`,
+        leftTitle: `Votre année commence le ${formatFrDayLong(parseIsoDate(starts))}`,
         leftSub: null as string | null,
         right: null as null | { title: string; line1: string; line2: string | null },
       };
@@ -150,7 +150,7 @@ export function MonPlanningClient() {
       return {
         kind: "after" as const,
         gradient: "radial-gradient(120% 160% at 0% 0%, #2A3150 0%, #10233A 50%, #0F1428 100%)",
-        leftTitle: "Ton année est terminée",
+        leftTitle: "Votre année est terminée",
         leftSub: null,
         right: null,
       };
@@ -192,7 +192,7 @@ export function MonPlanningClient() {
       return {
         kind: "company" as const,
         gradient: "radial-gradient(120% 160% at 0% 0%, #0F4A44 0%, #10233A 50%, #0F1428 100%)",
-        leftTitle: "Tu es en entreprise",
+        leftTitle: "Vous êtes en entreprise",
         leftEyebrow: `Cette semaine · ${rangeLabel}`,
         leftSub,
         right,
@@ -218,7 +218,7 @@ export function MonPlanningClient() {
       return {
         kind: "school" as const,
         gradient: "radial-gradient(120% 160% at 0% 0%, #2A2270 0%, #10233A 50%, #0F1428 100%)",
-        leftTitle: "Tu es à l'école",
+        leftTitle: "Vous êtes à l'école",
         leftEyebrow: `Cette semaine · ${rangeLabel}`,
         leftSub,
         right,
@@ -232,7 +232,7 @@ export function MonPlanningClient() {
       return {
         kind: "holiday" as const,
         gradient: "radial-gradient(120% 160% at 0% 0%, #2A3150 0%, #10233A 50%, #0F1428 100%)",
-        leftTitle: "Tu es en vacances",
+        leftTitle: "Vous êtes en vacances",
         leftEyebrow: `Cette semaine · ${rangeLabel}`,
         leftSub: resume,
         right: null,
@@ -256,7 +256,7 @@ export function MonPlanningClient() {
     return {
       kind: "unknown" as const,
       gradient: "radial-gradient(120% 160% at 0% 0%, #10233A 0%, #0F1428 100%)",
-      leftTitle: "Ton planning",
+      leftTitle: "Votre planning",
       leftEyebrow: `Cette semaine · ${rangeLabel}`,
       leftSub: "Le calendrier d'alternance n'est pas encore renseigné.",
       right: null,
@@ -621,7 +621,7 @@ export function MonPlanningClient() {
           <section className={cn(CARD, "p-5")}>
             <h2 className="text-[16px] font-extrabold">Absent ou en retard ?</h2>
             <p className={cn("mt-2 text-[13px] leading-relaxed", MUTED)}>
-              Préviens l'école et ton entreprise en une fois. Tu pourras ajouter ton justificatif ensuite.
+              Prévenez l'école et votre entreprise en une fois. Vous pourrez ajouter votre justificatif ensuite.
             </p>
             <Link
               href={`/dashboard/apprenant/planning/absences?signaler=1&date=${todayIso}`}
@@ -641,7 +641,7 @@ export function MonPlanningClient() {
                 <h2 className="text-[18px] font-extrabold">Ajouter à mon agenda</h2>
                 <p className={cn("mt-2 text-[13px] leading-relaxed", MUTED)}>
                   Copie le lien secret ci-dessous, puis ajoute un agenda par URL dans Google Agenda, Apple
-                  Calendrier ou Outlook. Le lien contient tes cours, tes semaines en entreprise et tes
+                  Calendrier ou Outlook. Le lien contient vos cours, vos semaines en entreprise et vos
                   échéances.
                 </p>
               </div>

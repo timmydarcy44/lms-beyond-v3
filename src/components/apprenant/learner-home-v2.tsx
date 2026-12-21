@@ -131,7 +131,7 @@ export function LearnerHomeV2() {
             {data.dateLabel}
           </p>
           <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight sm:text-[34px] lg:text-[40px]">
-            Bonjour {data.firstName || "toi"}.
+            Bonjour{data.firstName ? ` ${data.firstName}` : ""}.
           </h1>
         </div>
         <button
@@ -269,7 +269,7 @@ export function LearnerHomeV2() {
         >
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold" style={{ color: COLORS.violetSoft }}>
-              Ta prochaine étape
+              Votre prochaine étape
             </p>
             <h2 className="mt-2 text-[22px] font-extrabold leading-tight sm:text-[30px]">{data.nextStep.title}</h2>
             <p className="mt-2 max-w-xl text-sm leading-relaxed" style={{ color: COLORS.secondary }}>
@@ -471,7 +471,7 @@ export function LearnerHomeV2() {
             style={{ background: COLORS.card, borderColor: "#2A3358" }}
           >
             <p className="text-xs font-bold" style={{ color: COLORS.tertiary }}>
-              Ton premier Open Badge
+              Votre premier Open Badge
             </p>
             <p className="mt-2 font-extrabold">
               {data.badgePreview || "À préparer dans le Training center"}
@@ -519,7 +519,7 @@ export function LearnerHomeV2() {
         <p className="text-xs font-bold uppercase tracking-wide" style={{ color: COLORS.tertiary }}>
           Qualité &amp; sécurité
         </p>
-        <h2 className="mt-2 text-lg font-extrabold">Tes recours et procédures</h2>
+        <h2 className="mt-2 text-lg font-extrabold">Vos recours et procédures</h2>
         <p className="mt-1 max-w-2xl text-sm" style={{ color: COLORS.secondary }}>
           Signalement harcèlement / discriminations, réclamation qualité, et accompagnement confidentiel.
         </p>

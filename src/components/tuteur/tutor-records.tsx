@@ -456,7 +456,7 @@ export function TutorMissionsPage() {
                         {linked?.company
                           ? `${linked.company.name}${linked.company.city ? ` · ${linked.company.city}` : ""} · ${linked.company.sector}`
                           : "Entreprise non renseignée"}
-                        {" · "}Coche les missions à assigner (tu peux en retirer).
+                        {" · "}Cochez les missions à assigner (vous pouvez en retirer).
                       </p>
                       {catalog.map((mission) => (
                         <label key={mission.id} className="flex items-start gap-2 text-sm">

@@ -42,7 +42,7 @@ export async function POST(request: Request) {
       },
       required: ["question", "feedback"],
     },
-    "Tu es le coach de révision d'une formation. Tu tutoies l'apprenant. Tu ne parles que du contenu fourni. Réponds en JSON { question, feedback }.",
+    "Tu es le coach de révision d'une formation. Tu vouvoies l'apprenant. Tu ne parles que du contenu fourni. Réponds en JSON { question, feedback }.",
   );
 
   const question = String(result?.question ?? "").trim();

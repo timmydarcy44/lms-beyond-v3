@@ -81,10 +81,10 @@ export function MesObjectifsPage() {
   return (
     <div className="mx-auto w-full max-w-[1400px] px-5 py-10 sm:px-8" style={{ background: "#070B18" }}>
       <h1 className="text-3xl font-extrabold text-white">Mes objectifs</h1>
-      <p className="mt-2 text-sm text-white/55">Ce que tu as décidé avec ton entreprise, et où tu en es.</p>
+      <p className="mt-2 text-sm text-white/55">Ce que vous avez décidé avec votre entreprise, et où vous en êtes.</p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Tile tone="amber" value={String(grouped.update.length)} label="À mettre à jour" sub="ton point du mois" />
+        <Tile tone="amber" value={String(grouped.update.length)} label="À mettre à jour" sub="votre point du mois" />
         <Tile
           tone="violet"
           value={String(grouped.progress.length)}
@@ -94,13 +94,13 @@ export function MesObjectifsPage() {
         <Tile tone="green" value={String(grouped.done.length)} label="Terminés" sub="ce trimestre" />
         <button type="button" onClick={() => setPrepOpen(true)} className={cn(card, "p-4 text-left")}>
           <p className="text-xs font-semibold text-white/45">Prochain entretien</p>
-          <p className="mt-2 font-extrabold text-white">Note ce que tu veux aborder →</p>
+          <p className="mt-2 font-extrabold text-white">Notez ce que vous voulez aborder →</p>
         </button>
       </div>
 
       <div className={cn("mt-8 grid gap-6", wide && selectedItem ? "lg:grid-cols-[1.2fr_0.8fr]" : "")}>
         <div className="space-y-8">
-          <Group title="À mettre à jour" hint="ton point mensuel est attendu">
+          <Group title="À mettre à jour" hint="votre point mensuel est attendu">
             {grouped.update.map((item) => (
               <ObjectifCard key={item.id} item={item} onOpen={() => openItem(item)} />
             ))}
@@ -130,7 +130,7 @@ export function MesObjectifsPage() {
               {KIND[selectedItem.kind].label}
             </p>
             <h2 className="mt-2 text-lg font-extrabold text-white">{selectedItem.title}</h2>
-            <p className="mt-2 text-sm text-white/55">{selectedItem.measure_line || "À préciser avec ton manager"}</p>
+            <p className="mt-2 text-sm text-white/55">{selectedItem.measure_line || "À préciser avec votre manager"}</p>
             <Link
               href={`/dashboard/salarie/objectifs/${selectedItem.id}`}
               className="mt-4 inline-flex h-11 items-center rounded-full bg-white px-4 text-sm font-semibold text-[#070B18]"
@@ -144,12 +144,12 @@ export function MesObjectifsPage() {
       {prepOpen ? (
         <div className="fixed inset-0 z-[200] grid place-items-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-[28px] bg-[#0F1428] p-6">
-            <h2 className="text-lg font-extrabold text-white">Préparer ton entretien</h2>
+            <h2 className="text-lg font-extrabold text-white">Préparer votre entretien</h2>
             <textarea
               value={prep}
               onChange={(event) => setPrep(event.target.value)}
               rows={5}
-              placeholder="Ce que tu veux aborder…"
+              placeholder="Ce que vous voulez aborder…"
               className="mt-3 w-full rounded-2xl border border-[#1C2443] bg-[#151C3A] px-3 py-2 text-sm text-white"
             />
             <div className="mt-4 flex justify-end gap-2">
@@ -212,7 +212,7 @@ function ObjectifCard({ item, onOpen }: { item: Item; onOpen: () => void }) {
           {item.ui_status === "needs_update" ? (
             <span className="rounded-full bg-[#F2CF6B]/15 px-2.5 py-1 text-[11px] font-semibold text-[#F2CF6B]">À mettre à jour</span>
           ) : item.ui_status === "needs_clarification" ? (
-            <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/50">À préciser avec ton manager</span>
+            <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/50">À préciser avec votre manager</span>
           ) : (
             <span className="rounded-full bg-[#151C3A] px-2.5 py-1 text-[11px] font-semibold text-white/55">En cours</span>
           )}
@@ -223,7 +223,7 @@ function ObjectifCard({ item, onOpen }: { item: Item; onOpen: () => void }) {
       </div>
       <h3 className="mt-3 text-lg font-extrabold text-white">{item.title}</h3>
       {item.ui_status === "needs_clarification" ? (
-        <p className="mt-1 text-sm text-white/45">Pas encore d&apos;indicateur — à préciser avec ton manager.</p>
+        <p className="mt-1 text-sm text-white/45">Pas encore d&apos;indicateur — à préciser avec votre manager.</p>
       ) : (
         <p className="mt-1 text-sm text-white/55">{item.measure_line}</p>
       )}

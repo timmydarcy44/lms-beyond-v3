@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       )
       .join("\n");
 
-    const prompt = `Tu es un formateur bienveillant. Voici les erreurs d’un quiz.\n${lines || "(aucune erreur détaillée)"}\n\nRédige un court paragraphe en français, au tutoiement : ce qui est déjà solide, les notions à revoir, et une action concrète pour la semaine. N’affiche aucun pourcentage. N’emploie pas le mot diagnostic.`;
+    const prompt = `Tu es un formateur bienveillant. Voici les erreurs d’un quiz.\n${lines || "(aucune erreur détaillée)"}\n\nRédige un court paragraphe en français, au vouvoiement : ce qui est déjà solide, les notions à revoir, et une action concrète pour la semaine. N’affiche aucun pourcentage. N’emploie pas le mot diagnostic.`;
 
     const summary = await generateText(prompt, { maxTokens: 800 });
     if (!summary) {

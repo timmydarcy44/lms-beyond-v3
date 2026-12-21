@@ -101,21 +101,6 @@ const LINKS = {
   softTest: "/dashboard/salarie/test-soft-skills",
 } as const;
 
-/** Adapte un texte existant (vouvoiement) au tutoiement salarié sans inventer de contenu. */
-export function toSalarieTutoiement(text: string): string {
-  return text
-    .replace(/\bVotre\b/g, "Ton")
-    .replace(/\bvotre\b/g, "ton")
-    .replace(/\bVos\b/g, "Tes")
-    .replace(/\bvos\b/g, "tes")
-    .replace(/\bVous\b/g, "Tu")
-    .replace(/\bvous\b/g, "tu")
-    .replace(/\btu privilégiez\b/gi, "tu privilégies")
-    .replace(/\btu misez\b/gi, "tu mises")
-    .replace(/\btu recherchez\b/gi, "tu recherches")
-    .replace(/\btu valorisez\b/gi, "tu valorises")
-    .replace(/\btu ressortez\b/gi, "tu ressors");
-}
 
 export function resolveDiscBalance(scores: DiscNormalizedScores): {
   nuance: "equilibre" | "nette";
@@ -161,7 +146,7 @@ function buildDiscDetail(
 
   const scoresLine = ranked.map((row) => `${row.key} ${Math.round(row.value)}`).join(" · ");
 
-  const observation = toSalarieTutoiement(buildDiscObservation(scores));
+  const observation = buildDiscObservation(scores);
 
   // Blocs structurés : on n'invente pas — si placeholder, on n'affiche que ce qui existe réellement.
   // Appui : définition de la dominante (texte code existant). Vigilance / travailler : placeholders filtrés.
@@ -212,7 +197,7 @@ function buildIdmcDetail(
     .sort((a, b) => b.value - a.value);
   const strong = ranked[0];
   const weak = ranked[ranked.length - 1];
-  const observation = toSalarieTutoiement(buildIdmcObservation(axes));
+  const observation = buildIdmcObservation(axes);
   const meaningRaw = findInterpretationText("idmc", "ce_que_ca_veut_dire");
   const meaning =
     meaningRaw && meaningRaw !== "À RÉDIGER"
@@ -257,9 +242,7 @@ function buildSoftDetail(
     }))
     .sort((a, b) => b.percent - a.percent);
 
-  const observation = toSalarieTutoiement(
-    buildSoftSkillsObservation(entries.map((row) => ({ skill: row.skill, score: row.score }))),
-  );
+  const observation = buildSoftSkillsObservation(entries.map((row) => ({ skill: row.skill, score: row.score })));
 
   return {
     top: withPercent.slice(0, 3).map(({ skill, percent }) => ({ skill, percent })),
@@ -371,11 +354,11 @@ export function buildMesBilansViewModel(input: {
   const formation = resolveRecommendedFormation(prioritySkill, input.assignedFormations ?? null);
 
   let summary =
-    "Passe tes tests pour obtenir une synthèse et une piste de progression.";
+    "Passez vos tests pour obtenir une synthèse et une piste de progression.";
   if (prioritySkill) {
-    summary = `Tes tests pointent vers une même marge de progression : ${prioritySkill}.`;
+    summary = `Vos tests pointent vers une même marge de progression : ${prioritySkill}.`;
   } else if (disc || idmc || soft) {
-    summary = "Tes résultats sont disponibles. Un coach peut t'aider à les croiser avec ton poste.";
+    summary = "Vos résultats sont disponibles. Un coach peut vous aider à les croiser avec votre poste.";
   }
 
   return {
@@ -389,7 +372,7 @@ export function buildMesBilansViewModel(input: {
       coachHref: "/dashboard/salarie/accompagnement",
     },
     privacyBanner:
-      "Ce que voit ton employeur : tes résultats détaillés uniquement si tu as accepté le partage après le test. Sinon, rien de tes scores. Tu peux modifier ce choix à tout moment.",
+      "Ce que voit votre employeur : vos résultats détaillés uniquement si vous avez accepté le partage après le test. Sinon, rien de vos scores. Vous pouvez modifier ce choix à tout moment.",
     partageHref: "/dashboard/salarie/partage-entreprise",
     links: { ...LINKS },
   };

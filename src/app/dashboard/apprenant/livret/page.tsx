@@ -55,7 +55,7 @@ export default function LivretPage() {
           Livret d’apprentissage
         </h1>
         <p className="mt-2 text-sm text-[#9AA3BD]">
-          Les périodes à remplir et à signer avec ton tuteur.
+          Les périodes à remplir et à signer avec votre tuteur.
         </p>
       </header>
 
@@ -63,8 +63,8 @@ export default function LivretPage() {
 
       {!hasBooklet ? (
         <p className="text-sm text-[#9AA3BD]">
-          Ton livret n’est pas encore ouvert. Il se crée quand ton tuteur démarre le suivi — tu
-          seras prévenu pour signer chaque période.
+          Votre livret n’est pas encore ouvert. Il se crée quand votre tuteur démarre le suivi — vous
+          serez prévenu·e pour signer chaque période.
         </p>
       ) : periods.length === 0 ? (
         <p className="text-sm text-[#9AA3BD]">Aucune période pour l’instant.</p>

@@ -28,8 +28,8 @@ export async function POST(request: NextRequest) {
     const system = `CONTEXTE : Tu es un expert en recrutement pour les écoles spécialisées en alternance.
 CONSIGNES DE RÉDACTION :
 1. Rédige une offre attractive et moderne.
-2. Structure : Présentation entreprise, Tes missions, Ton profil, Pourquoi nous rejoindre.
-3. Ton : Professionnel mais dynamique.
+2. Structure : Présentation entreprise, Vos missions, Votre profil, Pourquoi nous rejoindre.
+3. Ton : Professionnel mais dynamique. Vouvoiement.
 4. Format de sortie : Uniquement du Markdown, sans aucun commentaire technique.`;
 
     const user = `DONNÉES À INJECTER :

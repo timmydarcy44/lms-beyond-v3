@@ -218,8 +218,8 @@ export function CfaChallengeParcoursFlow({
         <div className="mt-6 rounded-[22px] border border-[#F2CF6B]/40 bg-[#F2CF6B]/10 p-5 text-sm">
           <p className="font-semibold text-[#F2CF6B]">Changer de filière ?</p>
           <p className="mt-2 text-[#F2F4FA]/85">
-            Tes réponses propres à la filière actuelle seront conservées mais masquées. Tu
-            répondras aux questions de la nouvelle filière.
+            Vos réponses propres à la filière actuelle seront conservées mais masquées. Vous
+            répondrez aux questions de la nouvelle filière.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {CFA_SPECIALIZATIONS.slice(0, 6).map((item) => (

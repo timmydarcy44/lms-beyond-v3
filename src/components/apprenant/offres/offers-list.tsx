@@ -163,12 +163,12 @@ export function OffersList() {
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8F98B8]">Mon avenir</p>
           <h1 className="mt-1 text-[36px] font-extrabold leading-none tracking-tight text-[#F2F4FA]">
-            Offres pour toi
+            Offres pour vous
           </h1>
           <p className="mt-2 max-w-2xl text-[14px] text-[#8F98B8]">
             {loading
-              ? "Chargement des offres classées selon tes compétences prouvées, ta ville et ton cursus."
-              : `${offers.length} offre${offers.length > 1 ? "s" : ""}, classées selon tes compétences prouvées, ta ville et ton cursus.`}
+              ? "Chargement des offres classées selon vos compétences prouvées, votre ville et votre cursus."
+              : `${offers.length} offre${offers.length > 1 ? "s" : ""}, classées selon vos compétences prouvées, votre ville et votre cursus.`}
           </p>
         </div>
         <p className="shrink-0 pt-1 text-[12px] text-[#8F98B8]">
@@ -208,9 +208,9 @@ export function OffersList() {
         </div>
       ) : offers.length === 0 ? (
         <div className="rounded-[20px] border border-[#1C2443] bg-[#0F1428] px-6 py-12 text-center">
-          <p className="text-[16px] font-semibold text-[#F2F4FA]">Pas encore d’offre pour toi.</p>
+          <p className="text-[16px] font-semibold text-[#F2F4FA]">Pas encore d’offre pour vous.</p>
           <p className="mt-1 text-[14px] text-[#8F98B8]">
-            Prouve tes compétences pour améliorer tes matchings.
+            Prouvez vos compétences pour améliorer vos matchings.
           </p>
           <Link
             href="/dashboard/apprenant/skills"
@@ -221,7 +221,7 @@ export function OffersList() {
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-[20px] border border-[#1C2443] bg-[#0F1428] px-6 py-10 text-center text-[14px] text-[#8F98B8]">
-          Aucune offre ne correspond à tes filtres.
+          Aucune offre ne correspond à vos filtres.
         </div>
       ) : (
         <div className="overflow-hidden rounded-[20px] border border-[#1C2443] bg-[#0F1428]">

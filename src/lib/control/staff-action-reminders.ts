@@ -474,9 +474,9 @@ function escapeHtml(value: string) {
 
 function firstNameForOwner(email: string) {
   const owner = PIPELINE_BTOB_CONTACT_OWNERS.find((row) => canonicalStaffOwnerEmail(row.email) === email);
-  if (owner) return owner.label.split(" ")[0] ?? "toi";
+  if (owner) return owner.label.split(" ")[0] ?? "";
   if (isJeromePicotEmail(email)) return "Jérôme";
-  return email.split("@")[0] || "toi";
+  return email.split("@")[0] || "";
 }
 
 async function sendAgendaEventEveReminders(

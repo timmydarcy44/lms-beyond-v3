@@ -553,7 +553,7 @@ export function ModulesListClient({
         </div>
         <p className="text-sm">Aucun module pour le moment.</p>
         <p className="mt-1 text-xs text-white/50">
-          Crée ton premier module pour commencer à bâtir ton univers pedagogy Beyond.
+          Créez votre premier module pour commencer à bâtir votre univers pédagogique Beyond.
         </p>
         <Button
           asChild

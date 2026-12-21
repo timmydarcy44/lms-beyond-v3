@@ -44,7 +44,7 @@ export function OnboardingOverlay({
           </div>
           <h2 className="text-2xl font-semibold text-[#0F1117] mb-2">Bienvenue sur Nevo. !</h2>
           <p className="text-sm text-[#6B7280]">
-            Commence par uploader ton premier cours. Prends une photo, importe un fichier ou dicte tes notes.
+            Commencez par importer votre premier cours. Prenez une photo, importez un fichier ou dictez vos notes.
           </p>
           <button
             onClick={() => {
@@ -67,7 +67,7 @@ export function OnboardingOverlay({
         <div className="w-full max-w-sm ml-auto mr-10 bg-white rounded-3xl shadow-2xl p-6 relative">
           <div className="absolute -right-3 top-6 w-6 h-6 bg-white rotate-45" />
           <h3 className="text-lg font-semibold text-[#0F1117] mb-2">
-            Bien joué ! Maintenant transforme ton cours
+            Bien joué ! Maintenant, transformez votre cours
           </h3>
           <p className="text-sm text-[#6B7280] mb-4">
             Clique sur Fiche pour créer une fiche de révision en 1 clic
@@ -93,9 +93,9 @@ export function OnboardingOverlay({
       {step === 3 && (
         <div className="w-full max-w-sm ml-auto mr-10 bg-white rounded-3xl shadow-2xl p-6 relative">
           <div className="absolute -right-3 bottom-10 w-6 h-6 bg-white rotate-45" />
-          <h3 className="text-lg font-semibold text-[#0F1117] mb-2">Rencontre Neo, ton assistant IA personnel</h3>
+          <h3 className="text-lg font-semibold text-[#0F1117] mb-2">Rencontrez Neo, votre assistant IA personnel</h3>
           <p className="text-sm text-[#6B7280] mb-4">
-            Pose-lui une question sur ton cours, il connaît tout par coeur
+            Posez-lui une question sur votre cours, il connaît tout par cœur
           </p>
           <button
             onClick={() => {
@@ -133,9 +133,9 @@ export function OnboardingOverlay({
           >
             <Trophy className="h-6 w-6 text-white" />
           </div>
-          <h2 className="text-2xl font-semibold text-[#0F1117] mb-2">Tu es prêt !</h2>
+          <h2 className="text-2xl font-semibold text-[#0F1117] mb-2">Vous êtes prêt !</h2>
           <p className="text-sm text-[#6B7280]">
-            Tu connais maintenant les bases de Nevo. Bonne révision !
+            Vous connaissez maintenant les bases de Nevo. Bonne révision !
           </p>
           <button
             onClick={onComplete}

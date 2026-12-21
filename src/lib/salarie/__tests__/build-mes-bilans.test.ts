@@ -3,7 +3,6 @@ import {
   buildMesBilansViewModel,
   resolveBilansPrioritySkill,
   resolveDiscBalance,
-  toSalarieTutoiement,
 } from "@/lib/salarie/build-mes-bilans";
 import { listMissingInterpretationTexts } from "@/lib/salarie/interpretation-texts";
 import type { AxisKey } from "@/lib/idmc/idmc-display";
@@ -21,11 +20,19 @@ describe("resolveDiscBalance", () => {
   });
 });
 
-describe("toSalarieTutoiement", () => {
-  it("passe du vouvoiement au tutoiement sans changer le sens", () => {
-    expect(toSalarieTutoiement("Votre profil comportemental est principalement Influent.")).toBe(
-      "Ton profil comportemental est principalement Influent.",
-    );
+describe("buildMesBilansViewModel vouvoiement", () => {
+  it("conserve le vouvoiement dans la bannière de confidentialité", () => {
+    const view = buildMesBilansViewModel({
+      discScores: null,
+      discTakenAt: null,
+      idmcAxes: null,
+      idmcTakenAt: null,
+      softEntries: [],
+      softTakenAt: null,
+      softFlat: false,
+    });
+    expect(view.privacyBanner).toMatch(/vous avez accepté/i);
+    expect(view.nextStep.summary).toMatch(/vos tests/i);
   });
 });
 

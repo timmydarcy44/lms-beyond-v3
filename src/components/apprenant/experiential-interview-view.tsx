@@ -312,7 +312,7 @@ export function ExperientialInterviewView({
                 ref={inputRef}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={isJessica ? "Votre réponse…" : "Ta réponse…"}
+                placeholder="Votre réponse…"
                 rows={2}
                 disabled={!conversationActive || initializing || loading}
                 className={

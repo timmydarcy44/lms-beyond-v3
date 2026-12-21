@@ -136,11 +136,11 @@ export default function SoftSkillsLandingPage() {
           ) : null}
           <h1 className="text-5xl font-extrabold tracking-tight sm:text-7xl lg:text-8xl">
             <span className="bg-gradient-to-r from-white via-white to-[#FF9900] bg-clip-text text-transparent">
-              Révèle ton potentiel invisible.
+              Révélez votre potentiel invisible.
             </span>
           </h1>
           <p className="text-lg text-gray-300 sm:text-xl">
-            Au-delà des diplômes, découvre qui tu es vraiment.
+            Au-delà des diplômes, découvrez qui vous êtes vraiment.
           </p>
           <motion.button
             onClick={handleStart}
@@ -158,7 +158,7 @@ export default function SoftSkillsLandingPage() {
             <div className="rounded-3xl border border-white/5 bg-[#1C1C1E] p-6">
               <h3 className="text-lg font-semibold">Pourquoi ?</h3>
               <p className="mt-3 text-sm text-gray-400">
-                Tes soft skills représentent ton avantage compétitif. Elles montrent ta capacité à apprendre, à
+                Vos soft skills représentent votre avantage compétitif. Elles montrent votre capacité à apprendre, à
                 collaborer et à résoudre des problèmes complexes.
               </p>
             </div>
@@ -171,7 +171,7 @@ export default function SoftSkillsLandingPage() {
             <div className="rounded-3xl border border-white/5 bg-[#1C1C1E] p-6">
               <h3 className="text-lg font-semibold">Clarté</h3>
               <p className="mt-3 text-sm text-gray-400">
-                Obtiens un diagnostic actionnable et partageable pour ton dossier professionnel.
+                Obtenez un diagnostic actionnable et partageable pour votre dossier professionnel.
               </p>
             </div>
             <div className="relative overflow-hidden rounded-3xl border border-white/5 bg-[#1C1C1E] p-0">

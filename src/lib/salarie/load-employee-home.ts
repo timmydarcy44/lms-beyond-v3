@@ -311,7 +311,7 @@ export async function loadSalarieHome(userId: string, email: string | null): Pro
         id: row.id,
         kind: /coaching/i.test(String(row.title ?? "")) ? "coaching" : "intervention",
         title: String(row.title ?? "Intervention"),
-        subtitle: "Planifié par ton entreprise",
+        subtitle: "Planifié par votre entreprise",
         status: done ? "Terminé" : "Planifié",
         done,
         at: row.due_date || row.created_at || new Date(0).toISOString(),

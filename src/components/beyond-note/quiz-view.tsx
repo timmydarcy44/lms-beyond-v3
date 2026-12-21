@@ -277,8 +277,8 @@ export function QuizView({ documentId, accountType, folderId = null, onClose }: 
 
   const encouragements = [
     "Excellent réflexe. Continue comme ça !",
-    "Solide réponse, tu progresses vite.",
-    "Yes ! Tu maîtrises de mieux en mieux.",
+    "Solide réponse, vous progressez vite.",
+    "Oui ! Vous maîtrisez de mieux en mieux.",
     "Parfait, garde ce rythme.",
   ];
 
@@ -354,7 +354,7 @@ export function QuizView({ documentId, accountType, folderId = null, onClose }: 
         ? openScore / 20
         : score) >= Math.max(1, Math.ceil(total * 0.7))
       ? "Bien joué ! Encore un peu de révision 💪"
-      : "Continue, tu progresses ! 💡";
+      : "Continuez, vous progressez ! 💡";
 
   const currentStep =
     quizType === "trou" ? gapIndex + 1 : quizType === "open" ? openIndex + 1 : index + 1;
@@ -551,7 +551,7 @@ export function QuizView({ documentId, accountType, folderId = null, onClose }: 
                   <textarea
                     ref={answerRef}
                     rows={5}
-                    placeholder="Écris ta réponse ici..."
+                    placeholder="Écrivez votre réponse ici..."
                     className="w-full rounded-2xl bg-white border border-[#E8E9F0] p-4 text-sm text-[#0F1117] outline-none focus:border-[#be1354]"
                   />
                   {openFeedback ? (

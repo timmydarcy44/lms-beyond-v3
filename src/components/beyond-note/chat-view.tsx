@@ -144,7 +144,7 @@ export function ChatView({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && send()}
-          placeholder="Pose ta question..."
+          placeholder="Posez votre question..."
           className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
         />
         <Button onClick={send} disabled={loading} className="bg-violet-600 hover:bg-violet-500 rounded-xl">

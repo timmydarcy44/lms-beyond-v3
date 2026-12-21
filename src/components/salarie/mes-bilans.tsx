@@ -128,7 +128,7 @@ export function MesBilans() {
   if (error) {
     return (
       <div className={cn(manrope.className, "mx-auto max-w-[1100px] px-4 py-16 text-white")}>
-        <p>Impossible de charger tes bilans.</p>
+        <p>Impossible de charger vos bilans.</p>
         <button
           type="button"
           className="mt-4 h-11 rounded-full bg-white px-5 text-sm font-bold text-[#070B18]"
@@ -169,7 +169,7 @@ export function MesBilans() {
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-[34px]">Mes bilans</h1>
           <p className="mt-2 max-w-xl text-sm text-white/55">
-            Tes résultats expliqués simplement. Ils t&apos;appartiennent.
+            Vos résultats expliqués simplement. Ils vous appartiennent.
           </p>
         </div>
         {home.analysis ? (
@@ -313,7 +313,7 @@ export function MesBilans() {
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             <div className="rounded-2xl bg-[#151C3A] p-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#6BE39B]">Tes points d&apos;appui</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-[#6BE39B]">Vos points d&apos;appui</p>
               {view.disc.appui.length ? (
                 <ul className="mt-3 space-y-2 text-sm text-white/75">
                   {view.disc.appui.map((item) => (
@@ -338,7 +338,7 @@ export function MesBilans() {
             </div>
             <div className="rounded-2xl bg-[#151C3A] p-4">
               <p className="text-xs font-bold uppercase tracking-wide text-[#C9C2FF]">
-                Pour bien travailler avec toi
+                Pour bien travailler avec vous
               </p>
               {view.disc.travailler.length ? (
                 <ul className="mt-3 space-y-2 text-sm text-white/75">
@@ -373,7 +373,7 @@ export function MesBilans() {
               </Link>
 
               <p className="mt-6 text-xs font-bold uppercase tracking-wide text-[#6BE39B]">
-                Tes points forts
+                Vos points forts
               </p>
               <ul className="mt-3 space-y-3">
                 {view.soft.top.map((row) => (

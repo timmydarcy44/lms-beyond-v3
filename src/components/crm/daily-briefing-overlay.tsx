@@ -497,7 +497,7 @@ export function DailyBriefingOverlay({ open, onClose }: DailyBriefingOverlayProp
             {loading
               ? "Chargement…"
               : currentStep?.kind === "intro"
-                ? "Bonjour Timmy, voici tes priorités aujourd'hui"
+                ? "Bonjour Timmy, voici vos priorités aujourd'hui"
                 : voice.isSpeaking
                   ? "…"
                   : voice.isListening
@@ -527,7 +527,7 @@ export function DailyBriefingOverlay({ open, onClose }: DailyBriefingOverlayProp
                   <p className="text-xl font-semibold text-white sm:text-2xl">
                     Bonjour Timmy,
                     <br />
-                    <span className="text-violet-300">voici tes priorités aujourd&apos;hui</span>
+                    <span className="text-violet-300">voici vos priorités aujourd&apos;hui</span>
                   </p>
                   <ul className="space-y-2 text-left text-sm text-white/85">
                     {briefing.priorities.slice(0, visiblePriorityCount).map((p, i) => (

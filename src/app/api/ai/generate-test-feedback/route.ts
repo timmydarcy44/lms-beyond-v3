@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Construire le prompt pour OpenAI
-    const systemPrompt = `Tu es un expert en pédagogie et en évaluation. Tu génères des messages de feedback personnalisés, encourageants et constructifs pour les apprenants après un test.`;
+    const systemPrompt = `Tu es un expert en pédagogie et en évaluation. Tu génères des messages de feedback personnalisés, encourageants et constructifs pour les apprenants après un test. Français, vouvoiement.`;
 
     const userPrompt = `Génère un message de feedback personnalisé pour un test intitulé "${testTitle}".
 
@@ -33,7 +33,7 @@ Le message doit être :
 - Encourageant et positif
 - Constructif avec des suggestions d'amélioration
 - Adapté au niveau de performance
-- En français
+- En français, au vouvoiement
 - Entre 50 et 150 mots`;
 
     // Générer le feedback avec OpenAI

@@ -547,7 +547,7 @@ function BadgeCreatorOverlayInner({
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#0B0E14] text-white">
       <header className="flex shrink-0 items-center justify-between border-b border-white/10 bg-[#0B0E14] px-4 py-4 sm:px-8">
-        <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">Créer ton Open Badge</h1>
+        <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">Créer votre Open Badge</h1>
         <Button
           type="button"
           variant="ghost"

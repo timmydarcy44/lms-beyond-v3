@@ -305,15 +305,15 @@ export function LearnerTriggerCTA({
 
   const introText = useMemo(() => {
     if (trigger.kind === "oral") {
-      return "Tu es prêt pour me décrire ce que tu as appris ? Clique sur « micro », enregistre puis envoie. Tu recevras un retour au centre de l’écran avec les chapitres à revoir, puis un bouton pour passer aux questions : elles sont uniquement écrites (pas de réponse orale aux questions). Un envoi regroupe toutes tes réponses pour une nouvelle évaluation. Tu peux aussi générer dix flashcards si besoin.";
+      return "Êtes-vous prêt à me décrire ce que vous avez appris ? Cliquez sur « micro », enregistrez puis envoyez. Vous recevrez un retour au centre de l’écran avec les chapitres à revoir, puis un bouton pour passer aux questions : elles sont uniquement écrites (pas de réponse orale aux questions). Un envoi regroupe toutes vos réponses pour une nouvelle évaluation. Vous pouvez aussi générer dix flashcards si besoin.";
     }
     if (trigger.kind === "video") {
-      return "Enregistre ta démo (écran + micro conseillé). Des images clés de la vidéo sont envoyées pour analyse : montre bien l’interface ou l’automation. Après le retour, les questions sont uniquement écrites ; pas de nouvel enregistrement oral pour y répondre.";
+      return "Enregistrez votre démo (écran + micro conseillé). Des images clés de la vidéo sont envoyées pour analyse : montrez bien l’interface ou l’automation. Après le retour, les questions sont uniquement écrites ; pas de nouvel enregistrement oral pour y répondre.";
     }
     if (trigger.kind === "pdf") {
-      return "Dépose ton PDF. Après vérification automatique, la suite se débloque si c’est validé.";
+      return "Déposez votre PDF. Après vérification automatique, la suite se débloque si c’est validé.";
     }
-    return "Ouvre l'étude de cas pour rédiger et envoyer ta réponse.";
+    return "Ouvrez l'étude de cas pour rédiger et envoyer votre réponse.";
   }, [trigger.kind]);
 
   /** Version courte pour le premier TTS (moins de latence réseau). Le bouton lecture relance le texte complet via `ttsCue`. */
@@ -356,14 +356,14 @@ export function LearnerTriggerCTA({
   const ttsCue = useMemo(() => {
     if (!isOralLike) return introText;
     if (result?.passed || oralPresentationPhase === "complete") {
-      return "Félicitations, ta présentation est validée. Tu peux fermer cette fenêtre.";
+      return "Félicitations, votre présentation est validée. Vous pouvez fermer cette fenêtre.";
     }
     if (oralPresentationPhase === "questions" && result && reviewQuestionList.length > 0) {
       const i = drillAnswers.length;
       return `Question ${i + 1} sur ${reviewQuestionList.length}. ${reviewQuestionList[i] ?? ""}`;
     }
     if (result?.feedback && oralPresentationPhase !== "questions") {
-      return `Retour sur ta prestation. ${textForSpeech(result.feedback).slice(0, 2000)}`;
+      return `Retour sur votre prestation. ${textForSpeech(result.feedback).slice(0, 2000)}`;
     }
     return introText;
   }, [isOralLike, result, reviewQuestionList, drillAnswers.length, introText, oralPresentationPhase]);
@@ -399,7 +399,7 @@ export function LearnerTriggerCTA({
     }
     if (oralPresentationPhase === "questions" && reviewQuestionList.length > 0) {
       if (drillAnswers.length >= reviewQuestionList.length) {
-        return "Envoi de tes réponses écrites en cours…";
+        return "Envoi de vos réponses écrites en cours…";
       }
       const i = drillAnswers.length;
       const q = reviewQuestionList[i] ?? "";
@@ -756,8 +756,8 @@ export function LearnerTriggerCTA({
     busy && (trigger.kind === "oral" || trigger.kind === "video" || trigger.kind === "pdf");
   const analysisTitle =
     trigger.kind === "pdf"
-      ? "Nous analysons ton document, merci de patienter quelques secondes."
-      : "Nous analysons ta présentation, merci de patienter quelques secondes.";
+      ? "Nous analysons votre document, merci de patienter quelques secondes."
+      : "Nous analysons votre présentation, merci de patienter quelques secondes.";
 
   return (
     <>
@@ -825,7 +825,7 @@ export function LearnerTriggerCTA({
                   </p>
                 </div>
                 <p className="mx-auto mt-3 max-w-2xl text-center text-[10px] leading-relaxed text-white/45">
-                  Le retour détaillé sur ton oral, la transcription et les questions écrites sont affichés dans la zone
+                  Le retour détaillé sur votre oral, la transcription et les questions écrites sont affichés dans la zone
                   fixe <span className="text-sky-200/90">au-dessus du bandeau</span> dès que l&apos;analyse est prête.
                 </p>
               </div>
@@ -851,7 +851,7 @@ export function LearnerTriggerCTA({
               {isOralLike && result ? (
                 <div className="mb-6 rounded-2xl border border-cyan-500/25 bg-black/35 p-4 sm:p-6">
                   <p className="text-center text-[10px] font-semibold uppercase tracking-[0.26em] text-sky-300/95 sm:text-left">
-                    {result.passed || oralPresentationPhase === "complete" ? "Bilan" : "Analyse de ta présentation"}
+                    {result.passed || oralPresentationPhase === "complete" ? "Bilan" : "Analyse de votre présentation"}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                     <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
@@ -866,7 +866,7 @@ export function LearnerTriggerCTA({
 
                   {result.passed || oralPresentationPhase === "complete" ? (
                     <p className="mt-5 text-center text-sm text-emerald-200/95 sm:text-left">
-                      Tu peux fermer cette fenêtre et continuer.
+                      Vous pouvez fermer cette fenêtre et continuer.
                     </p>
                   ) : oralPresentationPhase === "feedback" ? (
                     <div className="mt-5 space-y-4">
@@ -897,7 +897,7 @@ export function LearnerTriggerCTA({
                       {result.transcript?.trim() ? (
                         <details className="rounded-xl border border-emerald-500/25 bg-emerald-950/20 p-3">
                           <summary className="cursor-pointer text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-200/90">
-                            Transcription de ton enregistrement
+                            Transcription de votre enregistrement
                           </summary>
                           <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap text-sm text-white/85">
                             {result.transcript.trim()}
@@ -968,7 +968,7 @@ export function LearnerTriggerCTA({
                       {!result.passed && reviewQuestionList.length === 0 && !trigger.prevCourseId ? (
                         <p className="text-xs text-white/55">
                           Sans cours lié, les flashcards automatiques ne sont pas disponibles. Réécoute le retour, puis
-                          enregistre une nouvelle version pour améliorer ton score.
+                          enregistrez une nouvelle version pour améliorer votre score.
                         </p>
                       ) : null}
                     </div>
@@ -986,7 +986,7 @@ export function LearnerTriggerCTA({
                       {drillAnswers.length > 0 ? (
                         <div className="rounded-lg border border-white/10 bg-white/[0.06] px-3 py-2">
                           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">
-                            Tes réponses
+                            Vos réponses
                           </p>
                           <ul className="mt-2 space-y-2 text-xs text-white/80">
                             {drillAnswers.map((a, idx) => (
@@ -999,14 +999,14 @@ export function LearnerTriggerCTA({
                       ) : null}
                       <label className="block">
                         <span className="text-[10px] font-semibold text-white/55">
-                          Ta réponse (question {drillAnswers.length + 1})
+                          Votre réponse (question {drillAnswers.length + 1})
                         </span>
                         <textarea
                           value={followUpDraft}
                           onChange={(e) => setFollowUpDraft(e.target.value)}
                           rows={4}
                           className="mt-2 w-full resize-y rounded-lg border border-white/15 bg-zinc-900/90 px-3 py-2 text-sm text-white placeholder:text-white/35"
-                          placeholder="Écris ta réponse (minimum 12 caractères). Utilise le bouton lecture du bandeau pour réentendre la question."
+                          placeholder="Écrivez votre réponse (minimum 12 caractères). Utilisez le bouton lecture du bandeau pour réentendre la question."
                         />
                       </label>
                       <Button

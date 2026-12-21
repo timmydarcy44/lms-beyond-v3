@@ -47,10 +47,10 @@ const CARDS: Card[] = [
     id: "custom",
     kicker: "Sur mesure",
     title: "Sur mesure",
-    description: "Tu tapes tes consignes : ton, public, thématique, longueur…",
+    description: "Vous saisissez vos consignes : ton, public, thématique, longueur…",
     gradient: "from-[#3b0764] via-[#7c3aed] to-[#c4b5fd]",
     icon: Sparkles,
-    promptLabel: "Tes consignes",
+    promptLabel: "Vos consignes",
     promptPlaceholder: "ex. avec le football, plus court, comme un coach…",
   },
   {

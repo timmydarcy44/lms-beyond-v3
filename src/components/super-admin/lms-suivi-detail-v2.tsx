@@ -68,7 +68,6 @@ export function LmsSuiviDetailV2({ initial }: Props) {
   const [courseId, setCourseId] = useState(data.courseId ?? data.courses[0]?.id ?? "");
 
   const defaultSubject = useMemo(() => {
-    const prenom = data.firstName || "toi";
     return `On reprend où vous vous étiez arrêté${data.firstName ? "e" : ""} ?`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.firstName]);

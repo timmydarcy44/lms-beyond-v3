@@ -240,7 +240,7 @@ const scenarioTemplates: ScenarioTemplate[] = [
             type: "send_message",
             config: {
               message:
-                "Félicitations pour la formation ! Tu débloques la suite du parcours et un nouveau message de motivation 🎉",
+                "Félicitations pour la formation ! Vous débloquez la suite du parcours et un nouveau message de motivation 🎉",
             },
           },
         ],
@@ -274,7 +274,7 @@ const scenarioTemplates: ScenarioTemplate[] = [
             type: "send_message",
             config: {
               message:
-                "Tu as atteint un score impressionnant ! Une ressource premium vient d’être débloquée pour toi 💎",
+                "Vous avez atteint un score impressionnant ! Une ressource premium vient d’être débloquée pour vous 💎",
             },
           },
         ],
@@ -299,7 +299,7 @@ const scenarioTemplates: ScenarioTemplate[] = [
           type: "send_message",
           config: {
             message:
-              "Hello 👋 On n’a plus de nouvelles depuis quelques jours. Tu veux qu’on planifie un point ensemble ?",
+              "Bonjour, nous n’avons plus de nouvelles depuis quelques jours. Souhaitez-vous qu’on planifie un point ensemble ?",
           },
         },
       ],

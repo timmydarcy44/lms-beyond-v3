@@ -35,7 +35,7 @@ export function NeoVoiceOverlay({
   }, [open, onClose]);
 
   const message = useMemo(() => {
-    if (status === "recording") return "Je t'écoute... Prononce ta phrase.";
+    if (status === "recording") return "Je vous écoute... Prononcez votre phrase.";
     if (status === "analyzing") return "Analyse en cours... Un instant.";
     if (status === "speaking") return "Neo te répond à l'oral...";
     return "Résultat";
@@ -111,7 +111,7 @@ export function NeoVoiceOverlay({
                 </div>
               ) : null}
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                <p className="text-[11px] uppercase tracking-[0.2em] text-white/60 mb-1">Ta phrase</p>
+                <p className="text-[11px] uppercase tracking-[0.2em] text-white/60 mb-1">Votre phrase</p>
                 <p className="text-sm">{transcription || "..."}</p>
               </div>
             </div>

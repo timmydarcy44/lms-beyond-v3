@@ -26,12 +26,12 @@ export type InterpretationTextRow = {
   source: "code" | "placeholder";
 };
 
-/** Définitions DISC (issues de DISC_OBS dans assessment-observations.ts), tutoiement salarié. */
+/** Définitions DISC (issues de DISC_OBS dans assessment-observations.ts), vouvoiement. */
 export const DISC_DIMENSION_DEFINITIONS_TU: Record<DiscLabel, string> = {
-  D: "Tu privilégies l'action, les décisions rapides et les objectifs clairs.",
-  I: "Tu mises sur la communication, l'enthousiasme et la mobilisation des autres.",
-  S: "Tu recherches la stabilité, l'écoute et un rythme de travail régulier.",
-  C: "Tu valorises la rigueur, la qualité et le respect des procédures.",
+  D: "Vous privilégiez l'action, les décisions rapides et les objectifs clairs.",
+  I: "Vous misez sur la communication, l'enthousiasme et la mobilisation des autres.",
+  S: "Vous recherchez la stabilité, l'écoute et un rythme de travail régulier.",
+  C: "Vous valorisez la rigueur, la qualité et le respect des procédures.",
 };
 
 export const DISC_DIMENSION_NAMES: Record<DiscLabel, string> = {
@@ -56,7 +56,7 @@ export const DISC_BALANCED_SPREAD_THRESHOLD = 15;
  * Ne pas inventer de contenu métier ici.
  */
 export const INTERPRETATION_TEXTS: InterpretationTextRow[] = [
-  // DISC — définitions (code existant, tutoiement)
+  // DISC — définitions (code existant, vouvoiement)
   ...(["D", "I", "S", "C"] as DiscLabel[]).map((dimension) => ({
     test: "disc" as const,
     dimension,

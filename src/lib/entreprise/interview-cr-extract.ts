@@ -19,29 +19,48 @@ export type InterviewExtract = {
     gaps: string[];
     summary: string | null;
   };
-  objectives: Array<{ title: string; metric: string | null; target: number | null }>;
-  missions: Array<{ title: string; description: string | null }>;
-  training_needs: Array<{ title: string }>;
+  objectives: Array<{
+    title: string;
+    metric: string | null;
+    target: number | null;
+    description: string | null;
+    due_date: string | null;
+  }>;
+  missions: Array<{
+    title: string;
+    description: string | null;
+    due_date: string | null;
+    owner: string | null;
+  }>;
+  training_needs: Array<{ title: string; description: string | null; due_date: string | null }>;
 };
 
-export const INTERVIEW_EXTRACT_PROMPT = `Tu lis un compte rendu d'entretien RH déjà réalisé. Tu dois TOUJOURS produire deux livrables : une synthèse ET un plan d'action.
-N'invente jamais un champ : si tu ne le trouves pas, mets null ou [].
+export const INTERVIEW_EXTRACT_PROMPT = `Tu lis un compte rendu d'entretien RH déjà réalisé. Deux livrables : une synthèse COURTE, et un plan d'action EXHAUSTIF (c'est le livrable principal).
+N'invente jamais une note, un score, un nom, une date d'entretien absente du texte.
 Ne recopie jamais d'email, de téléphone ou d'adresse.
 Tutoiement interdit : vouvoiement, registre professionnel.
-Ne propose JAMAIS de recréer, modifier ou remplacer un test DISC, IDMC ou soft skills : ces résultats existent déjà et doivent seulement orienter le plan.
+Ne propose JAMAIS de recréer, modifier ou remplacer un test DISC, IDMC ou soft skills : ces résultats existent déjà et peuvent seulement orienter une action.
 Types possibles : entretien_professionnel, entretien_parcours, entretien_annuel, point_etape.
 
-SYNTHÈSE (champ synthesis, obligatoire) :
-Rédige 3 courts paragraphes : 1) faits — y compris la grille d'évaluation si elle existe (citer les critères et les notes réelles) ; 2) accords / souhaits ; 3) prochaines étapes. Sans grille, appuie-toi uniquement sur le texte. N'invente aucune note.
+SYNTHÈSE (champ synthesis, obligatoire, max 3 courts paragraphes) :
+1) faits — grille comprise (citer critères et notes réelles) ; 2) accords / souhaits ; 3) prochaines étapes. Sans grille, texte seul.
 
-GRILLE D'ÉVALUATION (obligatoire si elle est dans le document) :
-Le document peut contenir une grille, une matrice ou un tableau de compétences (critères, notes, cases cochées, barème, commentaires).
-- Transcris CHAQUE ligne de la grille dans evaluation_grid. Une case cochée, une note chiffrée, une lettre (A/B/C), « acquis / en cours / non acquis » ou un smiley comptent comme un score.
-- N'invente aucune note : si une cellule est illisible, score = null.
-- level = "gap" si le critère est faible / à améliorer / non acquis / en dessous du attendu ; "strength" s'il est fort / acquis / au-dessus ; "ok" sinon.
-- grid_insights.gaps = enseignements des critères faibles (faits du document, pas des conseils inventés).
-- grid_insights.strengths = critères solides cités dans la grille.
-- Le plan d'action DOIT s'appuyer sur ces écarts : chaque gap important devient une mission ou une formation, en citant le critère et la note dans description. Sans grille, evaluation_grid = [] et tu restes sur le texte.
+GRILLE D'ÉVALUATION :
+Transcris CHAQUE ligne dans evaluation_grid. Case cochée, note, lettre, « acquis / en cours / non acquis » = score.
+N'invente aucune note. level = "gap" si faible / à améliorer / non acquis ; "strength" si fort / acquis ; "ok" sinon.
+grid_insights.gaps = tous les critères faibles. strengths = critères solides.
+
+PLAN D'ACTION (obligatoire, exhaustif — pas un résumé) :
+Ce n'est PAS « une action par grand thème ». Tu dois vider le document.
+1) Recopie TOUTES les actions, objectifs, formations, tutorats, points de suivi, engagements déjà écrits dans le CR (reformule en titre clair, conserve le fond).
+2) Pour CHAQUE critère en gap : une mission concrète (qui fait quoi, avec qui, preuve attendue) + une formation si le texte ou le critère le justifie. Cite le critère et la note dans description.
+3) Pour les souhaits (mobilité, évolution, VAE, certification, temps de travail, outils, organisation, santé) : une ligne d'objectif ou de mission chacun.
+4) Ajoute un point de suivi / prochain rendez-vous s'il est mentionné ou si un écart le nécessite (due_date).
+5) Objectifs : titre + métrique si un chiffre existe dans le CR, sinon metric null. description = résultat attendu.
+6) Formations : intitulé + description (pourquoi, lié à quel écart).
+7) Volume attendu : au minimum 1 item par gap + tous les engagements du texte. Un CR avec grille doit produire plusieurs missions ET des formations si des compétences sont à renforcer. Interdit de s'arrêter à 1 ou 2 lignes.
+8) due_date au format YYYY-MM-DD si une échéance est écrite (« 30 jours », « juin », « avant le… ») ; sinon null. owner = manager, collaborateur, RH, tuteur si c'est dit.
+Tu n'inventes pas d'actions hors sujet. Tu traduis tout ce qui est dans le CR et dans la grille en items suivables.
 
 JSON :
 {
@@ -53,10 +72,15 @@ JSON :
   "signed": boolean|null,
   "evaluation_grid": [{"criterion": string, "score": string|null, "scale": string|null, "comment": string|null, "level": "strength"|"ok"|"gap"|null}],
   "grid_insights": {"strengths": [string], "gaps": [string], "summary": string|null},
-  "objectives": [{"title": string, "metric": string|null, "target": number|null}],
-  "missions": [{"title": string, "description": string|null}],
-  "training_needs": [{"title": string}]
+  "objectives": [{"title": string, "metric": string|null, "target": number|null, "description": string|null, "due_date": "YYYY-MM-DD"|null}],
+  "missions": [{"title": string, "description": string|null, "due_date": "YYYY-MM-DD"|null, "owner": string|null}],
+  "training_needs": [{"title": string, "description": string|null, "due_date": "YYYY-MM-DD"|null}]
 }`;
+
+export const INTERVIEW_ACTION_PLAN_PROMPT = `À partir du compte rendu et de la grille déjà extraite, produisez UNIQUEMENT un plan d'action exhaustif (JSON).
+Vouvoiement. N'inventez aucune note. Recopiez tous les engagements du texte. Une mission concrète par critère faible, avec description (critère + note + preuve). Formations pour les compétences à renforcer. Objectifs mesurables si un chiffre existe.
+Interdit de renvoyer 1 ou 2 items si le document contient une grille ou plusieurs sujets.
+JSON : { "objectives": [{"title","metric","target","description","due_date"}], "missions": [{"title","description","due_date","owner"}], "training_needs": [{"title","description","due_date"}] }`;
 
 const LEVELS = new Set(["strength", "ok", "gap"]);
 
@@ -97,11 +121,78 @@ function titledList(value: unknown, keys: string[]) {
       for (const key of keys) {
         if (key === "title") continue;
         const v = obj[key];
-        out[key] = v == null || v === "" ? null : v;
+        if (key === "target") {
+          const n = typeof v === "number" ? v : Number(v);
+          out[key] = Number.isFinite(n) ? n : null;
+          continue;
+        }
+        if (key === "due_date") {
+          const d = String(v ?? "").slice(0, 10);
+          out[key] = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+          continue;
+        }
+        out[key] = v == null || v === "" ? null : String(v).trim();
       }
       return out;
     })
     .filter(Boolean);
+}
+
+function titleKey(title: string) {
+  return title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+}
+
+export function actionPlanItemCount(extract: Pick<InterviewExtract, "objectives" | "missions" | "training_needs">) {
+  return extract.objectives.length + extract.missions.length + extract.training_needs.length;
+}
+
+export function mergeActionPlan(
+  base: InterviewExtract,
+  extra: unknown,
+): InterviewExtract {
+  const add = normalizeInterviewExtract(extra);
+  const seenObj = new Set(base.objectives.map((row) => titleKey(row.title)));
+  const seenMis = new Set(base.missions.map((row) => titleKey(row.title)));
+  const seenTr = new Set(base.training_needs.map((row) => titleKey(row.title)));
+  return {
+    ...base,
+    objectives: [
+      ...base.objectives,
+      ...add.objectives.filter((row) => {
+        const key = titleKey(row.title);
+        if (seenObj.has(key)) return false;
+        seenObj.add(key);
+        return true;
+      }),
+    ],
+    missions: [
+      ...base.missions,
+      ...add.missions.filter((row) => {
+        const key = titleKey(row.title);
+        if (seenMis.has(key)) return false;
+        seenMis.add(key);
+        return true;
+      }),
+    ],
+    training_needs: [
+      ...base.training_needs,
+      ...add.training_needs.filter((row) => {
+        const key = titleKey(row.title);
+        if (seenTr.has(key)) return false;
+        seenTr.add(key);
+        return true;
+      }),
+    ],
+  };
+}
+
+export function actionPlanLooksThin(extract: InterviewExtract) {
+  const gaps = extract.evaluation_grid.filter((row) => row.level === "gap").length;
+  const items = actionPlanItemCount(extract);
+  if (items < 4) return true;
+  if (gaps >= 3 && extract.missions.length < gaps) return true;
+  const described = extract.missions.filter((row) => (row.description ?? "").length > 40).length;
+  return extract.missions.length > 0 && described === 0;
 }
 
 export function normalizeInterviewExtract(raw: unknown): InterviewExtract {
@@ -123,9 +214,9 @@ export function normalizeInterviewExtract(raw: unknown): InterviewExtract {
       gaps: asStringList(insights.gaps),
       summary: insights.summary ? String(insights.summary).trim() : null,
     },
-    objectives: titledList(row.objectives, ["title", "metric", "target"]) as InterviewExtract["objectives"],
-    missions: titledList(row.missions, ["title", "description"]) as InterviewExtract["missions"],
-    training_needs: titledList(row.training_needs, ["title"]) as InterviewExtract["training_needs"],
+    objectives: titledList(row.objectives, ["title", "metric", "target", "description", "due_date"]) as InterviewExtract["objectives"],
+    missions: titledList(row.missions, ["title", "description", "due_date", "owner"]) as InterviewExtract["missions"],
+    training_needs: titledList(row.training_needs, ["title", "description", "due_date"]) as InterviewExtract["training_needs"],
   };
 }
 

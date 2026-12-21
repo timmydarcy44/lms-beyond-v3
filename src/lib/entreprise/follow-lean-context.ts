@@ -83,6 +83,6 @@ DISC : ${ctx.disc ? ctx.disc.dominant : "non renseigné"}
 IDMC fort : ${ctx.idmc?.strong ?? "—"}
 IDMC à renforcer : ${ctx.idmc?.weak ?? "—"}
 Soft skills à développer : ${ctx.soft?.develop.join(", ") || "—"}
-Aligne le plan d'action (objectifs, missions, formations) sur ces écarts. Une action = un écart.
-Si le compte rendu contient une grille d'évaluation, les écarts de la grille priment : une mission par critère faible, en citant la note réelle.`;
+Alignez le plan d'action sur ces écarts SANS le réduire : le CR et la grille priment.
+Pour un CR importé, le plan doit être exhaustif (tous les engagements du texte + une mission par critère faible, note citée).`;
 }

@@ -19,9 +19,20 @@ type Extracted = {
     level?: "strength" | "ok" | "gap" | null;
   }>;
   grid_insights?: { strengths?: string[]; gaps?: string[]; summary?: string | null };
-  objectives: Array<{ title: string; metric?: string | null; target?: number | null }>;
-  missions: Array<{ title: string; description?: string | null }>;
-  training_needs: Array<{ title: string }>;
+  objectives: Array<{
+    title: string;
+    metric?: string | null;
+    target?: number | null;
+    description?: string | null;
+    due_date?: string | null;
+  }>;
+  missions: Array<{
+    title: string;
+    description?: string | null;
+    due_date?: string | null;
+    owner?: string | null;
+  }>;
+  training_needs: Array<{ title: string; description?: string | null; due_date?: string | null }>;
 };
 
 export function ImportInterviewModal({
@@ -271,6 +282,13 @@ export function ImportInterviewModal({
             {extracted ? (
               <div className="mt-4 space-y-2">
                 <p className="text-sm font-extrabold">Plan d&apos;action à suivre</p>
+                <p className="text-xs text-[#6B7185]">
+                  {extracted.objectives.length + extracted.missions.length + extracted.training_needs.length} item
+                  {extracted.objectives.length + extracted.missions.length + extracted.training_needs.length > 1
+                    ? "s"
+                    : ""}{" "}
+                  proposés. Vérifiez, puis enregistrez pour lancer le suivi.
+                </p>
                 {extracted.objectives.length === 0 &&
                 extracted.missions.length === 0 &&
                 extracted.training_needs.length === 0 ? (
@@ -285,7 +303,21 @@ export function ImportInterviewModal({
                       checked={create.objectives}
                       onChange={(e) => setCreate((c) => ({ ...c, objectives: e.target.checked }))}
                     />
-                    Objectif · {row.title}
+                    <span>
+                      <span className="font-semibold">Objectif · {row.title}</span>
+                      {row.metric ? (
+                        <span className="block text-xs text-[#6B7185]">
+                          Indicateur : {row.metric}
+                          {row.target != null ? ` · cible ${row.target}` : ""}
+                        </span>
+                      ) : null}
+                      {row.description ? <span className="mt-1 block text-xs leading-5 text-[#3D4456]">{row.description}</span> : null}
+                      {row.due_date ? (
+                        <span className="mt-1 block text-xs text-[#6B7185]">
+                          Échéance : {new Date(row.due_date).toLocaleDateString("fr-FR")}
+                        </span>
+                      ) : null}
+                    </span>
                   </label>
                 ))}
                 {extracted.missions.map((row) => (
@@ -295,7 +327,16 @@ export function ImportInterviewModal({
                       checked={create.missions}
                       onChange={(e) => setCreate((c) => ({ ...c, missions: e.target.checked }))}
                     />
-                    Action · {row.title}
+                    <span>
+                      <span className="font-semibold">Action · {row.title}</span>
+                      {row.owner ? <span className="block text-xs text-[#6B7185]">Pilote : {row.owner}</span> : null}
+                      {row.description ? <span className="mt-1 block text-xs leading-5 text-[#3D4456]">{row.description}</span> : null}
+                      {row.due_date ? (
+                        <span className="mt-1 block text-xs text-[#6B7185]">
+                          Échéance : {new Date(row.due_date).toLocaleDateString("fr-FR")}
+                        </span>
+                      ) : null}
+                    </span>
                   </label>
                 ))}
                 {extracted.training_needs.map((row) => (
@@ -305,7 +346,15 @@ export function ImportInterviewModal({
                       checked={create.training}
                       onChange={(e) => setCreate((c) => ({ ...c, training: e.target.checked }))}
                     />
-                    Formation · {row.title}
+                    <span>
+                      <span className="font-semibold">Formation · {row.title}</span>
+                      {row.description ? <span className="mt-1 block text-xs leading-5 text-[#3D4456]">{row.description}</span> : null}
+                      {row.due_date ? (
+                        <span className="mt-1 block text-xs text-[#6B7185]">
+                          Échéance : {new Date(row.due_date).toLocaleDateString("fr-FR")}
+                        </span>
+                      ) : null}
+                    </span>
                   </label>
                 ))}
                 {nextDate ? (

@@ -10,7 +10,13 @@ import {
   rememberDemoFollowImport,
   type DemoFollowItem,
 } from "@/lib/entreprise/follow-demo-store";
-import { INTERVIEW_EXTRACT_PROMPT, normalizeInterviewExtract } from "@/lib/entreprise/interview-cr-extract";
+import {
+  INTERVIEW_ACTION_PLAN_PROMPT,
+  INTERVIEW_EXTRACT_PROMPT,
+  actionPlanLooksThin,
+  mergeActionPlan,
+  normalizeInterviewExtract,
+} from "@/lib/entreprise/interview-cr-extract";
 import { sanitizeInterviewTextForAi } from "@/lib/entreprise/follow-progress";
 import { loadEmployeeTestResults } from "@/lib/entreprise/employee-profile-diagnostics";
 import { buildLeanFollowContext, leanContextPromptBlock } from "@/lib/entreprise/follow-lean-context";
@@ -119,12 +125,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         : null;
     const lean = buildLeanFollowContext(tests, { title: "plan d'action issu de l'entretien" });
     const extracted = await generateJSON(
-      `Compte rendu (anonymisé) :\n${sanitized}\n\n${leanContextPromptBlock(lean)}\n\nSi une grille d'évaluation (tableau de critères / notes / cases cochées) est présente, transcris-la et fonde le plan d'action sur ses écarts. N'invente aucune note.`,
+      `Compte rendu (anonymisé) :\n${sanitized}\n\n${leanContextPromptBlock(lean)}\n\nPlan d'action EXHAUSTIF : recopiez tous les engagements du CR, une mission par critère faible de la grille (citez la note), formations liées, objectifs mesurables. Pas un résumé. N'inventez aucune note.`,
       undefined,
       INTERVIEW_EXTRACT_PROMPT,
     );
     if (!extracted) return NextResponse.json({ error: "Analyse indisponible pour le moment." }, { status: 503 });
-    const parsed = normalizeInterviewExtract(extracted);
+    let parsed = normalizeInterviewExtract(extracted);
     if (!parsed.synthesis) {
       const gridLines = parsed.evaluation_grid
         .map((row) => `${row.criterion}${row.score ? ` : ${row.score}` : ""}`)
@@ -134,6 +140,17 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         { maxTokens: 900 },
       );
       parsed.synthesis = fallback?.trim() || parsed.grid_insights.summary;
+    }
+    if (actionPlanLooksThin(parsed)) {
+      const gridLines = parsed.evaluation_grid
+        .map((row) => `${row.criterion}${row.score ? ` : ${row.score}` : ""} [${row.level ?? ""}]`)
+        .join("\n");
+      const extraPlan = await generateJSON(
+        `Grille :\n${gridLines || "aucune"}\nÉcarts : ${parsed.grid_insights.gaps.join(" ; ") || "—"}\nSynthèse :\n${parsed.synthesis || ""}\nCompte rendu :\n${sanitized.slice(0, 10_000)}`,
+        undefined,
+        INTERVIEW_ACTION_PLAN_PROMPT,
+      );
+      if (extraPlan) parsed = mergeActionPlan(parsed, extraPlan);
     }
     let periodYears = 4;
     if (!virtual) {
@@ -209,8 +226,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
           id: crypto.randomUUID(),
           kind: "objective",
           title: row.title,
-          description: null,
-          due_date: null,
+          description: row.description,
+          due_date: row.due_date,
           status: "in_progress",
           progress_pct: 0,
           metric_label: row.metric,
@@ -229,8 +246,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
           id: crypto.randomUUID(),
           kind: "mission",
           title: row.title,
-          description: row.description,
-          due_date: null,
+          description: [row.owner ? `Pilote : ${row.owner}` : null, row.description].filter(Boolean).join("\n") || null,
+          due_date: row.due_date,
           status: "in_progress",
           progress_pct: 40,
           metric_label: null,
@@ -249,8 +266,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
           id: crypto.randomUUID(),
           kind: "formation",
           title: row.title,
-          description: null,
-          due_date: null,
+          description: row.description,
+          due_date: row.due_date,
           status: "pending",
           progress_pct: 0,
           metric_label: null,
@@ -300,6 +317,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         profile_id: employee.profile_id ?? null,
         kind: "objective",
         title: row.title,
+        description: row.description,
+        due_date: row.due_date,
         metric_label: row.metric,
         target_value: row.target,
         current_value: 0,
@@ -319,7 +338,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         profile_id: employee.profile_id ?? null,
         kind: "mission",
         title: row.title,
-        description: row.description,
+        description: [row.owner ? `Pilote : ${row.owner}` : null, row.description].filter(Boolean).join("\n") || null,
+        due_date: row.due_date,
         visible_to_employee: true,
         source_interview_id: doc.id,
         created_by: access.userId,
@@ -335,6 +355,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         profile_id: employee.profile_id ?? null,
         kind: "formation",
         title: row.title,
+        description: row.description,
+        due_date: row.due_date,
         visible_to_employee: true,
         source_interview_id: doc.id,
         created_by: access.userId,

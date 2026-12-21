@@ -455,9 +455,6 @@ function EmptyEnvelopeCard({
     >
       <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">Solde PDC {year}</p>
       <h2 className="mt-3 text-[28px] font-extrabold leading-tight">Saisissez votre enveloppe PDC {year}</h2>
-      <p className="mt-2 max-w-xl text-sm text-white/75">
-        Byound suivra automatiquement ce qui est consommé et engagé.
-      </p>
       {!readOnly ? (
         <div className="mt-6 flex max-w-md flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex-1">

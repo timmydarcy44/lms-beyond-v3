@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateJSON } from "@/lib/ai/openai-client";
+import { generateJSON, generateText } from "@/lib/ai/openai-client";
 import { addYearsIso, computeCareerInterviewDeadlines } from "@/lib/entreprise/career-interview-deadlines";
 import {
   extractInterviewFileText,
@@ -125,6 +125,16 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     );
     if (!extracted) return NextResponse.json({ error: "Analyse indisponible pour le moment." }, { status: 503 });
     const parsed = normalizeInterviewExtract(extracted);
+    if (!parsed.synthesis) {
+      const gridLines = parsed.evaluation_grid
+        .map((row) => `${row.criterion}${row.score ? ` : ${row.score}` : ""}`)
+        .join("\n");
+      const fallback = await generateText(
+        `Rédigez la synthèse d'un entretien RH (vouvoiement). Trois paragraphes : faits (citez la grille si elle existe, sans inventer de note), accords, prochaines étapes.\nGrille :\n${gridLines || "aucune"}\nExtrait :\n${sanitized.slice(0, 8000)}`,
+        { maxTokens: 900 },
+      );
+      parsed.synthesis = fallback?.trim() || parsed.grid_insights.summary;
+    }
     let periodYears = 4;
     if (!virtual) {
       const { data: org } = await service
@@ -185,7 +195,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       notes: JSON.stringify({
         kind: "entretien_import_v1",
         participants: extracted.manager_name || "",
-        extra_notes: extracted.wishes || "",
+        extra_notes: extracted.synthesis || extracted.wishes || "",
+        synthesis: extracted.synthesis || "",
         signed_name: extracted.signed ? "Oui" : "",
         evaluation_grid: extracted.evaluation_grid,
         grid_insights: extracted.grid_insights,
@@ -269,7 +280,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       notes: JSON.stringify({
         kind: "entretien_import_v1",
         participants: extracted.manager_name || "",
-        extra_notes: extracted.wishes || "",
+        extra_notes: extracted.synthesis || extracted.wishes || "",
+        synthesis: extracted.synthesis || "",
         signed_name: extracted.signed ? "Oui" : "",
         evaluation_grid: extracted.evaluation_grid,
         grid_insights: extracted.grid_insights,

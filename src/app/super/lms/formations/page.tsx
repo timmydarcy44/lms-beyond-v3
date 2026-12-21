@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ScormImportButton } from "@/components/lms/scorm-import-button";
 
 import { getServiceRoleClientOrFallback } from "@/lib/supabase/server";
 import { isByoundLmsFormation } from "@/lib/courses/byound-lms-kind";
@@ -55,6 +56,10 @@ export default async function SuperLmsFormationsPage() {
             >
               Intégrer dans un parcours
             </Link>
+            <ScormImportButton
+              publisher="byound"
+              className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
+            />
             <Link
               href="/super/lms/formations/new"
               className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white"

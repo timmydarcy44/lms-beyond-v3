@@ -10,6 +10,7 @@ type Extracted = {
   manager_name: string | null;
   wishes: string | null;
   signed: boolean | null;
+  synthesis?: string | null;
   evaluation_grid?: Array<{
     criterion: string;
     score?: string | null;
@@ -115,7 +116,7 @@ export function ImportInterviewModal({
           <div>
             <h2 className="text-xl font-extrabold text-[#0B0F1E]">Importer un entretien passé</h2>
             <p className="mt-1 text-sm text-[#6B7185]">
-              Déposez le compte rendu déjà fait : Byound en sort le plan d&apos;action, vous vérifiez avant d&apos;enregistrer
+              Déposez le compte rendu : Byound rédige une synthèse et un plan d&apos;action. Vous vérifiez avant d&apos;enregistrer.
             </p>
           </div>
           <button type="button" onClick={onClose} className="text-[#6B7185]">
@@ -190,7 +191,7 @@ export function ImportInterviewModal({
               disabled={busy || !canExtract}
               className="mt-3 h-10 rounded-full bg-[#0B0F1E] px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
-              {busy ? "Lecture…" : "Analyser et extraire le plan d'action"}
+              {busy ? "Lecture…" : "Analyser : synthèse et plan d’action"}
             </button>
           </div>
           <div className="p-5">
@@ -217,6 +218,22 @@ export function ImportInterviewModal({
                 Importez un compte rendu déjà réalisé, puis cliquez sur Analyser.
               </p>
             )}
+            {extracted ? (
+              <div className="mt-4 rounded-2xl border border-[#E7E6E1] bg-white p-3">
+                <p className="text-sm font-extrabold text-[#0B0F1E]">Synthèse</p>
+                <textarea
+                  value={extracted.synthesis ?? ""}
+                  onChange={(event) =>
+                    setExtracted((current) =>
+                      current ? { ...current, synthesis: event.target.value } : current,
+                    )
+                  }
+                  rows={8}
+                  placeholder="Faits, y compris la grille, puis accords et prochaines étapes."
+                  className="mt-2 w-full rounded-xl border border-[#E7E6E1] px-3 py-2 text-sm leading-6 text-[#0B0F1E]"
+                />
+              </div>
+            ) : null}
             {extracted?.evaluation_grid && extracted.evaluation_grid.length > 0 ? (
               <div className="mt-4 rounded-2xl border border-[#E7E6E1] bg-[#FBFBF8] p-3">
                 <p className="text-sm font-extrabold text-[#0B0F1E]">Grille d&apos;évaluation</p>

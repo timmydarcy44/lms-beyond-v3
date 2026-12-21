@@ -48,6 +48,7 @@ function buildModulesFromSnapshot(snapshotRaw: unknown): LearnerModule[] {
           const isQuiz = sub.kind === "quiz" || Boolean(sub.quiz_id);
           const isInterview = sub.kind === "experiential_interview";
           const isCaseStudy = sub.kind === "case_study";
+          const isScorm = sub.kind === "scorm" || String(sub.mediaUrl ?? "") === "scorm://package";
           const workshop = isCaseStudy ? readWorkshopConfig(sub.workshop) : undefined;
           const isAtelier = isCaseStudy && workshopMode(workshop) === "atelier";
           const isResource = sub.kind === "resource" || Boolean(sub.resource_id);
@@ -58,7 +59,9 @@ function buildModulesFromSnapshot(snapshotRaw: unknown): LearnerModule[] {
             description: isInterview || isAtelier ? "" : ((sub.content as string) || (sub.description as string) || null),
             videoUrl: (sub.videoUrl as string) || (sub.mediaUrl as string) || null,
             duration: String(sub.duration ?? "3 min"),
-            kind: isQuiz
+            kind: isScorm
+              ? "scorm"
+              : isQuiz
               ? "quiz"
               : isInterview
                 ? "experiential_interview"

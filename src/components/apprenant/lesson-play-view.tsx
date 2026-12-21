@@ -48,6 +48,7 @@ import {
 } from "@/lib/apprenant/lesson-outline-groups";
 import { GameBlockPlayer } from "@/components/serious-games/GameBlockPlayer";
 import { GameIntroCard } from "@/components/lms/game-intro-card";
+import { ScormPlayer } from "@/components/lms/scorm-player";
 import { setDashboardSpace, type DashboardSpace } from "@/lib/dashboard/space";
 import { extractStandaloneHtmlDocument, isHtmlGameUrl, toInteractiveGameFrameSrc } from "@/lib/course-builder/html-game";
 import { cn } from "@/lib/utils";
@@ -1141,10 +1142,13 @@ export function LessonPlayView({
     () => extractStandaloneHtmlDocument(rawContent),
     [rawContent],
   );
+  const isScormLesson =
+    activeLesson.kind === "scorm" || String(videoSrc ?? "") === "scorm://package";
   const isInteractiveGame =
-    activeLesson.type === "interactive_game" ||
-    isHtmlGameUrl(videoSrc) ||
-    Boolean(standaloneGameDocument);
+    !isScormLesson &&
+    (activeLesson.type === "interactive_game" ||
+      isHtmlGameUrl(videoSrc) ||
+      Boolean(standaloneGameDocument));
   const gameFrameSrc =
     isInteractiveGame && videoSrc && (activeLesson.type === "interactive_game" || isHtmlGameUrl(videoSrc))
       ? toInteractiveGameFrameSrc(videoSrc)
@@ -2092,6 +2096,10 @@ export function LessonPlayView({
               </Link>
             ) : null}
           </div>}
+
+          {isScormLesson ? (
+            <ScormPlayer courseId={courseId} title={activeLesson.title || "Module SCORM"} />
+          ) : null}
 
           {!isAtelierLesson && isInteractiveGame ? (
             <GameIntroCard

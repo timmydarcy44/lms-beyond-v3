@@ -228,7 +228,7 @@ export type LearnerLesson = {
   description?: string;
   videoUrl?: string;
   duration?: string;
-  kind?: "chapter" | "subchapter" | "test" | "quiz" | "experiential_interview" | "resource" | "case_study";
+  kind?: "chapter" | "subchapter" | "test" | "quiz" | "experiential_interview" | "resource" | "case_study" | "scorm";
   parentChapterId?: string;
   quiz_id?: string;
   gateNextModule?: boolean;
@@ -1275,6 +1275,9 @@ export async function getLearnerContentDetail(
                     hasInterviewContext
                   ) {
                     const isQuiz = subchapter.kind === "quiz" || Boolean(subchapter.quiz_id);
+                    const isScorm =
+                      subchapter.kind === "scorm" ||
+                      String(subchapter.mediaUrl ?? "") === "scorm://package";
                     const resourceId = subchapter.resource_id
                       ? String(subchapter.resource_id)
                       : undefined;
@@ -1285,7 +1288,9 @@ export async function getLearnerContentDetail(
                       description: isInterview || isAtelier ? "" : subchapter.content || subchapter.description,
                       videoUrl: subchapter.videoUrl || subchapter.mediaUrl,
                       duration: subchapter.duration || "3 min",
-                      kind: isQuiz
+                      kind: isScorm
+                        ? "scorm"
+                        : isQuiz
                         ? "quiz"
                         : isInterview
                           ? "experiential_interview"

@@ -12,6 +12,7 @@ export type InterviewExtract = {
   manager_name: string | null;
   wishes: string | null;
   signed: boolean | null;
+  synthesis: string | null;
   evaluation_grid: InterviewGridRow[];
   grid_insights: {
     strengths: string[];
@@ -23,11 +24,15 @@ export type InterviewExtract = {
   training_needs: Array<{ title: string }>;
 };
 
-export const INTERVIEW_EXTRACT_PROMPT = `Tu extrais un compte rendu d'entretien RH déjà réalisé, pour reconstruire le suivi et le plan d'action lean.
+export const INTERVIEW_EXTRACT_PROMPT = `Tu lis un compte rendu d'entretien RH déjà réalisé. Tu dois TOUJOURS produire deux livrables : une synthèse ET un plan d'action.
 N'invente jamais un champ : si tu ne le trouves pas, mets null ou [].
 Ne recopie jamais d'email, de téléphone ou d'adresse.
+Tutoiement interdit : vouvoiement, registre professionnel.
 Ne propose JAMAIS de recréer, modifier ou remplacer un test DISC, IDMC ou soft skills : ces résultats existent déjà et doivent seulement orienter le plan.
 Types possibles : entretien_professionnel, entretien_parcours, entretien_annuel, point_etape.
+
+SYNTHÈSE (champ synthesis, obligatoire) :
+Rédige 3 courts paragraphes : 1) faits — y compris la grille d'évaluation si elle existe (citer les critères et les notes réelles) ; 2) accords / souhaits ; 3) prochaines étapes. Sans grille, appuie-toi uniquement sur le texte. N'invente aucune note.
 
 GRILLE D'ÉVALUATION (obligatoire si elle est dans le document) :
 Le document peut contenir une grille, une matrice ou un tableau de compétences (critères, notes, cases cochées, barème, commentaires).
@@ -40,6 +45,7 @@ Le document peut contenir une grille, une matrice ou un tableau de compétences 
 
 JSON :
 {
+  "synthesis": string,
   "type": string|null,
   "date": "YYYY-MM-DD"|null,
   "manager_name": string|null,
@@ -110,6 +116,7 @@ export function normalizeInterviewExtract(raw: unknown): InterviewExtract {
     manager_name: row.manager_name ? String(row.manager_name) : null,
     wishes: row.wishes ? String(row.wishes) : null,
     signed: typeof row.signed === "boolean" ? row.signed : null,
+    synthesis: row.synthesis ? String(row.synthesis).trim() : row.summary ? String(row.summary).trim() : null,
     evaluation_grid: gridRows(row.evaluation_grid ?? row.grille ?? row.grid),
     grid_insights: {
       strengths: asStringList(insights.strengths),

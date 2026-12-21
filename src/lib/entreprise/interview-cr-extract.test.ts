@@ -37,6 +37,14 @@ describe("normalizeInterviewExtract", () => {
     expect(parsed.missions[0]?.description).toContain("Autonomie");
   });
 
+  it("conserve la synthèse rédigée à partir de la grille", () => {
+    const parsed = normalizeInterviewExtract({
+      synthesis: "Faits : autonomie 2/5. Accords : un tutorat. Prochaines étapes : point à 30 jours.",
+      evaluation_grid: [{ criterion: "Autonomie", score: "2/5", level: "gap" }],
+    });
+    expect(parsed.synthesis).toContain("autonomie 2/5");
+  });
+
   it("sans grille : tableaux vides", () => {
     expect(normalizeInterviewExtract({ objectives: [] }).evaluation_grid).toEqual([]);
   });

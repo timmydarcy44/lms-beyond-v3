@@ -1,4 +1,5 @@
 import EnterpriseSidebar from "@/components/EnterpriseSidebar";
+import { ScormImportButton } from "@/components/lms/scorm-import-button";
 import { OrgFormationCards } from "@/components/org/org-formation-cards";
 import { OrgFormationsShell } from "@/components/org/org-formations-shell";
 import { getSession } from "@/lib/auth/session";
@@ -31,12 +32,15 @@ export default async function EntrepriseFormationsGererPage() {
           variant="dark"
           hideTabs
         >
+          <div className="mb-5 flex flex-wrap items-center justify-end gap-2">
+            <ScormImportButton className="rounded-full border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10" />
+          </div>
           <OrgFormationCards
             courses={courses}
             learners={learners}
             orgId={orgId}
             emptyTitle="Aucune formation organisationnelle"
-            emptyDescription="Créez une formation pour la rendre accessible uniquement aux membres de votre organisation."
+            emptyDescription="Créez une formation ou importez un package SCORM depuis votre LMS actuel."
             badgeLabel="Interne"
           />
         </OrgFormationsShell>

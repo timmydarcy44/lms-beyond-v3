@@ -1,7 +1,25 @@
 import { NextResponse } from "next/server";
 import { loadPdcSnapshot } from "@/lib/entreprise/load-pdc-snapshot";
+import { resolveEntrepriseOverviewAccess } from "@/lib/entreprise/overview-route";
 import { eurosToCents } from "@/lib/entreprise/pdc";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+
+export async function resolveEntreprisePdcAccess(): Promise<
+  | { ok: true; orgId: string; userId: string; readOnly: boolean }
+  | { ok: false; status: number; error: string }
+> {
+  const access = await resolveEntrepriseOverviewAccess();
+  if (!access.ok) return { ok: false, status: access.status, error: access.error };
+  if (!("organizationId" in access) || !access.organizationId) {
+    return { ok: false, status: 400, error: "Organisation non configurée" };
+  }
+  return {
+    ok: true,
+    orgId: access.organizationId,
+    userId: access.userId,
+    readOnly: access.impersonationMode === "read",
+  };
+}
 
 export function pdcYearFrom(value: unknown): number {
   const n = Number(value);

@@ -4,6 +4,7 @@ import { getCurrentProfileWithAccess } from "@/lib/auth/profile";
 import { isSuperAdmin } from "@/lib/auth/super-admin";
 import { readImpersonationContext } from "@/lib/control/session";
 import { EDGEBS_ORG_ID } from "@/lib/entreprise/edgebs-demo-data";
+import { getServiceRoleClient } from "@/lib/supabase/server";
 
 /** Rôles RH entreprise autorisés (exclut admin plateforme / super_admin). */
 const MANAGER_ROLES = new Set(["entreprise", "admin_hr", "rh", "manager", "admin"]);
@@ -63,20 +64,42 @@ export async function resolveEntrepriseAssistantAccess(): Promise<EntrepriseAssi
     };
   }
 
-  if (!MANAGER_ROLES.has(role) && !MANAGER_ROLES.has(roleType) && roleType !== "entreprise") {
+  const fromProfile = profile.company_id?.trim() || null;
+  const isHr =
+    MANAGER_ROLES.has(role) || MANAGER_ROLES.has(roleType) || roleType === "entreprise";
+
+  if (isHr && fromProfile) {
+    return { ok: true, userId: user.id, organizationId: fromProfile, email: managerEmail };
+  }
+
+  const service = getServiceRoleClient();
+  if (service) {
+    const { data: membership } = await service
+      .from("org_memberships")
+      .select("org_id, role")
+      .eq("user_id", user.id)
+      .in("role", ["admin", "manager", "admin_hr", "rh", "entreprise", "owner"])
+      .limit(1)
+      .maybeSingle();
+    if (membership?.org_id) {
+      return {
+        ok: true,
+        userId: user.id,
+        organizationId: String(membership.org_id),
+        email: managerEmail,
+      };
+    }
+  }
+
+  if (!isHr) {
     return { ok: false, error: "Accès réservé aux managers RH", status: 403 };
   }
 
-  const organizationId = profile.company_id?.trim() || null;
-  if (!organizationId) {
-    return {
-      ok: false,
-      error: "Organisation non configurée sur votre profil (company_id manquant).",
-      status: 403,
-    };
-  }
-
-  return { ok: true, userId: user.id, organizationId, email: managerEmail };
+  return {
+    ok: false,
+    error: "Organisation non configurée sur votre profil (company_id manquant).",
+    status: 403,
+  };
 }
 
 /** Refuse les tentatives explicites d'accès à une autre organisation. */

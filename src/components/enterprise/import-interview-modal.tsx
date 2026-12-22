@@ -267,7 +267,14 @@ export function ImportInterviewModal({
                               : "shrink-0 font-semibold text-[#0B0F1E]"
                         }
                       >
-                        {row.score || "—"}
+                        {row.score ||
+                          (row.level === "gap"
+                            ? "Non acquis"
+                            : row.level === "strength"
+                              ? "Acquis"
+                              : row.level === "ok"
+                                ? "En cours"
+                                : "—")}
                       </span>
                     </li>
                   ))}

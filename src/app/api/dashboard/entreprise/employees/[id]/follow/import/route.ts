@@ -14,8 +14,11 @@ import {
   INTERVIEW_ACTION_PLAN_PROMPT,
   INTERVIEW_EXTRACT_PROMPT,
   actionPlanLooksThin,
+  composeGridSynthesis,
+  gridLine,
   mergeActionPlan,
   normalizeInterviewExtract,
+  synthesisMissesGrid,
 } from "@/lib/entreprise/interview-cr-extract";
 import { sanitizeInterviewTextForAi } from "@/lib/entreprise/follow-progress";
 import { loadEmployeeTestResults } from "@/lib/entreprise/employee-profile-diagnostics";
@@ -131,15 +134,13 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     );
     if (!extracted) return NextResponse.json({ error: "Analyse indisponible pour le moment." }, { status: 503 });
     let parsed = normalizeInterviewExtract(extracted);
-    if (!parsed.synthesis) {
-      const gridLines = parsed.evaluation_grid
-        .map((row) => `${row.criterion}${row.score ? ` : ${row.score}` : ""}`)
-        .join("\n");
+    if (!parsed.synthesis || synthesisMissesGrid(parsed)) {
+      const gridLines = parsed.evaluation_grid.map((row) => gridLine(row)).join("\n");
       const fallback = await generateText(
-        `Rédigez la synthèse d'un entretien RH (vouvoiement). Trois paragraphes : faits (citez la grille si elle existe, sans inventer de note), accords, prochaines étapes.\nGrille :\n${gridLines || "aucune"}\nExtrait :\n${sanitized.slice(0, 8000)}`,
+        `Rédigez la synthèse d'un entretien RH (vouvoiement) EN PARTANT DE LA GRILLE. Trois paragraphes : 1) faits — citez CHAQUE critère et son niveau réel (Maîtrisé, Acquis, En cours, Non acquis, ou la note) ; 2) accords / souhaits ; 3) prochaines étapes liées aux écarts. N'inventez aucune note.\nGrille :\n${gridLines || "aucune"}\nExtrait :\n${sanitized.slice(0, 8000)}`,
         { maxTokens: 900 },
       );
-      parsed.synthesis = fallback?.trim() || parsed.grid_insights.summary;
+      parsed.synthesis = fallback?.trim() || composeGridSynthesis(parsed) || parsed.grid_insights.summary;
     }
     if (actionPlanLooksThin(parsed)) {
       const gridLines = parsed.evaluation_grid

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   actionPlanLooksThin,
+  composeGridSynthesis,
   htmlTablesToMarkdown,
+  interpretGridMark,
   mergeActionPlan,
   normalizeInterviewExtract,
+  synthesisMissesGrid,
 } from "./interview-cr-extract";
 
 describe("htmlTablesToMarkdown", () => {
@@ -49,6 +52,32 @@ describe("normalizeInterviewExtract", () => {
 
   it("sans grille : tableaux vides", () => {
     expect(normalizeInterviewExtract({ objectives: [] }).evaluation_grid).toEqual([]);
+  });
+
+  it("traduit une case qualitative en Maîtrisé / Non acquis", () => {
+    expect(interpretGridMark("X", "colonne Maîtrisé")).toEqual({ score: "Maîtrisé", level: "strength" });
+    expect(interpretGridMark(null, "non acquis")).toEqual({ score: "Non acquis", level: "gap" });
+    const parsed = normalizeInterviewExtract({
+      evaluation_grid: [
+        { criterion: "Autonomie", score: "", comment: "en cours", level: null },
+        { criterion: "Relation client", score: "acquis" },
+      ],
+    });
+    expect(parsed.evaluation_grid[0]?.score).toBe("En cours");
+    expect(parsed.evaluation_grid[1]?.score).toBe("Acquis");
+  });
+
+  it("rédige une synthèse à partir de la grille si le texte l’ignore", () => {
+    const parsed = normalizeInterviewExtract({
+      synthesis: "Entretien correct.",
+      evaluation_grid: [
+        { criterion: "Autonomie", score: "Non acquis", level: "gap" },
+        { criterion: "Relation client", score: "Maîtrisé", level: "strength" },
+      ],
+    });
+    expect(synthesisMissesGrid(parsed)).toBe(true);
+    expect(composeGridSynthesis(parsed)).toContain("Autonomie : Non acquis");
+    expect(composeGridSynthesis(parsed)).toContain("Relation client : Maîtrisé");
   });
 
   it("juge trop léger un plan de deux lignes alors que la grille a plusieurs écarts", () => {

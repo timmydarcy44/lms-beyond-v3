@@ -1,5 +1,9 @@
 import { extractTextWithVision } from "@/lib/ai/openai-client";
-import { htmlTablesToMarkdown, INTERVIEW_VISION_PROMPT } from "@/lib/entreprise/interview-cr-extract";
+import {
+  htmlTablesToMarkdown,
+  INTERVIEW_VISION_PROMPT,
+  interviewTextLacksGridScores,
+} from "@/lib/entreprise/interview-cr-extract";
 import { extractProofPdfText } from "@/lib/skills/extract-proof-pdf";
 
 export const INTERVIEW_FILE_MAX_BYTES = 8_000_000;
@@ -121,7 +125,7 @@ export async function extractInterviewFileText(input: {
         (/grille|évaluation|evaluation|critère|critere|compétence/i.test(pdf.text) &&
           !/\|/.test(pdf.text) &&
           pdf.text.length < 400);
-      if (!looksScannedGrid) return { text: pdf.text };
+      if (!looksScannedGrid && !interviewTextLacksGridScores(pdf.text)) return { text: pdf.text };
     }
     const vision = await extractTextWithVision(input.buffer, "application/pdf", {
       prompt: INTERVIEW_VISION_PROMPT,

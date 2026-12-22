@@ -13,11 +13,17 @@ import {
 import {
   INTERVIEW_ACTION_PLAN_PROMPT,
   INTERVIEW_EXTRACT_PROMPT,
+  INTERVIEW_GRID_PROMPT,
   actionPlanLooksThin,
   composeGridSynthesis,
+  enrichGridFromSource,
   gridLine,
+  gridScoresMissing,
   mergeActionPlan,
+  mergeGridIntoExtract,
   normalizeInterviewExtract,
+  stripSynthesisMarkup,
+  synthesisClaimsEmptyGrid,
   synthesisMissesGrid,
 } from "@/lib/entreprise/interview-cr-extract";
 import { sanitizeInterviewTextForAi } from "@/lib/entreprise/follow-progress";
@@ -133,14 +139,29 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       INTERVIEW_EXTRACT_PROMPT,
     );
     if (!extracted) return NextResponse.json({ error: "Analyse indisponible pour le moment." }, { status: 503 });
-    let parsed = normalizeInterviewExtract(extracted);
-    if (!parsed.synthesis || synthesisMissesGrid(parsed)) {
+    let parsed = enrichGridFromSource(normalizeInterviewExtract(extracted), sanitized);
+    if (gridScoresMissing(parsed)) {
+      const extraGrid = await generateJSON(
+        `Grille extraite du compte rendu (ignorez la colonne Cible / Attendu). Remplissez score = colonne d'évaluation cochée.\n${sanitized.slice(0, 12_000)}`,
+        undefined,
+        INTERVIEW_GRID_PROMPT,
+      );
+      if (extraGrid) parsed = enrichGridFromSource(mergeGridIntoExtract(parsed, extraGrid), sanitized);
+    }
+    parsed.synthesis = stripSynthesisMarkup(parsed.synthesis);
+    const synthesisBroken =
+      !parsed.synthesis ||
+      synthesisMissesGrid(parsed) ||
+      synthesisClaimsEmptyGrid(parsed.synthesis) ||
+      /\bcibles?\b/i.test(parsed.synthesis);
+    if (synthesisBroken) {
       const gridLines = parsed.evaluation_grid.map((row) => gridLine(row)).join("\n");
       const fallback = await generateText(
-        `Rédigez la synthèse d'un entretien RH (vouvoiement) EN PARTANT DE LA GRILLE. Trois paragraphes : 1) faits — citez CHAQUE critère et son niveau réel (Maîtrisé, Acquis, En cours, Non acquis, ou la note) ; 2) accords / souhaits ; 3) prochaines étapes liées aux écarts. N'inventez aucune note.\nGrille :\n${gridLines || "aucune"}\nExtrait :\n${sanitized.slice(0, 8000)}`,
+        `Rédigez la synthèse d'un entretien RH (vouvoiement) EN PARTANT DE LA GRILLE. Texte brut : aucun markdown (** ## listes). Ne dites jamais que la grille est vide ou non remplie. N'utilisez jamais le mot cible. Trois paragraphes : 1) faits — citez CHAQUE critère et son niveau réel (Maîtrisé, Acquis, En cours, Non acquis, ou la note) ; 2) accords / souhaits ; 3) prochaines étapes liées aux écarts. N'inventez aucune note.\nGrille :\n${gridLines || "aucune"}\nExtrait :\n${sanitized.slice(0, 8000)}`,
         { maxTokens: 900 },
       );
-      parsed.synthesis = fallback?.trim() || composeGridSynthesis(parsed) || parsed.grid_insights.summary;
+      parsed.synthesis =
+        stripSynthesisMarkup(fallback) || composeGridSynthesis(parsed) || parsed.grid_insights.summary;
     }
     if (actionPlanLooksThin(parsed)) {
       const gridLines = parsed.evaluation_grid

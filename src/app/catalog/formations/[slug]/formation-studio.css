@@ -580,21 +580,203 @@
   opacity: 0.7;
 }
 
-.formation-studio__coach-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.formation-studio__coach {
+  width: min(420px, 100%);
+  height: min(86dvh, 740px);
+  max-height: 86dvh;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 32px;
+  background: #101218;
 }
 
-.formation-studio__coach-form textarea {
-  min-height: 96px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: transparent;
+.formation-studio__coach-head {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.formation-studio__coach-mark,
+.formation-studio__coach-close {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: #1a1d28;
   color: var(--text);
-  padding: 12px;
+}
+
+.formation-studio__coach-close {
+  cursor: pointer;
+}
+
+.formation-studio__coach-kicker {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.formation-studio__coach h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.formation-studio__coach-sub {
+  margin: 2px 0 0;
+  color: var(--text-subtle);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.formation-studio__coach-thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 16px 8px;
+  scrollbar-width: thin;
+}
+
+.formation-studio__coach-empty {
+  margin: auto 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.formation-studio__coach-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.formation-studio__coach-row--me {
+  justify-content: flex-end;
+}
+
+.formation-studio__coach-bubble {
+  max-width: 84%;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 20px 20px 20px 8px;
+  background: #1a1d28;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.formation-studio__coach-row--me .formation-studio__coach-bubble {
+  border-radius: 20px 20px 8px 20px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.formation-studio__coach-bubble--typing {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 18px;
+}
+
+.formation-studio__coach-bubble--typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-subtle);
+  animation: formation-studio-coach-dot 1s ease-in-out infinite;
+}
+
+.formation-studio__coach-bubble--typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.formation-studio__coach-bubble--typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes formation-studio-coach-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+.formation-studio__coach-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 16px;
+}
+
+.formation-studio__coach-composer input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: #1a1d28;
+  color: var(--text);
+  padding: 0 18px;
   font: inherit;
-  resize: vertical;
+  font-size: 15px;
+}
+
+.formation-studio__coach-composer input::placeholder {
+  color: var(--text-subtle);
+}
+
+.formation-studio__coach-composer button {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.formation-studio__coach-composer button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .formation-studio__sheet:has(.formation-studio__coach) {
+    padding: 0;
+    align-items: end;
+  }
+
+  .formation-studio__coach {
+    width: 100%;
+    height: 92dvh;
+    max-height: 92dvh;
+    border-radius: 28px 28px 0 0;
+  }
 }
 
 .formation-studio__lock[title] {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Manrope } from "next/font/google";
 import { ArrowRight, Bell, BookOpen, Check, ChevronRight, ClipboardList, Lock, Menu, MoreHorizontal, NotebookPen, Play, Search, Shield, Sparkles, Target } from "lucide-react";
+import { FormationStudioCoach, type CoachChatMessage } from "./formation-studio-coach";
 import ReactMarkdown from "react-markdown";
 import { LearningStrategyModal } from "@/components/apprenant/learning-strategy-modal";
 import { CourseContentFeedbackFab } from "@/components/lms/course-content-feedback-fab";
@@ -170,11 +171,9 @@ export function FormationStudio({
   const [detailOpen, setDetailOpen] = useState<"presentation" | "objectives" | "prerequisites" | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
-  const [coachQuestion, setCoachQuestion] = useState("");
-  const [coachFeedback, setCoachFeedback] = useState("");
-  const [coachAnswer, setCoachAnswer] = useState("");
+  const [coachDraft, setCoachDraft] = useState("");
   const [coachBusy, setCoachBusy] = useState(false);
-  const [coachHistory, setCoachHistory] = useState<Array<{ question: string; answer: string }>>([]);
+  const [coachMessages, setCoachMessages] = useState<CoachChatMessage[]>([]);
   const [orgName, setOrgName] = useState("Byound");
   const [userInitials, setUserInitials] = useState("BY");
   const [outline, setOutline] = useState<ItemProgress>(EMPTY_PROGRESS);
@@ -594,27 +593,47 @@ export function FormationStudio({
     }
     return parts.join("\n\n").slice(0, 12000);
   }, [progressById, snapshot]);
-  const requestQuestion = async (history: Array<{ question: string; answer: string }>) => {
+  const requestCoach = async (messages: CoachChatMessage[]) => {
     if (!readMaterial) return;
     setCoachBusy(true);
     try {
       const response = await fetch("/api/ai/coach-questions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseTitle: title, material: readMaterial, history }),
+        body: JSON.stringify({ courseTitle: title, material: readMaterial, messages }),
       });
       const data = await response.json().catch(() => null);
-      if (!response.ok) {
-        setCoachFeedback(String(data?.error ?? "Le coach est indisponible."));
+      const reply = String(data?.reply ?? data?.question ?? data?.error ?? "").trim();
+      if (!response.ok || !reply) {
+        setCoachMessages((current) => [
+          ...current,
+          { role: "assistant", content: reply || "Le coach est indisponible pour le moment." },
+        ]);
         return;
       }
-      setCoachFeedback(String(data?.feedback ?? ""));
-      setCoachQuestion(String(data?.question ?? ""));
+      setCoachMessages((current) => [...current, { role: "assistant", content: reply }]);
     } catch {
-      setCoachFeedback("Le coach est indisponible.");
+      setCoachMessages((current) => [
+        ...current,
+        { role: "assistant", content: "Le coach est indisponible pour le moment." },
+      ]);
     } finally {
       setCoachBusy(false);
     }
+  };
+  const openCoach = () => {
+    setCoachOpen(true);
+    setCoachDraft("");
+    if (!readMaterial) return;
+    if (!coachMessages.length && !coachBusy) void requestCoach([]);
+  };
+  const sendCoach = () => {
+    const content = coachDraft.trim();
+    if (!content || coachBusy || !readMaterial) return;
+    const next = [...coachMessages, { role: "user" as const, content }];
+    setCoachMessages(next);
+    setCoachDraft("");
+    void requestCoach(next);
   };
   const coverUrl = [cover, snapshot?.general?.cover_image, snapshot?.general?.heroImage].find((value) => typeof value === "string" && /^https?:\/\//i.test(value.trim()))?.trim() ?? "";
   const badge = certification ?? {
@@ -872,14 +891,7 @@ export function FormationStudio({
               type="button"
               className="formation-studio__action"
               aria-label="Coach IA"
-              onClick={() => {
-                setCoachOpen(true);
-                setCoachAnswer("");
-                setCoachFeedback("");
-                setCoachHistory([]);
-                setCoachQuestion("");
-                if (readMaterial) void requestQuestion([]);
-              }}
+              onClick={openCoach}
             >
               <span className="formation-studio__round formation-studio__round--quiet">
                 <Sparkles size={22} strokeWidth={2} />
@@ -1115,46 +1127,17 @@ export function FormationStudio({
         playBase={playBase}
         chapters={noteChapters}
       />
-      {coachOpen ? (
-        <div className="formation-studio__sheet" role="dialog" aria-modal="true" aria-label="Coach IA">
-          <button type="button" className="formation-studio__sheet-backdrop" aria-label="Fermer" onClick={() => setCoachOpen(false)} />
-          <div className="formation-studio__sheet-panel">
-            <h2>Coach IA</h2>
-            {readMaterial ? (
-              <form
-                className="formation-studio__coach-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const answer = coachAnswer.trim();
-                  if (!answer || !coachQuestion || coachBusy) return;
-                  const history = [...coachHistory, { question: coachQuestion, answer }];
-                  setCoachHistory(history);
-                  setCoachAnswer("");
-                  void requestQuestion(history);
-                }}
-              >
-                {coachFeedback ? <p>{coachFeedback}</p> : null}
-                <p>{coachBusy && !coachQuestion ? "Préparation d'une question…" : coachQuestion || "Le coach prépare une question sur ce que vous avez déjà lu."}</p>
-                <textarea
-                  value={coachAnswer}
-                  onChange={(event) => setCoachAnswer(event.target.value)}
-                  placeholder="Ta réponse"
-                  aria-label="Ta réponse"
-                  disabled={coachBusy || !coachQuestion}
-                />
-                <button type="submit" className="formation-studio__pill" disabled={coachBusy || !coachQuestion || !coachAnswer.trim()}>
-                  Répondre
-                </button>
-              </form>
-            ) : (
-              <p>Lis d&apos;abord un sous-chapitre. Le coach pose des questions seulement sur le contenu déjà lu.</p>
-            )}
-            <button type="button" className="formation-studio__pill" onClick={() => setCoachOpen(false)}>
-              Fermer
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <FormationStudioCoach
+        open={coachOpen}
+        title={title}
+        canChat={Boolean(readMaterial)}
+        messages={coachMessages}
+        draft={coachDraft}
+        busy={coachBusy}
+        onDraftChange={setCoachDraft}
+        onClose={() => setCoachOpen(false)}
+        onSend={sendCoach}
+      />
       <LearningStrategyModal isOpen={strategyOpen} onClose={() => setStrategyOpen(false)} />
       {!preview ? (
         <CourseContentFeedbackFab

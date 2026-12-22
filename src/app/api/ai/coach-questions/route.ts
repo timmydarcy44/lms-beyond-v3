@@ -36,37 +36,51 @@ export async function POST(request: Request) {
     material?: string;
     history?: Turn[];
     messages?: Turn[];
+    intent?: string;
   } | null;
-  const material = String(body?.material ?? "").trim().slice(0, 12000);
+  const material = String(body?.material ?? "").trim().slice(0, 14000);
   if (!material) {
-    return NextResponse.json({ error: "Aucun contenu lu pour le moment." }, { status: 400 });
+    return NextResponse.json({ error: "Aucun contenu de formation pour le moment." }, { status: 400 });
   }
 
   const courseTitle = String(body?.courseTitle ?? "cette formation").trim().slice(0, 180);
+  const intent = String(body?.intent ?? "discuss");
   const messages = asMessages(body);
   const transcript = messages
     .map((turn) => `${turn.role === "user" ? "Apprenant" : "Coach"} : ${turn.content}`)
     .join("\n\n");
+  const intentLine =
+    intent === "summarize"
+      ? "Fais un résumé clair et court du contenu fourni, sans dire qu'une section est terminée."
+      : intent === "explain"
+        ? "Explique simplement le contenu, comme à quelqu'un qui découvre, sans jargon."
+        : "Réponds en un seul message de conversation. Si l'apprenant pose une question, réponds d'abord. Tu peux enchaîner une question naturelle, jamais un formulaire.";
 
   const result = await generateJSON(
     [
       `Formation : ${courseTitle}`,
-      "Contenu déjà lu par l'apprenant :",
+      "Contenu de la formation (l'apprenant peut être en cours de lecture) :",
       material,
-      transcript ? `Fil de discussion :\n${transcript}` : "La conversation commence. Saluez brièvement, puis proposez de creuser un point du contenu lu.",
-      "Répondez en un seul message de conversation (pas un formulaire). Si l'apprenant pose une question, répondez d'abord. Vous pouvez enchaîner sur une question naturelle, jamais « question 1 / question 2 ».",
+      transcript ? `Fil de discussion :\n${transcript}` : "La conversation est déjà ouverte par un salut. Continue naturellement.",
+      intentLine,
+      "Ne dis jamais qu'une section est terminée. N'invente rien hors contenu. Texte brut, sans markdown.",
     ].join("\n\n"),
     {
       type: "object",
-      properties: { reply: { type: "string" }, question: { type: "string" }, feedback: { type: "string" } },
+      properties: { reply: { type: "string" }, sourceRef: { type: "string" } },
       required: ["reply"],
     },
-    "Tu es le coach de révision d'une formation, dans une discussion. Tu vouvoies. Tu ne parles que du contenu fourni. Texte brut, sans markdown. JSON { reply }.",
+    "Tu es Coach Byound. Tutoiement. JSON { reply, sourceRef? }.",
   );
 
   const reply = String(result?.reply ?? [result?.feedback, result?.question].filter(Boolean).join("\n\n")).trim();
   if (!reply) {
     return NextResponse.json({ error: "Le coach est indisponible pour le moment." }, { status: 503 });
   }
-  return NextResponse.json({ reply, question: reply, feedback: "" });
+  return NextResponse.json({
+    reply,
+    question: reply,
+    feedback: "",
+    sourceRef: String(result?.sourceRef ?? "").trim() || null,
+  });
 }

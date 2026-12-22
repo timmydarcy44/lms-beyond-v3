@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Manrope } from "next/font/google";
 import { ArrowRight, Bell, BookOpen, Check, ChevronRight, ClipboardList, Lock, Menu, MoreHorizontal, NotebookPen, Play, Search, Shield, Sparkles, Target } from "lucide-react";
 import { FormationStudioCoach, type CoachChatMessage } from "./formation-studio-coach";
+import { collectCoachPassages, formatCoachMaterial, studioCoachGreeting } from "@/lib/lms/studio-coach";
 import ReactMarkdown from "react-markdown";
 import { LearningStrategyModal } from "@/components/apprenant/learning-strategy-modal";
 import { CourseContentFeedbackFab } from "@/components/lms/course-content-feedback-fab";
@@ -176,6 +177,7 @@ export function FormationStudio({
   const [coachMessages, setCoachMessages] = useState<CoachChatMessage[]>([]);
   const [orgName, setOrgName] = useState("Byound");
   const [userInitials, setUserInitials] = useState("BY");
+  const [firstName, setFirstName] = useState<string | null>(null);
   const [outline, setOutline] = useState<ItemProgress>(EMPTY_PROGRESS);
   const [progressById, setProgressById] = useState<Map<string, ItemProgress>>(new Map());
   const [leafCompletedAt, setLeafCompletedAt] = useState<Record<string, string>>({});
@@ -451,6 +453,8 @@ export function FormationStudio({
       if (!user || cancel) return;
       const meta = user.user_metadata ?? {};
       const name = String(meta.full_name || meta.name || `${meta.first_name ?? ""} ${meta.last_name ?? ""}`).trim();
+      const given = String(meta.first_name ?? meta.given_name ?? "").trim() || name.split(/\s+/)[0] || "";
+      setFirstName(given || null);
       setUserInitials(initialsFrom(name || user.email || "", "BY"));
     });
     return () => {
@@ -574,36 +578,32 @@ export function FormationStudio({
   const presentation = snapshot?.general?.presentation || snapshot?.general?.description || description || "";
   const objectives = [...new Set([...(snapshot?.general?.objectifs ?? []), ...(snapshot?.objectives ?? [])].flatMap((item) => item.split(/\n+/)).map((item) => item.trim()).filter(Boolean))];
   const prerequisites = [...new Set((Array.isArray(snapshot?.general?.prerequisites) ? snapshot.general.prerequisites : []).flatMap((item) => String(item).split(/\n+/)).map((item) => item.trim()).filter(Boolean))];
-  const readMaterial = useMemo(() => {
-    const parts: string[] = [];
-    for (const section of snapshot?.sections ?? []) {
-      if (section.deleted_at) continue;
-      for (const chapter of section.chapters ?? []) {
-        if (chapter.deleted_at) continue;
-        if (isDone(progressById.get(String(chapter.id)) ?? EMPTY_PROGRESS)) {
-          const text = plainText(String(chapter.content || chapter.summary || "")).slice(0, 1500);
-          if (text) parts.push(`${chapter.title}\n${text}`);
-        }
-        for (const sub of chapter.subchapters ?? []) {
-          if (sub.deleted_at || !isDone(progressById.get(String(sub.id)) ?? EMPTY_PROGRESS)) continue;
-          const text = plainText(String(sub.content || sub.summary || "")).slice(0, 1500);
-          if (text) parts.push(`${sub.title}\n${text}`);
-        }
-      }
-    }
-    return parts.join("\n\n").slice(0, 12000);
-  }, [progressById, snapshot]);
-  const requestCoach = async (messages: CoachChatMessage[]) => {
-    if (!readMaterial) return;
+  const coachPassages = useMemo(
+    () => collectCoachPassages(snapshot, (id) => progressById.get(id) ?? EMPTY_PROGRESS),
+    [progressById, snapshot],
+  );
+  const coachMaterial = useMemo(() => formatCoachMaterial(coachPassages), [coachPassages]);
+  const gradedEvalActive = useMemo(
+    () =>
+      chapters.some((chapter) =>
+        chapter.nodes.some((node) =>
+          node.leaves.some((leaf) => leaf.typeLabel === "Quiz" && leaf.progress.state === "percent"),
+        ),
+      ),
+    [chapters],
+  );
+  const requestCoach = async (messages: CoachChatMessage[], intent = "discuss") => {
+    if (!coachMaterial) return;
     setCoachBusy(true);
     try {
       const response = await fetch("/api/ai/coach-questions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseTitle: title, material: readMaterial, messages }),
+        body: JSON.stringify({ courseTitle: title, material: coachMaterial, messages, intent }),
       });
       const data = await response.json().catch(() => null);
       const reply = String(data?.reply ?? data?.question ?? data?.error ?? "").trim();
+      const sourceRef = String(data?.sourceRef ?? "").trim() || undefined;
       if (!response.ok || !reply) {
         setCoachMessages((current) => [
           ...current,
@@ -611,7 +611,7 @@ export function FormationStudio({
         ]);
         return;
       }
-      setCoachMessages((current) => [...current, { role: "assistant", content: reply }]);
+      setCoachMessages((current) => [...current, { role: "assistant", content: reply, sourceRef }]);
     } catch {
       setCoachMessages((current) => [
         ...current,
@@ -624,16 +624,32 @@ export function FormationStudio({
   const openCoach = () => {
     setCoachOpen(true);
     setCoachDraft("");
-    if (!readMaterial) return;
-    if (!coachMessages.length && !coachBusy) void requestCoach([]);
+    if (!coachMessages.length) {
+      setCoachMessages([{ role: "assistant", content: studioCoachGreeting(firstName) }]);
+    }
   };
-  const sendCoach = () => {
-    const content = coachDraft.trim();
-    if (!content || coachBusy || !readMaterial) return;
+  const sendCoach = (text: string, intent = "discuss") => {
+    const content = text.trim();
+    if (!content || coachBusy) return;
     const next = [...coachMessages, { role: "user" as const, content }];
     setCoachMessages(next);
     setCoachDraft("");
-    void requestCoach(next);
+    if (intent === "quiz") return;
+    if (!coachMaterial) return;
+    void requestCoach(next, intent);
+  };
+  const openCoachSource = (id: string) => {
+    const passage = coachPassages.find((row) => row.id === id);
+    if (passage) {
+      setOpenIds((current) => [...new Set([...current, passage.chapterId, id])]);
+      goLevel(passage.chapterId, id);
+    }
+    window.requestAnimationFrame(() => {
+      document.querySelector(`[data-coach-source="${CSS.escape(id)}"]`)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
   };
   const coverUrl = [cover, snapshot?.general?.cover_image, snapshot?.general?.heroImage].find((value) => typeof value === "string" && /^https?:\/\//i.test(value.trim()))?.trim() ?? "";
   const badge = certification ?? {
@@ -678,6 +694,7 @@ export function FormationStudio({
                 <button
                   type="button"
                   className="formation-studio__chapter"
+                  data-coach-source={chapter.id}
                   aria-expanded={isOpen(chapter.id)}
                   aria-current={chapterCurrent ? "page" : undefined}
                   aria-controls={panelId}
@@ -703,7 +720,7 @@ export function FormationStudio({
                       const nodeDone = node.leaves.filter((leaf) => isDone(leaf.progress)).length;
                       if (!node.leaves.length) {
                         return (
-                          <Link key={node.id} href={node.locked ? playBase : node.href} className="formation-studio__leaf" data-locked={node.locked || undefined} title={node.lockReason || node.title} onClick={(event) => { if (node.locked) event.preventDefault(); }}>
+                          <Link key={node.id} href={node.locked ? playBase : node.href} className="formation-studio__leaf" data-coach-source={node.id} data-locked={node.locked || undefined} title={node.lockReason || node.title} onClick={(event) => { if (node.locked) event.preventDefault(); }}>
                             <span className="formation-studio__dot" data-state={node.locked ? undefined : isDone(node.progress) ? "done" : node.id === resume?.id ? "next" : node.progress.state === "percent" ? "progress" : undefined} />
                             <span className="formation-studio__leaf-copy">
                               <span className="formation-studio__leaf-title" title={node.lockReason || node.title}>{node.title}</span>
@@ -768,6 +785,7 @@ export function FormationStudio({
                                   href={leaf.locked ? playBase : leaf.href}
                                   className="formation-studio__leaf"
                                   title={leaf.lockReason || leaf.title}
+                                  data-coach-source={leaf.id}
                                   data-locked={leaf.locked || undefined}
                                   aria-disabled={leaf.locked || undefined}
                                   onClick={(event) => {
@@ -1130,13 +1148,21 @@ export function FormationStudio({
       <FormationStudioCoach
         open={coachOpen}
         title={title}
-        canChat={Boolean(readMaterial)}
+        chapterTitle={selectedChapter?.title ?? title}
+        chapterNumber={selectedChapter?.number ?? 1}
+        chapterProgress={`${partDone}/${Math.max(1, partTotal)}`}
+        firstName={firstName}
+        paused={gradedEvalActive}
+        neuro={isDyslexiaMode}
+        passages={coachPassages}
+        chapterId={selectedChapter?.id ?? null}
         messages={coachMessages}
         draft={coachDraft}
         busy={coachBusy}
         onDraftChange={setCoachDraft}
         onClose={() => setCoachOpen(false)}
         onSend={sendCoach}
+        onOpenSource={openCoachSource}
       />
       <LearningStrategyModal isOpen={strategyOpen} onClose={() => setStrategyOpen(false)} />
       {!preview ? (

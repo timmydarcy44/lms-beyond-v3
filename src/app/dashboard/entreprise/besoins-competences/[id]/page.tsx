@@ -140,7 +140,7 @@ export default function BesoinCompetencesDetailPage() {
   }, [needId]);
 
   return (
-    <div className="flex min-h-screen bg-[#f5f5f7] text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <Link
@@ -149,25 +149,25 @@ export default function BesoinCompetencesDetailPage() {
               ? `/dashboard/entreprise/besoins-competences/metier/${encodeURIComponent(need.metier_id)}`
               : "/dashboard/entreprise/besoins-competences"
           }
-          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 transition hover:text-gray-950"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#C3CBF0] transition hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />{" "}
           {need ? need.metier_title : "Besoins en compétences"}
         </Link>
 
         {loading ? (
-          <p className="mt-8 text-sm text-gray-500">Chargement…</p>
+          <p className="mt-8 text-sm text-[#C3CBF0]">Chargement…</p>
         ) : error ? (
           <p className="mt-8 text-sm text-red-600">{error}</p>
         ) : need ? (
           <>
             <div className="mt-6 mb-8">
-              <p className="text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-400 sm:text-left">
+              <p className="text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C3CBF0] sm:text-left">
                 {need.metier_title}
                 {need.department ? ` · ${need.department}` : ""} · Soft Skill à renforcer
               </p>
               <h1 className={cn(ENTREPRISE_H1_CLASS, "mt-2")}>{need.skill}</h1>
-              <p className="mt-2 text-center text-sm text-gray-500 sm:text-left">
+              <p className="mt-2 text-center text-sm text-[#C3CBF0] sm:text-left">
                 Écart vs cible attendue pour le poste « {need.metier_title} » · {need.scope_label}
               </p>
             </div>

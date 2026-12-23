@@ -4,7 +4,7 @@ import { EDGE_DPO_CONTACT, EDGE_PROCESSING_REGISTER } from "@/lib/entreprise/rgp
 
 export default function EntrepriseRgpdRegisterPage() {
   return (
-    <div className="flex min-h-screen bg-[#f7f5fb] text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <header className="mb-8 max-w-4xl">
@@ -12,7 +12,7 @@ export default function EntrepriseRgpdRegisterPage() {
             RGPD · Art. 30
           </p>
           <h1 className={`mt-2 text-left ${ENTREPRISE_H1_CLASS}`}>Registre des traitements</h1>
-          <p className="mt-2 max-w-2xl text-sm text-gray-500">
+          <p className="mt-2 max-w-2xl text-sm text-[#C3CBF0]">
             Inventaire des traitements opérés dans l’espace entreprise Byound — finalité, base
             légale, catégories, destinataires et durée de conservation.
           </p>

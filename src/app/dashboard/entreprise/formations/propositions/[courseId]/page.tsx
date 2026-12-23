@@ -26,7 +26,7 @@ export default async function EntrepriseFormationPropositionDetailPage({
 
   if (error && !course) {
     return (
-      <div className="flex min-h-screen bg-[#F4F4F1] text-[#0E1230]">
+      <div className="flex min-h-screen bg-transparent text-[#0E1230]">
         <EnterpriseSidebar />
         <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
           <p className="text-sm text-[#B42318]">{error}</p>
@@ -37,7 +37,7 @@ export default async function EntrepriseFormationPropositionDetailPage({
   if (!course) notFound();
 
   return (
-    <div className="flex min-h-screen bg-[#F4F4F1] text-[#0E1230]">
+    <div className="flex min-h-screen bg-transparent text-[#0E1230]">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <OrgSurMesureProposalFiche

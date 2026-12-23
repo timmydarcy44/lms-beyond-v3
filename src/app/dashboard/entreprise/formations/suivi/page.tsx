@@ -20,7 +20,7 @@ export default async function EntrepriseFormationsSuiviPage() {
   const { items, error } = await listOrgFormationSuivi(orgId);
 
   return (
-    <div className="flex min-h-screen bg-[#0b0a12] text-white">
+    <div className="flex min-h-screen bg-transparent text-white">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <header className="mx-auto mb-2 max-w-6xl">

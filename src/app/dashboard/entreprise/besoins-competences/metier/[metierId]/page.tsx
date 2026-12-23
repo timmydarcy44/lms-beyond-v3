@@ -105,31 +105,31 @@ export default function BesoinsCompetencesMetierPage() {
   const meta = useMemo(() => needs[0] ?? null, [needs]);
 
   return (
-    <div className="flex min-h-screen bg-[#f5f5f7] text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <Link
           href="/dashboard/entreprise/besoins-competences"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 transition hover:text-gray-950"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#C3CBF0] transition hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" /> Tous les métiers
         </Link>
 
         {loading ? (
-          <p className="mt-8 text-sm text-gray-500">Chargement…</p>
+          <p className="mt-8 text-sm text-[#C3CBF0]">Chargement…</p>
         ) : error ? (
           <p className="mt-8 text-sm text-red-600">{error}</p>
         ) : !meta ? (
-          <p className="mt-8 text-sm text-gray-500">Aucun besoin pour ce métier.</p>
+          <p className="mt-8 text-sm text-[#C3CBF0]">Aucun besoin pour ce métier.</p>
         ) : (
           <>
             <div className="mt-6 mb-8">
-              <p className="text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-400 sm:text-left">
+              <p className="text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C3CBF0] sm:text-left">
                 Métier / poste
                 {meta.department ? ` · ${meta.department}` : ""}
               </p>
               <h1 className={cn(ENTREPRISE_H1_CLASS, "mt-2")}>{meta.metier_title}</h1>
-              <p className="mt-2 text-center text-sm text-gray-500 sm:text-left">
+              <p className="mt-2 text-center text-sm text-[#C3CBF0] sm:text-left">
                 {needs.length} Soft Skill{needs.length > 1 ? "s" : ""} sous la cible attendue
                 pour ce poste
               </p>

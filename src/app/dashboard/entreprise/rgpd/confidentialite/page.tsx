@@ -5,7 +5,7 @@ import { EDGE_DPO_CONTACT, EDGE_PROCESSING_REGISTER } from "@/lib/entreprise/rgp
 
 export default function EntreprisePrivacyPage() {
   return (
-    <div className="flex min-h-screen bg-[#f7f5fb] text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <article className="mx-auto max-w-3xl">
@@ -15,7 +15,7 @@ export default function EntreprisePrivacyPage() {
           <h1 className={`mt-2 text-left ${ENTREPRISE_H1_CLASS}`}>
             Politique de confidentialité
           </h1>
-          <p className="mt-3 text-sm text-gray-500">
+          <p className="mt-3 text-sm text-[#C3CBF0]">
             Dernière mise à jour : 25 août 2026 — Espace entreprise Byound
           </p>
 

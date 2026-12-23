@@ -5,7 +5,7 @@ import { FileText, Scale, Shield } from "lucide-react";
 
 export default function EntrepriseParametresPage() {
   return (
-    <div className="flex min-h-screen bg-[#f7f5fb] text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <header className="mb-8 max-w-3xl">
@@ -13,7 +13,7 @@ export default function EntrepriseParametresPage() {
             Paramètres
           </p>
           <h1 className={`mt-2 text-left ${ENTREPRISE_H1_CLASS}`}>Paramètres</h1>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-[#C3CBF0]">
             Confidentialité, conformité et accès à votre compte.
           </p>
         </header>

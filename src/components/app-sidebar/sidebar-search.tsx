@@ -16,7 +16,7 @@ export function SidebarSearch({
     <button
       type="button"
       onClick={onOpen}
-      className="flex h-10 w-full items-center gap-2 rounded-[12px] border border-white/10 bg-[#0B1022]/80 px-3 text-left text-[13px] text-[#8F98B8] outline-none hover:border-white/20 focus-visible:ring-2 focus-visible:ring-[#6E5BFF]"
+      className="flex h-10 w-full items-center gap-2 rounded-[12px] border border-white/[0.08] bg-white/[0.045] px-3 text-left text-[13px] text-[#C9CEEA] outline-none hover:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-[#6E5BFF]"
     >
       <Search className="h-4 w-4 shrink-0" />
       {!collapsed ? (

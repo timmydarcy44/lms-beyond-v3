@@ -41,13 +41,13 @@ export function SidebarGroup({
         aria-controls={panelId}
         className="flex h-7 w-full items-center gap-2 px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#6E5BFF]"
       >
-        <span className="min-w-0 flex-1 truncate text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#6E7799]">
+        <span className="min-w-0 flex-1 truncate text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#C9CEEA]">
           {title}
         </span>
         {!open && urgentSum > 0 ? <CountPill count={{ value: urgentSum, tone: "urgent" }} /> : null}
         <ChevronDown
           className={cn(
-            "h-3.5 w-3.5 text-[#6E7799] transition-transform duration-200 motion-reduce:transition-none",
+            "h-3.5 w-3.5 text-[#C9CEEA] transition-transform duration-200 motion-reduce:transition-none",
             open && "rotate-180",
           )}
         />

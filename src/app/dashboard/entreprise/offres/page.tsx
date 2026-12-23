@@ -4,7 +4,7 @@ import { OffresBoard, OffresSkeleton } from "@/components/enterprise/offres-boar
 
 export default function EntrepriseOffresPage() {
   return (
-    <div className="min-h-screen bg-[#F4F4F1] text-[#07080B]">
+    <div className="min-h-screen bg-transparent text-[#07080B]">
       <EnterpriseSidebar />
       <Suspense fallback={<OffresSkeleton />}>
         <OffresBoard />

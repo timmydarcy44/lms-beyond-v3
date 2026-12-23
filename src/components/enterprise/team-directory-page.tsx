@@ -419,13 +419,13 @@ export function TeamDirectoryPage() {
   const filled = total > 0 ? Math.round((completed / total) * gaugeCount) : 0;
 
   return (
-    <div className={cn("min-h-screen bg-[#F4F4F1] text-[#07080B]", manrope.className)}>
+    <div className={cn("min-h-screen bg-transparent text-[#07080B]", manrope.className)}>
       <EnterpriseSidebar />
       <main className="min-h-screen px-4 py-8 pb-[120px] sm:px-6 lg:px-8">
         <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-[40px] font-extrabold leading-none tracking-[-1.2px]">Mes équipes</h1>
-            <p className="mt-2 text-[15px] text-[#3A3D45]">
+            <h1 className="text-[40px] font-extrabold leading-none tracking-[-1.2px] text-white">Mes équipes</h1>
+            <p className="mt-2 text-[15px] text-[#C3CBF0]">
               Suivez les diagnostics, formations et compétences de vos collaborateurs.
             </p>
           </div>

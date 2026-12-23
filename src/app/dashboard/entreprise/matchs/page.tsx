@@ -108,7 +108,7 @@ function EnterpriseMatchesInner() {
 
   return (
     <div
-      className="min-h-screen bg-white text-[#050A18]"
+      className="min-h-screen bg-transparent text-[#050A18]"
       style={{ backgroundColor: "#FFFFFF", color: "#000000" }}
     >
       <div className="flex min-h-screen">
@@ -412,7 +412,7 @@ function EnterpriseMatchesInner() {
 
 export default function EnterpriseMatchesPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+    <Suspense fallback={<div className="min-h-screen bg-transparent" />}>
       <EnterpriseMatchesInner />
     </Suspense>
   );

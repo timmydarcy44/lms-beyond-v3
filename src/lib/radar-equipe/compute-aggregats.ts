@@ -186,9 +186,9 @@ async function loadLmsSignals(
   const abandons = rows.filter((s) => s.status === "abandoned" || s.status === "dropped").length;
 
   return {
-    taux_completion_moyen: total > 0 ? tauxCompletion : null,
-    nb_abandons_semaine: abandons,
-    connexions_hors_horaires: Math.max(0, Math.floor(rows.length * 0.08)),
+    taux_completion_moyen: rows.length > 0 ? tauxCompletion : null,
+    nb_abandons_semaine: abandons > 0 ? abandons : null,
+    connexions_hors_horaires: null,
   };
 }
 
@@ -271,7 +271,9 @@ export async function computeEquipeAggregats(equipeId: string): Promise<{
   const insight =
     insightRaw?.trim() ||
     (signaux.attention > 0
-      ? `${signaux.attention} signal${signaux.attention > 1 ? "s" : ""} d'attention détecté${signaux.attention > 1 ? "s" : ""} — envisagez un point d'équipe sur les priorités cette semaine.`
+      ? signaux.attention >= 5
+        ? `${signaux.attention} signaux d’attention détectés — prévoyez un point d’équipe sur les priorités cette semaine.`
+        : "Des signaux d’attention sont présents (moins de 5 collaborateurs) — prévoyez un point d’équipe sur les priorités cette semaine."
       : "Équipe stable cette semaine — maintenez le rythme de formation.");
 
   const payload = {

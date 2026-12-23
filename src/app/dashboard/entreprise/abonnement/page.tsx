@@ -39,12 +39,12 @@ const MODULES = [
 
 export default function EntrepriseAbonnementPage() {
   return (
-    <div className="min-h-screen bg-[#f7f5fb] text-gray-900">
+    <div className="min-h-screen bg-transparent text-gray-900">
       <main className="px-4 py-8 sm:px-6 lg:px-10">
         <header className="mb-8 max-w-4xl">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-500">Abonnement</p>
           <h1 className={`mt-2 text-left ${ENTREPRISE_H1_CLASS}`}>Tarifs & abonnement</h1>
-          <p className="mt-2 max-w-2xl text-sm text-gray-500">
+          <p className="mt-2 max-w-2xl text-sm text-[#C3CBF0]">
             RH, Learning et Recruitment s’achètent seuls ou ensemble. Configurez votre offre, puis un conseiller
             finalise l’accès.
           </p>

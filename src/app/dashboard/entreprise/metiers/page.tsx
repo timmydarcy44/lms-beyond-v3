@@ -414,13 +414,13 @@ export default function EntrepriseMetiersPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-white text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <header className="mb-8">
-          <h1 className={ENTREPRISE_H1_CLASS}>Métiers</h1>
-          <p className="mt-2 text-center text-sm text-gray-500">
-            Définissez vos rôles, leurs hard skills et les scores cibles de soft skills.
+          <h1 className={ENTREPRISE_H1_CLASS}>Vos métiers</h1>
+          <p className="mt-2 text-center text-sm text-[#C3CBF0]">
+            Ce que chaque rôle sait faire, et la façon dont il le fait.
           </p>
         </header>
 

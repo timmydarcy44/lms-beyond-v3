@@ -125,7 +125,7 @@ export default function ActionImpactReportPage() {
   const cat = impactCategory(row ?? { impact_category: null });
 
   return (
-    <div className="min-h-screen bg-white text-gray-900">
+    <div className="min-h-screen bg-transparent text-gray-900">
       <style>{`
         @media print {
           .no-print { display: none !important; }

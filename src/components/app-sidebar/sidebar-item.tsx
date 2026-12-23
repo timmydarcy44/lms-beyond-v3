@@ -84,11 +84,12 @@ export function SidebarItem({
         : item.label;
 
   const className = cn(
-    "group relative flex items-center gap-2 rounded-[11px] text-[13.5px] font-semibold text-[#C9CDDA] outline-none",
+    "group relative flex items-center gap-2 rounded-[11px] text-[13.5px] font-semibold text-[#C9CEEA] outline-none",
     "transition duration-200 motion-reduce:transition-none",
     "focus-visible:ring-2 focus-visible:ring-[#6E5BFF]",
     collapsed ? "h-[34px] w-10 justify-center" : create ? "h-[34px] px-1.5" : "h-[34px] px-2",
-    active && !create && "bg-[#FFFFFF14] font-extrabold text-white shadow-[inset_0_1px_0_#FFFFFF22]",
+    !active && !create && "hover:bg-white/[0.06]",
+    active && !create && "bg-white/10 font-extrabold text-white",
     create &&
       !collapsed &&
       !active &&

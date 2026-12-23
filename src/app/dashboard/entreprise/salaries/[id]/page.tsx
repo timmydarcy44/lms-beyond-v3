@@ -526,9 +526,9 @@ export default function SalarieDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen bg-[#f7f7f5]">
+      <div className="flex min-h-screen bg-transparent">
         <EnterpriseSidebar />
-        <main className={`${manrope.className} flex-1 bg-[#F4F4F1] px-8 py-10`}>
+        <main className={`${manrope.className} flex-1 bg-transparent px-8 py-10`}>
           <OverviewSkeleton />
         </main>
       </div>
@@ -537,7 +537,7 @@ export default function SalarieDetailPage() {
 
   if (!displayEmployee) {
     return (
-      <div className="flex min-h-screen bg-[#f7f7f5]">
+      <div className="flex min-h-screen bg-transparent">
         <EnterpriseSidebar />
         <main className="flex-1 px-8 py-10">
           <p className="text-sm font-semibold text-gray-900">{error ?? "Collaborateur introuvable."}</p>
@@ -604,7 +604,7 @@ export default function SalarieDetailPage() {
   };
 
   return (
-    <div className={`${manrope.className} flex min-h-screen bg-[#F4F4F1] text-[#07080B]`}>
+    <div className={`${manrope.className} flex min-h-screen bg-transparent text-[#07080B]`}>
       <EnterpriseSidebar />
       <main className="relative z-10 flex-1 px-4 py-8 sm:px-8">
         {editing ? (

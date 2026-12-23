@@ -47,7 +47,7 @@ export function SidebarHeader({
       {!collapsed ? (
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-extrabold leading-tight text-white">{name}</p>
-          <p className="text-[11px] text-[#8F98B8]">{subtitle || (variant === "control" ? "Super admin" : "Propulsé par Byound")}</p>
+          <p className="text-[11px] text-[#C9CEEA]">{subtitle || (variant === "control" ? "Super admin" : "Propulsé par Byound")}</p>
         </div>
       ) : null}
       {hideToggle ? null : (
@@ -58,7 +58,7 @@ export function SidebarHeader({
             aria-label={collapsed ? "Déplier le menu" : "Replier le menu"}
             className={cn(
               "inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-white/70 outline-none hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-[#6E5BFF]",
-              collapsed && "absolute -right-3 top-8 z-10 bg-[#151B3D]",
+              collapsed && "absolute -right-3 top-8 z-10 bg-[rgba(255,255,255,0.045)]",
             )}
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}

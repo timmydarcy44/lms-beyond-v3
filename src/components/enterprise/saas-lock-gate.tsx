@@ -29,5 +29,5 @@ export function SaasLockGate({ children }: { children: ReactNode }) {
   }, [router, shouldRedirect]);
 
   if (allowed) return <>{children}</>;
-  return <div className="min-h-[40vh] bg-[#F4F4F1]" aria-busy="true" />;
+  return <div className="min-h-[40vh] bg-transparent" aria-busy="true" />;
 }

@@ -202,7 +202,7 @@ export default function EntrepriseMessagesPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f2f2f7] text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="flex min-h-screen flex-1 flex-col">
         <div className="mx-auto flex h-[100dvh] w-full max-w-6xl flex-col px-3 py-4 sm:px-6 lg:h-screen lg:py-6">
@@ -210,8 +210,8 @@ export default function EntrepriseMessagesPage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-violet-500">
               Communication interne
             </p>
-            <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-gray-950">Messages</h1>
-            <p className="mt-1 max-w-2xl text-sm text-gray-500">
+            <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-white">Messages</h1>
+            <p className="mt-1 max-w-2xl text-sm text-[#C3CBF0]">
               Échanges rapides entre un collaborateur et le service RH — sans email, comme iMessage.
             </p>
           </header>

@@ -39,7 +39,7 @@ export default async function EntrepriseFormationSuiviFichePage({
 
   if (courseResult.error && !courseResult.course) {
     return (
-      <div className="flex min-h-screen bg-[#F4F4F1] text-[#0E1230]">
+      <div className="flex min-h-screen bg-transparent text-[#0E1230]">
         <EnterpriseSidebar />
         <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
           <p className="text-sm text-[#B42318]">{courseResult.error}</p>
@@ -50,7 +50,7 @@ export default async function EntrepriseFormationSuiviFichePage({
 
   if (!courseResult.course) {
     return (
-      <div className="flex min-h-screen bg-[#0b0a12] text-white">
+      <div className="flex min-h-screen bg-transparent text-white">
         <EnterpriseSidebar />
         <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
           <Link
@@ -72,7 +72,7 @@ export default async function EntrepriseFormationSuiviFichePage({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#F4F4F1] text-[#0E1230]">
+    <div className="flex min-h-screen bg-transparent text-[#0E1230]">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <OrgSurMesureProposalFiche

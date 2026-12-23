@@ -71,13 +71,13 @@ export function SalariesDirectory() {
   }, [employees]);
 
   return (
-    <div className="flex min-h-screen bg-white text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div className="w-full text-center sm:w-auto sm:text-left">
             <h1 className={ENTREPRISE_H1_CLASS}>Gestion des salariés</h1>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-[#C3CBF0]">
               {loading
                 ? "Chargement…"
                 : `${employees.length} collaborateurs · ${diagnosticsCompleted} diagnostics complétés`}

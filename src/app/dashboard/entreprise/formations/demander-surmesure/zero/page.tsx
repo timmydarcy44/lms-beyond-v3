@@ -35,7 +35,7 @@ export default async function EntrepriseDemanderSurmesureZeroPage({
   const collaborators = filterRealEntrepriseEmployees(employeesQuery.data ?? []);
 
   return (
-    <div className="flex min-h-screen bg-[#f6f3fb] text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <header className="mx-auto mb-2 max-w-3xl">

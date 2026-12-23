@@ -49,13 +49,13 @@ export function EntreprisePulsePage() {
   const moodDelta = trendDelta(mood, previous?.mood ?? null);
 
   return (
-    <div className="min-h-screen bg-[#F4F4F1] text-[#07080B]">
+    <div className="min-h-screen bg-transparent text-[#07080B]">
       <EnterpriseSidebar />
       <main className="px-4 py-8 sm:px-6 lg:px-8">
         <EntrepriseCseBanner />
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6E5BFF]">Équipe · Pulse</p>
-        <h1 className="mt-2 text-4xl font-extrabold tracking-tight">Le climat de vos équipes</h1>
-        <p className="mt-2 text-sm text-[#3A3D45]">Moyennes anonymes des check-ins hebdomadaires. Aucune réponse individuelle n’est visible.</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C9C2FF]">Équipe · Pulse</p>
+        <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-white">Le climat de vos équipes</h1>
+        <p className="mt-2 text-sm text-[#C3CBF0]">Moyennes anonymes des check-ins hebdomadaires. Aucune réponse individuelle n’est visible.</p>
 
         {suppressed || !agg ? (
           <section className="mt-8 rounded-[28px] bg-white p-8">
@@ -83,7 +83,7 @@ export function EntreprisePulsePage() {
             </section>
 
             <section className="mt-6">
-              <h3 className="mb-3 text-sm font-bold text-[#5B6380]">Les 4 dimensions</h3>
+              <h3 className="mb-3 text-sm font-bold text-[#C3CBF0]">Les 4 dimensions</h3>
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 {DIMS.map((dim) => {
                   const value = latest[dim.key] ?? null;

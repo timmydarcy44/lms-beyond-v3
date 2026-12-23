@@ -8,6 +8,7 @@ import { PageEnter } from "@/components/ui/page-enter";
 import { EnterpriseSignupProfileGate } from "@/components/enterprise/enterprise-signup-profile-overlay";
 import { ImpersonationBanner } from "@/components/control/impersonation-banner";
 import { readImpersonationContext } from "@/lib/control/session";
+import { EntrepriseNightRoot, NightBackdrop } from "@/components/entreprise/night-backdrop";
 
 async function isSuperAdminPreviewMode() {
   try {
@@ -39,7 +40,14 @@ export default async function EntrepriseDashboardLayout({ children }: { children
   const framed = impersonation && !impersonation.expired;
 
   return (
-    <div style={framed ? { boxShadow: "inset 0 0 0 3px #6E5BFF", minHeight: "100vh" } : undefined}>
+    <>
+      <style>{`html,body{background-color:#101A55}`}</style>
+      <EntrepriseNightRoot />
+      <NightBackdrop />
+    <div
+      className="relative z-10 min-h-screen bg-transparent"
+      style={framed ? { boxShadow: "inset 0 0 0 3px #6E5BFF", minHeight: "100vh" } : undefined}
+    >
       {framed ? (
         <ImpersonationBanner
           orgName={impersonation.orgName}
@@ -62,5 +70,6 @@ export default async function EntrepriseDashboardLayout({ children }: { children
       </EnterpriseConnectShell>
       <EntrepriseFloatingAssistant />
     </div>
+    </>
   );
 }

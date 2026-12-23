@@ -11,7 +11,7 @@ export function EnterpriseLoadingOverlay({
 }: EnterpriseLoadingOverlayProps) {
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-6" role="status" aria-live="polite">
-      <div className="absolute inset-0 bg-white/70 backdrop-blur-md" aria-hidden />
+      <div className="absolute inset-0 bg-[#101A55]/55" aria-hidden />
       <div className="relative w-full max-w-sm rounded-[1.75rem] border border-violet-100 bg-white px-8 py-10 text-center shadow-[0_28px_80px_rgba(91,33,182,0.12)]">
         <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
           <span className="absolute inset-0 animate-ping rounded-full bg-violet-400/20" />

@@ -78,7 +78,7 @@ export default function CandidatProfilPage() {
 
   if (!candidate) {
     return (
-      <div className="min-h-screen bg-[#050505] text-white">
+      <div className="min-h-screen bg-transparent text-white">
         <EnterpriseSidebar />
         <main className="min-h-screen px-8 py-10">
           <div className="rounded-[20px] border border-white/10 bg-white/5 p-6">
@@ -91,7 +91,7 @@ export default function CandidatProfilPage() {
 
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white">
+    <div className="min-h-screen bg-transparent text-white">
       <EnterpriseSidebar />
       <main className="min-h-screen px-8 py-10">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>

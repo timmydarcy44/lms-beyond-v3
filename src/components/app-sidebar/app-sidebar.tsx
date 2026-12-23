@@ -46,7 +46,7 @@ export function AppSidebar({
   onSignOut: () => void;
   onNavigate?: () => void;
   lockExpanded?: boolean;
-  appearance?: "solid" | "glass";
+  appearance?: "solid" | "glass" | "night";
   trialHint?: { days: number; href: string } | null;
 }) {
   const pathname = usePathname() || "";
@@ -198,22 +198,32 @@ export function AppSidebar({
     <>
       <aside
         className={cn(
-          "relative flex h-full flex-col overflow-visible border border-[#FFFFFF10]",
+          "relative flex h-full flex-col overflow-visible",
+          appearance === "night" ? "border border-white/[0.08]" : "border border-[#FFFFFF10]",
           collapsed ? "w-[68px] px-2 py-3" : "w-[252px] px-3 py-4",
         )}
-        style={{
-          borderRadius: 26,
-          background:
-            appearance === "glass"
-              ? "rgba(10, 10, 16, 0.38)"
-              : "linear-gradient(180deg, #151B3D, #0E1230)",
-          backdropFilter: appearance === "glass" ? "blur(28px) saturate(1.35)" : undefined,
-          WebkitBackdropFilter: appearance === "glass" ? "blur(28px) saturate(1.35)" : undefined,
-          boxShadow:
-            appearance === "glass"
-              ? "inset 0 1px 0 rgba(255,255,255,0.18), 0 24px 48px rgba(0,0,0,0.28)"
-              : "inset 0 1px 0 #FFFFFF14, 0 30px 60px #00000066",
-        }}
+        style={
+          appearance === "night"
+            ? {
+                borderRadius: 26,
+                background: "rgba(255,255,255,0.045)",
+                border: "1px solid rgba(255,255,255,0.08)",
+                boxShadow: "none",
+              }
+            : {
+                borderRadius: 26,
+                background:
+                  appearance === "glass"
+                    ? "rgba(10, 10, 16, 0.38)"
+                    : "linear-gradient(180deg, #151B3D, #0E1230)",
+                backdropFilter: appearance === "glass" ? "blur(28px) saturate(1.35)" : undefined,
+                WebkitBackdropFilter: appearance === "glass" ? "blur(28px) saturate(1.35)" : undefined,
+                boxShadow:
+                  appearance === "glass"
+                    ? "inset 0 1px 0 rgba(255,255,255,0.18), 0 24px 48px rgba(0,0,0,0.28)"
+                    : "inset 0 1px 0 #FFFFFF14, 0 30px 60px #00000066",
+              }
+        }
       >
         <SidebarHeader
           name={config.header?.title || orgName}

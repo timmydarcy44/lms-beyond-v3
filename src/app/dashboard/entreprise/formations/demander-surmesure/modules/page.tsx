@@ -40,7 +40,7 @@ export default async function EntrepriseDemanderParcoursModulesPage() {
   const collaborators = filterRealEntrepriseEmployees(rows);
 
   return (
-    <div className="flex min-h-screen bg-[#F4F5FA] text-[#0B1220]">
+    <div className="flex min-h-screen bg-transparent text-[#0B1220]">
       <EnterpriseSidebar />
       <main className="min-h-screen min-w-0 flex-1">
         <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-10">

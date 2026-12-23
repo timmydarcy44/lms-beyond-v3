@@ -26,7 +26,7 @@ export function EnterpriseConnectShell({ children }: { children: ReactNode }) {
   return (
     <EnterpriseOverviewProvider>
       <FormationOnlyGate>
-        <div className="min-w-0 max-w-full overflow-x-hidden">
+        <div className="relative z-10 min-w-0 max-w-full overflow-x-hidden bg-transparent">
           <EnterpriseMobileNav />
           <div
             data-page-enter-content

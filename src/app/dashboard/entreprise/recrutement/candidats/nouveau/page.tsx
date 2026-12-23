@@ -87,12 +87,12 @@ export default function EntrepriseNewCandidatePage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-white text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <header className="mb-8">
           <h1 className={ENTREPRISE_H1_CLASS}>Nouveau candidat</h1>
-          <p className="mt-2 text-center text-sm text-gray-500">
+          <p className="mt-2 text-center text-sm text-[#C3CBF0]">
             Creez une fiche de candidat distincte des salaries et envoyez-lui un lien pour creer son profil.
           </p>
         </header>

@@ -84,7 +84,7 @@ export function SidebarTheme({
   }
 
   const rowClass =
-    "flex h-[34px] w-full items-center gap-2 rounded-[11px] px-2 text-left text-[13.5px] font-extrabold text-white outline-none transition duration-200 hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-[#6E5BFF] motion-reduce:transition-none";
+    "flex h-[34px] w-full items-center gap-2 rounded-[11px] px-2 text-left text-[13.5px] font-extrabold text-white outline-none transition duration-200 hover:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-[#6E5BFF] motion-reduce:transition-none";
 
   return (
     <div>

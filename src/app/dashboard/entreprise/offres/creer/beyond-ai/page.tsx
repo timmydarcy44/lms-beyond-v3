@@ -1,6 +1,6 @@
 export default function CreateOfferBeyondAiPage() {
   return (
-    <main className="min-h-screen bg-white px-6 py-12 text-[#050A18]">
+    <main className="min-h-screen bg-transparent px-6 py-12 text-[#050A18]">
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="space-y-3">
           <p className="text-xs tracking-tight text-[#050A18]/50">Créer une offre</p>

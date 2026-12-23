@@ -207,7 +207,7 @@ export default function EntrepriseOfferDetailPage() {
   const phaseLabel = phase === "draft" ? "Brouillon" : phase === "paused" ? "En pause" : phase === "closed" ? "Clôturée" : "Active";
 
   return (
-    <div className={cn("min-h-screen bg-[#F4F4F1] text-[#07080B]", manrope.className)}>
+    <div className={cn("min-h-screen bg-transparent text-[#07080B]", manrope.className)}>
       <EnterpriseSidebar />
       <main className="px-4 py-8 pb-28 sm:px-6 lg:px-8">
         <Link href="/dashboard/entreprise/offres" className="inline-flex h-11 items-center gap-2 rounded-full border border-[#E3E0D8] bg-white px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6E5BFF]">

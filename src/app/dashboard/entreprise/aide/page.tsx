@@ -54,13 +54,13 @@ export default function EntrepriseAidePage() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="flex min-h-screen bg-[#f7f5fb] text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <header className="mb-8 max-w-3xl">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-500">Aide</p>
           <h1 className={`mt-2 text-left ${ENTREPRISE_H1_CLASS}`}>Centre d’aide</h1>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-[#C3CBF0]">
             FAQ pour utiliser le dashboard entreprise Byound au quotidien.
           </p>
         </header>

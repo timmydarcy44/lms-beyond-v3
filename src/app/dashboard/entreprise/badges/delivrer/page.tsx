@@ -37,7 +37,7 @@ export default function EntrepriseBadgesPage() {
   const pending = rows.filter((row) => !row.delivered).length;
 
   return (
-    <div className={cn("min-h-screen bg-[#F4F4F1] text-[#07080B]", manrope.className)}>
+    <div className={cn("min-h-screen bg-transparent text-[#07080B]", manrope.className)}>
       <EnterpriseSidebar />
       <main className="px-4 py-8 pb-28 sm:px-6 lg:px-8">
         <h1 className="text-[40px] font-extrabold leading-none tracking-[-1.2px]">Badges</h1>

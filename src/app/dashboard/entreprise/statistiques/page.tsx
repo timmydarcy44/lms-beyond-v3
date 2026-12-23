@@ -19,7 +19,7 @@ export default async function EntrepriseStatistiquesPage() {
     : await loadOrgFormationStats(orgId, { viewerEmail: session?.email ?? null });
 
   return (
-    <div className="flex min-h-screen bg-[#0b0a12] text-white">
+    <div className="flex min-h-screen bg-transparent text-white">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <OrgStatsDashboardView stats={stats} variant="dark" />

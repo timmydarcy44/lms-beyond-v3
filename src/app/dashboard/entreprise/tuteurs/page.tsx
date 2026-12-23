@@ -34,7 +34,7 @@ export default function EntrepriseTutorsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F4F4F1] text-[#07080B]">
+    <div className="min-h-screen bg-transparent text-[#07080B]">
       <EnterpriseSidebar />
       <main className="px-4 py-8 pb-28 sm:px-6 lg:px-8">
         <h1 className="text-[40px] font-extrabold leading-none tracking-[-1.2px]">Espaces tuteurs</h1>

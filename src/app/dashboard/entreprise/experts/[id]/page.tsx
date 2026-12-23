@@ -100,7 +100,7 @@ export default function EnterpriseExpertProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#05060a] text-white">
+    <div className="min-h-screen bg-transparent text-white">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute inset-0 bg-[#05060a]" />
         <div className="absolute -bottom-64 -left-64 h-[760px] w-[760px] rounded-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.18),rgba(99,102,241,0.10),rgba(2,6,23,0)_60%)] blur-3xl" />
@@ -109,7 +109,7 @@ export default function EnterpriseExpertProfilePage() {
 
       <EnterpriseSidebar />
 
-      <main className="relative min-h-screen bg-slate-50 text-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+      <main className="relative min-h-screen bg-transparent text-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div className="mx-auto max-w-6xl px-6 py-10 pb-24">
         {/* 1) Header identité */}
         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">

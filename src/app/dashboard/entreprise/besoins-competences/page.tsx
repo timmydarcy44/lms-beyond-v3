@@ -148,19 +148,19 @@ export default function BesoinsCompetencesPage() {
   const metiers = useMemo(() => groupByMetier(rows), [rows]);
 
   return (
-    <div className="flex min-h-screen bg-[#f5f5f7] text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <div className="mb-8">
           <h1 className={ENTREPRISE_H1_CLASS}>Besoins en compétences</h1>
-          <p className="mt-2 text-center text-sm text-gray-500 sm:text-left">
+          <p className="mt-2 text-center text-sm text-[#C3CBF0] sm:text-left">
             Par métier / poste · écarts Soft Skills (/15) vs cibles attendues
             {data?.demo_enriched ? " · Données démo" : ""}
           </p>
         </div>
 
         {loading ? (
-          <p className="text-sm text-gray-500">Analyse des écarts…</p>
+          <p className="text-sm text-[#C3CBF0]">Analyse des écarts…</p>
         ) : error ? (
           <p className="text-sm text-red-600">{error}</p>
         ) : (

@@ -50,7 +50,7 @@ export function ProfileMenu({
       aria-haspopup="menu"
       onClick={() => setOpen((value) => !value)}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-[14px] border border-white/10 bg-[#0B1022]/70 p-2 text-left outline-none hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-[#6E5BFF]",
+        "flex w-full items-center gap-2.5 rounded-[14px] border border-white/[0.08] bg-white/[0.045] p-2 text-left outline-none hover:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-[#6E5BFF]",
         collapsed && "justify-center p-1.5",
       )}
     >
@@ -69,7 +69,7 @@ export function ProfileMenu({
         <>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-extrabold text-white">{name}</span>
-            <span className="block truncate text-[11px] text-[#8F98B8]">{role}</span>
+            <span className="block truncate text-[11px] text-[#C9CEEA]">{role}</span>
           </span>
           <ChevronUp className={cn("h-4 w-4 text-white/45 transition", open && "rotate-180")} />
         </>

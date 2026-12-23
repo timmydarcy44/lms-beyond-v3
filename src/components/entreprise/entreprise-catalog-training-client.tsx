@@ -141,7 +141,7 @@ export function EntrepriseCatalogTrainingClient({
   };
 
   return (
-    <div className="relative min-h-screen bg-white text-[#050505] min-[900px]:-ml-[var(--app-sidebar-offset,280px)] min-[900px]:w-[calc(100%+var(--app-sidebar-offset,280px))]">
+    <div className="relative min-h-screen bg-transparent text-[#050505] min-[900px]:-ml-[var(--app-sidebar-offset,280px)] min-[900px]:w-[calc(100%+var(--app-sidebar-offset,280px))]">
       <EnterpriseSidebar />
       <main className="relative min-[900px]:pl-[var(--app-sidebar-offset,280px)]">
         <EdgeTrainingDetailPage

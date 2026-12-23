@@ -243,7 +243,7 @@ export function EnterpriseDashboardV2() {
   const showBlockingOverlay = loading && !overview;
 
   return (
-    <div className="relative flex min-h-screen bg-[#f7f5fb] font-sans text-gray-900">
+    <div className="relative flex min-h-screen bg-transparent font-sans text-gray-900">
       {showBlockingOverlay ? <EnterpriseLoadingOverlay /> : null}
       <EnterpriseSidebar />
       <main className="min-w-0 flex-1 overflow-x-hidden px-4 py-8 sm:px-6 lg:px-10">
@@ -252,7 +252,7 @@ export function EnterpriseDashboardV2() {
             Espace Entreprise
           </p>
           <h1 className={cn("mt-2 text-left", ENTREPRISE_H1_CLASS)}>{greeting}</h1>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-[#C3CBF0]">
             {overview?.organisation?.name ? `${overview.organisation.name} · ` : ""}
             {formatDateLongFr()}
           </p>

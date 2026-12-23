@@ -192,7 +192,7 @@ export default function EntrepriseComptePage() {
   const roleLabel = data?.role_type || data?.role || "Responsable entreprise";
 
   return (
-    <div className="flex min-h-screen bg-[#f7f5fb] text-gray-900">
+    <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">
         <header className="mb-8 max-w-3xl">
@@ -200,14 +200,14 @@ export default function EntrepriseComptePage() {
             Compte
           </p>
           <h1 className={`mt-2 text-left ${ENTREPRISE_H1_CLASS}`}>Mon compte</h1>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-[#C3CBF0]">
             Identité du gestionnaire, SIRET et adresse postale — repris sur devis, convention et
             documents de formation. L’email n’est pas modifiable ici.
           </p>
         </header>
 
         {loading ? (
-          <p className="text-sm text-gray-500">Chargement…</p>
+          <p className="text-sm text-[#C3CBF0]">Chargement…</p>
         ) : error ? (
           <p className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}

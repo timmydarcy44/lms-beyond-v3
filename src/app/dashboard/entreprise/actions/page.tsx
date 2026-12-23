@@ -77,14 +77,14 @@ export default function EnterpriseActionsHistoryPage() {
   const rows = useMemo(() => items, [items]);
 
   return (
-    <div className="min-h-screen bg-white font-sans text-gray-900 selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="min-h-screen bg-transparent font-sans text-gray-900 selection:bg-indigo-100 selection:text-indigo-900">
       <EnterpriseSidebar />
       <main className="relative z-10 flex-1 px-8 py-10">
         <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="text-sm text-gray-500">Pilotage</p>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-gray-950">Historique des interventions</h1>
-            <p className="mt-2 text-sm text-gray-500">Toutes les actions validées et leur statut.</p>
+            <p className="text-sm text-[#C3CBF0]">Pilotage</p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white">Historique des interventions</h1>
+            <p className="mt-2 text-sm text-[#C3CBF0]">Toutes les actions validées et leur statut.</p>
           </div>
           <button
             type="button"

@@ -61,7 +61,7 @@ export default async function EntrepriseDemanderSurmesurePage({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#F4F5FA] text-[#0B1220]">
+    <div className="flex min-h-screen bg-transparent text-[#0B1220]">
       <EnterpriseSidebar />
       <main className="min-h-screen flex-1">
         <div className="mx-auto max-w-[1180px] px-4 py-12 sm:px-8 lg:px-16">

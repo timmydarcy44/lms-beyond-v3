@@ -36,7 +36,7 @@ export default function EntrepriseMarketplacePage() {
   ).sort();
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-transparent">
       <EnterpriseSidebar />
       <main className="mx-auto max-w-6xl px-8 py-10">
         <header className="mb-8">

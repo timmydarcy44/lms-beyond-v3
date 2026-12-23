@@ -14,7 +14,7 @@ export default async function EntrepriseFormationsCreerPage({
   const courseId = typeof sp.courseId === "string" ? sp.courseId.trim() : "";
 
   return (
-    <div className="flex min-h-screen bg-[#F4F4F1] text-[#07080B]">
+    <div className="flex min-h-screen bg-transparent text-[#07080B]">
       <EnterpriseSidebar />
       <main className="min-h-screen min-w-0 flex-1">
         <FormateurFormationBuilderWhite

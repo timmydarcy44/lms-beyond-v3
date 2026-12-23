@@ -187,7 +187,7 @@ export default function ActionRequestDetailPage() {
   }, [row]);
 
   return (
-    <div className="min-h-screen bg-[#05060a] text-white">
+    <div className="min-h-screen bg-transparent text-white">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute inset-0 bg-[#05060a]" />
         <div className="absolute -bottom-64 -left-64 h-[760px] w-[760px] rounded-full bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.30),rgba(99,102,241,0.12),rgba(2,6,23,0)_60%)] blur-3xl" />

@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { AppSidebar } from "@/components/app-sidebar/app-sidebar";
 import { useOptionalEnterpriseOverviewContext } from "@/components/enterprise/enterprise-overview-provider";
@@ -222,8 +221,6 @@ function SidebarFrame({
   onNavigate?: () => void;
   lockExpanded?: boolean;
 }) {
-  const pathname = usePathname() || "";
-  const glass = pathname === "/dashboard/entreprise/formations/demander";
   const model = useEnterpriseNavModel();
   const { counts, ready } = useNavCounts();
   return (
@@ -239,7 +236,7 @@ function SidebarFrame({
       onSignOut={() => void model.signOut()}
       onNavigate={onNavigate}
       lockExpanded={lockExpanded}
-      appearance={glass ? "glass" : "solid"}
+      appearance="night"
       trialHint={model.trialHint}
     />
   );
@@ -251,7 +248,7 @@ export function EnterpriseMobileNav() {
   const orgName = overviewCtx?.data?.organisation?.name?.trim() || "Mon organisation";
 
   return (
-    <div className="sticky top-0 z-40 border-b border-white/10 bg-[#0E1230] px-4 py-3 min-[900px]:hidden">
+    <div className="sticky top-0 z-40 border-b border-white/10 bg-transparent px-4 py-3 min-[900px]:hidden">
       <div className="flex items-center justify-between gap-3">
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>

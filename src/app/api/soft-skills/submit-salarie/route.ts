@@ -75,6 +75,7 @@ export async function POST(request: NextRequest) {
       userId: user.id,
       email: user.email,
       test: "soft_skills",
+      waitForShareChoice: true,
     });
 
     void maybeTriggerCrossProfileCompletion(user.id).catch((err) => {

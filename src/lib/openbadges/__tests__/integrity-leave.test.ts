@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { judgeLeave } from "@/lib/openbadges/badge-assessment-integrity";
+import {
+  evaluateIntegrityMetrics,
+  isWrittenBadgeExam,
+  judgeLeave,
+} from "@/lib/openbadges/badge-assessment-integrity";
 
 describe("judgeLeave", () => {
   it("note une sortie courte sans arrêter", () => {
@@ -16,5 +20,20 @@ describe("judgeLeave", () => {
 
   it("ne bloque pas la vidéo, l'oral ni le playground", () => {
     expect(judgeLeave({ durationMs: 9000, shortLeavesUsed: 2, enforce: false })).toBe("ok");
+  });
+});
+
+describe("épreuve écrite", () => {
+  it("identifie le questionnaire et l'étude de cas", () => {
+    expect(isWrittenBadgeExam("qcm")).toBe(true);
+    expect(isWrittenBadgeExam("case_study")).toBe(true);
+    expect(isWrittenBadgeExam("video")).toBe(false);
+    expect(isWrittenBadgeExam("playground")).toBe(false);
+  });
+
+  it("bloque la validation si la caméra s'éteint", () => {
+    const metrics = evaluateIntegrityMetrics({ cameraLost: true });
+    expect(metrics.integrityFailed).toBe(true);
+    expect(metrics.integrityFailureReasons.join(" ")).toMatch(/caméra/i);
   });
 });

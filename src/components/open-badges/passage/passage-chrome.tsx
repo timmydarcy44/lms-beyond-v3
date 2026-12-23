@@ -355,7 +355,7 @@ export function PassageBriefing({
             <li>
               {attempts} tentative{attempts > 1 ? "s" : ""} par épreuve, {retryDelayDays} jour{retryDelayDays > 1 ? "s" : ""} entre deux essais.
             </li>
-            <li>Questionnaire et étude de cas : quitter la page arrête l&apos;épreuve et consomme une tentative. Une sortie de moins de 2 secondes est seulement notée.</li>
+            <li>Questionnaire et étude de cas : la caméra reste allumée (elle n&apos;est pas enregistrée). L&apos;éteindre, ou quitter la page, arrête l&apos;épreuve et consomme une tentative. Une sortie de moins de 2 secondes est seulement notée.</li>
             <li>Votre travail est enregistré automatiquement. Les vidéos et les audios sont supprimés {reviewMonths} mois après la décision.</li>
           </ul>
         </section>
@@ -371,7 +371,7 @@ export function PassageBriefing({
         <section className="rounded-2xl bg-[#15171E] p-4">
           <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} className="mt-1" />
-            <span>J&apos;ai compris que si je quitte la page pendant le questionnaire ou l&apos;étude de cas, l&apos;épreuve s&apos;arrête et la tentative est perdue.</span>
+            <span>J&apos;ai compris que pendant le questionnaire et l&apos;étude de cas, la caméra doit rester allumée, et que si je l&apos;éteins ou si je quitte la page, l&apos;épreuve s&apos;arrête et la tentative est perdue.</span>
           </label>
           <PassageButton disabled={!accepted} onClick={() => onStart(accommodation)} className="mt-4 w-full">
             {resume ? "Reprendre l'épreuve" : "Commencer la première épreuve"}
@@ -383,21 +383,27 @@ export function PassageBriefing({
 }
 
 export function PassageStopped({
+  reason = "leave",
   attemptsLeft,
   retryDate,
   onLeave,
   onContinue,
 }: {
+  reason?: "leave" | "camera";
   attemptsLeft: number;
   retryDate: string;
   onLeave: () => void;
   onContinue?: () => void;
 }) {
+  const why =
+    reason === "camera"
+      ? "parce que la caméra a été éteinte"
+      : "parce que vous avez quitté la page";
   return (
     <div className="mx-auto max-w-lg px-6 py-20 text-center">
       <h1 className="text-2xl font-semibold">L&apos;épreuve s&apos;est arrêtée</h1>
       <p className="mt-3 text-[#B4B8C8]">
-        L&apos;épreuve s&apos;est arrêtée parce que vous avez quitté la page. Il vous reste {attemptsLeft} tentative
+        L&apos;épreuve s&apos;est arrêtée {why}. Il vous reste {attemptsLeft} tentative
         {attemptsLeft > 1 ? "s" : ""}, disponible le {retryDate}.
       </p>
       <div className="mt-6 flex justify-center gap-3">

@@ -48,8 +48,10 @@ export function useBadgeAssessmentIntegrity({
   const awayAtRef = useRef<number | null>(null);
   const shortLeavesRef = useRef(0);
   const disqualifyingRef = useRef(0);
+  const cameraLostRef = useRef(false);
   const [warning, setWarning] = useState("");
   const [stopped, setStopped] = useState(false);
+  const [stopReason, setStopReason] = useState<"leave" | "camera" | null>(null);
 
   const pushEvent = useCallback((type: BadgeIntegrityEvent["type"]) => {
     eventsRef.current = [
@@ -68,6 +70,7 @@ export function useBadgeAssessmentIntegrity({
         events: eventsRef.current,
         hadTabHidden: hadTabHiddenRef.current,
         disqualifyingLeaves: disqualifyingRef.current,
+        cameraLost: cameraLostRef.current,
       }),
     );
   }, []);
@@ -92,7 +95,10 @@ export function useBadgeAssessmentIntegrity({
     } else if (verdict === "stop") {
       disqualifyingRef.current += 1;
       setWarning("");
-      if (block) setStopped(true);
+      if (block) {
+        setStopReason("leave");
+        setStopped(true);
+      }
       if (preview) setWarning("Essai : cette sortie arrêterait l'épreuve.");
       else if (!block) setWarning("Cette sortie est notée pour l'expert.");
     }
@@ -216,8 +222,18 @@ export function useBadgeAssessmentIntegrity({
       events: eventsRef.current,
       hadTabHidden: hadTabHiddenRef.current,
       disqualifyingLeaves: disqualifyingRef.current,
+      cameraLost: cameraLostRef.current,
     });
   }, []);
+
+  const failCamera = useCallback(() => {
+    if (cameraLostRef.current) return;
+    cameraLostRef.current = true;
+    setStopReason("camera");
+    setWarning("");
+    setStopped(true);
+    syncMetrics();
+  }, [syncMetrics]);
 
   return {
     metrics,
@@ -227,6 +243,8 @@ export function useBadgeAssessmentIntegrity({
     integrityFailed: metrics.integrityFailed,
     warning,
     stopped,
+    stopReason,
+    failCamera,
     arm,
   };
 }

@@ -14,10 +14,16 @@ export type BadgeIntegrityMetrics = {
   hadTabHidden: boolean;
   /** Sorties qui arrêtent l'épreuve. Une sortie courte tolérée n'entre pas ici. */
   disqualifyingLeaves?: number;
+  /** Caméra éteinte pendant une épreuve écrite. */
+  cameraLost?: boolean;
   /** Blocage automatique de validation badge */
   integrityFailed: boolean;
   integrityFailureReasons: string[];
 };
+
+export function isWrittenBadgeExam(methodId: string) {
+  return methodId === "qcm" || methodId === "case_study";
+}
 
 export type LeaveJudgement = "ok" | "warn" | "stop";
 
@@ -45,6 +51,7 @@ export function createEmptyIntegrityMetrics(): BadgeIntegrityMetrics {
     events: [],
     hadTabHidden: false,
     disqualifyingLeaves: 0,
+    cameraLost: false,
     integrityFailed: false,
     integrityFailureReasons: [],
   };
@@ -65,11 +72,15 @@ export function evaluateIntegrityMetrics(
     Boolean(metrics.hadTabHidden) || tabHiddenCount > 0 || events.some((e) => e.type === "tab_hidden");
 
   const disqualifyingLeaves = Math.max(0, Number(metrics.disqualifyingLeaves) || 0);
+  const cameraLost = Boolean(metrics.cameraLost);
   const integrityFailureReasons: string[] = [];
   if (disqualifyingLeaves > 0) {
     integrityFailureReasons.push(
       `L’apprenant a quitté la page au-delà de la tolérance (${disqualifyingLeaves} sortie${disqualifyingLeaves > 1 ? "s" : ""}).`,
     );
+  }
+  if (cameraLost) {
+    integrityFailureReasons.push("La caméra a été éteinte pendant l’épreuve écrite.");
   }
 
   return {
@@ -80,6 +91,7 @@ export function evaluateIntegrityMetrics(
     events,
     hadTabHidden,
     disqualifyingLeaves,
+    cameraLost,
     integrityFailed: integrityFailureReasons.length > 0,
     integrityFailureReasons,
   };
@@ -87,7 +99,12 @@ export function evaluateIntegrityMetrics(
 
 /** Contexte injecté dans le prompt IA d’évaluation. */
 export function buildIntegrityContextForAi(metrics: BadgeIntegrityMetrics): string {
-  if (!metrics.integrityFailed && metrics.writingSeconds === 0 && metrics.leaveCount === 0) {
+  if (
+    !metrics.integrityFailed &&
+    metrics.writingSeconds === 0 &&
+    metrics.leaveCount === 0 &&
+    !metrics.cameraLost
+  ) {
     return "";
   }
 
@@ -97,6 +114,7 @@ export function buildIntegrityContextForAi(metrics: BadgeIntegrityMetrics): stri
     `- Temps total sur la page : ${metrics.totalSeconds} secondes`,
     `- Sorties de page : ${metrics.leaveCount}`,
     `- Changements d’onglet (masquage) : ${metrics.tabHiddenCount}`,
+    `- Caméra éteinte : ${metrics.cameraLost ? "oui" : "non"}`,
   ];
 
   if (metrics.integrityFailed) {

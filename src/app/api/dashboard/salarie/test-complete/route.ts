@@ -32,6 +32,11 @@ export async function POST(request: NextRequest) {
   const test = String(body.test ?? "") as CollaboratorTestKind;
   if (!TESTS.has(test)) return NextResponse.json({ error: "Test inconnu" }, { status: 400 });
 
-  await notifyCollaboratorTestComplete({ userId: user.id, email: user.email, test });
+  await notifyCollaboratorTestComplete({
+    userId: user.id,
+    email: user.email,
+    test,
+    waitForShareChoice: true,
+  });
   return NextResponse.json({ ok: true });
 }

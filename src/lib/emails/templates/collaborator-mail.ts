@@ -67,16 +67,22 @@ export function getCollaboratorTestEmail(params: {
   firstName?: string;
   testLabel: string;
   companyName?: string | null;
+  /** true uniquement si le collaborateur a autorisé le partage de CE test. */
+  sharedWithHr?: boolean;
 }): { subject: string; html: string } {
   const name = params.firstName?.trim();
-  const company = params.companyName?.trim();
+  const shared = Boolean(params.sharedWithHr);
   return {
     subject: `Bravo, votre ${params.testLabel} est terminé`,
     html: layout({
-      preheader: `Votre ${params.testLabel} est enregistré.`,
+      preheader: shared
+        ? `Votre ${params.testLabel} est enregistré.`
+        : `Votre ${params.testLabel} est enregistré et n'a pas été transmis à votre RH.`,
       title: "Félicitations",
-      intro: `${name ? `${escapeEdgeEmailHtml(name)}, votre` : "Votre"} ${escapeEdgeEmailHtml(params.testLabel)} est bien enregistré${company ? ` pour ${escapeEdgeEmailHtml(company)}` : ""}.`,
-      extra: "Votre équipe RH peut maintenant en tenir compte. Vous pouvez retrouver le résultat dans votre espace.",
+      intro: `${name ? `${escapeEdgeEmailHtml(name)}, votre` : "Votre"} ${escapeEdgeEmailHtml(params.testLabel)} est bien enregistré dans votre espace.`,
+      extra: shared
+        ? "Vous avez autorisé le partage : votre équipe RH peut maintenant en tenir compte."
+        : "Ce résultat n'a pas été transmis à votre responsable RH. Il reste uniquement visible dans votre espace, sauf si vous changez d'avis plus tard.",
       cta: { label: "Ouvrir mon espace", href: "https://www.byound.fr/dashboard/salarie" },
     }),
   };

@@ -38,150 +38,12 @@ type Candidate = {
   analysis: string;
 };
 
-const OFFER_LABELS: Record<string, string> = {
-  "offer-1": "Chef de Projet Digital",
-  "offer-2": "Analyste Data Senior",
-  "offer-3": "Assistant RH",
-};
-
-const CANDIDATES: Candidate[] = [
-  {
-    id: "c-01",
-    name: "Marc Lefebvre",
-    availability: "Disponible immédiatement",
-    mobility: "Mobile Normandie",
-    lastCompany: "Agence Northwave",
-    avatar:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
-    match: 96,
-    idmc: 92,
-    disc: "Dominant",
-    softSkills: [
-      { label: "Leadership", value: 88 },
-      { label: "Organisation", value: 84 },
-      { label: "Résilience", value: 82 },
-    ],
-    offerRadar: [
-      { axis: "Leadership", value: 78 },
-      { axis: "Organisation", value: 72 },
-      { axis: "Créativité", value: 70 },
-      { axis: "Collaboration", value: 80 },
-      { axis: "Adaptabilité", value: 74 },
-    ],
-    candidateRadar: [
-      { axis: "Leadership", value: 82 },
-      { axis: "Organisation", value: 76 },
-      { axis: "Créativité", value: 68 },
-      { axis: "Collaboration", value: 79 },
-      { axis: "Adaptabilité", value: 77 },
-    ],
-    idmcAxes: [
-      { axis: "Connaissance de soi", value: 82 },
-      { axis: "Maîtrise des méthodes", value: 78 },
-      { axis: "Adaptation au contexte", value: 85 },
-      { axis: "Organisation", value: 80 },
-      { axis: "Traitement de l'info", value: 76 },
-      { axis: "Résolution de problèmes", value: 84 },
-      { axis: "Suivi", value: 72 },
-      { axis: "Auto-évaluation", value: 78 },
-    ],
-    analysis:
-      "Ce candidat présente un profil à très forte montée en compétences. IDMC 92 et Test comportemental Dominant : un potentiel immédiat pour piloter des missions critiques et évoluer rapidement.",
-  },
-  {
-    id: "c-02",
-    name: "Léa Vasseur",
-    availability: "En recherche active",
-    mobility: "Mobile Caen & Paris",
-    lastCompany: "Studio Axis",
-    avatar:
-      "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=200&q=80",
-    match: 89,
-    idmc: 78,
-    disc: "Collaboratif",
-    softSkills: [
-      { label: "Collaboration", value: 86 },
-      { label: "Communication", value: 80 },
-      { label: "Empathie", value: 78 },
-    ],
-    offerRadar: [
-      { axis: "Leadership", value: 78 },
-      { axis: "Organisation", value: 72 },
-      { axis: "Créativité", value: 70 },
-      { axis: "Collaboration", value: 80 },
-      { axis: "Adaptabilité", value: 74 },
-    ],
-    candidateRadar: [
-      { axis: "Leadership", value: 68 },
-      { axis: "Organisation", value: 70 },
-      { axis: "Créativité", value: 64 },
-      { axis: "Collaboration", value: 86 },
-      { axis: "Adaptabilité", value: 72 },
-    ],
-    idmcAxes: [
-      { axis: "Connaissance de soi", value: 66 },
-      { axis: "Maîtrise des méthodes", value: 62 },
-      { axis: "Adaptation au contexte", value: 70 },
-      { axis: "Organisation", value: 68 },
-      { axis: "Traitement de l'info", value: 60 },
-      { axis: "Résolution de problèmes", value: 64 },
-      { axis: "Suivi", value: 58 },
-      { axis: "Auto-évaluation", value: 61 },
-    ],
-    analysis:
-      "Ce candidat dispose d’un socle collaboratif solide. IDMC 78 : capacité d’adaptation rapide et montée en compétences structurée.",
-  },
-  {
-    id: "c-03",
-    name: "Thomas Roux",
-    availability: "À l'écoute d'opportunités",
-    mobility: "Mobile Rouen",
-    lastCompany: "DataNova",
-    avatar:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80",
-    match: 84,
-    idmc: 72,
-    disc: "Technique",
-    softSkills: [
-      { label: "Rigueur", value: 84 },
-      { label: "Analyse", value: 80 },
-      { label: "Fiabilité", value: 76 },
-    ],
-    offerRadar: [
-      { axis: "Leadership", value: 78 },
-      { axis: "Organisation", value: 72 },
-      { axis: "Créativité", value: 70 },
-      { axis: "Collaboration", value: 80 },
-      { axis: "Adaptabilité", value: 74 },
-    ],
-    candidateRadar: [
-      { axis: "Leadership", value: 60 },
-      { axis: "Organisation", value: 74 },
-      { axis: "Créativité", value: 58 },
-      { axis: "Collaboration", value: 64 },
-      { axis: "Adaptabilité", value: 66 },
-    ],
-    idmcAxes: [
-      { axis: "Connaissance de soi", value: 60 },
-      { axis: "Maîtrise des méthodes", value: 72 },
-      { axis: "Adaptation au contexte", value: 58 },
-      { axis: "Organisation", value: 70 },
-      { axis: "Traitement de l'info", value: 64 },
-      { axis: "Résolution de problèmes", value: 62 },
-      { axis: "Suivi", value: 54 },
-      { axis: "Auto-évaluation", value: 52 },
-    ],
-    analysis:
-      "Ce candidat possède une base technique fiable. IDMC 72 : progression possible avec un cadre de pilotage clair.",
-  },
-];
-
 export default function MatchingCandidatsPage() {
   const params = useParams();
   const offerId = Array.isArray(params.id) ? params.id[0] : params.id;
   const jadeMatch = jadeMatchingCandidates(offerId ?? "");
-  const offerTitle = jadeMatch?.offerTitle ?? OFFER_LABELS[offerId ?? "offer-1"] ?? "Offre";
-  const sourceCandidates = jadeMatch?.candidates ?? CANDIDATES;
+  const offerTitle = jadeMatch?.offerTitle ?? "Offre";
+  const sourceCandidates = jadeMatch?.candidates ?? [];
   const [sortBy, setSortBy] = useState("matching");
   const [selected, setSelected] = useState<Candidate | null>(null);
 
@@ -246,6 +108,14 @@ export default function MatchingCandidatsPage() {
           </header>
 
           <section className="space-y-5">
+            {sortedCandidates.length === 0 ? (
+              <div className="rounded-[22px] border border-white/10 bg-white/5 px-6 py-16 text-center">
+                <p className="text-[16px] font-semibold text-white">Aucun candidat pour le moment</p>
+                <p className="mt-2 text-[13px] text-white/60">
+                  Les candidatures apparaîtront ici dès qu&apos;une personne postule à cette offre.
+                </p>
+              </div>
+            ) : null}
             {sortedCandidates.map((candidate) => (
               <button
                 key={candidate.id}

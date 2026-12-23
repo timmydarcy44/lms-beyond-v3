@@ -17,6 +17,7 @@ import {
   formatFrenchDate,
   type PassageMeta,
 } from "@/components/open-badges/passage/passage-meta";
+import { isWrittenBadgeExam } from "@/lib/openbadges/badge-assessment-integrity";
 import type { BadgeMethodConfig } from "@/lib/openbadges/badge-method-config";
 import { getPlaygroundMaxAttempts, methodConfigLabel } from "@/lib/openbadges/badge-method-config";
 import { listPlaygroundActivities } from "@/lib/openbadges/playground-activity";
@@ -409,7 +410,7 @@ export function BadgeSequentialAssessmentFlow({
     return <BadgeEpreuveCompletion badgeClassId={badgeClassId} badgeName={config.name} auth={auth} />;
   }
 
-  const watched = activeMethod?.methodId === "qcm" || activeMethod?.methodId === "case_study";
+  const watched = Boolean(activeMethod && isWrittenBadgeExam(activeMethod.methodId));
   const lockRaw =
     typeof window !== "undefined" && activeMethod
       ? window.localStorage.getItem(`badge-passage-lock:${auth.userId}:${badgeClassId}:${activeMethod.methodId}`)
@@ -450,7 +451,8 @@ export function BadgeSequentialAssessmentFlow({
           <div className="mx-auto max-w-lg px-6 py-20 text-center">
             <h1 className="text-2xl font-semibold">L&apos;épreuve s&apos;est arrêtée</h1>
             <p className="mt-3 text-sm text-[#B4B8C8]">
-              Il vous reste {Math.max(0, meta.attempts - 1)} tentative, disponible le {formatFrenchDate(lockedUntil)}.
+              L&apos;épreuve s&apos;est arrêtée (page quittée ou caméra éteinte). Il vous reste{" "}
+              {Math.max(0, meta.attempts - 1)} tentative, disponible le {formatFrenchDate(lockedUntil)}.
             </p>
           </div>
         ) : (

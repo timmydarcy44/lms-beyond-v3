@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { EnterpriseTestKind } from "@/lib/entreprise/enterprise-share-consent";
+import { notifyCollaboratorTestComplete } from "@/lib/entreprise/notify-test-complete";
 import { createSupabaseServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -147,6 +148,13 @@ export async function POST(request: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  await notifyCollaboratorTestComplete({
+    userId: user.id,
+    email: user.email,
+    test,
+    sharedWithHr: consent,
+  });
 
   return NextResponse.json({ success: true, consent, test });
 }

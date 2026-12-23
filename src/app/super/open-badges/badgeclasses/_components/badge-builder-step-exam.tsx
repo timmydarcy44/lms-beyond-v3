@@ -888,7 +888,7 @@ export function BadgeBuilderStepExam({
         <div className="mt-4 space-y-2 text-sm">
           <Toggle label="Aménagements possibles" hint="Temps majoré d'un tiers, ou réponse orale à la place de l'écrit, sur demande avant de commencer." checked={builder.exam.accommodations} onChange={(value) => patchExam({ accommodations: value })} />
           <Toggle label="Pré-contrôle par l'IA" hint="L'IA prépare la relecture. L'expert décide." checked={aiPrecheck} onChange={onAiPrecheck} />
-          <Toggle label="Contrôle d'intégrité" hint="Questionnaire et étude de cas. La vidéo, l'oral et le Playground sont seulement notés." checked={builder.exam.integrityCheck} onChange={(value) => patchExam({ integrityCheck: value })} />
+          <Toggle label="Contrôle d'intégrité" hint="Questionnaire et étude de cas : caméra allumée obligatoire. Quitter la page ou éteindre la caméra arrête l'épreuve. La vidéo, l'oral et le Playground sont seulement notés." checked={builder.exam.integrityCheck} onChange={(value) => patchExam({ integrityCheck: value })} />
           {builder.exam.integrityCheck ? (
             <div className="grid gap-3 pl-1 sm:grid-cols-3">
               <label className="text-sm text-[#A9B0CC]">

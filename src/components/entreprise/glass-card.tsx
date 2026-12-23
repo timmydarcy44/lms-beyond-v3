@@ -44,7 +44,7 @@ export function GlassCard({
           ? "rgba(255,255,255,.05)"
           : opaque
             ? "rgba(32,44,120,.92)"
-            : "rgba(255,255,255,.07)",
+            : "rgba(255,255,255,.09)",
         border: inset ? "1px solid rgba(255,255,255,.08)" : "1px solid rgba(255,255,255,.13)",
         boxShadow: inset ? "none" : "inset 0 1px 0 rgba(255,255,255,.12)",
         backdropFilter: blur ? "blur(24px)" : undefined,

@@ -375,33 +375,34 @@ export function AnalyseEquipePage() {
           </div>
 
           <div ref={gapsView.ref}>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[17px] font-extrabold text-white">Écarts de compétences collectifs</h2>
-              {data.metiers.length ? (
-                <label className="text-sm text-[#B8C0E8]">
-                  <span className="sr-only">Filtrer par métier</span>
-                  <select
-                    className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-sm text-white"
-                    value={metierFilter}
-                    onChange={(e) => {
-                      const params = new URLSearchParams(search.toString());
-                      if (!e.target.value) params.delete("metier");
-                      else params.set("metier", e.target.value);
-                      const q = params.toString();
-                      router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
-                    }}
-                  >
-                    <option value="">Par métier</option>
-                    {data.metiers.map((m) => (
-                      <option key={m.id} value={m.id} className="text-slate-900">
-                        {m.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
-            </div>
             {gaps.length === 0 ? null : (
+              <GlassCard className="p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-[17px] font-extrabold text-white">Écarts de compétences collectifs</h2>
+                  {data.metiers.length ? (
+                    <label className="text-sm text-[#B8C0E8]">
+                      <span className="sr-only">Filtrer par métier</span>
+                      <select
+                        className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-sm text-white"
+                        value={metierFilter}
+                        onChange={(e) => {
+                          const params = new URLSearchParams(search.toString());
+                          if (!e.target.value) params.delete("metier");
+                          else params.set("metier", e.target.value);
+                          const q = params.toString();
+                          router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
+                        }}
+                      >
+                        <option value="">Par métier</option>
+                        {data.metiers.map((m) => (
+                          <option key={m.id} value={m.id} className="text-slate-900">
+                            {m.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                </div>
               <div className="grid gap-4 min-[760px]:grid-cols-2">
                 {gaps.map((gap, i) => {
                   const meanPct = Math.max(0, Math.min(100, (gap.meanLevel / 15) * 100));
@@ -458,12 +459,13 @@ export function AnalyseEquipePage() {
                   );
                 })}
               </div>
+              {data.moreGaps ? (
+                <Link href="/dashboard/entreprise/besoins-competences" className="mt-4 inline-block text-sm font-semibold text-[#C9BCFF]">
+                  Voir tous les écarts →
+                </Link>
+              ) : null}
+              </GlassCard>
             )}
-            {data.moreGaps ? (
-              <Link href="/dashboard/entreprise/besoins-competences" className="mt-3 inline-block text-sm font-semibold text-[#C9BCFF]">
-                Voir tous les écarts →
-              </Link>
-            ) : null}
           </div>
 
           {data.actions.length ? (

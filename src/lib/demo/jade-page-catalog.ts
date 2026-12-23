@@ -465,7 +465,13 @@ function fallback(path: string, space: string): JadeDemoPage {
   })));
 }
 
-export function jadeDemoPage(pathname: string): JadeDemoPage | null {
+export function jadeDemoPage(_pathname: string): JadeDemoPage | null {
+  // Jade voit les vrais dashboards ; les données d’exemple restent injectées par les APIs.
+  return null;
+}
+
+/** Overlay tableau générique (désactivé). Conservé pour référence. */
+export function jadeOverlayCatalogPage(pathname: string): JadeDemoPage | null {
   const path = pathname.split("?")[0]?.replace(/\/$/, "") || "/";
   const space = spaceOf(path);
   if (!space || keepsRealPage(path)) return null;

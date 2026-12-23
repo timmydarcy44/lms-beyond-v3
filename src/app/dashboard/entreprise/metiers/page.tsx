@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Bot, BriefcaseBusiness, ChevronDown, Loader2, Pencil, Plus, Trash2, Wand2, X } from "lucide-react";
+import { Bot, ChevronDown, Loader2, Plus, Wand2, X } from "lucide-react";
 
 import EnterpriseSidebar from "@/components/EnterpriseSidebar";
+import { MetiersBoard } from "@/components/entreprise/metiers-board";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,7 +26,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { viewerIsJade } from "@/lib/demo/jade-account";
 import { JADE_METIERS } from "@/lib/demo/jade-dashboard-mocks";
-import { ENTREPRISE_H1_CLASS } from "@/lib/entreprise/styles";
 import { GLOBAL_SKILL_REFERENTIAL, referentialItemName } from "@/lib/profile/competency-referential";
 import { SOFT_SKILLS } from "@/lib/soft-skills/questions";
 
@@ -130,17 +130,6 @@ function decodeSoftSkills(values: string[]) {
       label: (label || value).trim(),
       score,
     };
-  });
-}
-
-function formatRelativeDate(value?: string | null) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
   });
 }
 
@@ -417,130 +406,29 @@ export default function EntrepriseMetiersPage() {
     <div className="flex min-h-screen bg-transparent text-gray-900">
       <EnterpriseSidebar />
       <main className="flex-1 px-4 py-8 sm:px-6 lg:px-10">
-        <header className="mb-8">
-          <h1 className={ENTREPRISE_H1_CLASS}>Vos métiers</h1>
-          <p className="mt-2 text-center text-sm text-[#C3CBF0]">
-            Ce que chaque rôle sait faire, et la façon dont il le fait.
-          </p>
-        </header>
-
-        <div className="mb-6 flex justify-end">
-          <Button
-            type="button"
-            className="rounded-full bg-violet-600 px-5 text-white hover:bg-violet-700"
-            onClick={() => setChoiceOpen(true)}
-          >
-            <Plus className="h-4 w-4" />
-            Ajouter un métier
-          </Button>
-        </div>
-
-        <section className="space-y-4">
-          {loading ? (
-            <div className="rounded-[28px] border border-gray-100 bg-white p-6 shadow-sm">
-              <p className="text-sm text-gray-500">Chargement des métiers…</p>
-            </div>
-          ) : roles.length === 0 ? (
-            <div className="rounded-[28px] border border-dashed border-gray-200 bg-[#fafafa] p-8 text-center shadow-sm">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
-                <BriefcaseBusiness className="h-6 w-6" />
-              </div>
-              <h2 className="mt-4 text-lg font-semibold text-gray-900">Aucun métier enregistré</h2>
-              <p className="mt-2 text-sm text-gray-500">
-                Créez un métier manuellement ou laissez l’IA proposer hard skills et soft skills.
-              </p>
-            </div>
-          ) : (
-            roles.map((role) => {
-              const softSkills = role.soft_skills.some((skill) => skill.includes("::"))
-                ? decodeSoftSkills(role.soft_skills)
-                : role.soft_skills.map((skill) => ({
-                    label: skill,
-                    score: DEFAULT_SOFT_TARGET_ON_15,
-                  }));
-
-              return (
-                <article
-                  key={role.id}
-                  className="rounded-[28px] border border-gray-100 bg-white p-6 shadow-sm"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <h2 className="text-xl font-semibold text-gray-900">{role.title}</h2>
-                      {role.description ? (
-                        <p className="mt-2 max-w-3xl text-sm text-gray-600">{role.description}</p>
-                      ) : null}
-                      {formatRelativeDate(role.created_at) ? (
-                        <p className="mt-2 text-xs text-gray-400">
-                          Créé le {formatRelativeDate(role.created_at)}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className="flex gap-2">
-                      <Button type="button" variant="outline" size="sm" onClick={() => openEdit(role)}>
-                        <Pencil className="h-4 w-4" />
-                        Modifier
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="text-red-600 hover:bg-red-50"
-                        onClick={() => void handleDelete(role.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Supprimer
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 grid gap-4 md:grid-cols-2">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Hard skills
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {role.hard_skills.length > 0 ? (
-                          role.hard_skills.map((skill) => (
-                            <span
-                              key={skill}
-                              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700"
-                            >
-                              {skill}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-sm text-gray-400">Aucune</span>
-                        )}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        Soft skills cibles
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {softSkills.length > 0 ? (
-                          softSkills.map((skill) => (
-                            <span
-                              key={`${skill.label}-${skill.score}`}
-                              className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700"
-                            >
-                              {skill.label} · {skill.score}/15
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-sm text-gray-400">Aucune</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })
-          )}
-        </section>
-
-        {error && !editorOpen ? <p className="mt-6 text-sm text-red-600">{error}</p> : null}
+        <MetiersBoard
+          loading={loading}
+          roles={roles.map((role) => ({
+            id: role.id,
+            title: role.title,
+            description: role.description,
+            hard_skills: role.hard_skills,
+            created_at: role.created_at,
+            soft_skills: role.soft_skills.some((skill) => skill.includes("::"))
+              ? decodeSoftSkills(role.soft_skills)
+              : role.soft_skills.map((skill) => ({
+                  label: skill,
+                  score: DEFAULT_SOFT_TARGET_ON_15,
+                })),
+          }))}
+          onAdd={() => setChoiceOpen(true)}
+          onEdit={(role) => {
+            const source = roles.find((item) => item.id === role.id);
+            if (source) openEdit(source);
+          }}
+          onDelete={(id) => void handleDelete(id)}
+        />
+        {error && !editorOpen ? <p className="mt-6 text-sm text-[#FFB3A0]">{error}</p> : null}
       </main>
 
       <Dialog open={choiceOpen} onOpenChange={setChoiceOpen}>

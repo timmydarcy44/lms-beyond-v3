@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import {
   EDGEBS_DEMO_EQUIPES,
   EDGEBS_ORG_ID,
@@ -6,12 +7,25 @@ import {
 } from "@/lib/entreprise/edgebs-demo-data";
 import { assertRadarManagerAccess } from "@/lib/radar-equipe/auth";
 import { getCurrentProfileWithAccess } from "@/lib/auth/profile";
+import { buildJadeAnalysePage } from "@/lib/radar-equipe/build-analyse";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const { profile } = await getCurrentProfileWithAccess();
+  const { user, profile } = await getCurrentProfileWithAccess();
+  if (isJadeDemoEmail(user?.email) || isJadeDemoEmail(profile?.email)) {
+    const page = buildJadeAnalysePage(null);
+    return NextResponse.json({
+      equipes: page.teams.map((team) => ({
+        id: team.id,
+        name: team.name,
+        organisation_id: "jade-demo",
+        manager_id: user?.id ?? null,
+      })),
+      demo: true,
+    });
+  }
   if (!profile?.company_id) {
     return NextResponse.json({ error: "Entreprise non configurée" }, { status: 400 });
   }

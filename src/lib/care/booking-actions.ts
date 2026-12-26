@@ -7,6 +7,7 @@ import { canCancelCareBooking, loadCareBookingByToken } from "@/lib/care/load-bo
 import { loadAvailableCareSlots } from "@/lib/care/load-available-slots";
 import { loadPublishedCareProfile } from "@/lib/care/profile";
 import { insertCareExpertAlert } from "@/lib/care/expert-alert";
+import { markPraticienSessionBooked } from "@/lib/praticien/slot-write";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export type CareBookingActionResult =
@@ -103,7 +104,15 @@ export async function createCareBooking(raw: unknown): Promise<CareBookingAction
   }
   const db = getServiceRoleClient();
   if (!db) return { ok: false, code: "error", message: "Réservation indisponible pour le moment." };
-  const endsAt = new Date(start.getTime() + service.duration_min * 60_000);
+  const matched = (
+    await loadAvailableCareSlots({
+      expertId: profile.expert_id,
+      serviceId: service.id,
+      from: new Date(start.getTime() - 60_000),
+      to: new Date(start.getTime() + 60_000),
+    })
+  ).find((slot) => Math.abs(slot.startsAt.getTime() - start.getTime()) < 1000 && slot.format === input.format);
+  const endsAt = matched?.endsAt ?? new Date(start.getTime() + service.duration_min * 60_000);
   const { data, error } = await db
     .from("care_bookings")
     .insert({
@@ -137,6 +146,7 @@ export async function createCareBooking(raw: unknown): Promise<CareBookingAction
   }
   const token = String(data.access_token);
   const id = String(data.id);
+  await markPraticienSessionBooked(profile.expert_id, start.toISOString(), id);
   const when = new Intl.DateTimeFormat("fr-FR", {
     timeZone: "Europe/Paris",
     weekday: "short",

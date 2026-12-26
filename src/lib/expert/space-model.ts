@@ -1,6 +1,6 @@
 export type MissionStatus = "nouvelle" | "acceptee" | "planifiee" | "terminee" | "annulee";
 export type MissionBilling = "paid" | "to_invoice" | "upcoming" | "none";
-export type SlotFormat = "visio" | "presentiel";
+export type SlotFormat = "visio" | "presentiel" | "both";
 export type SlotKind = "indisponible" | "rendez_vous" | "formation" | "disponible";
 export type NoticeHours = 24 | 48 | 72 | 168 | 336 | 504 | 720;
 
@@ -51,6 +51,10 @@ export type ExpertSlot = {
   serviceName?: string | null;
   notes?: string | null;
   practitionerSlug?: string | null;
+  parentSlotId?: string | null;
+  bookingId?: string | null;
+  sessionDurationMin?: number;
+  bufferMin?: number;
 };
 
 export function slotKindFromRule(rule: unknown): SlotKind {

@@ -20,6 +20,9 @@ import { CARE_DOMAIN_IDS } from "@/lib/care/domains";
 import type { CareListingSettings } from "@/lib/care/listing-settings";
 import { revalidateCarePublicProfile } from "@/lib/care/revalidate-profile";
 import { sendCareManualConfirmation } from "@/lib/care/booking-emails";
+import { writePraticienAgendaSlot } from "@/lib/praticien/slot-write";
+import { occurrenceDates, splitSessionsFromTimes } from "@/lib/praticien/session-split";
+import { parisWallToUtc } from "@/lib/care/available-slots";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
 const decisionSchema = z.object({
@@ -40,11 +43,28 @@ const slotSchema = z.object({
 });
 
 const settingsSchema = z.object({
-  format: z.enum(["visio", "presentiel"]).optional(),
+  format: z.enum(["visio", "presentiel", "both"]).optional(),
   noticeHours: z
     .number()
     .refine((value): value is NoticeHours => NOTICE_HOUR_OPTIONS.some((option) => option.value === value))
     .optional(),
+  sessionDurationMin: z.number().int().min(15).max(240).optional(),
+  bufferMin: z.number().int().min(0).max(120).optional(),
+});
+
+const praticienSlotSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  start: z.string().regex(/^\d{2}:\d{2}$/),
+  end: z.string().regex(/^\d{2}:\d{2}$/),
+  format: z.enum(["visio", "presentiel", "both"]),
+  kind: z.enum(["indisponible", "disponible"]),
+  location: z.string().trim().max(180).optional(),
+  weekly: z.boolean().optional(),
+  weekdays: z.array(z.number().int().min(0).max(6)).optional(),
+  weeklyUntil: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  sessionDurationMin: z.number().int().min(15).max(240),
+  bufferMin: z.number().int().min(0).max(120),
+  parentId: z.string().uuid().optional().nullable(),
 });
 
 const documentSchema = z.object({
@@ -57,6 +77,7 @@ const documentSchema = z.object({
 
 function refresh() {
   revalidatePath("/dashboard/expert", "layout");
+  revalidatePath("/dashboard/praticien", "layout");
 }
 
 async function mutateJade(patch: (current: JadeOverrides) => JadeOverrides) {
@@ -274,12 +295,99 @@ export async function createExpertSlot(input: z.infer<typeof slotSchema>) {
   return { ok: true, emailed, emailError };
 }
 
+export async function createPraticienAgendaSlot(input: z.infer<typeof praticienSlotSchema>) {
+  const parsed = praticienSlotSchema.parse(input);
+  const session = await getSession();
+  if (!session?.id) return { ok: false, error: "Connexion requise" };
+  const space = await loadExpertSpace();
+  const extraOccupied = space.slots
+    .filter((slot) => slot.kind !== "disponible" || Boolean(slot.parentSlotId) || Boolean(slot.bookingId) || Boolean(slot.missionId))
+    .map((slot) => ({ startsAt: slot.startsAt, endsAt: slot.endsAt, id: slot.id }));
+  if (isJadeDemoEmail(session.email)) {
+    const dates = parsed.weekly
+      ? occurrenceDates(parsed.date, parsed.weeklyUntil ?? parsed.date, parsed.weekdays?.length ? parsed.weekdays : [new Date(`${parsed.date}T12:00:00`).getDay()])
+      : [parsed.date];
+    const preview = splitSessionsFromTimes(parsed.start, parsed.end, parsed.sessionDurationMin, parsed.bufferMin);
+    if (parsed.kind === "disponible" && !preview.sessions.length) {
+      return { ok: false, error: "Le créneau est plus court qu’une séance." };
+    }
+    const built = dates.flatMap((day) => {
+      if (parsed.kind === "indisponible") {
+        return [
+          {
+            id: `jade-slot-${Date.now()}-${day}`,
+            startsAt: parisWallToUtc(day, parsed.start).toISOString(),
+            endsAt: parisWallToUtc(day, parsed.end).toISOString(),
+            format: parsed.format as SlotFormat,
+            kind: "indisponible" as SlotKind,
+            location: parsed.location?.trim() || "",
+            missionId: null,
+            title: null,
+            client: null,
+            sessionDurationMin: parsed.sessionDurationMin,
+            bufferMin: parsed.bufferMin,
+          },
+        ];
+      }
+      return preview.sessions.map((item, index) => {
+        const hmStart = `${String(Math.floor(item.startMin / 60)).padStart(2, "0")}:${String(item.startMin % 60).padStart(2, "0")}`;
+        const hmEnd = `${String(Math.floor(item.endMin / 60)).padStart(2, "0")}:${String(item.endMin % 60).padStart(2, "0")}`;
+        return {
+          id: `jade-slot-${Date.now()}-${day}-${index}`,
+          startsAt: parisWallToUtc(day, hmStart).toISOString(),
+          endsAt: parisWallToUtc(day, hmEnd).toISOString(),
+          format: parsed.format as SlotFormat,
+          kind: "disponible" as SlotKind,
+          location: parsed.location?.trim() || (parsed.format === "visio" ? "Visio" : "Cabinet"),
+          missionId: null,
+          title: null,
+          client: null,
+          parentSlotId: `jade-parent-${day}`,
+          sessionDurationMin: parsed.sessionDurationMin,
+          bufferMin: parsed.bufferMin,
+        };
+      });
+    });
+    const clash = built.some((slot) => extraOccupied.some((existing) => slotsOverlap(slot.startsAt, slot.endsAt, existing.startsAt, existing.endsAt)));
+    if (clash) return { ok: false, error: "Ce créneau chevauche un créneau ou un rendez-vous existant." };
+    await mutateJade((current) => ({ ...current, extraSlots: [...(current.extraSlots ?? []), ...built] }));
+    return { ok: true, reservedCount: 0, sessionCount: built.length };
+  }
+  const written = await writePraticienAgendaSlot(
+    {
+      expertId: session.id,
+      date: parsed.date,
+      start: parsed.start,
+      end: parsed.end,
+      format: parsed.format,
+      kind: parsed.kind,
+      location: parsed.location ?? "",
+      weekly: Boolean(parsed.weekly),
+      weekdays: parsed.weekdays ?? [],
+      weeklyUntil: parsed.weeklyUntil ?? parsed.date,
+      sessionDurationMin: parsed.sessionDurationMin,
+      bufferMin: parsed.bufferMin,
+      parentId: parsed.parentId,
+    },
+    extraOccupied,
+  );
+  if (!written.ok) return written;
+  refresh();
+  return written;
+}
+
 export async function saveAgendaSettings(input: z.infer<typeof settingsSchema>) {
   const parsed = settingsSchema.parse(input);
   const session = await getSession();
   if (!session?.id) return { ok: false, error: "Connexion requise" };
   if (isJadeDemoEmail(session.email)) {
-    await mutateJade((current) => ({ ...current, format: parsed.format ?? current.format, noticeHours: parsed.noticeHours ?? current.noticeHours }));
+    await mutateJade((current) => ({
+      ...current,
+      format: parsed.format ?? current.format,
+      noticeHours: parsed.noticeHours ?? current.noticeHours,
+      sessionDurationMin: parsed.sessionDurationMin ?? current.sessionDurationMin,
+      bufferMin: parsed.bufferMin ?? current.bufferMin,
+    }));
     return { ok: true };
   }
   const supabase = await getServerClient();
@@ -289,6 +397,8 @@ export async function saveAgendaSettings(input: z.infer<typeof settingsSchema>) 
   const references = mergeRegistrationMeta(current.data?.references, {
     agenda_format: parsed.format ?? meta?.agenda_format ?? null,
     notice_hours: parsed.noticeHours ?? meta?.notice_hours ?? null,
+    session_duration_min: parsed.sessionDurationMin ?? meta?.session_duration_min ?? null,
+    buffer_min: parsed.bufferMin ?? meta?.buffer_min ?? null,
   });
   const { error } = await supabase.from("experts").update({ references }).eq("id", session.id);
   if (error) return { ok: false, error: error.message };

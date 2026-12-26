@@ -50,7 +50,7 @@ export async function loadAvailableCareSlots(input: {
   const formats = (Array.isArray(service?.formats) ? service.formats : ["visio", "cabinet"]).filter(
     (item): item is CareSessionFormat => item === "cabinet" || item === "visio",
   );
-  return buildAvailableSlots({
+  const fromRules = buildAvailableSlots({
     rules: (rules.data ?? []).map((row) => ({
       weekday: Number(row.weekday),
       startTime: asTime(row.start_time),
@@ -73,4 +73,32 @@ export async function loadAvailableCareSlots(input: {
     to: input.to,
     now: new Date(),
   });
+  const sessionQuery = await db
+    .from("expert_slots")
+    .select("starts_at, ends_at, format, booking_id, parent_slot_id")
+    .eq("expert_id", input.expertId)
+    .not("parent_slot_id", "is", null)
+    .is("booking_id", null)
+    .gte("starts_at", input.from.toISOString())
+    .lt("starts_at", input.to.toISOString());
+  const sessionRows = sessionQuery.error ? [] : sessionQuery.data ?? [];
+  const booked = (bookings.data ?? []).map((row) => ({
+    startsAt: new Date(String(row.starts_at)),
+    endsAt: new Date(String(row.ends_at)),
+  }));
+  const fromSessions = sessionRows.flatMap((row) => {
+    const startsAt = new Date(String(row.starts_at));
+    const endsAt = new Date(String(row.ends_at));
+    if (!(startsAt < input.to && endsAt > input.from)) return [];
+    if (booked.some((item) => startsAt < item.endsAt && endsAt > item.startsAt)) return [];
+    const rowFormat = String(row.format);
+    const wanted: CareSessionFormat[] =
+      rowFormat === "both" ? ["visio", "cabinet"] : [rowFormat === "presentiel" || rowFormat === "cabinet" ? "cabinet" : "visio"];
+    return wanted
+      .filter((item) => formats.includes(item) || !formats.length)
+      .map((format) => ({ startsAt, endsAt, format }));
+  });
+  const sessionKeys = new Set(fromSessions.map((slot) => `${slot.startsAt.toISOString()}|${slot.format}`));
+  const merged = [...fromSessions, ...fromRules.filter((slot) => !sessionKeys.has(`${slot.startsAt.toISOString()}|${slot.format}`))];
+  return merged.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime() || a.format.localeCompare(b.format));
 }

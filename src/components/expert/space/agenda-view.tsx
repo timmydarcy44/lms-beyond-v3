@@ -8,6 +8,11 @@ import { toast } from "sonner";
 import { createExpertSlot, saveAgendaSettings } from "@/app/dashboard/expert/space-actions";
 import { AppleSuccessOverlay } from "@/components/expert/apple-success-overlay";
 import { ExpertPageFrame, ExpertPageHeader, ExpertPrimaryButton, HeroCard, SegmentBar } from "@/components/expert/expert-ui";
+import { PraticienSlotModal } from "@/components/praticien/slot-create-modal";
+import { CareDarkSelect } from "@/components/praticien/ui/dark-select";
+import { CarePillGroup } from "@/components/praticien/ui/pill-group";
+import { CareSegmented } from "@/components/praticien/ui/segmented";
+import { BUFFER_PRESETS, clampBufferMin, clampSessionDuration, SESSION_DURATION_PRESETS } from "@/lib/praticien/session-split";
 import { addDays, isSameDay, longDayLabel, NOTICE_HOUR_OPTIONS, weekdayShort, type ExpertSlot, type NoticeHours, type SlotFormat, type SlotKind } from "@/lib/expert/space-model";
 
 export type AgendaPatient = { id: string; first_name: string; last_name: string; email: string };
@@ -59,12 +64,20 @@ export function AgendaView({
   noticeHours,
   patients,
   presetClientId,
+  variant = "expert",
+  sessionDurationMin = 50,
+  bufferMin = 0,
+  cabinetAddress = "",
 }: {
   slots: ExpertSlot[];
   format: SlotFormat;
   noticeHours: NoticeHours;
   patients: AgendaPatient[];
   presetClientId?: string | null;
+  variant?: "expert" | "praticien";
+  sessionDurationMin?: number;
+  bufferMin?: number;
+  cabinetAddress?: string | null;
 }) {
   const today = useMemo(() => {
     const date = new Date();
@@ -79,6 +92,9 @@ export function AgendaView({
   const router = useRouter();
   const [defaultFormat, setDefaultFormat] = useState(format);
   const [notice, setNotice] = useState(noticeHours);
+  const [defaultDuration, setDefaultDuration] = useState(clampSessionDuration(sessionDurationMin));
+  const [defaultBuffer, setDefaultBuffer] = useState(clampBufferMin(bufferMin));
+  const praticien = variant === "praticien";
   const [success, setSuccess] = useState<{ title: string; subtitle?: string } | null>(null);
   const [openedSlot, setOpenedSlot] = useState<ExpertSlot | null>(null);
   const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
@@ -208,53 +224,140 @@ export function AgendaView({
               label="Format par défaut"
               hint="Pour les nouveaux créneaux"
               control={
-                <select
-                  aria-label="Format par défaut"
-                  value={defaultFormat}
-                  onChange={(event) => {
-                    const value = event.target.value as SlotFormat;
-                    setDefaultFormat(value);
-                    void saveAgendaSettings({ format: value });
-                  }}
-                  className="rounded-full bg-white px-3 py-1 text-sm font-bold text-[#07080B]"
-                >
-                  <option value="visio">Visio</option>
-                  <option value="presentiel">Présentiel</option>
-                </select>
+                praticien ? (
+                  <CareSegmented
+                    label="Format par défaut"
+                    value={defaultFormat === "presentiel" || defaultFormat === "both" ? defaultFormat : "visio"}
+                    onChange={(value) => {
+                      setDefaultFormat(value);
+                      void saveAgendaSettings({ format: value });
+                    }}
+                    options={[
+                      { value: "visio", label: "Visio" },
+                      { value: "presentiel", label: "Cabinet" },
+                      { value: "both", label: "Les deux" },
+                    ]}
+                  />
+                ) : (
+                  <CareDarkSelect
+                    label="Format par défaut"
+                    value={defaultFormat === "presentiel" ? "presentiel" : "visio"}
+                    options={[
+                      { value: "visio", label: "Visio" },
+                      { value: "presentiel", label: "Présentiel" },
+                    ]}
+                    onChange={(value) => {
+                      const next = value as SlotFormat;
+                      setDefaultFormat(next);
+                      void saveAgendaSettings({ format: next });
+                    }}
+                  />
+                )
               }
             />
             <Setting
               label="Délai de prévenance"
               hint="Avant qu'on puisse vous réserver"
               control={
-                <select
-                  aria-label="Délai de prévenance"
-                  value={notice}
-                  onChange={(event) => {
-                    const value = Number(event.target.value) as NoticeHours;
-                    setNotice(value);
-                    void saveAgendaSettings({ noticeHours: value });
+                <CareDarkSelect
+                  label="Délai de prévenance"
+                  value={String(notice)}
+                  options={NOTICE_HOUR_OPTIONS.map((option) => ({ value: String(option.value), label: option.label }))}
+                  onChange={(value) => {
+                    const next = Number(value) as NoticeHours;
+                    setNotice(next);
+                    void saveAgendaSettings({ noticeHours: next });
                   }}
-                  className="min-w-[7.5rem] rounded-full bg-white px-3 py-1 text-sm font-bold text-[#07080B]"
-                >
-                  {NOTICE_HOUR_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                />
               }
             />
+            {praticien ? (
+              <>
+                <Setting
+                  label="Durée de séance par défaut"
+                  hint="30 à 90 min, ou une valeur libre"
+                  control={
+                    <div className="space-y-2">
+                      <CarePillGroup
+                        label="Durée de séance par défaut"
+                        value={SESSION_DURATION_PRESETS.includes(defaultDuration as (typeof SESSION_DURATION_PRESETS)[number]) ? defaultDuration : "autre"}
+                        onChange={(value) => {
+                          const next = value === "autre" ? 40 : Number(value);
+                          setDefaultDuration(next);
+                          void saveAgendaSettings({ sessionDurationMin: next });
+                        }}
+                        options={[
+                          ...SESSION_DURATION_PRESETS.map((item) => ({ value: item as number | "autre", label: `${item} min` })),
+                          { value: "autre" as const, label: "Libre" },
+                        ]}
+                      />
+                      {SESSION_DURATION_PRESETS.includes(defaultDuration as (typeof SESSION_DURATION_PRESETS)[number]) ? null : (
+                        <input
+                          type="number"
+                          min={15}
+                          max={240}
+                          step={5}
+                          value={defaultDuration}
+                          aria-label="Durée libre en minutes"
+                          onChange={(event) => {
+                            const next = clampSessionDuration(event.target.value);
+                            setDefaultDuration(next);
+                            void saveAgendaSettings({ sessionDurationMin: next });
+                          }}
+                          className="h-[50px] w-28 rounded-[14px] border border-[#2E2830] bg-[#1B171D] px-3 text-sm font-bold"
+                        />
+                      )}
+                    </div>
+                  }
+                />
+                <Setting
+                  label="Temps entre les séances"
+                  hint="Pause entre deux rendez-vous"
+                  control={
+                    <CarePillGroup
+                      label="Temps entre les séances"
+                      value={defaultBuffer}
+                      onChange={(value) => {
+                        setDefaultBuffer(value);
+                        void saveAgendaSettings({ bufferMin: value });
+                      }}
+                      options={BUFFER_PRESETS.map((item) => ({ value: item, label: item === 0 ? "Aucun" : `${item} min` }))}
+                    />
+                  }
+                />
+              </>
+            ) : null}
           </section>
         </div>
       </div>
       {openedSlot ? <AppointmentSheet slot={openedSlot} onClose={() => setOpenedSlot(null)} /> : null}
-      {open && draft ? (
-        <SlotModal
+      {open && draft && praticien ? (
+        <PraticienSlotModal
           date={draft.date}
           start={draft.start}
           end={draft.end}
           format={defaultFormat}
+          sessionDurationMin={defaultDuration}
+          bufferMin={defaultBuffer}
+          cabinetAddress={cabinetAddress}
+          onClose={() => {
+            setOpen(false);
+            setDraft(null);
+          }}
+          onSaved={(result) => {
+            setOpen(false);
+            setDraft(null);
+            setSuccess({ title: result.title, subtitle: result.subtitle });
+            router.refresh();
+          }}
+        />
+      ) : null}
+      {open && draft && !praticien ? (
+        <SlotModal
+          date={draft.date}
+          start={draft.start}
+          end={draft.end}
+          format={defaultFormat === "both" ? "visio" : defaultFormat}
           patients={patients}
           presetClientId={presetClientId}
           onClose={() => {
@@ -429,7 +532,7 @@ function minutesOfDate(date: Date) {
 
 function Setting({ label, hint, control }: { label: string; hint: string; control: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="space-y-2">
       <div>
         <p className="text-sm font-extrabold">{label}</p>
         <p className="text-xs text-[#9096A3]">{hint}</p>

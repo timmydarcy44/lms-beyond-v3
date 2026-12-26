@@ -44,6 +44,8 @@ export type JadeOverrides = {
   extraDocuments?: ExpertDocumentItem[];
   format?: SlotFormat;
   noticeHours?: NoticeHours;
+  sessionDurationMin?: number;
+  bufferMin?: number;
 };
 
 export type ExpertProfileModel = {
@@ -88,6 +90,8 @@ export type ExpertSpaceData = {
   certification: ExpertCertificationModel;
   format: SlotFormat;
   noticeHours: NoticeHours;
+  sessionDurationMin: number;
+  bufferMin: number;
 };
 
 export async function readJadeOverrides(): Promise<JadeOverrides> {
@@ -129,6 +133,8 @@ function applyOverrides(data: ExpertSpaceData, overrides: JadeOverrides): Expert
     documents,
     format: overrides.format ?? data.format,
     noticeHours: overrides.noticeHours ?? data.noticeHours,
+    sessionDurationMin: overrides.sessionDurationMin ?? data.sessionDurationMin,
+    bufferMin: overrides.bufferMin ?? data.bufferMin,
     profile: {
       ...data.profile,
       missionsDone: missions.filter((mission) => mission.status === "terminee").length,
@@ -156,6 +162,8 @@ function jadeSpace(now: Date): ExpertSpaceData {
     demo: true,
     format: "visio",
     noticeHours: 168,
+    sessionDurationMin: 50,
+    bufferMin: 10,
     missions,
     slots: buildJadeSlots(now),
     documents: buildJadeDocuments(now),
@@ -238,7 +246,9 @@ function tableMissing(error: { code?: string; message?: string } | null): boolea
 }
 
 function asFormat(value: unknown): SlotFormat {
-  return value === "presentiel" ? "presentiel" : "visio";
+  if (value === "presentiel" || value === "cabinet") return "presentiel";
+  if (value === "both") return "both";
+  return "visio";
 }
 
 function mapDocument(doc: ExpertDocumentMeta): ExpertDocumentItem {
@@ -311,6 +321,8 @@ function emptySpace(id: string, name: string): ExpertSpaceData {
     demo: false,
     format: "visio",
     noticeHours: 168,
+    sessionDurationMin: 50,
+    bufferMin: 0,
     missions: [],
     slots: [],
     documents: [],
@@ -415,7 +427,13 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
     : { missions: [] as ExpertMission[], slots: [] as ExpertSlot[] };
   const missions = [...mandated.missions, ...requestMissions];
 
-  let slotQuery = await supabase.from("expert_slots").select("id,starts_at,ends_at,format,location,mission_id,recurrence_rule").eq("expert_id", session.id);
+  let slotQuery = await supabase
+    .from("expert_slots")
+    .select("id,starts_at,ends_at,format,location,mission_id,recurrence_rule,parent_slot_id,booking_id,session_duration_min,buffer_min")
+    .eq("expert_id", session.id);
+  if (slotQuery.error && /parent_slot_id|session_duration_min|booking_id|column|schema cache/i.test(slotQuery.error.message ?? "")) {
+    slotQuery = await supabase.from("expert_slots").select("id,starts_at,ends_at,format,location,mission_id,recurrence_rule").eq("expert_id", session.id);
+  }
   if (slotQuery.error && /recurrence_rule|column/i.test(slotQuery.error.message ?? "")) {
     slotQuery = await supabase.from("expert_slots").select("id,starts_at,ends_at,format,location,mission_id").eq("expert_id", session.id);
   }
@@ -440,18 +458,24 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
           startsAt: String(slot.starts_at),
           endsAt: String(slot.ends_at),
           format: asFormat(slot.format),
-          kind: slotKindFromRule(slot.recurrence_rule),
+          kind: slot.booking_id ? "rendez_vous" : slotKindFromRule(slot.recurrence_rule),
           location: String(slot.location ?? ""),
-          missionId: slot.mission_id ? String(slot.mission_id) : null,
+          missionId: slot.mission_id ? String(slot.mission_id) : slot.booking_id ? String(slot.booking_id) : null,
           title: mission?.title ?? null,
           client: mission?.client ?? (clientId ? careById.get(clientId) ?? null : null) ?? storedName,
           clientId,
+          parentSlotId: slot.parent_slot_id ? String(slot.parent_slot_id) : null,
+          bookingId: slot.booking_id ? String(slot.booking_id) : null,
+          sessionDurationMin: Number(slot.session_duration_min) || undefined,
+          bufferMin: Number(slot.buffer_min) || undefined,
         };
       });
   const careSlots = await loadCareAgendaSlots(session.id);
+  const sessionSlots = legacySlots.filter((slot) => Boolean(slot.parentSlotId) || slot.kind === "indisponible");
   const slots: ExpertSlot[] = [
     ...careSlots,
     ...mandated.slots,
+    ...sessionSlots,
     ...legacySlots.filter((slot) => slot.kind === "formation" || Boolean(slot.missionId)),
   ];
 
@@ -483,6 +507,8 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
     demo: false,
     format,
     noticeHours: notice,
+    sessionDurationMin: Math.min(240, Math.max(15, Number(meta?.session_duration_min) || 50)),
+    bufferMin: Math.min(120, Math.max(0, Number(meta?.buffer_min) || 0)),
     missions,
     slots,
     documents,

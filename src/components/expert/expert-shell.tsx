@@ -55,9 +55,11 @@ function initialsOf(name: string) {
 function NavLinks({
   items,
   onNavigate,
+  praticien = false,
 }: {
   items: NavItem[];
   onNavigate?: () => void;
+  praticien?: boolean;
 }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -80,11 +82,17 @@ function NavLinks({
         const className = cn(
           "flex h-11 w-full items-center gap-3 rounded-full px-4 text-sm font-semibold",
           focusRing,
-          active ? "bg-[#F4F5F7] font-extrabold text-[#07080B]" : "text-[#DADDE4] hover:bg-[#12141A]",
+          active
+            ? praticien
+              ? "bg-[var(--care-accent,#E9B8C2)] font-extrabold text-[var(--care-on-accent,#2A1D24)]"
+              : "bg-[#F4F5F7] font-extrabold text-[#07080B]"
+            : praticien
+              ? "text-[#F4EEF1] hover:bg-white/[0.04]"
+              : "text-[#DADDE4] hover:bg-[#12141A]",
         );
         const badge =
           item.badge && item.badge > 0 ? (
-            <span className="ml-auto rounded-full bg-[#7C83FF] px-2 py-0.5 text-[11px] font-extrabold text-[#070b1f]">
+            <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-extrabold ${praticien ? "bg-[var(--care-accent,#E9B8C2)] text-[var(--care-on-accent,#2A1D24)]" : "bg-[#7C83FF] text-[#070b1f]"}`}>
               {item.badge}
             </span>
           ) : null;
@@ -305,7 +313,7 @@ export function ExpertShell({
       {photoUrl ? (
         <Image src={photoUrl} alt="" width={44} height={44} unoptimized className="h-11 w-11 rounded-full object-cover" />
       ) : (
-        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#7C83FF] text-sm font-extrabold text-[#070b1f]">
+        <span className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-extrabold ${praticien ? "bg-[var(--care-accent,#E9B8C2)] text-[var(--care-on-accent,#2A1D24)]" : "bg-[#7C83FF] text-[#070b1f]"}`}>
           {initialsOf(name)}
         </span>
       )}
@@ -363,7 +371,7 @@ export function ExpertShell({
             </Link>
           ) : null}
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <NavLinks items={items} />
+            <NavLinks items={items} praticien={praticien} />
           </div>
           {help}
         </aside>
@@ -415,7 +423,7 @@ export function ExpertShell({
               </Link>
             ) : null}
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <NavLinks items={items} onNavigate={() => setOpen(false)} />
+              <NavLinks items={items} praticien={praticien} onNavigate={() => setOpen(false)} />
             </div>
             {help}
           </aside>

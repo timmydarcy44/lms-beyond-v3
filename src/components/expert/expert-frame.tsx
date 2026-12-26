@@ -30,7 +30,7 @@ export function ExpertFrame({
     (variant === "praticien" ? "Praticien" : "Expert");
   return (
     <ExpertAccessProvider expert={expert} emailConfirmed={emailConfirmed}>
-      <div className="expert-theme">
+      <div className={variant === "praticien" ? "expert-theme praticien-theme" : "expert-theme"}>
         <ExpertRouteGuard>
           <ExpertShell
             name={name}

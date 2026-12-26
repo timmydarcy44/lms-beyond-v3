@@ -223,3 +223,111 @@
   gap: 8px;
   margin-top: 8px;
 }
+
+.praticien-theme {
+  --care-accent: #e9b8c2;
+  --care-accent-2: #d99aa8;
+  --care-on-accent: #2a1d24;
+  --care-modal: #141116;
+  --care-field: #1b171d;
+  --care-border: #2e2830;
+  --care-text: #f4eef1;
+  --care-muted: #a79aa3;
+  min-height: 100vh;
+  background: #0e0c0f;
+  color: var(--care-text);
+  color-scheme: dark;
+}
+
+.praticien-theme .expert-canvas {
+  background-color: #0e0c0f !important;
+  color: var(--care-text) !important;
+  border-color: var(--care-border) !important;
+}
+
+.praticien-theme .text-\[\#A9AEFF\],
+.praticien-theme .text-\[\#7C83FF\] {
+  color: var(--care-accent) !important;
+}
+
+.praticien-theme .bg-\[\#7C83FF\] {
+  background-color: var(--care-accent) !important;
+  color: var(--care-on-accent) !important;
+}
+
+.praticien-theme .bg-\[\#1A2150\] {
+  background-color: rgba(233, 184, 194, 0.16) !important;
+}
+
+.praticien-theme .ring-\[\#A9AEFF\],
+.praticien-theme .ring-\[\#7C83FF\] {
+  --tw-ring-color: rgba(233, 184, 194, 0.45);
+}
+
+.praticien-theme .expert-apple-banner-icon {
+  background: var(--care-accent);
+  color: var(--care-on-accent);
+}
+
+.praticien-theme input,
+.praticien-theme textarea {
+  background-color: var(--care-field);
+  color: var(--care-text);
+  border: 1px solid var(--care-border);
+  border-radius: 14px;
+  min-height: 50px;
+  color-scheme: dark;
+}
+
+.praticien-theme input[type="date"],
+.praticien-theme input[type="time"],
+.praticien-theme input[type="number"] {
+  height: 50px;
+}
+
+.praticien-theme input:focus,
+.praticien-theme textarea:focus {
+  outline: none;
+  border-color: var(--care-accent);
+  box-shadow: 0 0 0 4px rgba(233, 184, 194, 0.18);
+}
+
+.praticien-theme input::placeholder,
+.praticien-theme textarea::placeholder {
+  color: rgba(244, 238, 241, 0.38);
+}
+
+.praticien-theme select {
+  appearance: none;
+  background-color: var(--care-field) !important;
+  color: var(--care-text) !important;
+  border: 1px solid var(--care-border) !important;
+  color-scheme: dark;
+}
+
+.praticien-theme select option {
+  background-color: var(--care-field);
+  color: var(--care-text);
+}
+
+.praticien-theme .border-\[\#7C83FF\]\/50 {
+  border-color: rgba(233, 184, 194, 0.5) !important;
+}
+
+.praticien-theme .bg-\[\#7C83FF\]\/10 {
+  background-color: rgba(233, 184, 194, 0.1) !important;
+}
+
+.praticien-theme .bg-\[\#7C83FF\]\/35 {
+  background-color: rgba(233, 184, 194, 0.35) !important;
+}
+
+.praticien-theme .care-hatched {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(233, 184, 194, 0.18),
+    rgba(233, 184, 194, 0.18) 2px,
+    transparent 2px,
+    transparent 6px
+  );
+}

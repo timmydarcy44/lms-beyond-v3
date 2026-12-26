@@ -13,7 +13,7 @@ export default function PraticienParametresPage() {
       <main className="min-h-screen">
         <div className="mx-auto max-w-4xl px-6 py-10 pb-24">
           <header className="mb-8">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#A9AEFF]">Paramètres</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--care-accent,#E9B8C2)]">Paramètres</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">Mon compte</h1>
           </header>
 
@@ -41,7 +41,7 @@ export default function PraticienParametresPage() {
               <p className="mt-2 text-sm text-white/55">Modifiez votre mot de passe à tout moment.</p>
               <Link
                 href={expertSetPasswordPath()}
-                className="mt-4 inline-flex rounded-2xl border border-[#635BFF]/20 bg-[#635BFF]/8 px-4 py-2.5 text-sm font-medium text-[#A9AEFF] hover:bg-[#635BFF]/12"
+                className="mt-4 inline-flex rounded-2xl border border-[var(--care-accent,#E9B8C2)]/20 bg-[var(--care-accent,#E9B8C2)]/10 px-4 py-2.5 text-sm font-medium text-[var(--care-accent,#E9B8C2)] hover:bg-[var(--care-accent,#E9B8C2)]/16"
               >
                 Modifier mon mot de passe
               </Link>

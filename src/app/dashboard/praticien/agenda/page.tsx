@@ -1,3 +1,4 @@
+import { getCareListingSettings } from "@/app/dashboard/expert/space-actions";
 import { AgendaView, type AgendaPatient } from "@/components/expert/space/agenda-view";
 import { getSession } from "@/lib/auth/session";
 import { loadExpertSpace } from "@/lib/expert/space-server";
@@ -12,6 +13,7 @@ export default async function PraticienAgendaPage({
 }) {
   const { client } = await searchParams;
   const space = await loadExpertSpace();
+  const listing = await getCareListingSettings();
   const session = await getSession();
   const db = getServiceRoleClient();
   let patients: AgendaPatient[] = [];
@@ -31,6 +33,10 @@ export default async function PraticienAgendaPage({
       noticeHours={space.noticeHours}
       patients={patients}
       presetClientId={client || null}
+      variant="praticien"
+      sessionDurationMin={space.sessionDurationMin}
+      bufferMin={space.bufferMin}
+      cabinetAddress={[listing?.address, listing?.city].filter(Boolean).join(", ")}
     />
   );
 }

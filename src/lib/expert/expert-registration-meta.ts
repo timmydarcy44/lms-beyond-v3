@@ -29,8 +29,10 @@ export type EdgeRegistrationMeta = {
   daily_rate?: number | null;
   documents?: ExpertDocumentMeta[];
   visibility?: Partial<Record<"titre" | "specialites" | "regions" | "formats" | "tarif" | "photo" | "bio", "public" | "private">>;
-  agenda_format?: "visio" | "presentiel" | null;
+  agenda_format?: "visio" | "presentiel" | "both" | null;
   notice_hours?: number | null;
+  session_duration_min?: number | null;
+  buffer_min?: number | null;
   care_session_price_cents?: number | null;
   care_prestations?: Array<{ id: string; label: string; cents: number | null }>;
   legal_name?: string | null;
@@ -65,8 +67,11 @@ export function parseRegistrationMeta(references: unknown): EdgeRegistrationMeta
     website_url: typeof raw.website_url === "string" ? raw.website_url : null,
     daily_rate: typeof raw.daily_rate === "number" ? raw.daily_rate : null,
     visibility: raw.visibility && typeof raw.visibility === "object" ? (raw.visibility as EdgeRegistrationMeta["visibility"]) : undefined,
-    agenda_format: raw.agenda_format === "presentiel" || raw.agenda_format === "visio" ? raw.agenda_format : null,
+    agenda_format:
+      raw.agenda_format === "presentiel" || raw.agenda_format === "visio" || raw.agenda_format === "both" ? raw.agenda_format : null,
     notice_hours: typeof raw.notice_hours === "number" ? raw.notice_hours : null,
+    session_duration_min: typeof raw.session_duration_min === "number" ? raw.session_duration_min : null,
+    buffer_min: typeof raw.buffer_min === "number" ? raw.buffer_min : null,
     care_session_price_cents:
       typeof raw.care_session_price_cents === "number" && Number.isFinite(raw.care_session_price_cents)
         ? Math.max(0, Math.round(raw.care_session_price_cents))

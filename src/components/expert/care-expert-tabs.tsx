@@ -4,14 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
+import { praticienPaths } from "@/lib/care/dashboard-paths";
+
 const TABS = [
-  { href: "/dashboard/expert/profile?edit=1#byound-care", label: "Profil" },
-  { href: "/dashboard/expert/care/disponibilites", label: "Disponibilités" },
-  { href: "/dashboard/expert/care/rendez-vous", label: "Rendez-vous" },
-  { href: "/dashboard/expert/prestations", label: "Prestations" },
-  { href: "/dashboard/expert/dossiers", label: "CRM" },
-  { href: "/dashboard/expert/tests", label: "Tests" },
-  { href: "/dashboard/expert/facturation", label: "Facturation" },
+  { href: `${praticienPaths.profile}?edit=1#byound-care`, label: "Profil" },
+  { href: praticienPaths.disponibilites, label: "Disponibilités" },
+  { href: praticienPaths.rendezVous, label: "Rendez-vous" },
+  { href: praticienPaths.prestations, label: "Prestations" },
+  { href: praticienPaths.dossiers, label: "CRM" },
+  { href: praticienPaths.tests, label: "Tests" },
+  { href: praticienPaths.facturation, label: "Facturation" },
 ];
 
 export function CareExpertTabs() {

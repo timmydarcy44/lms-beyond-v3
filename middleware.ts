@@ -624,8 +624,10 @@ async function runMiddleware(request: NextRequest) {
         isUniversalAdminRole(role) ||
         role === "praticien_bct" ||
         role === "praticien" ||
+        role === "expert" ||
         roleType === "praticien_bct" ||
-        roleType === "praticien";
+        roleType === "praticien" ||
+        roleType === "expert";
       if (!canAccessPraticien) {
         return NextResponse.redirect(new URL("/unauthorized", request.url));
       }

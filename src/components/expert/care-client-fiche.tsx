@@ -95,7 +95,7 @@ export function CareClientFiche({ clientId }: { clientId: string }) {
   if (error && !client) {
     return (
       <ExpertPageFrame>
-        <ExpertPageHeader title="Fiche client" subtitle={error} action={<ExpertPrimaryButton href="/dashboard/expert/dossiers">Retour au CRM</ExpertPrimaryButton>} />
+        <ExpertPageHeader title="Fiche client" subtitle={error} action={<ExpertPrimaryButton href="/dashboard/praticien/dossiers">Retour au CRM</ExpertPrimaryButton>} />
       </ExpertPageFrame>
     );
   }
@@ -117,7 +117,7 @@ export function CareClientFiche({ clientId }: { clientId: string }) {
       <ExpertPageHeader
         title={name}
         subtitle="Fiche de renseignement et résultats des tests Byound Care"
-        action={<ExpertPrimaryButton href="/dashboard/expert/dossiers">Retour au CRM</ExpertPrimaryButton>}
+        action={<ExpertPrimaryButton href="/dashboard/praticien/dossiers">Retour au CRM</ExpertPrimaryButton>}
       />
 
       <section className="rounded-[28px] bg-[#12141A] p-6">
@@ -136,10 +136,10 @@ export function CareClientFiche({ clientId }: { clientId: string }) {
           <Link href={`/dashboard/expert/agenda?client=${client.id}`} className="rounded-full bg-[#FF4B4B] px-4 py-2 text-xs font-extrabold text-[#04140C]">
             Ajouter un rendez-vous
           </Link>
-          <Link href="/dashboard/expert/tests" className="rounded-full bg-[#1E2130] px-4 py-2 text-xs font-extrabold">
+          <Link href="/dashboard/praticien/tests" className="rounded-full bg-[#1E2130] px-4 py-2 text-xs font-extrabold">
             Envoyer un test
           </Link>
-          <Link href="/dashboard/expert/facturation" className="rounded-full bg-[#F4F5F7] px-4 py-2 text-xs font-extrabold text-[#07080B]">
+          <Link href="/dashboard/praticien/facturation" className="rounded-full bg-[#F4F5F7] px-4 py-2 text-xs font-extrabold text-[#07080B]">
             Créer une facture
           </Link>
         </div>

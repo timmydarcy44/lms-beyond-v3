@@ -419,7 +419,7 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
                 const clientResults = responses.filter((row) => row.client_id === client.id);
                 return (
                 <article key={client.id} className="rounded-[24px] bg-[#12141A] p-5">
-                  <Link href={`/dashboard/expert/dossiers/${client.id}`} className="block">
+                  <Link href={`/dashboard/praticien/dossiers/${client.id}`} className="block">
                     <p className="text-lg font-extrabold">{labelOf(client)}</p>
                     <p className="mt-1 text-sm text-[#B5BAC6]">{client.email}</p>
                     {client.phone ? <p className="text-sm text-[#9096A3]">{client.phone}</p> : null}
@@ -438,10 +438,10 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
                     </p>
                   </Link>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Link href="/dashboard/expert/tests" className="rounded-full bg-[#1E2130] px-3 py-1.5 text-xs font-extrabold">
+                    <Link href="/dashboard/praticien/tests" className="rounded-full bg-[#1E2130] px-3 py-1.5 text-xs font-extrabold">
                       Envoyer un test
                     </Link>
-                    <Link href="/dashboard/expert/facturation" className="rounded-full bg-[#F4F5F7] px-3 py-1.5 text-xs font-extrabold text-[#07080B]">
+                    <Link href="/dashboard/praticien/facturation" className="rounded-full bg-[#F4F5F7] px-3 py-1.5 text-xs font-extrabold text-[#07080B]">
                       Créer une facture
                     </Link>
                   </div>
@@ -488,7 +488,7 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
               const done = Boolean(invite.completed_at || result);
               return (
                 <li key={invite.id} className="rounded-[24px] bg-[#12141A] p-4 text-sm">
-                  <Link href={invite.client_id ? `/dashboard/expert/dossiers/${invite.client_id}` : "/dashboard/expert/dossiers"} className="block">
+                  <Link href={invite.client_id ? `/dashboard/praticien/dossiers/${invite.client_id}` : "/dashboard/praticien/dossiers"} className="block">
                     <span className="font-extrabold">{test?.title ?? invite.test_slug}</span>
                     <span className="text-[#B5BAC6]">
                       {" "}

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
+import { praticienPaths } from "@/lib/care/dashboard-paths";
 
-export default function CareExpertIndexPage() {
-  redirect("/dashboard/expert/care/disponibilites");
+export default function ExpertCareIndexRedirect() {
+  redirect(praticienPaths.disponibilites);
 }

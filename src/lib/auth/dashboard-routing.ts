@@ -87,9 +87,9 @@ const SPACE_BY_KEY: Record<string, DashboardSpace> = {
   },
   praticien_bct: {
     key: "praticien_bct",
-    title: "Espace Praticien BCT",
+    title: "Espace praticien · Byound Care",
     href: "/dashboard/praticien",
-    description: "Sessions, disponibilités et revenus marketplace.",
+    description: "Cabinet, rendez-vous, CRM et facturation Byound Care.",
     category: "PRATICIEN",
   },
   ecole: {
@@ -276,14 +276,16 @@ export async function resolveDashboardSpaces(
 
   const [{ data: expertRow }, { data: praticienRow }, { data: userRoleRows }, membershipsResult] =
     await Promise.all([
-      service.from("experts").select("id").eq("id", userId).maybeSingle(),
+      service.from("experts").select("id,is_care_expert").eq("id", userId).maybeSingle(),
       service.from("praticiens_bct").select("id").eq("user_id", userId).maybeSingle(),
       service.from("user_roles").select("role").eq("user_id", userId),
       service.from("org_memberships").select("role").eq("user_id", userId),
     ]);
 
   if (expertRow) addSpace(spaces, seen, "expert");
-  if (praticienRow) addSpace(spaces, seen, "praticien_bct");
+  if (praticienRow || Boolean((expertRow as { is_care_expert?: boolean | null } | null)?.is_care_expert)) {
+    addSpace(spaces, seen, "praticien_bct");
+  }
 
   // Rôles cumulatifs (ex. collaborateur + tuteur)
   for (const row of userRoleRows ?? []) {

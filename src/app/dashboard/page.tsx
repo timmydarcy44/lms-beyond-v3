@@ -362,8 +362,8 @@ function buildDemoCards(): DashboardSpace[] {
     },
     {
       key: "praticien",
-      title: "Praticien BCT",
-      description: "Marketplace psychopédagogues certifiés.",
+      title: "Praticien · Byound Care",
+      description: "Cabinet, patients, CRM et facturation.",
       href: "/dashboard/praticien",
       category: "PRATICIEN",
     },

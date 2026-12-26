@@ -1,4 +1,4 @@
-export type DashboardSpace = "expert" | "apprenant" | "formateur" | "ecole" | "salarie";
+export type DashboardSpace = "expert" | "praticien" | "apprenant" | "formateur" | "ecole" | "salarie";
 
 const STORAGE_KEY = "byound.dashboard.space";
 
@@ -15,7 +15,14 @@ export function getDashboardSpace(): DashboardSpace | null {
   if (typeof window === "undefined") return null;
   try {
     const value = sessionStorage.getItem(STORAGE_KEY);
-    if (value === "expert" || value === "apprenant" || value === "formateur" || value === "ecole" || value === "salarie") {
+    if (
+      value === "expert" ||
+      value === "praticien" ||
+      value === "apprenant" ||
+      value === "formateur" ||
+      value === "ecole" ||
+      value === "salarie"
+    ) {
       return value;
     }
   } catch {

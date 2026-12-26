@@ -27,6 +27,7 @@ import { ExpertAppleInbox } from "@/components/expert/expert-apple-inbox";
 import { SurfaceButton, useSurface } from "@/components/theme/surface-toggle";
 
 import type { ExpertMembership, ExpertPole } from "@/lib/expert/pole-model";
+import { praticienPaths } from "@/lib/care/dashboard-paths";
 import { setDashboardSpace } from "@/lib/dashboard/space";
 import { cn } from "@/lib/utils";
 
@@ -170,6 +171,7 @@ export function ExpertShell({
   pole = "formation",
   memberships = [],
   managerPoles = [],
+  variant = "expert",
 }: {
   children: ReactNode;
   name: string;
@@ -179,6 +181,7 @@ export function ExpertShell({
   pole?: ExpertPole;
   memberships?: ExpertMembership[];
   managerPoles?: ExpertPole[];
+  variant?: "expert" | "praticien";
 }) {
   const pathname = usePathname();
   const surface = useSurface("byound-expert-surface", ".expert-theme", "expert-light");
@@ -186,8 +189,8 @@ export function ExpertShell({
   const [counts, setCounts] = useState({ missions: 0, documents: 0 });
 
   useEffect(() => {
-    setDashboardSpace("expert");
-  }, []);
+    setDashboardSpace(praticien ? "praticien" : "expert");
+  }, [praticien]);
 
   useEffect(() => {
     setOpen(false);
@@ -217,46 +220,58 @@ export function ExpertShell({
 
   const hasCare = memberships.some((item) => item.pole === "care" && item.status === "active");
   const careOnly = hasCare && !memberships.some((item) => item.pole === "formation" && item.status === "active");
-  const items: NavItem[] = [
-    { label: "Tableau de bord", href: "/dashboard/expert", icon: LayoutDashboard },
-    { label: "Mon profil", href: "/dashboard/expert/profile", icon: User2 },
-    { label: "Agenda", href: "/dashboard/expert/agenda", icon: CalendarDays, locked: restricted },
-    {
-      label: "Mes missions",
-      href: "/dashboard/expert/interventions",
-      icon: BookOpen,
-      badge: counts.missions,
-    },
-  ];
-  if (hasCare) {
+  const praticien = variant === "praticien";
+  const items: NavItem[] = praticien
+    ? [
+        { label: "Tableau de bord", href: praticienPaths.home, icon: LayoutDashboard },
+        { label: "Mon profil", href: praticienPaths.profile, icon: User2 },
+        { label: "Agenda", href: praticienPaths.agenda, icon: CalendarDays, locked: restricted },
+        {
+          label: "Byound Care",
+          href: praticienPaths.disponibilites,
+          icon: HeartHandshake,
+          locked: restricted,
+          children: [
+            { label: "Disponibilités", href: praticienPaths.disponibilites },
+            { label: "Rendez-vous", href: praticienPaths.rendezVous },
+            { label: "Prestations", href: praticienPaths.prestations },
+          ],
+        },
+        { label: "Mes revenus", href: praticienPaths.revenus, icon: Euro, locked: restricted },
+        {
+          label: "Gestion admin",
+          href: praticienPaths.facturation,
+          icon: FolderCog,
+          badge: counts.documents,
+          children: [
+            { label: "CRM", href: praticienPaths.dossiers },
+            { label: "Byound tests", href: praticienPaths.tests },
+            { label: "Facturation", href: praticienPaths.facturation },
+          ],
+        },
+      ]
+    : [
+        { label: "Tableau de bord", href: "/dashboard/expert", icon: LayoutDashboard },
+        { label: "Mon profil", href: "/dashboard/expert/profile", icon: User2 },
+        { label: "Agenda", href: "/dashboard/expert/agenda", icon: CalendarDays, locked: restricted },
+        {
+          label: "Mes missions",
+          href: "/dashboard/expert/interventions",
+          icon: BookOpen,
+          badge: counts.missions,
+        },
+      ];
+  if (!praticien && hasCare) {
     items.push({
-      label: "Byound Care",
-      href: "/dashboard/expert/care/disponibilites",
+      label: "Espace praticien",
+      href: praticienPaths.home,
       icon: HeartHandshake,
-      locked: restricted,
-      children: [
-        { label: "Disponibilités", href: "/dashboard/expert/care/disponibilites" },
-        { label: "Rendez-vous", href: "/dashboard/expert/care/rendez-vous" },
-        { label: "Prestations", href: "/dashboard/expert/prestations" },
-      ],
     });
   }
-  items.push({ label: "Mes revenus", href: "/dashboard/expert/revenus", icon: Euro, locked: restricted });
-  if (hasCare) {
-    items.push({
-      label: "Gestion admin",
-      href: "/dashboard/expert/documents",
-      icon: FolderCog,
-      badge: counts.documents,
-      children: [
-        { label: "Mes documents", href: "/dashboard/expert/documents" },
-        { label: "CRM", href: "/dashboard/expert/dossiers" },
-        { label: "Byound tests", href: "/dashboard/expert/tests" },
-        { label: "Facturation", href: "/dashboard/expert/facturation" },
-      ],
-    });
+  if (!praticien) {
+    items.push({ label: "Mes revenus", href: "/dashboard/expert/revenus", icon: Euro, locked: restricted });
   }
-  if (!careOnly) {
+  if (!praticien && !careOnly) {
     items.push(
       {
         label: "Formations",
@@ -270,7 +285,7 @@ export function ExpertShell({
       },
       { label: "Byound Certified", href: "/dashboard/expert/certification", icon: Award },
     );
-  } else {
+  } else if (!praticien) {
     items.push({
       label: "Proposer une formation",
       href: "/dashboard/expert/formations/proposer",
@@ -279,7 +294,11 @@ export function ExpertShell({
   }
   items.push({ label: "Réclamation", href: "/dashboard/expert/reclamation", icon: MessageSquareWarning });
   items.push({ label: "Signalement", href: "/dashboard/expert/signalement", icon: MessageSquareWarning });
-  items.push({ label: "Paramètres", href: "/dashboard/expert/settings", icon: Settings });
+  items.push({
+    label: "Paramètres",
+    href: praticien ? praticienPaths.settings : "/dashboard/expert/settings",
+    icon: Settings,
+  });
 
   const identity = (
     <div className="mb-5 flex items-center gap-3 px-2">
@@ -292,7 +311,11 @@ export function ExpertShell({
       )}
       <span className="min-w-0">
         <span className="block truncate text-sm font-extrabold text-[#F4F5F7]">{name}</span>
-        {certified ? <span className="block text-xs font-bold text-[#F2CF6B]">Experte certifiée</span> : null}
+        {certified ? (
+          <span className="block text-xs font-bold text-[#F2CF6B]">
+            {praticien ? "Praticien Byound Care" : "Experte certifiée"}
+          </span>
+        ) : null}
       </span>
     </div>
   );
@@ -319,7 +342,7 @@ export function ExpertShell({
       </span>
       <span>
         <span className="block text-sm font-extrabold leading-tight text-[#F4F5F7]">Byound</span>
-        <span className="block text-xs text-[#9096A3]">Espace expert</span>
+        <span className="block text-xs text-[#9096A3]">{praticien ? "Espace praticien" : "Espace expert"}</span>
       </span>
     </div>
   );
@@ -346,11 +369,11 @@ export function ExpertShell({
         </aside>
         <div className="min-w-0 flex-1">
           <header className="expert-canvas sticky top-0 z-30 flex items-center justify-between border-b border-[#1E2130] bg-[#070b1f] px-4 py-3 md:hidden">
-            <Link href="/dashboard/expert" className="flex items-center gap-2">
+            <Link href={praticien ? praticienPaths.home : "/dashboard/expert"} className="flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4F5F7] text-xs font-extrabold text-[#07080B]">
                 BY
               </span>
-              <span className="text-sm font-extrabold">Espace expert</span>
+              <span className="text-sm font-extrabold">{praticien ? "Espace praticien" : "Espace expert"}</span>
             </Link>
             <div className="flex items-center gap-2">
               <SurfaceButton light={surface.light} onClick={surface.toggle} />
@@ -375,7 +398,7 @@ export function ExpertShell({
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between px-2">
-              <span className="text-sm font-extrabold">Espace expert</span>
+              <span className="text-sm font-extrabold">{praticien ? "Espace praticien" : "Espace expert"}</span>
               <button
                 type="button"
                 className={cn("rounded-full bg-[#12141A] p-2", focusRing)}

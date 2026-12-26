@@ -1,9 +1,6 @@
-import { requireCarePage } from "@/lib/expert/care-page";
-import { CareCrmBoard } from "@/components/expert/care-crm-board";
+import { redirect } from "next/navigation";
+import { praticienPaths } from "@/lib/care/dashboard-paths";
 
-export const dynamic = "force-dynamic";
-
-export default async function ExpertCareInvoicesPage() {
-  await requireCarePage();
-  return <CareCrmBoard mode="factures" />;
+export default function ExpertCareInvoicesRedirect() {
+  redirect(praticienPaths.facturation);
 }

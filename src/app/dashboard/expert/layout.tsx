@@ -16,13 +16,14 @@ import { loadExpertPoleState, type ExpertMembership, type ExpertPole } from "@/l
 import { getServerClient } from "@/lib/supabase/server";
 import "@/styles/expert-theme.css";
 
-function ExpertFrame({
+export function ExpertFrame({
   expert,
   emailConfirmed,
   pole,
   memberships,
   managerPoles,
   children,
+  variant = "expert",
 }: {
   expert: ExpertAccessRow;
   emailConfirmed: boolean;
@@ -30,8 +31,9 @@ function ExpertFrame({
   memberships: ExpertMembership[];
   managerPoles: ExpertPole[];
   children: React.ReactNode;
+  variant?: "expert" | "praticien";
 }) {
-  const name = [expert.first_name, expert.last_name].filter(Boolean).join(" ").trim() || "Expert";
+  const name = [expert.first_name, expert.last_name].filter(Boolean).join(" ").trim() || (variant === "praticien" ? "Praticien" : "Expert");
   return (
     <ExpertAccessProvider expert={expert} emailConfirmed={emailConfirmed}>
       <div className="expert-theme">
@@ -44,6 +46,7 @@ function ExpertFrame({
             pole={pole}
             memberships={memberships}
             managerPoles={managerPoles}
+            variant={variant}
           >
             <JadeInternalFill>{children}</JadeInternalFill>
           </ExpertShell>
@@ -64,11 +67,8 @@ export default async function ExpertDashboardLayout({ children }: { children: Re
       <ExpertFrame
         expert={JADE_EXPERT}
         emailConfirmed
-        pole="care"
-        memberships={[
-          { pole: "formation", status: "active" },
-          { pole: "care", status: "active" },
-        ]}
+        pole="formation"
+        memberships={[{ pole: "formation", status: "active" }]}
         managerPoles={[]}
       >
         {children}

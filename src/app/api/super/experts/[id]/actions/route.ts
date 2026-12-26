@@ -90,6 +90,23 @@ export async function POST(
       if (membership.error && !/does not exist|schema cache|42P01|PGRST205/i.test(membership.error.message)) {
         console.error("[toggle_care] memberships", membership.error.message);
       }
+      if (next) {
+        try {
+          const { ensureCareProfile } = await import("@/lib/care/ensure-profile");
+          await ensureCareProfile(supabase, id);
+          await supabase
+            .from("care_profiles")
+            .update({ is_care: true, published: true, updated_at: new Date().toISOString() })
+            .eq("expert_id", id);
+        } catch (error) {
+          console.error("[toggle_care] care_profiles", error);
+        }
+      } else {
+        await supabase
+          .from("care_profiles")
+          .update({ is_care: false, published: false, updated_at: new Date().toISOString() })
+          .eq("expert_id", id);
+      }
     } else if (action === "set_assignments") {
       const known = new Map<string, string>(CFA_SPECIALIZATIONS.map((item) => [item.value, item.label]));
       const knownLabels = new Set<string>(known.values());
@@ -247,6 +264,7 @@ export async function POST(
 
     revalidatePath("/super/experts");
     revalidatePath(`/super/experts/${id}`);
+    revalidatePath("/care/praticiens");
     revalidatePath("/admin/experts");
     revalidatePath(`/admin/experts/${id}`);
     revalidatePath(`/experts/${String(patch.public_slug || expert.public_slug || id)}`);

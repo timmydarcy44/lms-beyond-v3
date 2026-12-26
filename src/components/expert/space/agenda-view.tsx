@@ -524,7 +524,7 @@ function AppointmentSheet({ slot, onClose }: { slot: ExpertSlot; onClose: () => 
                   : "/dashboard/expert/interventions"
                 : slot.practitionerSlug
                   ? `/care/praticiens/${slot.practitionerSlug}`
-                  : "/dashboard/expert/care/fiche"
+                  : "/dashboard/praticien/profil?edit=1#byound-care"
             }
             className="flex h-12 items-center justify-center rounded-full bg-[#7C83FF] text-sm font-extrabold text-[#07080B]"
           >

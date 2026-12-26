@@ -1,10 +1,7 @@
-import { requireCarePage } from "@/lib/expert/care-page";
-import { CareClientFiche } from "@/components/expert/care-client-fiche";
+import { redirect } from "next/navigation";
+import { praticienPaths } from "@/lib/care/dashboard-paths";
 
-export const dynamic = "force-dynamic";
-
-export default async function ExpertCareClientPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireCarePage();
+export default async function ExpertCareClientRedirect({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <CareClientFiche clientId={id} />;
+  redirect(praticienPaths.dossier(id));
 }

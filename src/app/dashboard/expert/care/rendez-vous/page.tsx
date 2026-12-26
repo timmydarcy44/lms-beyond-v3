@@ -1,9 +1,6 @@
-import { CareBookingsBoard } from "@/components/expert/care-bookings-board";
-import { loadCareExpertWorkspace } from "@/lib/care/expert-workspace";
+import { redirect } from "next/navigation";
+import { praticienPaths } from "@/lib/care/dashboard-paths";
 
-export const dynamic = "force-dynamic";
-
-export default async function CareRendezVousPage() {
-  const workspace = await loadCareExpertWorkspace();
-  return <CareBookingsBoard bookings={workspace.bookings} />;
+export default function ExpertCareRendezVousRedirect() {
+  redirect(praticienPaths.rendezVous);
 }

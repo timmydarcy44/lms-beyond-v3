@@ -1,14 +1,6 @@
-import { Suspense } from "react";
-import { requireCarePage } from "@/lib/expert/care-page";
-import { CarePrestationsBoard } from "@/components/expert/care-prestations-board";
+import { redirect } from "next/navigation";
+import { praticienPaths } from "@/lib/care/dashboard-paths";
 
-export const dynamic = "force-dynamic";
-
-export default async function ExpertPrestationsPage() {
-  await requireCarePage();
-  return (
-    <Suspense>
-      <CarePrestationsBoard />
-    </Suspense>
-  );
+export default function ExpertPrestationsRedirect() {
+  redirect(praticienPaths.prestations);
 }

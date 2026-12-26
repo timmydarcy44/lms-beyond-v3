@@ -16,7 +16,7 @@ const manrope = Manrope({
 
 export default async function FormateurDashboardLayout({ children }: { children: React.ReactNode }) {
   if (await expertMustLeaveFormateur()) {
-    redirect("/dashboard/expert");
+    redirect("/dashboard/praticien");
   }
   return (
     <div className={manrope.variable}>

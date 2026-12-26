@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
+import { praticienPaths } from "@/lib/care/dashboard-paths";
 
 export default function CareFichePage() {
-  redirect("/dashboard/expert/profile?edit=1#byound-care");
+  redirect(`${praticienPaths.profile}?edit=1#byound-care`);
 }

@@ -1,5 +1,46 @@
-import { PraticienHomePage } from "@/components/praticien/pages/home-page";
+import { ExpertDashboardClient } from "@/components/expert/expert-dashboard-client";
+import { monthKey, revenueForMonth, revenueLinesFromMissions } from "@/lib/expert/space-model";
+import { loadExpertRevenueExtras, loadExpertSpace } from "@/lib/expert/space-server";
 
-export default function PraticienDashboardPage() {
-  return <PraticienHomePage />;
+export const dynamic = "force-dynamic";
+
+export default async function PraticienDashboardPage() {
+  const [space, extras] = await Promise.all([loadExpertSpace(), loadExpertRevenueExtras()]);
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const rdv = space.slots.filter((slot) => slot.kind === "rendez_vous");
+  const appointments = {
+    thisMonth: rdv.filter((slot) => {
+      const at = new Date(slot.startsAt);
+      return at >= monthStart && at < monthEnd;
+    }).length,
+    upcoming: rdv.filter((slot) => new Date(slot.startsAt) > now).length,
+  };
+  const lines = [...revenueLinesFromMissions(space.missions), ...extras];
+  const month = monthKey(now);
+  const report = revenueForMonth(lines, month);
+  const bars = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+    const key = monthKey(date);
+    const slice = revenueForMonth(lines, key);
+    return {
+      month: date.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""),
+      value: slice.totalCents / 100,
+    };
+  });
+  return (
+    <ExpertDashboardClient
+      formations={[]}
+      pole="care"
+      careOnly
+      appointments={appointments}
+      revenue={{
+        totalCents: report.totalCents,
+        paidCents: report.paidCents,
+        upcomingCents: report.upcomingCents,
+        bars,
+      }}
+    />
+  );
 }

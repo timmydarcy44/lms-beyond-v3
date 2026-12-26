@@ -102,7 +102,7 @@ export async function sendCareBookingEmails(booking: CareBookingRecord) {
         intro={`${input.clientFirstName} a réservé ${input.serviceName || "un rendez-vous"}.`}
         card={card}
         buttonLabel="Voir l'agenda"
-        buttonUrl={`${CARE_PUBLIC_ORIGIN}/dashboard/expert/care/rendez-vous`}
+        buttonUrl={`${CARE_PUBLIC_ORIGIN}/dashboard/praticien/rendez-vous`}
       />
     ),
   });
@@ -171,7 +171,7 @@ export async function sendCareCancellationEmails(booking: CareBookingRecord, by:
         intro={`${input.clientFirstName} a annulé le rendez-vous du ${when}.`}
         card={appointmentCard(input, "cancelled")}
         buttonLabel="Voir l'agenda"
-        buttonUrl={`${CARE_PUBLIC_ORIGIN}/dashboard/expert/care/rendez-vous`}
+        buttonUrl={`${CARE_PUBLIC_ORIGIN}/dashboard/praticien/rendez-vous`}
         badge="cancelled"
       />
     ),

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { requireCarePage } from "@/lib/expert/care-page";
 import { CareClientFiche } from "@/components/expert/care-client-fiche";
 
@@ -7,8 +8,8 @@ export default async function PraticienClientPage({ params }: { params: Promise<
   await requireCarePage();
   const { id } = await params;
   return (
-    <div className="px-4 py-6 md:px-8">
+    <Suspense fallback={<div className="px-4 py-10 text-sm text-[#A79AA3]">Chargement de la fiche…</div>}>
       <CareClientFiche clientId={id} />
-    </div>
+    </Suspense>
   );
 }

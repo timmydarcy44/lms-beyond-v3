@@ -37,16 +37,11 @@ export async function loadCareProspects(): Promise<CareProspectRow[]> {
     if (!current || rank >= currentRank) byEmail.set(key, row);
   };
 
-  const [{ data: bookings }, { data: clients }, { data: experts }, roleProfiles, demoProfiles, anaisProfiles] =
+  const [{ data: bookings }, { data: experts }, roleProfiles, demoProfiles, anaisProfiles] =
     await Promise.all([
     service
       .from("care_bookings")
       .select("id, client_email, client_first_name, client_last_name, client_phone, created_at, expert_id")
-      .order("created_at", { ascending: false })
-      .limit(500),
-    service
-      .from("expert_care_clients")
-      .select("id, email, first_name, last_name, phone, created_at, expert_id")
       .order("created_at", { ascending: false })
       .limit(500),
     service.from("experts").select("id, first_name, last_name, email"),
@@ -83,22 +78,6 @@ export async function loadCareProspects(): Promise<CareProspectRow[]> {
         coachName: coachName.get(String(row.expert_id)) ?? null,
       },
       3,
-    );
-  }
-
-  for (const row of clients ?? []) {
-    const email = String(row.email ?? "").trim();
-    upsert(
-      {
-        id: String(row.id),
-        email,
-        name: displayName(row.first_name, row.last_name, email),
-        source: "suivi",
-        phone: row.phone ? String(row.phone) : null,
-        createdAt: row.created_at ? String(row.created_at) : null,
-        coachName: coachName.get(String(row.expert_id)) ?? null,
-      },
-      2,
     );
   }
 

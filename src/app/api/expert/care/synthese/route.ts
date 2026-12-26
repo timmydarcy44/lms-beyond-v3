@@ -50,9 +50,10 @@ export async function POST(req: NextRequest) {
       { maxTokens: 900 },
     )) ?? "",
   );
-  if (!synthesis) return NextResponse.json({ error: "Synthèse OpenAI indisponible" }, { status: 502 });
+  if (!synthesis) return NextResponse.json({ error: "Synthèse indisponible" }, { status: 502 });
 
   const latest = rows[0];
   await gate.db.from("expert_care_responses").update({ synthesis }).eq("id", latest.id);
+  await gate.db.from("expert_care_synthesis_log").insert({ expert_id: gate.expertId, client_id: clientId });
   return NextResponse.json({ ok: true, synthesis });
 }

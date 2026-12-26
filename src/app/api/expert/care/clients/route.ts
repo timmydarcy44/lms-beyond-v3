@@ -9,7 +9,7 @@ const SELECT_ADDRESS = "id,first_name,last_name,email,phone,address_line,postal_
 const SELECT_BASIC = "id,first_name,last_name,email,phone,notes,created_at";
 
 function columnMissing(error: { message?: string } | null) {
-  return /address_line|postal_code|city|follow_up|child_one|child_two|schema cache|column/i.test(error?.message ?? "");
+  return /address_line|postal_code|city|follow_up|child_one|child_two|client_kind|archived_at|schema cache|column/i.test(error?.message ?? "");
 }
 
 async function listClients(db: SupabaseClient, expertId: string) {
@@ -59,6 +59,7 @@ export async function POST(req: NextRequest) {
     child_one_last_name: followUp === "self" ? null : body?.child_one_last_name?.trim() || null,
     child_two_first_name: followUp === "two_children" ? body?.child_two_first_name?.trim() || null : null,
     child_two_last_name: followUp === "two_children" ? body?.child_two_last_name?.trim() || null : null,
+    client_kind: followUp === "self" ? "adulte" : "parent",
   };
   const invalid = validateCareClient({ ...payload, phone: payload.phone });
   if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });

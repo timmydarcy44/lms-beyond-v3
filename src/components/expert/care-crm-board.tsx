@@ -279,7 +279,7 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
 
   const titles: Record<typeof mode, { title: string; subtitle: string }> = {
     crm: { title: "Mes clients", subtitle: "Identité du client, adresse, téléphone, et enfants suivis le cas échéant." },
-    tests: { title: "Byound tests", subtitle: "MAI, soft skills et stress académique — envoi depuis le CRM, réponses conservées, synthèse OpenAI." },
+    tests: { title: "Byound tests", subtitle: "MAI, soft skills et stress académique — envoi depuis Mes clients, réponses conservées, synthèse générée sur demande." },
     factures: { title: "Facturation", subtitle: "La facture reprend votre séance, les suppléments, et l'identité complète du client." },
   };
 

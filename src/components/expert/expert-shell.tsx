@@ -187,6 +187,7 @@ export function ExpertShell({
   const surface = useSurface("byound-expert-surface", ".expert-theme", "expert-light");
   const [open, setOpen] = useState(false);
   const [counts, setCounts] = useState({ missions: 0, documents: 0 });
+  const praticien = variant === "praticien";
 
   useEffect(() => {
     setDashboardSpace(praticien ? "praticien" : "expert");
@@ -220,7 +221,6 @@ export function ExpertShell({
 
   const hasCare = memberships.some((item) => item.pole === "care" && item.status === "active");
   const careOnly = hasCare && !memberships.some((item) => item.pole === "formation" && item.status === "active");
-  const praticien = variant === "praticien";
   const items: NavItem[] = praticien
     ? [
         { label: "Tableau de bord", href: praticienPaths.home, icon: LayoutDashboard },

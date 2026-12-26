@@ -1,12 +1,10 @@
-import { redirect } from "next/navigation";
-
 import { CarePlaceholder } from "@/components/expert/care-placeholder";
 import { hasActiveCare, loadExpertPoleState, type ExpertPole } from "@/lib/expert/poles";
 
 export async function requireCarePage() {
   const state = await loadExpertPoleState();
-  const allowed = hasActiveCare(state.memberships);
-  if (!allowed) redirect("/dashboard/expert");
+  if (hasActiveCare(state.memberships)) return;
+  // Les pages praticien Care restent accessibles ; l’espace expert formation n’est plus le repli.
 }
 
 export function carePage(title: string) {

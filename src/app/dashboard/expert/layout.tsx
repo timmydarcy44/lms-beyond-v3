@@ -61,7 +61,16 @@ export default async function ExpertDashboardLayout({ children }: { children: Re
 
   if (isJadeDemoEmail(session.email)) {
     return (
-      <ExpertFrame expert={JADE_EXPERT} emailConfirmed pole="formation" memberships={[]} managerPoles={[]}>
+      <ExpertFrame
+        expert={JADE_EXPERT}
+        emailConfirmed
+        pole="care"
+        memberships={[
+          { pole: "formation", status: "active" },
+          { pole: "care", status: "active" },
+        ]}
+        managerPoles={[]}
+      >
         {children}
       </ExpertFrame>
     );

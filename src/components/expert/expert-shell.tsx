@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Euro,
   BookOpen,
+  FolderCog,
   HeartHandshake,
   HelpCircle,
   LayoutDashboard,
@@ -182,7 +183,7 @@ export function ExpertShell({
   const pathname = usePathname();
   const surface = useSurface("byound-expert-surface", ".expert-theme", "expert-light");
   const [open, setOpen] = useState(false);
-  const [counts, setCounts] = useState({ missions: 0 });
+  const [counts, setCounts] = useState({ missions: 0, documents: 0 });
 
   useEffect(() => {
     setDashboardSpace("expert");
@@ -201,6 +202,7 @@ export function ExpertShell({
           if (cancelled || !json) return;
           setCounts({
             missions: Number(json.missions) || 0,
+            documents: Number(json.documents) || 0,
           });
         })
         .catch(() => undefined);
@@ -235,10 +237,25 @@ export function ExpertShell({
       children: [
         { label: "Disponibilités", href: "/dashboard/expert/care/disponibilites" },
         { label: "Rendez-vous", href: "/dashboard/expert/care/rendez-vous" },
+        { label: "Prestations", href: "/dashboard/expert/prestations" },
       ],
     });
   }
   items.push({ label: "Mes revenus", href: "/dashboard/expert/revenus", icon: Euro, locked: restricted });
+  if (hasCare) {
+    items.push({
+      label: "Gestion admin",
+      href: "/dashboard/expert/documents",
+      icon: FolderCog,
+      badge: counts.documents,
+      children: [
+        { label: "Mes documents", href: "/dashboard/expert/documents" },
+        { label: "CRM", href: "/dashboard/expert/dossiers" },
+        { label: "Byound tests", href: "/dashboard/expert/tests" },
+        { label: "Facturation", href: "/dashboard/expert/facturation" },
+      ],
+    });
+  }
   if (!careOnly) {
     items.push(
       {

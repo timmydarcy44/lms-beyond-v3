@@ -33,6 +33,16 @@ const FALLBACK: ExpertPoleState = {
   managerPoles: [],
 };
 
+const JADE_POLES: ExpertPoleState = {
+  ready: true,
+  pole: "care",
+  memberships: [
+    { pole: "formation", status: "active" },
+    { pole: "care", status: "active" },
+  ],
+  managerPoles: [],
+};
+
 function missingRelation(error: { code?: string; message?: string } | null) {
   if (!error) return false;
   if (error.code === "42P01" || error.code === "PGRST205") return true;
@@ -49,7 +59,8 @@ function asStatus(value: unknown): MembershipStatus | null {
 
 export const loadExpertPoleState = cache(async (): Promise<ExpertPoleState> => {
   const session = await getSession();
-  if (!session?.id || isJadeDemoEmail(session.email)) return FALLBACK;
+  if (!session?.id) return FALLBACK;
+  if (isJadeDemoEmail(session.email)) return JADE_POLES;
   const supabase = getServiceRoleClient() ?? (await getServerClient());
   if (!supabase) return FALLBACK;
 

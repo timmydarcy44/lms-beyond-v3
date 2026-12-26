@@ -8,6 +8,10 @@ const TABS = [
   { href: "/dashboard/expert/profile?edit=1#byound-care", label: "Profil" },
   { href: "/dashboard/expert/care/disponibilites", label: "Disponibilités" },
   { href: "/dashboard/expert/care/rendez-vous", label: "Rendez-vous" },
+  { href: "/dashboard/expert/prestations", label: "Prestations" },
+  { href: "/dashboard/expert/dossiers", label: "CRM" },
+  { href: "/dashboard/expert/tests", label: "Tests" },
+  { href: "/dashboard/expert/facturation", label: "Facturation" },
 ];
 
 export function CareExpertTabs() {

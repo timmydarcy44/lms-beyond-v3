@@ -1,8 +1,27 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
+import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { hasActiveCare, loadExpertPoleState } from "@/lib/expert/poles";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+export function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.trim());
+}
+
+export function careWriteError(message: string | null | undefined) {
+  const raw = String(message ?? "").trim();
+  if (/did not match the expected pattern|invalid input syntax for type uuid|22P02/i.test(raw)) {
+    return "Enregistrement impossible : identifiant invalide. Rechargez la page puis réessayez.";
+  }
+  if (/foreign key|care_profiles/i.test(raw)) {
+    return "Votre fiche praticien n’est pas encore prête. Enregistrez votre profil, puis réessayez.";
+  }
+  if (/care_domain|invalid input value for enum/i.test(raw)) {
+    return "Cette prestation n’a pas pu être classée. Réessayez.";
+  }
+  return raw || "Enregistrement impossible";
+}
 
 export function missingRelation(error: { code?: string; message?: string } | null | undefined) {
   if (!error) return false;
@@ -18,16 +37,25 @@ export async function requireCareExpert(): Promise<
   if (!session?.id) {
     return { ok: false, response: NextResponse.json({ error: "Connexion requise" }, { status: 401 }) };
   }
-  const poles = await loadExpertPoleState();
-  const allowed = hasActiveCare(poles.memberships);
-  if (!allowed) {
-    return { ok: false, response: NextResponse.json({ error: "Réservé aux experts Byound Care" }, { status: 403 }) };
-  }
   const db = getServiceRoleClient();
   if (!db) {
     return { ok: false, response: NextResponse.json({ error: "Service indisponible" }, { status: 500 }) };
   }
-  return { ok: true, expertId: session.id, db };
+  let expertRes = await db.from("experts").select("id,is_care_expert").eq("id", session.id).maybeSingle();
+  if (!expertRes.data && session.email) {
+    expertRes = await db.from("experts").select("id,is_care_expert").ilike("email", session.email).maybeSingle();
+  }
+  const expertId = String(expertRes.data?.id ?? session.id);
+  const poles = await loadExpertPoleState();
+  const allowed =
+    isJadeDemoEmail(session.email) || hasActiveCare(poles.memberships) || Boolean(expertRes.data?.is_care_expert);
+  if (!allowed) {
+    return { ok: false, response: NextResponse.json({ error: "Réservé aux experts Byound Care" }, { status: 403 }) };
+  }
+  if (!isUuid(expertId)) {
+    return { ok: false, response: NextResponse.json({ error: "Compte praticien incomplet. Reconnectez-vous." }, { status: 400 }) };
+  }
+  return { ok: true, expertId, db };
 }
 
 export const CARE_SQL_HINT =

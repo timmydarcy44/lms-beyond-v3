@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CARE_SQL_HINT, missingRelation, requireCareExpert } from "@/lib/expert/care-auth";
+import { getSession } from "@/lib/auth/session";
+import { isJadeDemoEmail } from "@/lib/demo/jade-account";
+import { CARE_SQL_HINT, careWriteError, missingRelation, requireCareExpert } from "@/lib/expert/care-auth";
+import { readJadeOverrides, writeJadeOverrides } from "@/lib/expert/space-server";
 import { ensureCareProfile } from "@/lib/care/ensure-profile";
 import { revalidateCarePublicProfile } from "@/lib/care/revalidate-profile";
 import { parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
@@ -58,11 +61,20 @@ async function migrateLegacyCatalog(db: SupabaseClient, expertId: string) {
   );
 }
 
+async function jadePrestations() {
+  const overrides = await readJadeOverrides();
+  return overrides.carePrestations ?? [];
+}
+
 export async function GET() {
+  const session = await getSession();
+  if (isJadeDemoEmail(session?.email)) {
+    return NextResponse.json({ prestations: await jadePrestations() });
+  }
   const gate = await requireCareExpert();
   if (!gate.ok) return gate.response;
   try {
-    await ensureCareProfile(gate.db, gate.expertId);
+    await ensureCareProfile(gate.db, gate.expertId, { rewriteSlug: false });
     await migrateLegacyCatalog(gate.db, gate.expertId);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Profil Care indisponible";
@@ -79,26 +91,49 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const gate = await requireCareExpert();
-  if (!gate.ok) return gate.response;
   const body = (await req.json().catch(() => null)) as { label?: string; amount?: string; cents?: number | null } | null;
   const label = body?.label?.trim() ?? "";
   if (!label) return NextResponse.json({ error: "Indiquez le nom de la prestation." }, { status: 400 });
-  await ensureCareProfile(gate.db, gate.expertId);
   const cents = body?.cents == null && body?.amount == null ? 0 : body.cents != null ? Math.max(0, Math.round(body.cents)) : eurosToCents(String(body.amount ?? "")) ?? 0;
+  const session = await getSession();
+  if (isJadeDemoEmail(session?.email)) {
+    const current = await readJadeOverrides();
+    const next = [
+      ...(current.carePrestations ?? []),
+      { id: crypto.randomUUID(), label, cents: cents > 0 ? cents : null, builtin: false },
+    ];
+    await writeJadeOverrides({ ...current, carePrestations: next });
+    return NextResponse.json({ ok: true, prestations: next });
+  }
+  const gate = await requireCareExpert();
+  if (!gate.ok) return gate.response;
+  try {
+    await ensureCareProfile(gate.db, gate.expertId, { rewriteSlug: false });
+  } catch (error) {
+    return NextResponse.json({ error: careWriteError(error instanceof Error ? error.message : "Profil Care indisponible") }, { status: 500 });
+  }
   const { data: last } = await gate.db.from("care_services").select("position").eq("expert_id", gate.expertId).order("position", { ascending: false }).limit(1).maybeSingle();
-  const { error } = await gate.db.from("care_services").insert({
+  const payload = {
     expert_id: gate.expertId,
     position: Number(last?.position ?? -1) + 1,
     name: label,
-    domain: "famille",
+    domain: "famille" as const,
     description: "",
     duration_min: 60,
     formats: ["visio", "cabinet"],
     price_cents: cents,
     active: true,
-  });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  };
+  let { error } = await gate.db.from("care_services").insert(payload);
+  if (error && /care_domain|invalid input value for enum/i.test(error.message)) {
+    const retry = await gate.db.from("care_services").insert({ ...payload, domain: "emotions" });
+    error = retry.error;
+  }
+  if (error && /care_session_format|invalid input value for enum/i.test(error.message)) {
+    const retry = await gate.db.from("care_services").insert({ ...payload, formats: ["visio"] });
+    error = retry.error;
+  }
+  if (error) return NextResponse.json({ error: careWriteError(error.message) }, { status: 500 });
   const { data: profile } = await gate.db.from("care_profiles").select("slug").eq("expert_id", gate.expertId).maybeSingle();
   if (profile?.slug) revalidateCarePublicProfile(String(profile.slug));
   const listed = await listServices(gate.db, gate.expertId);
@@ -106,11 +141,27 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) as { id?: string; label?: string; amount?: string; cents?: number | null; free?: boolean } | null;
+  const session = await getSession();
+  if (isJadeDemoEmail(session?.email)) {
+    const id = body?.id?.trim() ?? "";
+    const current = await readJadeOverrides();
+    const cents = body?.free ? null : body?.cents !== undefined ? body.cents : eurosToCents(String(body?.amount ?? "")) ?? null;
+    const next = (current.carePrestations ?? []).map((item) =>
+      item.id === id
+        ? { ...item, label: body?.label?.trim() || item.label, cents: body?.free ? null : cents ?? item.cents }
+        : item,
+    );
+    await writeJadeOverrides({ ...current, carePrestations: next });
+    return NextResponse.json({ ok: true, prestations: next });
+  }
   const gate = await requireCareExpert();
   if (!gate.ok) return gate.response;
-  const body = (await req.json().catch(() => null)) as { id?: string; label?: string; amount?: string; cents?: number | null; free?: boolean } | null;
   const id = body?.id?.trim() ?? "";
   if (!id) return NextResponse.json({ error: "Prestation requise" }, { status: 400 });
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return NextResponse.json({ error: "Cette prestation ne peut pas être modifiée ici." }, { status: 400 });
+  }
   const { data: current } = await gate.db.from("care_services").select("id, name, price_cents").eq("id", id).eq("expert_id", gate.expertId).maybeSingle();
   if (!current) return NextResponse.json({ error: "Prestation introuvable" }, { status: 404 });
   const label = body?.label?.trim() || String(current.name);
@@ -124,7 +175,7 @@ export async function PATCH(req: NextRequest) {
         ? eurosToCents(String(body.amount ?? "")) ?? 0
         : Number(current.price_cents) || 0;
   const { error } = await gate.db.from("care_services").update({ name: label, price_cents: cents }).eq("id", id).eq("expert_id", gate.expertId);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ error: careWriteError(error.message) }, { status: 500 });
   const { data: profile } = await gate.db.from("care_profiles").select("slug").eq("expert_id", gate.expertId).maybeSingle();
   if (profile?.slug) revalidateCarePublicProfile(String(profile.slug));
   const listed = await listServices(gate.db, gate.expertId);
@@ -132,17 +183,28 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) as { id?: string } | null;
+  const session = await getSession();
+  if (isJadeDemoEmail(session?.email)) {
+    const id = body?.id?.trim() ?? "";
+    const current = await readJadeOverrides();
+    const next = (current.carePrestations ?? []).filter((item) => item.id !== id);
+    await writeJadeOverrides({ ...current, carePrestations: next });
+    return NextResponse.json({ ok: true, prestations: next });
+  }
   const gate = await requireCareExpert();
   if (!gate.ok) return gate.response;
-  const body = (await req.json().catch(() => null)) as { id?: string } | null;
   const id = body?.id?.trim() ?? "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return NextResponse.json({ error: "Cette prestation ne peut pas être supprimée ici." }, { status: 400 });
+  }
   const { data: booked } = await gate.db.from("care_bookings").select("id").eq("service_id", id).eq("expert_id", gate.expertId).limit(1);
   if (booked?.length) {
     const { error } = await gate.db.from("care_services").update({ active: false }).eq("id", id).eq("expert_id", gate.expertId);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: careWriteError(error.message) }, { status: 500 });
   } else {
     const { error } = await gate.db.from("care_services").delete().eq("id", id).eq("expert_id", gate.expertId);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ error: careWriteError(error.message) }, { status: 500 });
   }
   const { data: profile } = await gate.db.from("care_profiles").select("slug").eq("expert_id", gate.expertId).maybeSingle();
   if (profile?.slug) revalidateCarePublicProfile(String(profile.slug));

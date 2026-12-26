@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useExpertAccess } from "@/components/expert/expert-access-provider";
 import { expertSetPasswordPath } from "@/lib/expert/signup-redirect";
 import { expertReviewStatusLabel } from "@/lib/expert/expert-access";
+import { praticienPaths } from "@/lib/care/dashboard-paths";
 
 export default function PraticienParametresPage() {
   const { expert } = useExpertAccess();
@@ -45,6 +46,27 @@ export default function PraticienParametresPage() {
               >
                 Modifier mon mot de passe
               </Link>
+            </div>
+
+            <div className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm">
+              <p className="text-sm font-medium">Qualité et signalement</p>
+              <p className="mt-2 text-sm text-white/55">
+                Déposez une réclamation sur l’espace praticien, ou un signalement sensible.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href={praticienPaths.reclamation}
+                  className="inline-flex rounded-2xl border border-[var(--care-accent,#E9B8C2)]/20 bg-[var(--care-accent,#E9B8C2)]/10 px-4 py-2.5 text-sm font-medium text-[var(--care-accent,#E9B8C2)] hover:bg-[var(--care-accent,#E9B8C2)]/16"
+                >
+                  Réclamation
+                </Link>
+                <Link
+                  href={praticienPaths.signalement}
+                  className="inline-flex rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-white/80 hover:bg-white/[0.07]"
+                >
+                  Signalement
+                </Link>
+              </div>
             </div>
           </section>
         </div>

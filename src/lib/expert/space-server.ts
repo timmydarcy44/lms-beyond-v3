@@ -46,6 +46,7 @@ export type JadeOverrides = {
   noticeHours?: NoticeHours;
   sessionDurationMin?: number;
   bufferMin?: number;
+  carePrestations?: Array<{ id: string; label: string; cents: number | null; builtin: boolean }>;
 };
 
 export type ExpertProfileModel = {

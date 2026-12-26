@@ -12,12 +12,12 @@ import {
   ChevronDown,
   Euro,
   BookOpen,
+  FileText,
   FolderCog,
   HeartHandshake,
   HelpCircle,
   LayoutDashboard,
   Menu,
-  MessageSquareWarning,
   Settings,
   User2,
   X,
@@ -74,10 +74,11 @@ function NavLinks({
         const childActive = item.children?.some((child) => pathname === child.href || pathname.startsWith(`${child.href}/`));
         const menuOpen =
           Boolean(item.children?.length) && (collapsed[item.label] === undefined ? Boolean(childActive) : !collapsed[item.label]);
+        const isHome = item.href === "/dashboard/expert" || item.href === praticienPaths.home;
         const active =
           !item.external &&
-          (item.href === "/dashboard/expert"
-            ? pathname === "/dashboard/expert"
+          (isHome
+            ? pathname === item.href
             : pathname === item.href || pathname.startsWith(`${item.href}/`) || Boolean(childActive));
         const className = cn(
           "flex h-11 w-full items-center gap-3 rounded-full px-4 text-sm font-semibold",
@@ -133,7 +134,9 @@ function NavLinks({
               {menuOpen ? (
                 <div className="ml-6 mt-1 flex flex-col gap-0.5">
                   {item.children.map((child) => {
-                    const open = pathname === child.href || pathname.startsWith(`${child.href}/`);
+                    const open =
+                      pathname === child.href ||
+                      (child.href !== item.href && pathname.startsWith(`${child.href}/`));
                     return (
                       <Link
                         key={child.href}
@@ -234,6 +237,7 @@ export function ExpertShell({
         { label: "Tableau de bord", href: praticienPaths.home, icon: LayoutDashboard },
         { label: "Mon profil", href: praticienPaths.profile, icon: User2 },
         { label: "Agenda", href: praticienPaths.agenda, icon: CalendarDays, locked: restricted },
+        { label: "Prestations", href: praticienPaths.prestations, icon: FileText, locked: restricted },
         {
           label: "Byound Care",
           href: praticienPaths.disponibilites,
@@ -242,7 +246,6 @@ export function ExpertShell({
           children: [
             { label: "Disponibilités", href: praticienPaths.disponibilites },
             { label: "Rendez-vous", href: praticienPaths.rendezVous },
-            { label: "Prestations", href: praticienPaths.prestations },
           ],
         },
         { label: "Mes revenus", href: praticienPaths.revenus, icon: Euro, locked: restricted },
@@ -300,12 +303,21 @@ export function ExpertShell({
       icon: BookOpen,
     });
   }
-  items.push({ label: "Réclamation", href: "/dashboard/expert/reclamation", icon: MessageSquareWarning });
-  items.push({ label: "Signalement", href: "/dashboard/expert/signalement", icon: MessageSquareWarning });
   items.push({
     label: "Paramètres",
     href: praticien ? praticienPaths.settings : "/dashboard/expert/settings",
     icon: Settings,
+    children: praticien
+      ? [
+          { label: "Compte", href: praticienPaths.settings },
+          { label: "Réclamation", href: praticienPaths.reclamation },
+          { label: "Signalement", href: praticienPaths.signalement },
+        ]
+      : [
+          { label: "Compte", href: "/dashboard/expert/settings" },
+          { label: "Réclamation", href: "/dashboard/expert/reclamation" },
+          { label: "Signalement", href: "/dashboard/expert/signalement" },
+        ],
   });
 
   const identity = (

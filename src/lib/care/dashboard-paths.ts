@@ -14,4 +14,6 @@ export const praticienPaths = {
   tests: `${PRATICIEN_BASE}/tests`,
   facturation: `${PRATICIEN_BASE}/facturation`,
   settings: `${PRATICIEN_BASE}/parametres`,
+  reclamation: `${PRATICIEN_BASE}/parametres/reclamation`,
+  signalement: `${PRATICIEN_BASE}/parametres/signalement`,
 } as const;

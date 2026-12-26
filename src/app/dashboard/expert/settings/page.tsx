@@ -48,6 +48,27 @@ export default function ExpertSettingsPage() {
             </div>
 
             <div className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm">
+              <p className="text-sm font-medium">Qualité et signalement</p>
+              <p className="mt-2 text-sm text-white/55">
+                Déposez une réclamation sur l’espace expert, ou un signalement sensible.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href="/dashboard/expert/reclamation"
+                  className="inline-flex rounded-2xl border border-[#635BFF]/20 bg-[#635BFF]/8 px-4 py-2.5 text-sm font-medium text-[#A9AEFF] hover:bg-[#635BFF]/12"
+                >
+                  Réclamation
+                </Link>
+                <Link
+                  href="/dashboard/expert/signalement"
+                  className="inline-flex rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-white/80 hover:bg-white/[0.07]"
+                >
+                  Signalement
+                </Link>
+              </div>
+            </div>
+
+            <div className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm">
               <p className="text-sm font-medium">Support Byound</p>
               <a
                 href="mailto:noreply@byound.fr"

@@ -131,9 +131,11 @@ export async function saveCarePublicProfile(payload: {
       price_cents: item.price_cents,
       active: item.active,
     };
-    if (item.id) {
-      const updated = await ctx.db.from("care_services").update(body).eq("id", item.id).eq("expert_id", ctx.id).select("id");
-      if (!updated.data?.length) await ctx.db.from("care_services").insert({ id: item.id, ...body });
+    const id = item.id?.trim();
+    const uuid = id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (uuid) {
+      const updated = await ctx.db.from("care_services").update(body).eq("id", id).eq("expert_id", ctx.id).select("id");
+      if (!updated.data?.length) await ctx.db.from("care_services").insert(body);
     } else {
       await ctx.db.from("care_services").insert(body);
     }

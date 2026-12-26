@@ -7,10 +7,15 @@ import type { CareSessionFormat } from "@/lib/care/available-slots";
 
 type Db = NonNullable<ReturnType<typeof getServiceRoleClient>>;
 
+function asCareSlug(value: string) {
+  const slug = slugifyCareName(value);
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? slug : "praticien";
+}
+
 async function uniqueSlug(db: Db, base: string, expertId: string) {
-  let slug = base || "praticien";
+  let slug = asCareSlug(base);
   for (let i = 0; i < 20; i += 1) {
-    const candidate = i === 0 ? slug : `${slug}-${i + 1}`;
+    const candidate = asCareSlug(i === 0 ? slug : `${slug}-${i + 1}`);
     const { data } = await db.from("care_profiles").select("expert_id").eq("slug", candidate).maybeSingle();
     if (!data || String(data.expert_id) === expertId) return candidate;
     if (i === 0) {
@@ -24,7 +29,7 @@ async function uniqueSlug(db: Db, base: string, expertId: string) {
       }
     }
   }
-  return `${slug}-${expertId.slice(0, 8)}`;
+  return asCareSlug(`${slug}-${expertId.replace(/-/g, "").slice(0, 8)}`);
 }
 
 function fromExpert(expert: Record<string, unknown> | null) {
@@ -42,7 +47,7 @@ function fromExpert(expert: Record<string, unknown> | null) {
   };
 }
 
-export async function ensureCareProfile(db: Db, expertId: string) {
+export async function ensureCareProfile(db: Db, expertId: string, opts?: { rewriteSlug?: boolean }) {
   const { data: expert } = await db
     .from("experts")
     .select("first_name, last_name, headline, bio, avatar_url, photo_url, formats_supported, regions")
@@ -66,14 +71,20 @@ export async function ensureCareProfile(db: Db, expertId: string) {
       patch.offers_cabinet = seeded.offers_cabinet;
       patch.offers_visio = seeded.offers_visio;
     }
-    const wanted = desiredCareSlug(seeded.display_name || String(existing.display_name ?? ""));
-    if (wanted && wanted !== existing.slug) {
+    const wanted = asCareSlug(desiredCareSlug(seeded.display_name || String(existing.display_name ?? "")));
+    if (opts?.rewriteSlug !== false && wanted && wanted !== existing.slug) {
       patch.slug = await uniqueSlug(db, wanted, expertId);
     }
-    await db.from("care_profiles").update(patch).eq("expert_id", expertId);
+    const { error } = await db.from("care_profiles").update(patch).eq("expert_id", expertId);
+    if (error && patch.slug) {
+      delete patch.slug;
+      await db.from("care_profiles").update(patch).eq("expert_id", expertId);
+    } else if (error) {
+      throw new Error(error.message);
+    }
     return String(patch.slug ?? existing.slug);
   }
-  const slug = await uniqueSlug(db, slugifyCareName(seeded.display_name), expertId);
+  const slug = await uniqueSlug(db, asCareSlug(seeded.display_name), expertId);
   const { error } = await db.from("care_profiles").insert({
     expert_id: expertId,
     slug,

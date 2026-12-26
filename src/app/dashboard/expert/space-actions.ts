@@ -20,6 +20,7 @@ import { CARE_DOMAIN_IDS } from "@/lib/care/domains";
 import type { CareListingSettings } from "@/lib/care/listing-settings";
 import { revalidateCarePublicProfile } from "@/lib/care/revalidate-profile";
 import { sendCareManualConfirmation } from "@/lib/care/booking-emails";
+import { resolveCareExpertId } from "@/lib/expert/care-auth";
 import { writePraticienAgendaSlot } from "@/lib/praticien/slot-write";
 import { occurrenceDates, splitSessionsFromTimes } from "@/lib/praticien/session-split";
 import { parisWallToUtc } from "@/lib/care/available-slots";
@@ -300,9 +301,12 @@ export async function createPraticienAgendaSlot(input: z.infer<typeof praticienS
   const session = await getSession();
   if (!session?.id) return { ok: false, error: "Connexion requise" };
   const space = await loadExpertSpace();
-  const extraOccupied = space.slots
-    .filter((slot) => slot.kind !== "disponible" || Boolean(slot.parentSlotId) || Boolean(slot.bookingId) || Boolean(slot.missionId))
-    .map((slot) => ({ startsAt: slot.startsAt, endsAt: slot.endsAt, id: slot.id }));
+  const extraOccupied = space.slots.map((slot) => ({
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
+    id: slot.id,
+  }));
+  const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
   if (isJadeDemoEmail(session.email)) {
     const dates = parsed.weekly
       ? occurrenceDates(parsed.date, parsed.weeklyUntil ?? parsed.date, parsed.weekdays?.length ? parsed.weekdays : [new Date(`${parsed.date}T12:00:00`).getDay()])
@@ -350,12 +354,38 @@ export async function createPraticienAgendaSlot(input: z.infer<typeof praticienS
     });
     const clash = built.some((slot) => extraOccupied.some((existing) => slotsOverlap(slot.startsAt, slot.endsAt, existing.startsAt, existing.endsAt)));
     if (clash) return { ok: false, error: "Ce créneau chevauche un créneau ou un rendez-vous existant." };
-    await mutateJade((current) => ({ ...current, extraSlots: [...(current.extraSlots ?? []), ...built] }));
+    const persisted = await writePraticienAgendaSlot(
+      {
+        expertId,
+        date: parsed.date,
+        start: parsed.start,
+        end: parsed.end,
+        format: parsed.format,
+        kind: parsed.kind,
+        location: parsed.location ?? "",
+        weekly: Boolean(parsed.weekly),
+        weekdays: parsed.weekdays ?? [],
+        weeklyUntil: parsed.weeklyUntil ?? parsed.date,
+        sessionDurationMin: parsed.sessionDurationMin,
+        bufferMin: parsed.bufferMin,
+        parentId: parsed.parentId,
+      },
+      extraOccupied,
+    );
+    if (persisted.ok) {
+      refresh();
+      return persisted;
+    }
+    if (/chevauche/i.test(persisted.error ?? "")) return persisted;
+    await mutateJade((current) => ({
+      ...current,
+      extraSlots: [...(current.extraSlots ?? []), ...built.map((slot) => ({ ...slot, id: crypto.randomUUID() }))],
+    }));
     return { ok: true, reservedCount: 0, sessionCount: built.length };
   }
   const written = await writePraticienAgendaSlot(
     {
-      expertId: session.id,
+      expertId,
       date: parsed.date,
       start: parsed.start,
       end: parsed.end,

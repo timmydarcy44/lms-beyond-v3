@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendEmail } from "@/lib/email/resend-client";
 import { getSession } from "@/lib/auth/session";
+import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { CARE_SQL_HINT, missingRelation, requireCareExpert } from "@/lib/expert/care-auth";
 import { CARE_INVOICE_EXTRAS, type CarePrestation } from "@/lib/expert/care-prestations";
 import { buildCareEmail } from "@/lib/expert/care-email";
 import { careInvoicePdfBuffer, fetchCareLogoPng, type CareInvoiceLine } from "@/lib/expert/care-invoice-pdf";
 import { mergeRegistrationMeta, parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
-import { loadExpertSpace } from "@/lib/expert/space-server";
+import { loadExpertSpace, readJadeOverrides } from "@/lib/expert/space-server";
 import { eurosToCents } from "@/lib/entreprise/offer-conditions";
 import { followUpLabel } from "@/lib/expert/care-client-fields";
 
@@ -31,12 +32,21 @@ export async function GET() {
     .eq("expert_id", gate.expertId)
     .eq("active", true)
     .order("position");
-  const prestations: CarePrestation[] = (services.data ?? []).map((row) => ({
+  let prestations: CarePrestation[] = (services.data ?? []).map((row) => ({
     id: String(row.id),
     label: String(row.name ?? "Prestation"),
     cents: Number(row.price_cents) > 0 ? Number(row.price_cents) : null,
     builtin: false,
   }));
+  const session = await getSession();
+  if (isJadeDemoEmail(session?.email)) {
+    const fromCookie = (await readJadeOverrides()).carePrestations ?? [];
+    if (fromCookie.length) {
+      const byId = new Map(prestations.map((item) => [item.id, item]));
+      for (const item of fromCookie) byId.set(item.id, item);
+      prestations = [...byId.values()];
+    }
+  }
   const sessionPriceCents = prestations.find((item) => item.cents != null)?.cents ?? null;
   return NextResponse.json({
     invoices: data ?? [],

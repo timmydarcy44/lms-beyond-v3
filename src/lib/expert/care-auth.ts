@@ -58,5 +58,16 @@ export async function requireCareExpert(): Promise<
   return { ok: true, expertId, db };
 }
 
+export async function resolveCareExpertId(sessionId: string, email?: string | null) {
+  const db = getServiceRoleClient();
+  if (!db) return isUuid(sessionId) ? sessionId : null;
+  let row = await db.from("experts").select("id").eq("id", sessionId).maybeSingle();
+  if (!row.data && email) {
+    row = await db.from("experts").select("id").ilike("email", email).maybeSingle();
+  }
+  const expertId = String(row.data?.id ?? sessionId);
+  return isUuid(expertId) ? expertId : null;
+}
+
 export const CARE_SQL_HINT =
   "Tables Care absentes — collez supabase/migrations/20261027140000_expert_care_crm.sql dans le SQL Editor Supabase.";

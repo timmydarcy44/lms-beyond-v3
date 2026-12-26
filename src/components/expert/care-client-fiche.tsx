@@ -95,7 +95,7 @@ export function CareClientFiche({ clientId }: { clientId: string }) {
   if (error && !client) {
     return (
       <ExpertPageFrame>
-        <ExpertPageHeader title="Fiche client" subtitle={error} action={<ExpertPrimaryButton href="/dashboard/praticien/dossiers">Retour au CRM</ExpertPrimaryButton>} />
+        <ExpertPageHeader title="Fiche client" subtitle={error} action={<ExpertPrimaryButton href="/dashboard/praticien/dossiers">Retour aux clients</ExpertPrimaryButton>} />
       </ExpertPageFrame>
     );
   }
@@ -117,7 +117,7 @@ export function CareClientFiche({ clientId }: { clientId: string }) {
       <ExpertPageHeader
         title={name}
         subtitle="Fiche de renseignement et résultats des tests Byound Care"
-        action={<ExpertPrimaryButton href="/dashboard/praticien/dossiers">Retour au CRM</ExpertPrimaryButton>}
+        action={<ExpertPrimaryButton href="/dashboard/praticien/dossiers">Retour aux clients</ExpertPrimaryButton>}
       />
 
       <section className="rounded-[28px] bg-[#12141A] p-6">

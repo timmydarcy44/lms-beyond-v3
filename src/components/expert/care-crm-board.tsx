@@ -82,18 +82,20 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
   const [addOpen, setAddOpen] = useState(false);
 
   const load = async () => {
-    const [c, t, i, r] = await Promise.all([
-      fetch("/api/expert/care/clients").then((res) => res.json()),
-      fetch("/api/expert/care/tests").then((res) => res.json()),
-      fetch("/api/expert/care/invoices").then((res) => res.json()),
-      fetch("/api/expert/care/synthese").then((res) => res.json()),
+    const [c, t, i, r, p] = await Promise.all([
+      fetch("/api/expert/care/clients", { cache: "no-store" }).then((res) => res.json()),
+      fetch("/api/expert/care/tests", { cache: "no-store" }).then((res) => res.json()),
+      fetch("/api/expert/care/invoices", { cache: "no-store" }).then((res) => res.json()),
+      fetch("/api/expert/care/synthese", { cache: "no-store" }).then((res) => res.json()),
+      fetch("/api/expert/care/prestations", { cache: "no-store" }).then((res) => res.json()),
     ]);
     setClients(c.clients ?? []);
     setInvites(t.invites ?? []);
     setInvoices(i.invoices ?? []);
     setResponses(r.responses ?? []);
-    setHint(c.error || t.error || i.error || r.error || null);
-    if (Array.isArray(i.prestations) && i.prestations.length) setPrestations(i.prestations);
+    setHint(c.error || t.error || i.error || r.error || p.error || null);
+    const catalog = Array.isArray(p.prestations) && p.prestations.length ? p.prestations : i.prestations;
+    if (Array.isArray(catalog)) setPrestations(catalog);
     if (typeof i.sessionPriceCents === "number") setSessionPrice(centsToInput(i.sessionPriceCents));
     const nextClientId = clientId || c.clients?.[0]?.id || "";
     if (!clientId && nextClientId) setClientId(nextClientId);
@@ -276,7 +278,7 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
   const invoiceTotal = previewLines.reduce((sum, line) => sum + line.cents, 0) / 100;
 
   const titles: Record<typeof mode, { title: string; subtitle: string }> = {
-    crm: { title: "CRM", subtitle: "Identité du client, adresse, téléphone, et enfants suivis le cas échéant." },
+    crm: { title: "Mes clients", subtitle: "Identité du client, adresse, téléphone, et enfants suivis le cas échéant." },
     tests: { title: "Byound tests", subtitle: "MAI, soft skills et stress académique — envoi depuis le CRM, réponses conservées, synthèse OpenAI." },
     factures: { title: "Facturation", subtitle: "La facture reprend votre séance, les suppléments, et l'identité complète du client." },
   };

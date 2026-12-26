@@ -3,8 +3,8 @@ import { CalendarDays, FileText, FolderOpen, HeartHandshake, Receipt, Sparkles }
 import { praticienPaths } from "@/lib/care/dashboard-paths";
 
 const LINKS = [
+  { href: praticienPaths.dossiers, label: "Mes clients", hint: "Patients et familles", icon: FolderOpen },
   { href: praticienPaths.facturation, label: "Facturation", hint: "Séances, suppléments, envoi au client", icon: Receipt },
-  { href: praticienPaths.dossiers, label: "CRM", hint: "Patients et familles", icon: FolderOpen },
   { href: praticienPaths.prestations, label: "Prestations", hint: "Tarifs de votre cabinet", icon: FileText },
   { href: praticienPaths.rendezVous, label: "Rendez-vous", hint: "Demandes et agenda Care", icon: CalendarDays },
   { href: praticienPaths.disponibilites, label: "Disponibilités", hint: "Créneaux visio et cabinet", icon: HeartHandshake },

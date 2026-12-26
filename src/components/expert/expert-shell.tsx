@@ -15,6 +15,8 @@ import {
   FileText,
   FolderCog,
   HeartHandshake,
+  Receipt,
+  Users,
   HelpCircle,
   LayoutDashboard,
   Menu,
@@ -237,6 +239,8 @@ export function ExpertShell({
         { label: "Tableau de bord", href: praticienPaths.home, icon: LayoutDashboard },
         { label: "Mon profil", href: praticienPaths.profile, icon: User2 },
         { label: "Agenda", href: praticienPaths.agenda, icon: CalendarDays, locked: restricted },
+        { label: "Mes clients", href: praticienPaths.dossiers, icon: Users, locked: restricted },
+        { label: "Facturation", href: praticienPaths.facturation, icon: Receipt, locked: restricted },
         { label: "Prestations", href: praticienPaths.prestations, icon: FileText, locked: restricted },
         {
           label: "Byound Care",
@@ -251,14 +255,10 @@ export function ExpertShell({
         { label: "Mes revenus", href: praticienPaths.revenus, icon: Euro, locked: restricted },
         {
           label: "Gestion admin",
-          href: praticienPaths.facturation,
+          href: praticienPaths.tests,
           icon: FolderCog,
           badge: counts.documents,
-          children: [
-            { label: "CRM", href: praticienPaths.dossiers },
-            { label: "Byound tests", href: praticienPaths.tests },
-            { label: "Facturation", href: praticienPaths.facturation },
-          ],
+          children: [{ label: "Byound tests", href: praticienPaths.tests }],
         },
       ]
     : [

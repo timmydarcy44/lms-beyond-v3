@@ -11,7 +11,7 @@ const TABS = [
   { href: praticienPaths.disponibilites, label: "Disponibilités" },
   { href: praticienPaths.rendezVous, label: "Rendez-vous" },
   { href: praticienPaths.prestations, label: "Prestations" },
-  { href: praticienPaths.dossiers, label: "CRM" },
+  { href: praticienPaths.dossiers, label: "Mes clients" },
   { href: praticienPaths.tests, label: "Tests" },
   { href: praticienPaths.facturation, label: "Facturation" },
 ];

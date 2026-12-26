@@ -14,5 +14,5 @@ export default async function PraticienProfilPage({
   const listing = await getCareListingSettings();
   if (params.edit === "1") return <ExpertProfileEditor careListing={listing} />;
   const space = await loadExpertSpace();
-  return <ProfileView profile={space.profile} careListing={listing} />;
+  return <ProfileView profile={space.profile} careListing={listing} editHref="/dashboard/praticien/profil?edit=1" />;
 }

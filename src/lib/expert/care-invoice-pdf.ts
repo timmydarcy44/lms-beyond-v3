@@ -1,49 +1,24 @@
 import { jsPDF } from "jspdf";
 import { CARE_BERRY_RGB, CARE_LOGO_URL } from "@/lib/expert/care-email";
+import {
+  careInvoiceClientName,
+  careInvoiceEuros,
+  careInvoiceLongDate,
+  careInvoicePostalLines,
+  careInvoiceVatBreakdown,
+  careVatNotice,
+  formatCareSiret,
+  type CareInvoicePdfInput,
+} from "@/lib/expert/care-invoice";
 
-export type CareInvoiceLine = {
-  label: string;
-  cents: number;
-};
-
-export type CareInvoicePdfInput = {
-  invoiceNumber: string;
-  issuedAt?: Date;
-  expertName: string;
-  expertHeadline?: string | null;
-  expertEmail?: string | null;
-  clientFirstName: string;
-  clientLastName: string;
-  clientEmail: string;
-  clientAddressLine?: string | null;
-  clientPostalCode?: string | null;
-  clientCity?: string | null;
-  followUpLabel?: string | null;
-  lines: CareInvoiceLine[];
-  logoPng?: Uint8Array | null;
-  legalName?: string | null;
-  siret?: string | null;
-  vatLiable?: boolean | null;
-};
-
-export function careVatNotice(vatLiable: boolean | null | undefined) {
-  if (vatLiable === true) return "TVA applicable.";
-  return "TVA non applicable, article 293 B du CGI.";
-}
+export type { CareInvoiceLine, CareInvoicePdfInput } from "@/lib/expert/care-invoice";
+export { careVatNotice } from "@/lib/expert/care-invoice";
 
 const RED: [number, number, number] = CARE_BERRY_RGB;
 const INK: [number, number, number] = [4, 20, 12];
 const MUTED: [number, number, number] = [90, 96, 92];
 const CREAM: [number, number, number] = [246, 244, 242];
 const ON_BERRY: [number, number, number] = [255, 255, 255];
-
-function euros(cents: number) {
-  return `${(cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-}
-
-function longDate(date: Date) {
-  return date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-}
 
 export async function fetchCareLogoPng(): Promise<Uint8Array | null> {
   try {
@@ -62,10 +37,9 @@ export function buildCareInvoicePdf(input: CareInvoicePdfInput): jsPDF {
   const right = pageW - margin;
   const issuedAt = input.issuedAt ?? new Date();
   const total = input.lines.reduce((sum, line) => sum + line.cents, 0);
-  const fullName = [input.clientFirstName, input.clientLastName].filter(Boolean).join(" ").trim() || "Client";
-  const postal = [input.clientAddressLine, [input.clientPostalCode, input.clientCity].filter(Boolean).join(" ")]
-    .map((part) => part?.trim())
-    .filter(Boolean);
+  const vat = careInvoiceVatBreakdown(total, input.vatLiable);
+  const fullName = careInvoiceClientName(input);
+  const postal = careInvoicePostalLines(input);
 
   doc.setFillColor(...CREAM);
   doc.rect(0, 0, pageW, 297, "F");
@@ -109,7 +83,22 @@ export function buildCareInvoicePdf(input: CareInvoicePdfInput): jsPDF {
   }
   if (input.siret?.trim()) {
     doc.setFontSize(9);
-    doc.text(`SIRET ${input.siret.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, "$1 $2 $3 $4")}`, margin, expertY);
+    doc.text(`SIRET ${formatCareSiret(input.siret)}`, margin, expertY);
+    expertY += 5;
+    doc.setFontSize(10);
+  }
+  if (input.legalAddress?.trim()) {
+    doc.setFontSize(9);
+    const addrLines = doc.splitTextToSize(input.legalAddress.trim(), 88) as string[];
+    for (const line of addrLines.slice(0, 3)) {
+      doc.text(line, margin, expertY);
+      expertY += 4.5;
+    }
+    doc.setFontSize(10);
+  }
+  if (input.legalPhone?.trim()) {
+    doc.setFontSize(9);
+    doc.text(`Tél. ${input.legalPhone.trim()}`, margin, expertY);
     expertY += 5;
     doc.setFontSize(10);
   }
@@ -125,7 +114,7 @@ export function buildCareInvoicePdf(input: CareInvoicePdfInput): jsPDF {
 
   const clientX = 118;
   doc.setFillColor(255, 255, 255);
-  doc.roundedRect(clientX - 4, 44, pageW - clientX - margin + 4, 32, 3, 3, "F");
+  doc.roundedRect(clientX - 4, 44, pageW - clientX - margin + 4, 38, 3, 3, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
   doc.setTextColor(...RED);
@@ -153,10 +142,10 @@ export function buildCareInvoicePdf(input: CareInvoicePdfInput): jsPDF {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...MUTED);
-  doc.text(`N° ${input.invoiceNumber}`, margin, 86);
-  doc.text(longDate(issuedAt), right, 86, { align: "right" });
+  doc.text(`N° ${input.invoiceNumber}`, margin, 92);
+  doc.text(careInvoiceLongDate(issuedAt), right, 92, { align: "right" });
 
-  const tableTop = 96;
+  const tableTop = 102;
   doc.setFillColor(...RED);
   doc.roundedRect(margin, tableTop - 8, pageW - margin * 2, 10, 2, 2, "F");
   doc.setTextColor(...ON_BERRY);
@@ -171,29 +160,43 @@ export function buildCareInvoicePdf(input: CareInvoicePdfInput): jsPDF {
   doc.setTextColor(...INK);
   for (const line of input.lines) {
     doc.text(line.label, margin + 3, y, { maxWidth: 140 });
-    doc.text(euros(line.cents), right - 3, y, { align: "right" });
+    doc.text(careInvoiceEuros(line.cents), right - 3, y, { align: "right" });
     y += 8;
   }
 
-  y += 4;
+  if (input.vatLiable === true) {
+    y += 2;
+    doc.setFontSize(9);
+    doc.setTextColor(...MUTED);
+    doc.text("Hors taxes", margin + 3, y);
+    doc.text(careInvoiceEuros(vat.htCents), right - 3, y, { align: "right" });
+    y += 5;
+    doc.text("TVA 20 %", margin + 3, y);
+    doc.text(careInvoiceEuros(vat.vatCents), right - 3, y, { align: "right" });
+    y += 6;
+    doc.setTextColor(...INK);
+    doc.setFontSize(10);
+  } else {
+    y += 4;
+  }
+
   doc.setFillColor(...RED);
   doc.roundedRect(margin, y - 7, pageW - margin * 2, 14, 3, 3, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
   doc.setTextColor(...ON_BERRY);
   doc.text("Total", margin + 3, y + 2);
-  doc.text(euros(total), right - 3, y + 2, { align: "right" });
+  doc.text(careInvoiceEuros(total), right - 3, y + 2, { align: "right" });
 
   y += 22;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(...MUTED);
-  doc.text(
-    `Prestation Byound Care. ${careVatNotice(input.vatLiable)}`,
-    margin,
-    y,
-    { maxWidth: pageW - margin * 2 },
-  );
+  const notice =
+    input.vatLiable === true
+      ? `Prestation Byound Care. ${careVatNotice(true)} Les montants indiqués sont TTC, TVA comprise.`
+      : `Prestation Byound Care. ${careVatNotice(false)}`;
+  doc.text(notice, margin, y, { maxWidth: pageW - margin * 2 });
 
   doc.setFillColor(...RED);
   doc.rect(0, 292, pageW, 5, "F");

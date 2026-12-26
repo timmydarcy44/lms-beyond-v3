@@ -66,6 +66,8 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
   const [dailyRate, setDailyRate] = useState("");
   const [legalName, setLegalName] = useState("");
   const [siret, setSiret] = useState("");
+  const [legalAddress, setLegalAddress] = useState("");
+  const [legalPhone, setLegalPhone] = useState("");
   const [vatLiable, setVatLiable] = useState(false);
 
   const [domains, setDomains] = useState<string[]>([]);
@@ -132,6 +134,8 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     );
     setLegalName(meta?.legal_name ?? "");
     setSiret(meta?.siret ?? "");
+    setLegalAddress(meta?.legal_address ?? "");
+    setLegalPhone(meta?.legal_phone ?? "");
     setVatLiable(meta?.vat_liable === true);
     setDomains(meta?.domains?.length ? meta.domains : ((data.specialties as string[]) ?? ctxExpert.specialties ?? []));
     setPrimaryDomain(meta?.primary_domain ?? meta?.domains?.[0] ?? "");
@@ -261,6 +265,8 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
         daily_rate: dailyRate.trim() ? Number(dailyRate) : null,
         legal_name: legalName.trim() || null,
         siret: siret.replace(/\s+/g, "") || null,
+        legal_address: legalAddress.trim() || null,
+        legal_phone: legalPhone.trim() || null,
         vat_liable: vatLiable,
       };
 
@@ -362,6 +368,8 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     availabilities,
     legalName,
     siret,
+    legalAddress,
+    legalPhone,
     vatLiable,
     careListing,
     carePublished,
@@ -422,6 +430,8 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     experiences,
     legalName,
     siret,
+    legalAddress,
+    legalPhone,
     vatLiable,
     carePublished,
     careTagline,
@@ -683,42 +693,84 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
 
               {careListing ? (
               <>
-              <section id="facturation" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
-                <h2 className="text-sm font-semibold">Société / auto-entreprise</h2>
+              <section id="entreprise" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+                <span id="facturation" className="sr-only" />
+                <h2 className="text-sm font-semibold">Mon entreprise</h2>
                 <p className="mt-1 text-xs text-white/45">
-                  Ces mentions apparaissent sur vos factures Byound Care, émises à votre nom. Si vous n&apos;êtes pas assujetti à la TVA, la mention de l&apos;article 293 B du CGI est ajoutée automatiquement.
+                  Ces mentions apparaissent sur les factures Byound Care envoyées à vos clients.
                 </p>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  <input
-                    value={legalName}
-                    onChange={(e) => setLegalName(e.target.value)}
-                    placeholder="Raison sociale ou nom de l'auto-entreprise"
-                    className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
-                  />
-                  <input
-                    value={siret}
-                    onChange={(e) => setSiret(e.target.value)}
-                    placeholder="Numéro SIRET"
-                    inputMode="numeric"
-                    className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
-                  />
-                  <label className="flex items-center gap-3 rounded-2xl border border-white/10 px-4 py-3 text-sm">
+                  <label className="sm:col-span-2 text-xs text-white/45">
+                    Nom de l&apos;entreprise
                     <input
-                      type="checkbox"
-                      checked={vatLiable}
-                      onChange={(e) => setVatLiable(e.target.checked)}
-                      className="h-4 w-4 accent-[#FF4B4B]"
+                      value={legalName}
+                      onChange={(e) => setLegalName(e.target.value)}
+                      placeholder="Raison sociale ou nom de l'auto-entreprise"
+                      className="mt-1 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm text-white outline-none focus:border-[#7C83FF]/70"
                     />
-                    Assujetti à la TVA
                   </label>
+                  <label className="text-xs text-white/45">
+                    Numéro SIRET
+                    <input
+                      value={siret}
+                      onChange={(e) => setSiret(e.target.value)}
+                      placeholder="14 chiffres"
+                      inputMode="numeric"
+                      className="mt-1 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm text-white outline-none focus:border-[#7C83FF]/70"
+                    />
+                  </label>
+                  <label className="text-xs text-white/45">
+                    Téléphone de l&apos;entreprise
+                    <input
+                      value={legalPhone}
+                      onChange={(e) => setLegalPhone(e.target.value)}
+                      placeholder="01 23 45 67 89"
+                      type="tel"
+                      className="mt-1 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm text-white outline-none focus:border-[#7C83FF]/70"
+                    />
+                  </label>
+                  <label className="sm:col-span-2 text-xs text-white/45">
+                    Adresse de l&apos;entreprise
+                    <textarea
+                      value={legalAddress}
+                      onChange={(e) => setLegalAddress(e.target.value)}
+                      placeholder="Numéro, rue, code postal, ville"
+                      rows={3}
+                      className="mt-1 w-full resize-none rounded-2xl border border-white/10 px-4 py-3 text-sm text-white outline-none focus:border-[#7C83FF]/70"
+                    />
+                  </label>
+                  <fieldset className="sm:col-span-2 space-y-2">
+                    <legend className="text-xs text-white/45">Assujetti à la TVA</legend>
+                    <label className="flex items-start gap-3 rounded-2xl border border-white/10 px-4 py-3 text-sm">
+                      <input
+                        type="radio"
+                        name="vat-liable"
+                        checked={vatLiable}
+                        onChange={() => setVatLiable(true)}
+                        className="mt-1 h-4 w-4 accent-[#FF4B4B]"
+                      />
+                      <span>
+                        Oui — TVA 20 %
+                        <span className="mt-1 block text-xs text-white/45">Les montants de facture sont TTC, avec le détail HT / TVA 20 %.</span>
+                      </span>
+                    </label>
+                    <label className="flex items-start gap-3 rounded-2xl border border-white/10 px-4 py-3 text-sm">
+                      <input
+                        type="radio"
+                        name="vat-liable"
+                        checked={!vatLiable}
+                        onChange={() => setVatLiable(false)}
+                        className="mt-1 h-4 w-4 accent-[#FF4B4B]"
+                      />
+                      <span>
+                        Non — auto-entrepreneur
+                        <span className="mt-1 block text-xs text-white/45">
+                          Mention légale : TVA non applicable, article 293 B du CGI.
+                        </span>
+                      </span>
+                    </label>
+                  </fieldset>
                 </div>
-                {!vatLiable ? (
-                  <p className="mt-3 text-xs text-white/45">
-                    Mention facture : TVA non applicable, article 293 B du CGI.
-                  </p>
-                ) : (
-                  <p className="mt-3 text-xs text-white/45">Mention facture : TVA applicable.</p>
-                )}
               </section>
               <section className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Missions de formation</h2>

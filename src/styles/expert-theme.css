@@ -234,13 +234,13 @@
   --care-text: #f4eef1;
   --care-muted: #a79aa3;
   min-height: 100vh;
-  background: #0e0c0f;
+  background: #0c0a0e;
   color: var(--care-text);
   color-scheme: dark;
 }
 
 .praticien-theme .expert-canvas {
-  background-color: #0e0c0f !important;
+  background-color: #0c0a0e !important;
   color: var(--care-text) !important;
   border-color: var(--care-border) !important;
 }

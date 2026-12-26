@@ -48,11 +48,25 @@ export async function GET() {
     }
   }
   const sessionPriceCents = prestations.find((item) => item.cents != null)?.cents ?? null;
+  const space = await loadExpertSpace();
+  const auth = await getSession();
+  const expertRow = await gate.db.from("experts").select("references").eq("id", gate.expertId).maybeSingle();
+  const billing = parseRegistrationMeta(expertRow.data?.references);
   return NextResponse.json({
     invoices: data ?? [],
     sessionPriceCents,
     extras: CARE_INVOICE_EXTRAS,
     prestations,
+    issuer: {
+      expertName: space.profile.name,
+      expertHeadline: space.profile.headline,
+      expertEmail: auth?.email ?? null,
+      legalName: billing?.legal_name ?? space.profile.legalName ?? null,
+      siret: billing?.siret ?? space.profile.siret ?? null,
+      legalAddress: billing?.legal_address ?? space.profile.legalAddress ?? null,
+      legalPhone: billing?.legal_phone ?? space.profile.legalPhone ?? null,
+      vatLiable: billing?.vat_liable ?? space.profile.vatLiable === true,
+    },
   });
 }
 
@@ -176,9 +190,11 @@ export async function POST(req: NextRequest) {
     expertName: space.profile.name,
     expertHeadline: space.profile.headline,
     expertEmail: session?.email ?? null,
-    legalName: billing?.legal_name ?? null,
-    siret: billing?.siret ?? null,
-    vatLiable: billing?.vat_liable ?? false,
+    legalName: billing?.legal_name ?? space.profile.legalName ?? null,
+    siret: billing?.siret ?? space.profile.siret ?? null,
+    legalAddress: billing?.legal_address ?? space.profile.legalAddress ?? null,
+    legalPhone: billing?.legal_phone ?? space.profile.legalPhone ?? null,
+    vatLiable: billing?.vat_liable ?? space.profile.vatLiable ?? false,
     clientFirstName: client.first_name,
     clientLastName: client.last_name,
     clientEmail: client.email,

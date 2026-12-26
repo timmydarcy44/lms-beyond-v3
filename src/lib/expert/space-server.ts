@@ -121,6 +121,8 @@ export type ExpertProfileModel = {
   sections: Array<{ id: ProfileSectionId; label: string; filled: boolean; missing: string; values: string[] }>;
   legalName?: string | null;
   siret?: string | null;
+  legalAddress?: string | null;
+  legalPhone?: string | null;
   vatLiable?: boolean | null;
   publicSlug?: string | null;
   experiences: ExpertExperience[];
@@ -454,6 +456,8 @@ function emptySpace(id: string, name: string): ExpertSpaceData {
       experiences: [],
       legalName: null,
       siret: null,
+      legalAddress: null,
+      legalPhone: null,
       vatLiable: null,
     },
     certification: {
@@ -481,7 +485,23 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
     const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
     const stored = await loadStoredAgendaSlots([session.id, expertId]);
     const seen = new Set(demo.slots.map((slot) => slot.id));
-    return { ...demo, slots: [...demo.slots, ...stored.filter((slot) => !seen.has(slot.id))] };
+    const supabase = await getServerClient();
+    const expertRow = supabase
+      ? await supabase.from("experts").select("references").eq("id", expertId).maybeSingle()
+      : null;
+    const meta = parseRegistrationMeta(expertRow?.data?.references);
+    return {
+      ...demo,
+      slots: [...demo.slots, ...stored.filter((slot) => !seen.has(slot.id))],
+      profile: {
+        ...demo.profile,
+        legalName: meta?.legal_name ?? demo.profile.legalName ?? null,
+        siret: meta?.siret ?? demo.profile.siret ?? null,
+        legalAddress: meta?.legal_address ?? demo.profile.legalAddress ?? null,
+        legalPhone: meta?.legal_phone ?? demo.profile.legalPhone ?? null,
+        vatLiable: meta?.vat_liable ?? demo.profile.vatLiable ?? null,
+      },
+    };
   }
   const supabase = await getServerClient();
   if (!supabase || !session?.id) return emptySpace(session?.id ?? "expert", session?.fullName ?? "Expert");
@@ -643,6 +663,8 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
       sections: profileSections({ headline, specialties, regions, formats, dailyRate, photoUrl, bio, experiencesCount: experiences.length }),
       legalName: meta?.legal_name ?? null,
       siret: meta?.siret ?? null,
+      legalAddress: meta?.legal_address ?? null,
+      legalPhone: meta?.legal_phone ?? null,
       vatLiable: meta?.vat_liable ?? null,
       publicSlug: String(expert.public_slug ?? "").trim() || null,
       experiences,

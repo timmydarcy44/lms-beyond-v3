@@ -21,10 +21,10 @@ import { formatEuros } from "@/lib/expert/space-model";
 import { linkedinShareHref } from "@/lib/expert/public-share-meta";
 import { ExpertReviewRequestForm } from "@/components/expert/expert-review-request-form";
 
-function editSectionHref(id: string) {
-  if (id === "tarif") return "/dashboard/expert/profile?edit=1#tarif";
-  if (id === "experiences") return "/dashboard/expert/profile?edit=1#experiences";
-  return "/dashboard/expert/profile?edit=1";
+function editSectionHref(editBase: string, id: string) {
+  if (id === "tarif") return `${editBase}#tarif`;
+  if (id === "experiences") return `${editBase}#experiences`;
+  return editBase;
 }
 
 function stars(rating: number) {
@@ -34,9 +34,11 @@ function stars(rating: number) {
 export function ProfileView({
   profile,
   careListing = null,
+  editHref = "/dashboard/expert/profile?edit=1",
 }: {
   profile: ExpertProfileModel;
   careListing?: CareListingSettings | null;
+  editHref?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const filled = profile.sections.filter((section) => section.filled).length;
@@ -57,7 +59,7 @@ export function ProfileView({
       <ExpertPageHeader
         title="Mon profil"
         subtitle="Ce que voient les entreprises et l'école quand elles vous cherchent"
-        action={<ExpertPrimaryButton href="/dashboard/expert/profile?edit=1">Modifier mon profil</ExpertPrimaryButton>}
+        action={<ExpertPrimaryButton href={editHref}>Modifier mon profil</ExpertPrimaryButton>}
       />
       <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
         <HeroCard>
@@ -91,7 +93,7 @@ export function ProfileView({
           </div>
           <div className="mt-6 flex flex-wrap gap-4">
             <Round href={publicPath} icon={Globe} label="Profil public" tone="green" />
-            <Round href="/dashboard/expert/profile?edit=1" icon={Pencil} label="Modifier" />
+            <Round href={editHref} icon={Pencil} label="Modifier" />
             <Round href={linkedinShareHref(publicUrl)} icon={Share2} label="LinkedIn" />
             <Round
               icon={Share2}
@@ -122,7 +124,7 @@ export function ProfileView({
                     Voir sur byoundcare.fr
                   </a>
                 ) : null}
-                <a className="text-sm font-extrabold text-[#7C83FF]" href="/dashboard/expert/profile?edit=1#byound-care">
+                <a className="text-sm font-extrabold text-[#7C83FF]" href={`${editHref}#byound-care`}>
                   Modifier
                 </a>
               </div>
@@ -142,7 +144,7 @@ export function ProfileView({
             </div>
           </section>
           {profile.sections.filter((section) => !section.filled).map((section) => (
-            <a key={section.id} href={editSectionHref(section.id)} className="block rounded-[24px] bg-[#1A2150] px-4 py-4 text-sm font-extrabold text-[#A9AEFF]">
+            <a key={section.id} href={editSectionHref(editHref, section.id)} className="block rounded-[24px] bg-[#1A2150] px-4 py-4 text-sm font-extrabold text-[#A9AEFF]">
               + {section.missing}
             </a>
           ))}
@@ -154,7 +156,7 @@ export function ProfileView({
             <h2 className="text-base font-extrabold">Expériences professionnelles</h2>
             <p className="mt-1 text-sm text-[#9096A3]">Poste, entreprise, dates et missions — visibles sur votre fiche publique.</p>
           </div>
-          <a href="/dashboard/expert/profile?edit=1#experiences" className="text-sm font-extrabold text-[#7C83FF]">
+          <a href={`${editHref}#experiences`} className="text-sm font-extrabold text-[#7C83FF]">
             {profile.experiences.length ? "Modifier" : "Ajouter"}
           </a>
         </div>
@@ -179,7 +181,7 @@ export function ProfileView({
           </ul>
         ) : (
           <a
-            href="/dashboard/expert/profile?edit=1#experiences"
+            href={`${editHref}#experiences`}
             className="mt-4 flex min-h-[72px] items-center justify-center rounded-[20px] border border-dashed border-[#7C83FF]/40 bg-[#1A2150] px-4 text-sm font-extrabold text-[#A9AEFF]"
           >
             + Ajouter une expérience (comme sur LinkedIn)
@@ -191,16 +193,16 @@ export function ProfileView({
       <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-base font-extrabold">Société / auto-entreprise</h2>
+            <h2 className="text-base font-extrabold">Mon entreprise</h2>
             <p className="mt-1 text-sm text-[#9096A3]">Mentions reprises sur vos factures Byound Care, émises à votre nom.</p>
           </div>
-          <a href="/dashboard/expert/profile?edit=1#facturation" className="text-sm font-extrabold text-[#7C83FF]">
+          <a href={`${editHref}#entreprise`} className="text-sm font-extrabold text-[#7C83FF]">
             {profile.legalName || profile.siret ? "Modifier" : "Renseigner"}
           </a>
         </div>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-[#9096A3]">Raison sociale</dt>
+            <dt className="text-[#9096A3]">Nom de l’entreprise</dt>
             <dd className="font-extrabold">{profile.legalName || "—"}</dd>
           </div>
           <div>
@@ -208,10 +210,18 @@ export function ProfileView({
             <dd className="font-extrabold">{profile.siret || "—"}</dd>
           </div>
           <div className="sm:col-span-2">
+            <dt className="text-[#9096A3]">Adresse de l’entreprise</dt>
+            <dd className="font-extrabold whitespace-pre-line">{profile.legalAddress || "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-[#9096A3]">Téléphone de l’entreprise</dt>
+            <dd className="font-extrabold">{profile.legalPhone || "—"}</dd>
+          </div>
+          <div>
             <dt className="text-[#9096A3]">TVA</dt>
             <dd className="font-extrabold">
               {profile.vatLiable
-                ? "Assujetti — TVA applicable"
+                ? "Assujetti — TVA 20 %"
                 : "Non assujetti — TVA non applicable, article 293 B du CGI"}
             </dd>
           </div>

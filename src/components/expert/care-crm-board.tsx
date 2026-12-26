@@ -10,6 +10,8 @@ import { CARE_CLIENT_CSV_TEMPLATE } from "@/lib/expert/care-client-csv";
 import { centsToInput } from "@/lib/entreprise/offer-conditions";
 import { EmptyState, ExpertPageFrame, ExpertPageHeader, ExpertPrimaryButton } from "@/components/expert/expert-ui";
 import { AppleSuccessOverlay } from "@/components/expert/apple-success-overlay";
+import { CareInvoicePreview } from "@/components/expert/care-invoice-preview";
+import type { CareInvoicePdfInput } from "@/lib/expert/care-invoice";
 
 type Client = {
   id: string;
@@ -30,6 +32,16 @@ type Client = {
 
 type Invite = { id: string; client_id: string; test_slug: string; sent_at: string | null; completed_at: string | null };
 type Invoice = { id: string; client_id: string; designation: string; amount_cents: number; status: string; sent_at: string | null };
+type InvoiceIssuer = {
+  expertName: string;
+  expertHeadline: string | null;
+  expertEmail: string | null;
+  legalName: string | null;
+  siret: string | null;
+  legalAddress: string | null;
+  legalPhone: string | null;
+  vatLiable: boolean;
+};
 type ResponseRow = {
   id: string;
   client_id: string;
@@ -76,8 +88,10 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
   const [prestations, setPrestations] = useState<CarePrestation[]>([]);
   const [invoiceLines, setInvoiceLines] = useState<Array<{ key: string; id: string; label: string; price: string }>>([]);
   const [addPrestationId, setAddPrestationId] = useState("");
+  const [issuer, setIssuer] = useState<InvoiceIssuer | null>(null);
   const [busy, setBusy] = useState(false);
   const csvInput = useRef<HTMLInputElement>(null);
+  const previewIssuedAt = useRef(new Date());
   const [success, setSuccess] = useState<{ title: string; subtitle?: string } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
 
@@ -97,6 +111,7 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
     const catalog = Array.isArray(p.prestations) && p.prestations.length ? p.prestations : i.prestations;
     if (Array.isArray(catalog)) setPrestations(catalog);
     if (typeof i.sessionPriceCents === "number") setSessionPrice(centsToInput(i.sessionPriceCents));
+    if (i.issuer) setIssuer(i.issuer);
     const nextClientId = clientId || c.clients?.[0]?.id || "";
     if (!clientId && nextClientId) setClientId(nextClientId);
     const member = (c.clients ?? []).find((item: Client) => item.id === nextClientId);
@@ -275,7 +290,60 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
       cents: Math.round((Number(line.price.replace(",", ".")) || 0) * 100),
     }))
     .filter((line) => line.cents > 0);
-  const invoiceTotal = previewLines.reduce((sum, line) => sum + line.cents, 0) / 100;
+  const previewInvoice: CareInvoicePdfInput | null = selectedClient
+    ? {
+        invoiceNumber: `BYC-${previewIssuedAt.current.toISOString().slice(0, 10).replaceAll("-", "")}-${selectedClient.id.slice(0, 6).toUpperCase()}`,
+        issuedAt: previewIssuedAt.current,
+        expertName: issuer?.expertName ?? "",
+        expertHeadline: issuer?.expertHeadline ?? null,
+        expertEmail: issuer?.expertEmail ?? null,
+        legalName: issuer?.legalName ?? null,
+        siret: issuer?.siret ?? null,
+        legalAddress: issuer?.legalAddress ?? null,
+        legalPhone: issuer?.legalPhone ?? null,
+        vatLiable: issuer?.vatLiable ?? false,
+        clientFirstName: selectedClient.first_name,
+        clientLastName: selectedClient.last_name,
+        clientEmail: selectedClient.email,
+        clientAddressLine: invoiceAddress,
+        clientPostalCode: invoicePostal,
+        clientCity: invoiceCity,
+        followUpLabel: followUpLabel(selectedClient),
+        lines: previewLines,
+      }
+    : null;
+
+  const downloadPdfPreview = async () => {
+    if (!clientId || !previewLines.length) {
+      toast.error("Ajoutez un client et au moins une prestation.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/expert/care/invoices/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientId,
+          lines: invoiceLines.map((line) => ({ id: line.id, label: line.label, amount: line.price })),
+          address_line: invoiceAddress,
+          postal_code: invoicePostal,
+          city: invoiceCity,
+        }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error ?? "Aperçu PDF impossible");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Aperçu PDF impossible");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const titles: Record<typeof mode, { title: string; subtitle: string }> = {
     crm: { title: "Mes clients", subtitle: "Identité du client, adresse, téléphone, et enfants suivis le cas échéant." },
@@ -610,22 +678,36 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
             </div>
           </div>
           <div className="rounded-[24px] border border-[#1E2130] bg-[#0B0C10] p-5 text-sm">
-            <p className="font-extrabold">Aperçu de la facture</p>
-            {previewLines.length === 0 ? (
-              <p className="mt-2 text-[#9096A3]">Indiquez le prix de la séance ou un supplément.</p>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="font-extrabold">Aperçu de la facture</p>
+                <p className="mt-1 text-xs text-[#9096A3]">
+                  Document identique au PDF joint à l’e-mail client (mentions légales, TVA, coordonnées entreprise).
+                </p>
+              </div>
+              <button
+                type="button"
+                className="h-10 rounded-full bg-[#1E2130] px-4 text-xs font-extrabold"
+                onClick={() => void downloadPdfPreview()}
+              >
+                Ouvrir le PDF
+              </button>
+            </div>
+            {!issuer?.legalName && !issuer?.siret ? (
+              <p className="mt-3 text-xs text-[#FFB4B8]">
+                Complétez{" "}
+                <Link href="/dashboard/praticien/profil?edit=1#entreprise" className="font-extrabold underline">
+                  Mon entreprise
+                </Link>{" "}
+                pour faire figurer SIRET, adresse et TVA sur la facture.
+              </p>
+            ) : null}
+            {previewInvoice ? (
+              <div className="mt-4">
+                <CareInvoicePreview input={previewInvoice} />
+              </div>
             ) : (
-              <ul className="mt-3 space-y-2">
-                {previewLines.map((line) => (
-                  <li key={line.key} className="flex justify-between gap-3">
-                    <span>{line.label}</span>
-                    <span className="tabular-nums">{(line.cents / 100).toLocaleString("fr-FR")} €</span>
-                  </li>
-                ))}
-                <li className="flex justify-between gap-3 border-t border-[#1E2130] pt-2 font-extrabold">
-                  <span>Total</span>
-                  <span className="tabular-nums">{invoiceTotal.toLocaleString("fr-FR")} €</span>
-                </li>
-              </ul>
+              <p className="mt-3 text-[#9096A3]">Choisissez un membre pour prévisualiser la facture.</p>
             )}
           </div>
           <ExpertPrimaryButton onClick={() => void sendInvoice()}>{busy ? "Envoi…" : "Envoyer la facture"}</ExpertPrimaryButton>

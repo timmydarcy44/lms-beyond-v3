@@ -524,20 +524,11 @@ export async function signExpertDocument(id: string) {
   return { ok: true };
 }
 
-async function resolveCareExpertId(db: NonNullable<ReturnType<typeof getServiceRoleClient>>, sessionId: string, email?: string | null) {
-  const { data: byId } = await db.from("experts").select("id").eq("id", sessionId).maybeSingle();
-  if (byId?.id) return String(byId.id);
-  const normalized = String(email ?? "").trim().toLowerCase();
-  if (!normalized) return sessionId;
-  const { data: byEmail } = await db.from("experts").select("id").eq("email", normalized).maybeSingle();
-  return byEmail?.id ? String(byEmail.id) : sessionId;
-}
-
 export async function getCareListingSettings(): Promise<CareListingSettings | null> {
   const session = await getSession();
   const db = getServiceRoleClient();
   if (!session?.id || !db) return null;
-  const expertId = await resolveCareExpertId(db, session.id, session.email);
+  const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
   const [{ data: expert }, { data }] = await Promise.all([
     db.from("experts").select("is_care_expert").eq("id", expertId).maybeSingle(),
     db
@@ -582,7 +573,7 @@ export async function syncCareProfileFromExpertAccount(listing?: Partial<CareLis
   const session = await getSession();
   const db = getServiceRoleClient();
   if (!session?.id || !db) return { ok: false as const, error: "Connexion requise" };
-  const expertId = await resolveCareExpertId(db, session.id, session.email);
+  const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
   const slug = await ensureCareProfile(db, expertId);
   const { data: expert } = await db
     .from("experts")

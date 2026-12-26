@@ -49,11 +49,44 @@ export async function loadCareExpertWorkspace(): Promise<CareExpertWorkspace> {
   await requireCarePage();
   const session = await getSession();
   const db = getServiceRoleClient();
-  if (!session?.id || !db) throw new Error("unavailable");
-  const slug = await ensureCareProfile(db, session.id);
-  const profile = await loadCareProfileBySlug(slug, { viewerId: session.id });
-  if (!profile) throw new Error("unavailable");
-  const [rules, exceptions, bookings] = await Promise.all([
+  const empty = (expertId: string): CareExpertWorkspace => ({
+    profile: {
+      expert_id: expertId,
+      slug: "",
+      published: false,
+      is_care: true,
+      display_name: "Praticien",
+      title: "",
+      tagline: "",
+      headline: "",
+      bio: "",
+      approach: "",
+      avatar_url: null,
+      domains: [],
+      publics: [],
+      city: null,
+      address: null,
+      offers_cabinet: false,
+      offers_visio: true,
+      languages: ["fr"],
+      payment_methods: ["on_site"],
+      cancellation_hours: 24,
+      member_since: null,
+      services: [],
+      experiences: [],
+      trainings: [],
+      badges: [],
+    },
+    rules: [],
+    exceptions: [],
+    bookings: [],
+  });
+  if (!session?.id || !db) return empty("praticien");
+  try {
+    const slug = await ensureCareProfile(db, session.id);
+    const profile = await loadCareProfileBySlug(slug, { viewerId: session.id });
+    if (!profile) return empty(session.id);
+    const [rules, exceptions, bookings] = await Promise.all([
     db.from("care_availability_rules").select("*").eq("expert_id", session.id).order("weekday", { ascending: true }).order("start_time", { ascending: true }),
     db.from("care_availability_exceptions").select("*").eq("expert_id", session.id).order("date"),
     db.from("care_bookings").select("*").eq("expert_id", session.id).order("starts_at", { ascending: false }).limit(80),
@@ -95,4 +128,7 @@ export async function loadCareExpertWorkspace(): Promise<CareExpertWorkspace> {
       service_name: names[String(item.service_id)] ?? "Séance",
     })),
   };
+  } catch {
+    return empty(session.id);
+  }
 }

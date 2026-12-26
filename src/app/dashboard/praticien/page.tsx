@@ -5,7 +5,13 @@ import { loadExpertRevenueExtras, loadExpertSpace } from "@/lib/expert/space-ser
 export const dynamic = "force-dynamic";
 
 export default async function PraticienDashboardPage() {
-  const [space, extras] = await Promise.all([loadExpertSpace(), loadExpertRevenueExtras()]);
+  let space: Awaited<ReturnType<typeof loadExpertSpace>>;
+  let extras: Awaited<ReturnType<typeof loadExpertRevenueExtras>>;
+  try {
+    [space, extras] = await Promise.all([loadExpertSpace(), loadExpertRevenueExtras()]);
+  } catch {
+    return <ExpertDashboardClient formations={[]} pole="care" careOnly />;
+  }
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);

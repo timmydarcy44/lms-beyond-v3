@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { ExpertFrame } from "@/app/dashboard/expert/layout";
+import { ExpertFrame } from "@/components/expert/expert-frame";
 import { JADE_EXPERT } from "@/lib/demo/jade-dashboard-mocks";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { isSuperAdminEmailAllowlisted } from "@/lib/auth/super-admin-email-allowlist";

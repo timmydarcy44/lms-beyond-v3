@@ -13,7 +13,7 @@ import {
   type JadeOverrides,
 } from "@/lib/expert/space-server";
 import { encodeSlotRule, NOTICE_HOUR_OPTIONS, slotsOverlap, type ExpertMission, type NoticeHours, type SlotFormat, type SlotKind } from "@/lib/expert/space-model";
-import { writeCareAgendaSlot } from "@/lib/care/expert-agenda";
+import { closeCareGeneratedSlot, writeCareAgendaSlot } from "@/lib/care/expert-agenda";
 import { ensureCareProfile } from "@/lib/care/ensure-profile";
 import { formatPersonName } from "@/lib/care/person-name";
 import { CARE_DOMAIN_IDS } from "@/lib/care/domains";
@@ -22,7 +22,7 @@ import { revalidateCarePublicProfile } from "@/lib/care/revalidate-profile";
 import { sendCareManualConfirmation } from "@/lib/care/booking-emails";
 import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
 import { resolveCareExpertId } from "@/lib/expert/care-auth";
-import { writePraticienAgendaSlot } from "@/lib/praticien/slot-write";
+import { closePraticienOpenSlot, writePraticienAgendaSlot } from "@/lib/praticien/slot-write";
 import { occurrenceDates, splitSessionsFromTimes } from "@/lib/praticien/session-split";
 import { parisWallToUtc } from "@/lib/care/available-slots";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
@@ -405,6 +405,45 @@ export async function createPraticienAgendaSlot(input: z.infer<typeof praticienS
   if (!written.ok) return written;
   refresh();
   return written;
+}
+
+export async function closeOpenAgendaSlot(slotId: string) {
+  const id = String(slotId ?? "").trim();
+  if (!id) return { ok: false as const, error: "Créneau introuvable." };
+  const session = await getSession();
+  if (!session?.id) return { ok: false as const, error: "Connexion requise" };
+  const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
+  if (isJadeDemoEmail(session.email)) {
+    await mutateJade((current) => ({
+      ...current,
+      extraSlots: (current.extraSlots ?? []).filter((slot) => slot.id !== id),
+    }));
+    return { ok: true as const };
+  }
+  const closed =
+    id.startsWith("care-rule:") || id.startsWith("care-exc:")
+      ? await closeCareGeneratedSlot(expertId, id)
+      : await closePraticienOpenSlot(expertId, id);
+  if (!closed.ok && session.id !== expertId && !id.startsWith("care-")) {
+    const retry = await closePraticienOpenSlot(session.id, id);
+    if (retry.ok) {
+      const admin = getServiceRoleClient();
+      const slug = admin
+        ? (await admin.from("care_profiles").select("slug").eq("expert_id", expertId).maybeSingle()).data?.slug
+        : null;
+      if (slug) revalidateCarePublicProfile(String(slug));
+      refresh();
+      return retry;
+    }
+  }
+  if (!closed.ok) return closed;
+  const admin = getServiceRoleClient();
+  const slug = admin
+    ? (await admin.from("care_profiles").select("slug").eq("expert_id", expertId).maybeSingle()).data?.slug
+    : null;
+  if (slug) revalidateCarePublicProfile(String(slug));
+  refresh();
+  return closed;
 }
 
 export async function saveAgendaSettings(input: z.infer<typeof settingsSchema>) {

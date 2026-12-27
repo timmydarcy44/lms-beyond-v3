@@ -258,3 +258,45 @@ export async function writeCareAgendaSlot(input: {
   revalidateTag("care-slots");
   return { ok: true as const };
 }
+
+export async function closeCareGeneratedSlot(expertId: string, slotId: string) {
+  const db = getServiceRoleClient();
+  if (!db) return { ok: false as const, error: "Service indisponible" };
+  if (slotId.startsWith("care-exc:")) {
+    const exceptionId = slotId.slice("care-exc:".length);
+    if (!/^[0-9a-f-]{36}$/i.test(exceptionId)) return { ok: false as const, error: "Créneau introuvable." };
+    const { error } = await db
+      .from("care_availability_exceptions")
+      .delete()
+      .eq("id", exceptionId)
+      .eq("expert_id", expertId);
+    if (error) return { ok: false as const, error: error.message };
+  } else if (slotId.startsWith("care-rule:")) {
+    const rest = slotId.slice("care-rule:".length);
+    const split = rest.lastIndexOf(":");
+    const ruleId = rest.slice(0, split);
+    const ymd = rest.slice(split + 1);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd) || !ruleId) return { ok: false as const, error: "Créneau introuvable." };
+    const rule = await db
+      .from("care_availability_rules")
+      .select("start_time, end_time")
+      .eq("id", ruleId)
+      .eq("expert_id", expertId)
+      .maybeSingle();
+    if (!rule.data) return { ok: false as const, error: "Créneau introuvable." };
+    const { error } = await db.from("care_availability_exceptions").insert({
+      expert_id: expertId,
+      date: ymd,
+      is_closed: true,
+      start_time: asTime(rule.data.start_time),
+      end_time: asTime(rule.data.end_time),
+    });
+    if (error) return { ok: false as const, error: error.message };
+  } else {
+    return { ok: false as const, error: "Créneau introuvable." };
+  }
+  const slug = await ensureCareProfile(db, expertId);
+  revalidateCarePublicProfile(slug);
+  revalidateTag("care-slots");
+  return { ok: true as const };
+}

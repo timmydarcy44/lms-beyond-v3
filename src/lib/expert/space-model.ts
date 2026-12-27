@@ -62,10 +62,10 @@ export type ExpertSlot = {
 };
 
 export function slotKindFromRule(rule: unknown): SlotKind {
-  const value = String(rule ?? "");
-  if (value.includes("indisponible")) return "indisponible";
-  if (value.includes("formation")) return "formation";
-  if (value.includes("disponible")) return "disponible";
+  const head = String(rule ?? "").split("|")[0]?.trim() || "";
+  if (head === "indisponible" || head.includes("indisponible")) return "indisponible";
+  if (head === "formation" || head.includes("formation")) return "formation";
+  if (head === "disponible" || head.includes("disponible")) return "disponible";
   return "rendez_vous";
 }
 

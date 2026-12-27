@@ -1,6 +1,6 @@
 import { parisWallToUtc } from "@/lib/care/available-slots";
 import { careInvoiceVatBreakdown } from "@/lib/expert/care-invoice";
-import type { ExpertSlot } from "@/lib/expert/space-model";
+import { slotsOverlap, type ExpertSlot } from "@/lib/expert/space-model";
 
 export const PARIS_TZ = "Europe/Paris";
 export type CaPeriod = "month" | "quarter" | "year";
@@ -251,8 +251,20 @@ export function weekCapacity(slots: ExpertSlot[], now: Date) {
     const t = new Date(iso).getTime();
     return t >= start && t < end;
   };
-  const proposed = slots.filter((slot) => slot.kind !== "indisponible" && slot.kind !== "formation" && inWindow(slot.startsAt));
-  const free = proposed.filter((slot) => slot.kind === "disponible" && !slot.client);
+  const proposed = slots.filter((slot) => {
+    if (slot.kind === "indisponible" || slot.kind === "formation") return false;
+    if (String(slot.importStatus ?? "").startsWith("annule")) return false;
+    if (!inWindow(slot.startsAt)) return false;
+    if (slot.kind !== "disponible") return true;
+    return !slots.some(
+      (other) =>
+        other.id !== slot.id &&
+        (other.kind === "rendez_vous" || other.kind === "formation" || other.kind === "indisponible" || Boolean(other.bookingId)) &&
+        !String(other.importStatus ?? "").startsWith("annule") &&
+        slotsOverlap(slot.startsAt, slot.endsAt, other.startsAt, other.endsAt),
+    );
+  });
+  const free = proposed.filter((slot) => slot.kind === "disponible" && !slot.client && !slot.bookingId);
   return { free: free.length, proposed: proposed.length };
 }
 
@@ -267,8 +279,22 @@ export function groupAppointmentLabel(startsAt: string, now: Date) {
     weekday: "long",
     day: "numeric",
     month: "long",
+    year: "numeric",
   });
   return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+export function agendaDayChip(iso: string) {
+  const date = new Date(iso);
+  const dow = date
+    .toLocaleDateString("fr-FR", { timeZone: PARIS_TZ, weekday: "short" })
+    .replace(".", "")
+    .toLocaleUpperCase("fr-FR");
+  const month = date
+    .toLocaleDateString("fr-FR", { timeZone: PARIS_TZ, month: "short" })
+    .replace(".", "")
+    .toLocaleUpperCase("fr-FR");
+  return { dow, day: parisParts(date).day, month };
 }
 
 export function appointmentTime(startsAt: string) {

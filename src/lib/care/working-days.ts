@@ -86,6 +86,7 @@ export function formatCareBookButton(iso: string) {
       timeZone: PARIS,
       weekday: "short",
       day: "numeric",
+      month: "short",
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
@@ -93,5 +94,5 @@ export function formatCareBookButton(iso: string) {
       .formatToParts(new Date(iso))
       .map((part) => [part.type, part.value]),
   );
-  return `Réserver ${parts.weekday} ${parts.day} à ${parts.hour}:${parts.minute}`;
+  return `Réserver ${parts.weekday} ${parts.day} ${parts.month}`.replaceAll(".", "") + ` à ${parts.hour}:${parts.minute}`;
 }

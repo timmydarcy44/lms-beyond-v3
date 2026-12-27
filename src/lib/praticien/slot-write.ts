@@ -1,6 +1,6 @@
 import { revalidateTag } from "next/cache";
 import { parisWallToUtc } from "@/lib/care/available-slots";
-import { slotsOverlap, type SlotFormat, type SlotKind } from "@/lib/expert/space-model";
+import { slotKindFromRule, slotsOverlap, type SlotFormat, type SlotKind } from "@/lib/expert/space-model";
 import { occurrenceDates, splitSessionsFromTimes } from "@/lib/praticien/session-split";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -192,6 +192,33 @@ export async function writePraticienAgendaSlot(input: PraticienSlotInput, extraO
 
   revalidateTag("care-slots");
   return { ok: true as const, reservedCount: reservedKeep.length, sessionCount: input.kind === "disponible" ? preview.sessions.length * dates.length : dates.length };
+}
+
+export async function closePraticienOpenSlot(expertId: string, slotId: string) {
+  const db = getServiceRoleClient();
+  if (!db) return { ok: false as const, error: "Service indisponible" };
+  const found = await db
+    .from("expert_slots")
+    .select("id,booking_id,parent_slot_id,recurrence_rule")
+    .eq("id", slotId)
+    .eq("expert_id", expertId)
+    .maybeSingle();
+  if (!found.data) return { ok: false as const, error: "Créneau introuvable." };
+  if (found.data.booking_id) return { ok: false as const, error: "Ce créneau est déjà réservé." };
+  const kind = slotKindFromRule(found.data.recurrence_rule);
+  if (kind !== "disponible") return { ok: false as const, error: "Seuls les créneaux ouverts peuvent être fermés." };
+  const parentId = found.data.parent_slot_id ? String(found.data.parent_slot_id) : null;
+  await db.from("expert_slots").delete().eq("id", slotId).eq("expert_id", expertId).is("booking_id", null);
+  if (parentId) {
+    const siblings = await db.from("expert_slots").select("id").eq("parent_slot_id", parentId).eq("expert_id", expertId);
+    if (!(siblings.data ?? []).length) {
+      await db.from("expert_slots").delete().eq("id", parentId).eq("expert_id", expertId).is("booking_id", null);
+    }
+  } else {
+    await db.from("expert_slots").delete().eq("parent_slot_id", slotId).eq("expert_id", expertId).is("booking_id", null);
+  }
+  revalidateTag("care-slots");
+  return { ok: true as const };
 }
 
 export async function markPraticienSessionBooked(expertId: string, startsAt: string, bookingId: string) {

@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
-import { createExpertSlot, saveAgendaSettings } from "@/app/dashboard/expert/space-actions";
+import { closeOpenAgendaSlot, createExpertSlot, saveAgendaSettings } from "@/app/dashboard/expert/space-actions";
 import { AppleSuccessOverlay } from "@/components/expert/apple-success-overlay";
 import { ExpertPageFrame, ExpertPageHeader, ExpertPrimaryButton, HeroCard, SegmentBar } from "@/components/expert/expert-ui";
 import { PraticienSlotModal } from "@/components/praticien/slot-create-modal";
@@ -15,7 +16,7 @@ import { CareSegmented } from "@/components/praticien/ui/segmented";
 import { BUFFER_PRESETS, clampBufferMin, clampSessionDuration, SESSION_DURATION_PRESETS } from "@/lib/praticien/session-split";
 import { appointmentSourceId, formatAgendaClientName } from "@/lib/care/appointment-label";
 import { praticienPaths } from "@/lib/care/dashboard-paths";
-import { addDays, isSameDay, longDayLabel, NOTICE_HOUR_OPTIONS, weekdayShort, type ExpertSlot, type NoticeHours, type SlotFormat, type SlotKind } from "@/lib/expert/space-model";
+import { addDays, isSameDay, longDayLabel, NOTICE_HOUR_OPTIONS, slotsOverlap, weekdayShort, type ExpertSlot, type NoticeHours, type SlotFormat, type SlotKind } from "@/lib/expert/space-model";
 import { parisYmd } from "@/lib/praticien/dashboard-home";
 
 export type AgendaPatient = { id: string; first_name: string; last_name: string; email: string };
@@ -120,14 +121,24 @@ export function AgendaView({
   const praticien = variant === "praticien";
   const [success, setSuccess] = useState<{ title: string; subtitle?: string } | null>(null);
   const [openedSlot, setOpenedSlot] = useState<ExpertSlot | null>(null);
-  const visibleSlots = slots.filter((slot) => !String(slot.importStatus ?? "").startsWith("annule"));
+  const visibleSlots = slots.filter((slot) => {
+    if (String(slot.importStatus ?? "").startsWith("annule")) return false;
+    if (slot.kind !== "disponible") return true;
+    return !slots.some(
+      (other) =>
+        other.id !== slot.id &&
+        (other.kind === "rendez_vous" || other.kind === "formation" || other.kind === "indisponible" || Boolean(other.bookingId)) &&
+        !String(other.importStatus ?? "").startsWith("annule") &&
+        slotsOverlap(slot.startsAt, slot.endsAt, other.startsAt, other.endsAt),
+    );
+  });
   const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
   const horizonEnd = addDays(today, 7);
   const upcoming = visibleSlots.filter((slot) => {
     const date = new Date(slot.startsAt);
     return date >= today && date < horizonEnd;
   });
-  const free = upcoming.filter((slot) => !slot.missionId && slot.kind !== "indisponible");
+  const free = upcoming.filter((slot) => slot.kind === "disponible" && !slot.missionId && !slot.bookingId);
   const gridDays = view === "week" ? days : [selected];
 
   const openDraft = (next: Draft) => {
@@ -235,6 +246,9 @@ export function AgendaView({
                 >
                   <span className="text-xs font-semibold">{weekdayShort(day)}</span>
                   <span className="text-[22px] font-extrabold leading-none">{day.getDate()}</span>
+                  <span className="mt-0.5 text-[10px] font-semibold opacity-70">
+                    {day.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}
+                  </span>
                   <span className={`mt-1 h-1.5 w-1.5 rounded-full ${occupied ? (active ? "bg-[#04140C]" : "bg-[#7C83FF]") : hasFree ? "bg-[#9096A3]" : "bg-transparent"}`} />
                 </button>
               );
@@ -396,7 +410,21 @@ export function AgendaView({
           </section>
         </div>
       </div>
-      {openedSlot ? <AppointmentSheet slot={openedSlot} onClose={() => setOpenedSlot(null)} /> : null}
+      {openedSlot ? (
+        openedSlot.kind === "disponible" ? (
+          <OpenSlotSheet
+            slot={openedSlot}
+            onClose={() => setOpenedSlot(null)}
+            onClosed={() => {
+              setOpenedSlot(null);
+              setSuccess({ title: "Créneau fermé", subtitle: "Il n’est plus proposé à la réservation." });
+              router.refresh();
+            }}
+          />
+        ) : (
+          <AppointmentSheet slot={openedSlot} onClose={() => setOpenedSlot(null)} />
+        )
+      ) : null}
       {open && draft && praticien ? (
         <PraticienSlotModal
           date={draft.date}
@@ -455,6 +483,7 @@ function AgendaGrid({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ day: number; from: number; to: number } | null>(null);
+  const [hover, setHover] = useState<{ slot: ExpertSlot; x: number; y: number } | null>(null);
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: 8 * HOUR_PX });
@@ -482,7 +511,7 @@ function AgendaGrid({
         <div />
         {days.map((day) => (
           <div key={day.toISOString()} className="px-2 py-2 text-center text-xs font-extrabold text-[#B5BAC6]">
-            {weekdayShort(day)} {day.getDate()}
+            {weekdayShort(day)} {day.getDate()} {day.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}
           </div>
         ))}
       </div>
@@ -540,7 +569,7 @@ function AgendaGrid({
                   const startMin = minutesOfDate(new Date(slot.startsAt));
                   const endMin = minutesOfDate(new Date(slot.endsAt));
                   const kind = slot.kind ?? "rendez_vous";
-                  const clickable = kind === "rendez_vous" || kind === "formation";
+                  const clickable = kind === "rendez_vous" || kind === "formation" || kind === "disponible";
                   return (
                     <article
                       key={slot.id}
@@ -549,11 +578,17 @@ function AgendaGrid({
                       tabIndex={clickable ? 0 : undefined}
                       onClick={clickable ? () => onOpenSlot(slot) : undefined}
                       onKeyDown={clickable ? (event) => event.key === "Enter" && onOpenSlot(slot) : undefined}
+                      onMouseEnter={(event) => {
+                        if (kind !== "rendez_vous" && kind !== "formation" && kind !== "disponible") return;
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        setHover({ slot, x: rect.left + rect.width / 2, y: rect.top });
+                      }}
+                      onMouseLeave={() => setHover((current) => (current?.slot.id === slot.id ? null : current))}
                       className={`absolute inset-x-1 overflow-hidden rounded-xl px-2 py-1 text-[11px] ${
                         kind === "indisponible"
                           ? "bg-[#1E2130] text-[#9096A3]"
                           : kind === "disponible"
-                            ? "border border-dashed border-[#7C83FF]/50 bg-[#7C83FF]/10"
+                            ? "cursor-pointer border border-dashed border-[#7C83FF]/50 bg-[#7C83FF]/10"
                             : occupied
                               ? "cursor-pointer bg-[#7C83FF] text-[#070b1f]"
                               : "bg-[#262A36]"
@@ -600,12 +635,21 @@ function AgendaGrid({
           ))}
         </div>
       </div>
+      {hover ? <AgendaHoverCard slot={hover.slot} x={hover.x} y={hover.y} /> : null}
     </div>
   );
 }
 
 function minutesOfDate(date: Date) {
-  return date.getHours() * 60 + date.getMinutes();
+  const parts = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Europe/Paris",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
+  const minute = Number(parts.find((part) => part.type === "minute")?.value ?? 0);
+  return hour * 60 + minute;
 }
 
 function Setting({ label, hint, control }: { label: string; hint: string; control: ReactNode }) {
@@ -616,6 +660,131 @@ function Setting({ label, hint, control }: { label: string; hint: string; contro
         <p className="text-xs text-[#9096A3]">{hint}</p>
       </div>
       {control}
+    </div>
+  );
+}
+
+function AgendaHoverCard({ slot, x, y }: { slot: ExpertSlot; x: number; y: number }) {
+  if (typeof document === "undefined") return null;
+  const start = new Date(slot.startsAt);
+  const end = new Date(slot.endsAt);
+  const dateLabel = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Paris",
+  }).format(start);
+  const timeFmt = new Intl.DateTimeFormat("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Paris",
+  });
+  const firstName = String(slot.clientFirstName ?? "").trim();
+  const lastName = String(slot.clientLastName ?? "").trim();
+  const below = y < 160;
+  const open = slot.kind === "disponible";
+  return createPortal(
+    <div
+      className={`pointer-events-none fixed z-[200] w-[260px] -translate-x-1/2 rounded-2xl bg-white p-3 text-[#07080B] shadow-[0_18px_40px_rgba(0,0,0,0.28)] ${below ? "" : "-translate-y-full"}`}
+      style={{ left: Math.min(Math.max(130, x), typeof window !== "undefined" ? window.innerWidth - 130 : x), top: below ? y + 8 : Math.max(12, y - 8) }}
+    >
+      <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#6B7180]">
+        {open ? "Créneau ouvert" : slot.kind === "formation" ? "Formation" : "Rendez-vous"}
+      </p>
+      {open ? (
+        <p className="mt-1 text-sm font-extrabold leading-tight">Disponible · {slot.format === "presentiel" ? "Cabinet" : "Visio"}</p>
+      ) : slot.kind === "formation" ? (
+        <p className="mt-1 text-sm font-extrabold leading-tight">{slot.title || "Formation"}</p>
+      ) : (
+        <>
+          {firstName ? (
+            <p className="mt-1 text-sm font-semibold leading-tight">
+              <span className="text-[#6B7180]">Prénom</span> {firstName}
+            </p>
+          ) : null}
+          {lastName ? (
+            <p className="text-sm font-semibold leading-tight">
+              <span className="text-[#6B7180]">Nom</span> {lastName.toLocaleUpperCase("fr-FR")}
+            </p>
+          ) : !firstName ? (
+            <p className="mt-1 text-sm font-extrabold leading-tight">{formatAgendaClientName(slot)}</p>
+          ) : null}
+        </>
+      )}
+      {!open ? (
+        <p className="mt-1 text-xs font-semibold text-[#3C4250]">{slot.reason || slot.serviceName || slot.title || "Séance"}</p>
+      ) : (
+        <p className="mt-1 text-xs font-semibold text-[#3C4250]">Cliquez pour fermer ce créneau</p>
+      )}
+      <p className="mt-2 text-xs font-semibold">{dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}</p>
+      <p className="text-xs font-semibold tabular-nums">
+        {timeFmt.format(start)} – {timeFmt.format(end)}
+      </p>
+    </div>,
+    document.body,
+  );
+}
+
+function OpenSlotSheet({
+  slot,
+  onClose,
+  onClosed,
+}: {
+  slot: ExpertSlot;
+  onClose: () => void;
+  onClosed: () => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const start = new Date(slot.startsAt);
+  const when = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(start);
+  const until = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date(slot.endsAt));
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-4 sm:items-center" onClick={onClose}>
+      <div
+        className="w-full max-w-md rounded-[28px] bg-[#12141A] p-6 shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-labelledby="agenda-open-slot-title"
+      >
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9096A3]">Créneau ouvert</p>
+        <h2 id="agenda-open-slot-title" className="mt-2 text-2xl font-extrabold tracking-tight">
+          Disponible
+        </h2>
+        <p className="mt-1 text-sm text-[#B5BAC6]">
+          {when} – {until} · {slot.format === "presentiel" ? "Cabinet" : "Visio"}
+        </p>
+        <p className="mt-4 text-sm text-[#B5BAC6]">Fermer ce créneau le retire de l’agenda et de la fiche publique.</p>
+        <div className="mt-6 grid gap-2">
+          <button
+            type="button"
+            disabled={pending}
+            className="h-12 w-full rounded-full bg-[#F4F5F7] text-sm font-extrabold text-[#07080B] disabled:opacity-50"
+            onClick={() => {
+              setPending(true);
+              void closeOpenAgendaSlot(slot.id).then((result) => {
+                setPending(false);
+                if (!result.ok) {
+                  toast.error(result.error ?? "Impossible de fermer ce créneau.");
+                  return;
+                }
+                onClosed();
+              });
+            }}
+          >
+            {pending ? "Fermeture…" : "Fermer ce créneau"}
+          </button>
+          <button type="button" className="h-12 w-full rounded-full bg-[#1E2130] text-sm font-extrabold text-[#F4F5F7]" onClick={onClose}>
+            Annuler
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

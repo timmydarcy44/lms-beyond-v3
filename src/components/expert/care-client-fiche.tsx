@@ -100,11 +100,16 @@ function initialsOf(name: string) {
 
 function dayParts(iso: string) {
   const date = new Date(iso);
+  const tz = { timeZone: "Europe/Paris" };
+  const long = date.toLocaleDateString("fr-FR", { ...tz, weekday: "long", day: "numeric", month: "long", year: "numeric" });
   return {
-    dow: date.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "").toUpperCase(),
-    num: date.getDate(),
-    time: date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
-    short: date.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }),
+    dow: date.toLocaleDateString("fr-FR", { ...tz, weekday: "short" }).replace(".", "").toLocaleUpperCase("fr-FR"),
+    num: date.toLocaleDateString("fr-FR", { ...tz, day: "numeric" }),
+    month: date.toLocaleDateString("fr-FR", { ...tz, month: "short" }).replace(".", "").toLocaleUpperCase("fr-FR"),
+    time: date.toLocaleTimeString("fr-FR", { ...tz, hour: "2-digit", minute: "2-digit" }),
+    short: date.toLocaleDateString("fr-FR", { ...tz, day: "2-digit", month: "2-digit" }),
+    dayMonth: date.toLocaleDateString("fr-FR", { ...tz, day: "numeric", month: "long" }),
+    long: long.charAt(0).toUpperCase() + long.slice(1),
   };
 }
 
@@ -643,7 +648,7 @@ function Overview({
               {client.next_appointment_at ? (
                 <li>
                   <span className="block text-xs text-[#A79AA3]">Prochain RDV</span>
-                  <span className="font-semibold">{dayParts(client.next_appointment_at).short} · {dayParts(client.next_appointment_at).time}</span>
+                  <span className="font-semibold">{dayParts(client.next_appointment_at).dayMonth} · {dayParts(client.next_appointment_at).time}</span>
                 </li>
               ) : null}
               {(client.appointments_done ?? 0) > 0 || (client.appointments_upcoming ?? 0) > 0 ? (
@@ -731,13 +736,15 @@ function NextSession({ session }: { session: ClientFicheSession }) {
   const canJoin = session.format === "visio" && Date.now() >= start - 15 * 60 * 1000 && Date.now() <= end;
   return (
     <section className="flex flex-wrap items-center gap-4 rounded-[26px] bg-gradient-to-r from-[#E9B8C2] to-[#D99AA8] p-5 text-[#2A1D24]">
-      <div className="flex h-16 w-16 flex-col items-center justify-center rounded-[18px] bg-[#2A1D24]/10 text-center">
+      <div className="flex h-[4.75rem] w-[4.75rem] flex-col items-center justify-center rounded-[18px] bg-[#2A1D24]/10 text-center">
         <span className="text-[10px] font-extrabold tracking-wider">{parts.dow}</span>
-        <span className="text-xl font-extrabold">{parts.num}</span>
+        <span className="text-xl font-extrabold leading-none">{parts.num}</span>
+        <span className="text-[10px] font-extrabold tracking-wider">{parts.month}</span>
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-[11px] font-extrabold uppercase tracking-[0.16em]">Prochaine séance</p>
-        <p className="mt-1 text-lg font-extrabold">{parts.time} · {session.durationMin} min · {session.format === "visio" ? "Visio" : "Cabinet"}</p>
+        <p className="mt-1 text-lg font-extrabold">{parts.long}</p>
+        <p className="text-sm font-extrabold">{parts.time} · {session.durationMin} min · {session.format === "visio" ? "Visio" : "Cabinet"}</p>
         <p className="text-sm opacity-80">{session.prestation || "Séance"}</p>
       </div>
       {session.format === "visio" ? (

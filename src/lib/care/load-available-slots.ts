@@ -1,9 +1,16 @@
 import {
   buildAvailableSlots,
+  dropRuleSlotsFromOccupiedWindows,
+  expandRuleWindows,
+  mergeAgendaAlignedPublicSlots,
+  parisCivilDate,
+  subtractOccupiedIntervals,
   type CareRuleFormat,
   type CareSessionFormat,
 } from "@/lib/care/available-slots";
 import { ensureDefaultCareService } from "@/lib/care/ensure-profile";
+import { fetchAllExpertSlotRows } from "@/lib/expert/expert-slots-query";
+import { slotKindFromRule, slotStatusFromRule } from "@/lib/expert/space-model";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 function asTime(value: unknown) {
@@ -23,7 +30,7 @@ export async function loadAvailableCareSlots(input: {
 }) {
   const db = getServiceRoleClient();
   if (!db) return [];
-  const [services, rules, exceptions, bookings] = await Promise.all([
+  const [services, rules, exceptions, bookings, occupiedSlots] = await Promise.all([
     db.from("care_services").select("id, duration_min, formats, active").eq("expert_id", input.expertId).eq("active", true),
     db.from("care_availability_rules").select("weekday, start_time, end_time, format").eq("expert_id", input.expertId),
     db.from("care_availability_exceptions").select("date, is_closed, start_time, end_time").eq("expert_id", input.expertId),
@@ -33,6 +40,12 @@ export async function loadAvailableCareSlots(input: {
       .eq("expert_id", input.expertId)
       .eq("status", "confirmed")
       .gte("ends_at", input.from.toISOString()),
+    fetchAllExpertSlotRows(
+      db,
+      [input.expertId],
+      "id,starts_at,ends_at,format,booking_id,parent_slot_id,recurrence_rule",
+      { fromIso: input.from.toISOString(), toIso: input.to.toISOString() },
+    ),
   ]);
   let catalog = services.data ?? [];
   if (!catalog.length) {
@@ -50,55 +63,82 @@ export async function loadAvailableCareSlots(input: {
   const formats = (Array.isArray(service?.formats) ? service.formats : ["visio", "cabinet"]).filter(
     (item): item is CareSessionFormat => item === "cabinet" || item === "visio",
   );
-  const fromRules = buildAvailableSlots({
-    rules: (rules.data ?? []).map((row) => ({
-      weekday: Number(row.weekday),
-      startTime: asTime(row.start_time),
-      endTime: asTime(row.end_time),
-      format: asFormat(row.format),
-    })),
-    exceptions: (exceptions.data ?? []).map((row) => ({
-      date: String(row.date ?? "").slice(0, 10),
-      isClosed: row.is_closed === true,
-      startTime: row.start_time ? asTime(row.start_time) : null,
-      endTime: row.end_time ? asTime(row.end_time) : null,
-    })),
-    bookings: (bookings.data ?? []).map((row) => ({
+  const slotRows = occupiedSlots.filter((row) => {
+    const startsAt = new Date(String(row.starts_at));
+    const endsAt = new Date(String(row.ends_at));
+    return startsAt < input.to && endsAt > input.from;
+  });
+  const blocked = [
+    ...(bookings.data ?? []).map((row) => ({
       startsAt: new Date(String(row.starts_at)),
       endsAt: new Date(String(row.ends_at)),
     })),
-    serviceFormats: formats.length ? formats : ["visio"],
-    durationMin,
-    from: input.from,
-    to: input.to,
-    now: new Date(),
-  });
-  const sessionQuery = await db
-    .from("expert_slots")
-    .select("starts_at, ends_at, format, booking_id, parent_slot_id")
-    .eq("expert_id", input.expertId)
-    .not("parent_slot_id", "is", null)
-    .is("booking_id", null)
-    .gte("starts_at", input.from.toISOString())
-    .lt("starts_at", input.to.toISOString());
-  const sessionRows = sessionQuery.error ? [] : sessionQuery.data ?? [];
-  const booked = (bookings.data ?? []).map((row) => ({
-    startsAt: new Date(String(row.starts_at)),
-    endsAt: new Date(String(row.ends_at)),
+    ...slotRows
+      .filter((row) => {
+        const status = slotStatusFromRule(row.recurrence_rule);
+        if (status?.startsWith("annule")) return false;
+        if (row.booking_id) return true;
+        const kind = slotKindFromRule(row.recurrence_rule);
+        return kind === "rendez_vous" || kind === "formation" || kind === "indisponible";
+      })
+      .map((row) => ({
+        startsAt: new Date(String(row.starts_at)),
+        endsAt: new Date(String(row.ends_at)),
+      })),
+  ];
+  const agendaOwnedDays = [
+    ...new Set(
+      slotRows
+        .filter((row) => !String(slotStatusFromRule(row.recurrence_rule) ?? "").startsWith("annule"))
+        .map((row) => parisCivilDate(new Date(String(row.starts_at)))),
+    ),
+  ];
+  const mappedRules = (rules.data ?? []).map((row) => ({
+    weekday: Number(row.weekday),
+    startTime: asTime(row.start_time),
+    endTime: asTime(row.end_time),
+    format: asFormat(row.format),
   }));
-  const fromSessions = sessionRows.flatMap((row) => {
-    const startsAt = new Date(String(row.starts_at));
-    const endsAt = new Date(String(row.ends_at));
-    if (!(startsAt < input.to && endsAt > input.from)) return [];
-    if (booked.some((item) => startsAt < item.endsAt && endsAt > item.startsAt)) return [];
-    const rowFormat = String(row.format);
-    const wanted: CareSessionFormat[] =
-      rowFormat === "both" ? ["visio", "cabinet"] : [rowFormat === "presentiel" || rowFormat === "cabinet" ? "cabinet" : "visio"];
-    return wanted
-      .filter((item) => formats.includes(item) || !formats.length)
-      .map((format) => ({ startsAt, endsAt, format }));
+  const fromRules = dropRuleSlotsFromOccupiedWindows(
+    buildAvailableSlots({
+      rules: mappedRules,
+      exceptions: (exceptions.data ?? []).map((row) => ({
+        date: String(row.date ?? "").slice(0, 10),
+        isClosed: row.is_closed === true,
+        startTime: row.start_time ? asTime(row.start_time) : null,
+        endTime: row.end_time ? asTime(row.end_time) : null,
+      })),
+      bookings: blocked,
+      serviceFormats: formats.length ? formats : ["visio"],
+      durationMin,
+      from: input.from,
+      to: input.to,
+      now: new Date(),
+    }),
+    expandRuleWindows(mappedRules, input.from, input.to),
+    blocked,
+  );
+  const childParents = new Set(slotRows.map((row) => row.parent_slot_id).filter(Boolean).map(String));
+  const sessionRows = slotRows.filter((row) => {
+    if (row.booking_id) return false;
+    const status = slotStatusFromRule(row.recurrence_rule);
+    if (status?.startsWith("annule")) return false;
+    if (slotKindFromRule(row.recurrence_rule) !== "disponible") return false;
+    if (row.parent_slot_id) return true;
+    return !childParents.has(String(row.id));
   });
-  const sessionKeys = new Set(fromSessions.map((slot) => `${slot.startsAt.toISOString()}|${slot.format}`));
-  const merged = [...fromSessions, ...fromRules.filter((slot) => !sessionKeys.has(`${slot.startsAt.toISOString()}|${slot.format}`))];
-  return merged.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime() || a.format.localeCompare(b.format));
+  const fromSessions = subtractOccupiedIntervals(
+    sessionRows.flatMap((row) => {
+      const startsAt = new Date(String(row.starts_at));
+      const endsAt = new Date(String(row.ends_at));
+      const rowFormat = String(row.format ?? "");
+      const wanted: CareSessionFormat[] =
+        rowFormat === "both" ? ["visio", "cabinet"] : [rowFormat === "presentiel" || rowFormat === "cabinet" ? "cabinet" : "visio"];
+      return wanted
+        .filter((item) => formats.includes(item) || !formats.length)
+        .map((format) => ({ startsAt, endsAt, format }));
+    }),
+    blocked,
+  );
+  return mergeAgendaAlignedPublicSlots({ fromSessions, fromRules, agendaOwnedDays });
 }

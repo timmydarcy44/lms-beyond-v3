@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildAvailableSlots, parisWallToUtc } from "../available-slots";
+import {
+  buildAvailableSlots,
+  dropRuleSlotsFromOccupiedWindows,
+  mergeAgendaAlignedPublicSlots,
+  parisWallToUtc,
+  subtractOccupiedIntervals,
+} from "../available-slots";
 
 describe("parisWallToUtc", () => {
   it("maps a winter morning in Paris to UTC+1", () => {
@@ -74,5 +80,65 @@ describe("buildAvailableSlots", () => {
     });
     expect(slots).toHaveLength(1);
     expect(slots[0]?.startsAt.toISOString()).toBe(parisWallToUtc(monday, "14:00").toISOString());
+  });
+
+  it("hides every hourly slice when the weekly window overlaps a cabinet appointment", () => {
+    const mondayWindow = { start: parisWallToUtc(monday, "09:00"), end: parisWallToUtc(monday, "12:00") };
+    const slices = [
+      { startsAt: parisWallToUtc(monday, "09:00"), endsAt: parisWallToUtc(monday, "10:00") },
+      { startsAt: parisWallToUtc(monday, "10:00"), endsAt: parisWallToUtc(monday, "11:00") },
+      { startsAt: parisWallToUtc(monday, "11:00"), endsAt: parisWallToUtc(monday, "12:00") },
+    ];
+    const kept = dropRuleSlotsFromOccupiedWindows(slices, [mondayWindow], [
+      { startsAt: parisWallToUtc(monday, "10:45"), endsAt: parisWallToUtc(monday, "11:25") },
+    ]);
+    expect(kept).toEqual([]);
+  });
+
+  it("hides a 10:00 public slot that overlaps a 10:45 cabinet appointment", () => {
+    const open = [
+      { startsAt: parisWallToUtc(monday, "09:00"), endsAt: parisWallToUtc(monday, "10:00") },
+      { startsAt: parisWallToUtc(monday, "10:00"), endsAt: parisWallToUtc(monday, "11:00") },
+      { startsAt: parisWallToUtc(monday, "11:00"), endsAt: parisWallToUtc(monday, "12:00") },
+    ];
+    const kept = subtractOccupiedIntervals(open, [
+      { startsAt: parisWallToUtc(monday, "10:45"), endsAt: parisWallToUtc(monday, "11:25") },
+    ]);
+    expect(kept.map((slot) => slot.startsAt.toISOString())).toEqual([
+      parisWallToUtc(monday, "09:00").toISOString(),
+    ]);
+  });
+
+  it("does not offer weekly hours on a day already in the praticien agenda", () => {
+    const mondaySlot = {
+      startsAt: parisWallToUtc(monday, "09:00"),
+      endsAt: parisWallToUtc(monday, "09:50"),
+      format: "visio" as const,
+    };
+    const tuesday = "2026-11-03";
+    const fromRules = [
+      mondaySlot,
+      {
+        startsAt: parisWallToUtc(tuesday, "09:00"),
+        endsAt: parisWallToUtc(tuesday, "10:00"),
+        format: "visio" as const,
+      },
+    ];
+    const fromSessions = [
+      {
+        startsAt: parisWallToUtc(monday, "09:00"),
+        endsAt: parisWallToUtc(monday, "09:50"),
+        format: "visio" as const,
+      },
+    ];
+    const merged = mergeAgendaAlignedPublicSlots({
+      fromSessions,
+      fromRules,
+      agendaOwnedDays: ["2026-11-02"],
+    });
+    expect(merged.map((slot) => slot.startsAt.toISOString())).toEqual([
+      parisWallToUtc(monday, "09:00").toISOString(),
+      parisWallToUtc(tuesday, "09:00").toISOString(),
+    ]);
   });
 });

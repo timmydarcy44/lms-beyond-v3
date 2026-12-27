@@ -314,7 +314,7 @@ export function PraticienCareHome({ data }: { data: PraticienHomeData }) {
             <div className="mt-4 space-y-4">
               {groups.map((group) => (
                 <div key={group.label}>
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#A79AA3]">{group.label}</p>
+                  <p className="text-[11px] font-extrabold tracking-[0.04em] text-[#A79AA3]">{group.label}</p>
                   <ul className="mt-2 space-y-2">
                     {group.items.map((item) => {
                       const live = isLiveOrSoon(item.startsAt, item.endsAt, now);

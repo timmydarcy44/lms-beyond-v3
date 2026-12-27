@@ -33,6 +33,10 @@ function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
+export function parisCivilDate(date: Date) {
+  return parisParts(date).date;
+}
+
 function parisParts(date: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: PARIS,
@@ -95,6 +99,57 @@ function eachParisDate(from: Date, to: Date) {
 
 function overlaps(aStart: Date, aEnd: Date, bStart: Date, bEnd: Date) {
   return aStart < bEnd && aEnd > bStart;
+}
+
+export function subtractOccupiedIntervals<T extends { startsAt: Date; endsAt: Date }>(
+  slots: T[],
+  occupied: Array<{ startsAt: Date; endsAt: Date }>,
+) {
+  return slots.filter((slot) => !occupied.some((item) => overlaps(slot.startsAt, slot.endsAt, item.startsAt, item.endsAt)));
+}
+
+/** Drop hourly rule slices when the whole availability window overlaps a rendez-vous (same as the praticien agenda). */
+export function dropRuleSlotsFromOccupiedWindows<T extends { startsAt: Date; endsAt: Date }>(
+  slots: T[],
+  windows: Array<{ start: Date; end: Date }>,
+  occupied: Array<{ startsAt: Date; endsAt: Date }>,
+) {
+  const blocked = windows.filter((win) => occupied.some((item) => overlaps(win.start, win.end, item.startsAt, item.endsAt)));
+  if (!blocked.length) return slots;
+  return slots.filter((slot) => !blocked.some((win) => slot.startsAt >= win.start && slot.endsAt <= win.end));
+}
+
+export function expandRuleWindows(rules: CareAvailabilityRule[], from: Date, to: Date) {
+  const windows: Array<{ start: Date; end: Date; format: CareSessionFormat }> = [];
+  for (const dateYmd of eachParisDate(from, to)) {
+    const weekday = weekdayFromYmd(dateYmd);
+    for (const rule of rules.filter((item) => item.weekday === weekday)) {
+      const start = parisWallToUtc(dateYmd, rule.startTime);
+      const end = parisWallToUtc(dateYmd, rule.endTime);
+      if (end <= start) continue;
+      for (const format of expandFormats(rule.format, ["cabinet", "visio"])) {
+        windows.push({ start, end, format });
+      }
+    }
+  }
+  return windows;
+}
+
+/** Jours déjà tenus par l’agenda praticien : on n’y ajoute pas les horaires hebdomadaires. */
+export function mergeAgendaAlignedPublicSlots(input: {
+  fromSessions: CareFreeSlot[];
+  fromRules: CareFreeSlot[];
+  agendaOwnedDays: string[];
+}) {
+  const owned = new Set(input.agendaOwnedDays);
+  const sessionKeys = new Set(input.fromSessions.map((slot) => `${slot.startsAt.toISOString()}|${slot.format}`));
+  const fromRules = input.fromRules.filter((slot) => {
+    if (owned.has(parisCivilDate(slot.startsAt))) return false;
+    return !sessionKeys.has(`${slot.startsAt.toISOString()}|${slot.format}`);
+  });
+  return [...input.fromSessions, ...fromRules].sort(
+    (a, b) => a.startsAt.getTime() - b.startsAt.getTime() || a.format.localeCompare(b.format),
+  );
 }
 
 function expandFormats(ruleFormat: CareRuleFormat, serviceFormats: CareSessionFormat[]) {

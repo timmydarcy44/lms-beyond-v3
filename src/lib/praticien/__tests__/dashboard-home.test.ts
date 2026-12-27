@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  agendaDayChip,
   caDeltaPercent,
   caTotals,
   greetingWord,
+  groupAppointmentLabel,
   invoiceHtCents,
   periodRange,
   rollingMonthBars,
@@ -51,6 +53,19 @@ describe("praticien dashboard CA", () => {
     expect(bars.at(-1)?.current).toBe(true);
     expect(bars.at(-1)?.cents).toBe(20000);
     expect(bars.slice(0, 6).every((bar) => bar.cents === 0)).toBe(true);
+  });
+
+  it("shows the month on an agenda day chip", () => {
+    const chip = agendaDayChip("2026-12-28T09:45:00.000Z");
+    expect(chip.dow).toBe("LUN");
+    expect(chip.day).toBe(28);
+    expect(chip.month).toBe("DÉC");
+  });
+
+  it("names the month on a grouped appointment day", () => {
+    expect(groupAppointmentLabel("2026-12-30T09:45:00.000Z", new Date("2026-12-27T12:00:00.000Z"))).toBe(
+      "Mercredi 30 décembre 2026",
+    );
   });
 
   it("places a Jessica cabinet invoice in the Paris month of invoice_date", () => {

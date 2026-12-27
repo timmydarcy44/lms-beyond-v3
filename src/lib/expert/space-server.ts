@@ -26,6 +26,8 @@ import {
   slotClientIdFromRule,
   slotClientNameFromRule,
   slotKindFromRule,
+  slotMotifFromRule,
+  slotStatusFromRule,
   type NoticeHours,
   type SlotFormat,
 } from "@/lib/expert/space-model";
@@ -608,7 +610,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
           kind: slot.booking_id ? "rendez_vous" : slotKindFromRule(slot.recurrence_rule),
           location: String(slot.location ?? ""),
           missionId: slot.mission_id ? String(slot.mission_id) : slot.booking_id ? String(slot.booking_id) : null,
-          title: mission?.title ?? null,
+          title: mission?.title ?? slotMotifFromRule(slot.recurrence_rule),
           client: mission?.client ?? care?.label ?? storedName,
           clientId,
           clientFirstName: care?.firstName || null,
@@ -618,6 +620,8 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
           bookingId: slot.booking_id ? String(slot.booking_id) : null,
           sessionDurationMin: Number(slot.session_duration_min) || undefined,
           bufferMin: Number(slot.buffer_min) || undefined,
+          serviceName: slotMotifFromRule(slot.recurrence_rule),
+          importStatus: slotStatusFromRule(slot.recurrence_rule),
         };
       });
   const careSlots = await loadCareAgendaSlots(expertId, [session.id, expertId]);
@@ -626,7 +630,9 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
     ...careSlots,
     ...mandated.slots,
     ...sessionSlots,
-    ...legacySlots.filter((slot) => slot.kind === "formation" || Boolean(slot.missionId)),
+    ...legacySlots.filter(
+      (slot) => slot.kind === "formation" || Boolean(slot.missionId) || slot.kind === "rendez_vous",
+    ),
   ]);
 
   const reviewQuery = await supabase.from("expert_reviews").select("id,client_name,rating,body,mission_label,created_at").eq("expert_id", session.id).order("created_at", { ascending: false }).limit(3);

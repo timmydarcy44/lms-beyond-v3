@@ -479,7 +479,7 @@ export function ImportModal({ onClose, onSaved }: { onClose: () => void; onSaved
     URL.revokeObjectURL(url);
   };
   return (
-    <Shell title="Importer des clients" subtitle="Modèle Byound ou export cabinet (Nom, Prénom, Email, Téléphone…)." onClose={onClose}>
+    <Shell title="Importer des clients" subtitle="Export patients ou agenda cabinet (CSV), ou modèle Byound." onClose={onClose}>
       <button type="button" onClick={download} className="h-11 rounded-full bg-[#1B171D] px-5 text-sm font-extrabold text-[#F4EEF1]">
         Télécharger le modèle
       </button>
@@ -497,17 +497,26 @@ export function ImportModal({ onClose, onSaved }: { onClose: () => void; onSaved
             try {
               const res = await fetch("/api/expert/care/clients/import", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ csv: await file.text() }),
+                headers: { "Content-Type": "text/csv; charset=utf-8" },
+                body: await file.text(),
               });
               const json = await res.json();
               if (!res.ok) throw new Error(json.error ?? "Import impossible");
               const imported = Number(json.imported ?? 0);
+              const agenda = json.kind === "agenda";
               if (imported > 0) {
-                onSaved(imported > 1 ? `${imported} clients importés` : "Client importé");
+                onSaved(
+                  agenda
+                    ? imported > 1
+                      ? `${imported} rendez-vous importés`
+                      : "Rendez-vous importé"
+                    : imported > 1
+                      ? `${imported} clients importés`
+                      : "Client importé",
+                );
                 router.refresh();
               } else {
-                toast.error("Aucun client importé.");
+                toast.error(agenda ? "Aucun rendez-vous importé." : "Aucun client importé.");
               }
             } catch (error) {
               toast.error(error instanceof Error ? error.message : "Import impossible");

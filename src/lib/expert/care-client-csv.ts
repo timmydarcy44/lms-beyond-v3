@@ -1,5 +1,6 @@
 import { parseFollowUp, type CareFollowUp } from "@/lib/expert/care-client-fields";
 import type { ClientKind } from "@/lib/care/client-fiche-model";
+import { headerKey, parseCsvRecords } from "@/lib/expert/csv-parse";
 
 export const CARE_CLIENT_CSV_TEMPLATE =
   "prenom,nom,email,telephone,adresse,code_postal,ville,suivi,prenom_enfant,nom_enfant,prenom_second_enfant,nom_second_enfant,notes\n";
@@ -109,15 +110,7 @@ export type CareClientCsvRow = {
 
 export type CareClientCsvSkip = { line: number; email: string; reason: string };
 
-export function headerKey(value: string) {
-  return value
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-}
+export { headerKey };
 
 function followUpFromCsv(value: string): CareFollowUp {
   const key = headerKey(value);
@@ -125,35 +118,6 @@ function followUpFromCsv(value: string): CareFollowUp {
   if (key === "two_children" || key.includes("deux_enfant")) return "two_children";
   if (key === "one_child" || key === "enfant" || key.includes("un_enfant")) return "one_child";
   return parseFollowUp(value);
-}
-
-function splitCsvLine(line: string, delimiter: string) {
-  const cells: string[] = [];
-  let current = "";
-  let quoted = false;
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
-    if (quoted) {
-      if (char === '"') {
-        if (line[index + 1] === '"') {
-          current += '"';
-          index += 1;
-        } else quoted = false;
-      } else current += char;
-    } else if (char === '"') quoted = true;
-    else if (char === delimiter) {
-      cells.push(current.trim());
-      current = "";
-    } else current += char;
-  }
-  cells.push(current.trim());
-  return cells;
-}
-
-function delimiterOf(headerLine: string) {
-  const semicolons = (headerLine.match(/;/g) ?? []).length;
-  const commas = (headerLine.match(/,/g) ?? []).length;
-  return semicolons > commas ? ";" : ",";
 }
 
 export function normalizeImportedPhone(value: string) {
@@ -231,11 +195,9 @@ export function csvIdentityKey(row: Pick<CareClientCsvRow, "external_ref" | "fir
 const MAX_ROWS = 2000;
 
 export function parseCareClientCsv(csv: string): { rows: CareClientCsvRow[]; skipped: CareClientCsvSkip[]; error: string | null } {
-  const text = csv.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
-  if (!text) return { rows: [], skipped: [], error: "Le fichier est vide." };
-  const lines = text.split("\n").filter((line) => line.trim());
-  const delimiter = delimiterOf(lines[0] ?? "");
-  const rawHeaders = splitCsvLine(lines[0] ?? "", delimiter);
+  const records = parseCsvRecords(csv);
+  if (!records.length) return { rows: [], skipped: [], error: "Le fichier est vide." };
+  const rawHeaders = records[0] ?? [];
   const headers = rawHeaders.map((cell) => HEADER_FIELDS[headerKey(cell)] ?? "");
   if (!headers.includes("first_name") || !headers.includes("last_name")) {
     return { rows: [], skipped: [], error: "La première ligne doit nommer les colonnes, avec au moins nom et prénom." };
@@ -243,9 +205,9 @@ export function parseCareClientCsv(csv: string): { rows: CareClientCsvRow[]; ski
   const rows: CareClientCsvRow[] = [];
   const skipped: CareClientCsvSkip[] = [];
   const seen = new Set<string>();
-  const limit = Math.min(lines.length - 1, MAX_ROWS);
-  for (let index = 1; index <= limit; index += 1) {
-    const cells = splitCsvLine(lines[index], delimiter);
+  const body = records.slice(1, MAX_ROWS + 1);
+  for (let index = 0; index < body.length; index += 1) {
+    const cells = body[index] ?? [];
     const record: Record<string, string> = {};
     headers.forEach((field, cellIndex) => {
       if (!field) return;
@@ -258,7 +220,7 @@ export function parseCareClientCsv(csv: string): { rows: CareClientCsvRow[]; ski
     const age = ageFromBirthDate(birthDay);
     const followUp = followUpFromCsv(record.follow_up ?? "");
     const row: CareClientCsvRow = {
-      line: index + 1,
+      line: index + 2,
       first_name: (record.first_name ?? "").trim(),
       last_name: (record.last_name ?? "").trim(),
       email,
@@ -314,7 +276,7 @@ export function parseCareClientCsv(csv: string): { rows: CareClientCsvRow[]; ski
     seen.add(key);
     rows.push(row);
   }
-  if (lines.length - 1 > MAX_ROWS) {
+  if (records.length - 1 > MAX_ROWS) {
     skipped.push({ line: MAX_ROWS + 2, email: "", reason: `Seules les ${MAX_ROWS} premières lignes sont lues.` });
   }
   return { rows, skipped, error: null };

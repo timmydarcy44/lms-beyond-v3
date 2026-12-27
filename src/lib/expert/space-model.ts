@@ -52,6 +52,7 @@ export type ExpertSlot = {
   clientPhone?: string | null;
   serviceName?: string | null;
   reason?: string | null;
+  importStatus?: string | null;
   notes?: string | null;
   practitionerSlug?: string | null;
   parentSlotId?: string | null;
@@ -83,15 +84,44 @@ export function slotClientNameFromRule(rule: unknown): string | null {
   }
 }
 
-export function encodeSlotRule(kind: SlotKind, weekly: boolean, clientId?: string | null, clientName?: string | null) {
+export function encodeSlotRule(
+  kind: SlotKind,
+  weekly: boolean,
+  clientId?: string | null,
+  clientName?: string | null,
+  extra?: { importId?: string | null; status?: string | null; motif?: string | null },
+) {
   return [
     kind,
     clientId ? `CLIENT:${clientId}` : null,
     clientName ? `NAME:${encodeURIComponent(clientName)}` : null,
     weekly ? "WEEKLY" : null,
+    extra?.importId ? `IMPORT:${extra.importId}` : null,
+    extra?.status ? `STATUS:${extra.status}` : null,
+    extra?.motif ? `MOTIF:${encodeURIComponent(extra.motif)}` : null,
   ]
     .filter(Boolean)
     .join("|");
+}
+
+export function slotImportIdFromRule(rule: unknown): string | null {
+  const match = String(rule ?? "").match(/IMPORT:([^|]+)/);
+  return match?.[1] ?? null;
+}
+
+export function slotStatusFromRule(rule: unknown): string | null {
+  const match = String(rule ?? "").match(/STATUS:([^|]+)/);
+  return match?.[1] ?? null;
+}
+
+export function slotMotifFromRule(rule: unknown): string | null {
+  const match = String(rule ?? "").match(/MOTIF:([^|]+)/);
+  if (!match?.[1]) return null;
+  try {
+    return decodeURIComponent(match[1]).trim() || null;
+  } catch {
+    return match[1].trim() || null;
+  }
 }
 
 export type ExpertDocumentItem = {

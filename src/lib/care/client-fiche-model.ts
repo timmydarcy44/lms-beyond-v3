@@ -31,7 +31,7 @@ export type ClientFicheSession = {
   prestation: string | null;
   reason: string | null;
   visioUrl: string | null;
-  status: "planifiee" | "realisee" | "absent";
+  status: "planifiee" | "realisee" | "absent" | "annulee";
   report: string;
   noShow: boolean;
 };

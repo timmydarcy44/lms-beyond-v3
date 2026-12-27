@@ -39,7 +39,7 @@ export function enrichAppointmentLabels(slots: ExpertSlot[]): ExpertSlot[] {
   const rdvIndexes = new Map<string, number>();
   const ordered = slots
     .map((slot, index) => ({ slot, index }))
-    .filter((item) => item.slot.kind === "rendez_vous")
+    .filter((item) => item.slot.kind === "rendez_vous" && !String(item.slot.importStatus ?? "").startsWith("annule"))
     .sort((a, b) => new Date(a.slot.startsAt).getTime() - new Date(b.slot.startsAt).getTime());
 
   const reasons = new Map<string, string>();

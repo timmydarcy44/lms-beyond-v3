@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptCareClientNotes } from "@/lib/care/client-notes-crypto";
 import { appointmentReason } from "@/lib/care/appointment-label";
 import { parseClientKind, type ClientFicheHistory, type ClientFicheSession } from "@/lib/care/client-fiche-model";
-import { slotClientIdFromRule } from "@/lib/expert/space-model";
+import { slotClientIdFromRule, slotMotifFromRule, slotStatusFromRule } from "@/lib/expert/space-model";
 import { careTestTitle } from "@/lib/expert/care-result-view";
 
 const SELECT_FULL =
@@ -90,7 +90,7 @@ export async function loadClientFiche(db: SupabaseClient, expertId: string, clie
       ...session,
       report: found?.report ?? "",
       noShow,
-      status: noShow ? "absent" : session.status,
+      status: session.status === "annulee" ? "annulee" : noShow ? "absent" : session.status,
     };
   };
 
@@ -101,6 +101,9 @@ export async function loadClientFiche(db: SupabaseClient, expertId: string, clie
       const endsAt = String(slot.ends_at);
       const past = new Date(endsAt).getTime() < Date.now();
       const sourceId = String(slot.booking_id ?? slot.id);
+      const importStatus = slotStatusFromRule(slot.recurrence_rule);
+      const cancelled = importStatus?.startsWith("annule") === true;
+      const absent = importStatus === "absent";
       return attachReport({
         id: String(slot.id),
         sourceId,
@@ -109,9 +112,9 @@ export async function loadClientFiche(db: SupabaseClient, expertId: string, clie
         durationMin: durationMin(startsAt, endsAt),
         format: asFormat(slot.format),
         location: String(slot.location ?? ""),
-        prestation: null,
+        prestation: slotMotifFromRule(slot.recurrence_rule),
         visioUrl: null,
-        status: past ? "realisee" : "planifiee",
+        status: cancelled ? "annulee" : absent ? "absent" : past ? "realisee" : "planifiee",
       });
     });
 

@@ -143,21 +143,32 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
     try {
       const res = await fetch("/api/expert/care/clients/import", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ csv: await file.text() }),
+        headers: { "Content-Type": "text/csv; charset=utf-8" },
+        body: await file.text(),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Import impossible");
       const imported = Number(json.imported ?? 0);
       const skipped = Array.isArray(json.skipped) ? json.skipped : [];
+      const agenda = json.kind === "agenda";
       if (imported > 0) {
         setSuccess({
-          title: imported > 1 ? `${imported} clients importés` : "Client importé",
-          subtitle: skipped.length ? `${skipped.length} ligne${skipped.length > 1 ? "s" : ""} ignorée${skipped.length > 1 ? "s" : ""}.` : "Les clients sont dans le CRM.",
+          title: agenda
+            ? imported > 1
+              ? `${imported} rendez-vous importés`
+              : "Rendez-vous importé"
+            : imported > 1
+              ? `${imported} clients importés`
+              : "Client importé",
+          subtitle: skipped.length
+            ? `${skipped.length} ligne${skipped.length > 1 ? "s" : ""} ignorée${skipped.length > 1 ? "s" : ""}.`
+            : agenda
+              ? "Les rendez-vous passés et à venir sont dans l’agenda et les fiches."
+              : "Les clients sont dans le CRM.",
         });
       } else {
         const first = skipped[0];
-        toast.error(first ? `Ligne ${first.line} : ${first.reason}` : "Aucun client importé.");
+        toast.error(first ? `Ligne ${first.line} : ${first.reason}` : agenda ? "Aucun rendez-vous importé." : "Aucun client importé.");
       }
       await load();
     } catch (error) {
@@ -348,7 +359,7 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
   };
 
   const titles: Record<typeof mode, { title: string; subtitle: string }> = {
-    crm: { title: "Mes clients", subtitle: "Identité du client, adresse, téléphone, et enfants suivis le cas échéant." },
+    crm: { title: "Mes clients", subtitle: "Identité du client, adresse, téléphone. Import CSV patients ou agenda cabinet." },
     tests: { title: "Byound tests", subtitle: "MAI, soft skills et stress académique — envoi depuis Mes clients, réponses conservées, synthèse générée sur demande." },
     factures: { title: "Facturation", subtitle: "La facture reprend votre séance, les suppléments, et l'identité complète du client." },
   };

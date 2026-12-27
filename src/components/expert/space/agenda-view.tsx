@@ -99,9 +99,10 @@ export function AgendaView({
   const praticien = variant === "praticien";
   const [success, setSuccess] = useState<{ title: string; subtitle?: string } | null>(null);
   const [openedSlot, setOpenedSlot] = useState<ExpertSlot | null>(null);
+  const visibleSlots = slots.filter((slot) => !String(slot.importStatus ?? "").startsWith("annule"));
   const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
   const horizonEnd = addDays(today, 7);
-  const upcoming = slots.filter((slot) => {
+  const upcoming = visibleSlots.filter((slot) => {
     const date = new Date(slot.startsAt);
     return date >= today && date < horizonEnd;
   });
@@ -192,8 +193,14 @@ export function AgendaView({
           <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
             {days.map((day) => {
               const active = isSameDay(day, selected);
-              const occupied = slots.some((slot) => slot.missionId && isSameDay(new Date(slot.startsAt), day));
-              const hasFree = slots.some((slot) => !slot.missionId && isSameDay(new Date(slot.startsAt), day));
+              const occupied = visibleSlots.some(
+                (slot) =>
+                  isSameDay(new Date(slot.startsAt), day) &&
+                  (Boolean(slot.missionId) || slot.kind === "rendez_vous" || slot.kind === "formation"),
+              );
+              const hasFree = visibleSlots.some(
+                (slot) => !slot.missionId && slot.kind !== "rendez_vous" && isSameDay(new Date(slot.startsAt), day),
+              );
               return (
                 <button
                   key={day.toISOString()}
@@ -223,7 +230,7 @@ export function AgendaView({
           <p className="mt-1 text-sm text-[#9096A3]">Sélectionnez une plage horaire de 00h à 00h pour poser un rendez-vous.</p>
           <AgendaGrid
             days={gridDays}
-            slots={slots}
+            slots={visibleSlots}
             onSelect={(range) => openDraft(range)}
             onOpenSlot={(slot) => {
               if (praticien && slot.kind === "rendez_vous") {

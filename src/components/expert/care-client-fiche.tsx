@@ -791,9 +791,9 @@ function SessionsPanel({ sessions, planHref }: { sessions: ClientFicheSession[];
           <li key={session.id} className={`${card} flex items-center justify-between gap-3 p-4`}>
             <span>
               <span className="block font-extrabold">{parts.short} · {parts.time}</span>
-              <span className="text-sm text-[#A79AA3]">{session.durationMin} min · {session.format === "visio" ? "Visio" : "Cabinet"} · {session.reason || session.prestation || "Séance"}{session.noShow ? " · Absent" : ""}</span>
+              <span className="text-sm text-[#A79AA3]">{session.durationMin} min · {session.format === "visio" ? "Visio" : "Cabinet"} · {session.reason || session.prestation || "Séance"}{session.noShow ? " · Absent" : ""}{session.status === "annulee" ? " · Annulé" : ""}</span>
             </span>
-            <span className="text-xs text-[#A79AA3]">{session.status === "realisee" ? "Réalisée" : "Planifiée"}</span>
+            <span className="text-xs text-[#A79AA3]">{session.status === "annulee" ? "Annulée" : session.status === "absent" ? "Absent" : session.status === "realisee" ? "Réalisée" : "Planifiée"}</span>
           </li>
         );
       })}

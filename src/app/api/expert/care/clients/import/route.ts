@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { encryptCareClientNotes } from "@/lib/care/client-notes-crypto";
 import { CARE_SQL_HINT, missingRelation, requireCareExpert } from "@/lib/expert/care-auth";
+import { isAgendaCsv } from "@/lib/expert/care-agenda-csv";
 import { csvIdentityKey, parseCareClientCsv, type CareClientCsvRow, type CareClientCsvSkip } from "@/lib/expert/care-client-csv";
+import { importCareAgendaCsv } from "@/lib/expert/import-agenda-csv";
 
 function asInsert(expertId: string, row: CareClientCsvRow, encryptNotes: boolean) {
   let notes: string | null = row.notes.trim() || null;
@@ -63,11 +65,41 @@ function asBasicInsert(expertId: string, row: CareClientCsvRow, encryptNotes: bo
   };
 }
 
+export const maxDuration = 120;
+
+async function readCsvBody(req: NextRequest) {
+  const contentType = req.headers.get("content-type") ?? "";
+  if (contentType.includes("multipart/form-data")) {
+    const form = await req.formData();
+    const file = form.get("file");
+    if (file && typeof file === "object" && "text" in file) return await (file as File).text();
+    const field = form.get("csv");
+    return typeof field === "string" ? field : "";
+  }
+  if (contentType.includes("text/csv") || contentType.includes("text/plain")) {
+    return await req.text();
+  }
+  const body = (await req.json().catch(() => null)) as { csv?: string } | null;
+  return typeof body?.csv === "string" ? body.csv : "";
+}
+
 export async function POST(req: NextRequest) {
   const gate = await requireCareExpert();
   if (!gate.ok) return gate.response;
-  const body = (await req.json().catch(() => null)) as { csv?: string } | null;
-  const parsed = parseCareClientCsv(typeof body?.csv === "string" ? body.csv : "");
+  const csv = await readCsvBody(req);
+  if (isAgendaCsv(csv)) {
+    const result = await importCareAgendaCsv(gate.db, gate.expertId, csv);
+    if (result.error && result.imported === 0) {
+      return NextResponse.json({ error: result.error, skipped: result.skipped, kind: "agenda" }, { status: 400 });
+    }
+    return NextResponse.json({
+      kind: "agenda",
+      imported: result.imported,
+      skipped: result.skipped,
+      error: result.error,
+    });
+  }
+  const parsed = parseCareClientCsv(csv);
   if (parsed.error) return NextResponse.json({ error: parsed.error }, { status: 400 });
   if (!parsed.rows.length && !parsed.skipped.length) {
     return NextResponse.json({ error: "Aucune ligne à importer." }, { status: 400 });

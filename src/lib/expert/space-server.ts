@@ -123,6 +123,7 @@ export type ExpertProfileModel = {
   siret?: string | null;
   legalAddress?: string | null;
   legalPhone?: string | null;
+  legalEmail?: string | null;
   vatLiable?: boolean | null;
   publicSlug?: string | null;
   experiences: ExpertExperience[];
@@ -458,6 +459,7 @@ function emptySpace(id: string, name: string): ExpertSpaceData {
       siret: null,
       legalAddress: null,
       legalPhone: null,
+      legalEmail: null,
       vatLiable: null,
     },
     certification: {
@@ -499,6 +501,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
         siret: meta?.siret ?? demo.profile.siret ?? null,
         legalAddress: meta?.legal_address ?? demo.profile.legalAddress ?? null,
         legalPhone: meta?.legal_phone ?? demo.profile.legalPhone ?? null,
+        legalEmail: meta?.legal_email ?? demo.profile.legalEmail ?? null,
         vatLiable: meta?.vat_liable ?? demo.profile.vatLiable ?? null,
       },
     };
@@ -665,6 +668,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
       siret: meta?.siret ?? null,
       legalAddress: meta?.legal_address ?? null,
       legalPhone: meta?.legal_phone ?? null,
+      legalEmail: meta?.legal_email ?? null,
       vatLiable: meta?.vat_liable ?? null,
       publicSlug: String(expert.public_slug ?? "").trim() || null,
       experiences,

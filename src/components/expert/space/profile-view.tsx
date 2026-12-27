@@ -35,11 +35,14 @@ export function ProfileView({
   profile,
   careListing = null,
   editHref = "/dashboard/expert/profile?edit=1",
+  variant = "expert",
 }: {
   profile: ExpertProfileModel;
   careListing?: CareListingSettings | null;
   editHref?: string;
+  variant?: "expert" | "praticien";
 }) {
+  const praticien = variant === "praticien";
   const [copied, setCopied] = useState(false);
   const filled = profile.sections.filter((section) => section.filled).length;
   const average = profile.reviews.length
@@ -188,7 +191,7 @@ export function ProfileView({
           </a>
         )}
       </section>
-      {careListing ? (
+      {careListing || praticien ? (
       <>
       <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -210,14 +213,18 @@ export function ProfileView({
             <dd className="font-extrabold">{profile.siret || "—"}</dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="text-[#9096A3]">Adresse de l’entreprise</dt>
+            <dt className="text-[#9096A3]">Adresse postale</dt>
             <dd className="font-extrabold whitespace-pre-line">{profile.legalAddress || "—"}</dd>
           </div>
           <div>
-            <dt className="text-[#9096A3]">Téléphone de l’entreprise</dt>
-            <dd className="font-extrabold">{profile.legalPhone || "—"}</dd>
+            <dt className="text-[#9096A3]">Adresse e-mail</dt>
+            <dd className="font-extrabold">{profile.legalEmail || "—"}</dd>
           </div>
           <div>
+            <dt className="text-[#9096A3]">Numéro de téléphone</dt>
+            <dd className="font-extrabold">{profile.legalPhone || "—"}</dd>
+          </div>
+          <div className="sm:col-span-2">
             <dt className="text-[#9096A3]">TVA</dt>
             <dd className="font-extrabold">
               {profile.vatLiable
@@ -227,12 +234,14 @@ export function ProfileView({
           </div>
         </dl>
       </section>
+      {!praticien ? (
       <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">
         <h2 className="text-base font-extrabold">Missions de formation</h2>
         <p className="mt-2 text-sm leading-relaxed text-[#DADDE4]">
           Distinct du Care : les formations Byound sont facturées au nom de Byound. Vos honoraires de formateur sont versés par Byound.
         </p>
       </section>
+      ) : null}
       </>
       ) : (
       <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">
@@ -247,7 +256,7 @@ export function ProfileView({
         <section className="rounded-[28px] bg-[#12141A] p-5">
           <h2 className="mb-2 text-base font-extrabold">Informations du profil</h2>
           <ul className="divide-y divide-[#1E2130]">
-            {profile.sections.filter((section) => section.id !== "bio").map((section) => (
+            {profile.sections.filter((section) => section.id !== "bio" && (!praticien || section.id !== "tarif")).map((section) => (
               <li key={section.id}>
                 <a href={editSectionHref(section.id)} className="flex min-h-[64px] items-center gap-3 py-3">
                   <span className="w-[150px] shrink-0 text-sm text-[#9096A3]">{section.label}</span>

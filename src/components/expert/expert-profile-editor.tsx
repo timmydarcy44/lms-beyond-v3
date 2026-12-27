@@ -42,7 +42,13 @@ function toggleInList(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
 }
 
-export function ExpertProfileEditor({ careListing = null }: { careListing?: CareListingSettings | null }) {
+export function ExpertProfileEditor({
+  careListing = null,
+  variant = "expert",
+}: {
+  careListing?: CareListingSettings | null;
+  variant?: "expert" | "praticien";
+}) {
   const { expert: ctxExpert } = useExpertAccess();
   const supabase = useSupabase();
 
@@ -68,7 +74,9 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
   const [siret, setSiret] = useState("");
   const [legalAddress, setLegalAddress] = useState("");
   const [legalPhone, setLegalPhone] = useState("");
+  const [legalEmail, setLegalEmail] = useState("");
   const [vatLiable, setVatLiable] = useState(false);
+  const praticien = variant === "praticien";
 
   const [domains, setDomains] = useState<string[]>([]);
   const [primaryDomain, setPrimaryDomain] = useState("");
@@ -136,6 +144,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     setSiret(meta?.siret ?? "");
     setLegalAddress(meta?.legal_address ?? "");
     setLegalPhone(meta?.legal_phone ?? "");
+    setLegalEmail(meta?.legal_email ?? "");
     setVatLiable(meta?.vat_liable === true);
     setDomains(meta?.domains?.length ? meta.domains : ((data.specialties as string[]) ?? ctxExpert.specialties ?? []));
     setPrimaryDomain(meta?.primary_domain ?? meta?.domains?.[0] ?? "");
@@ -183,16 +192,26 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     async function refresh() {
       try {
         const { data: userData } = await supabase.auth.getUser();
-        const userId = userData.user?.id ?? ctxExpert.id;
+        const ids = [...new Set([ctxExpert.id, userData.user?.id].filter(Boolean) as string[])];
+        const email = userData.user?.email ?? "";
 
         let row: Record<string, unknown> | null = null;
-        for (const select of EXPERT_PROFILE_SELECT_TIERS) {
-          const { data, error } = await supabase.from("experts").select(select).eq("id", userId).maybeSingle();
-          if (!error && data) {
-            row = data as Record<string, unknown>;
-            break;
+        lookup: for (const select of EXPERT_PROFILE_SELECT_TIERS) {
+          for (const id of ids) {
+            const { data, error } = await supabase.from("experts").select(select).eq("id", id).maybeSingle();
+            if (!error && data) {
+              row = data as Record<string, unknown>;
+              break lookup;
+            }
+            if (error && !isMissingColumnError(error)) break lookup;
           }
-          if (error && !isMissingColumnError(error)) break;
+          if (!row && email) {
+            const { data, error } = await supabase.from("experts").select(select).ilike("email", email).maybeSingle();
+            if (!error && data) {
+              row = data as Record<string, unknown>;
+              break;
+            }
+          }
         }
 
         if (!cancelled && row) {
@@ -267,6 +286,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
         siret: siret.replace(/\s+/g, "") || null,
         legal_address: legalAddress.trim() || null,
         legal_phone: legalPhone.trim() || null,
+        legal_email: legalEmail.trim() || null,
         vat_liable: vatLiable,
       };
 
@@ -370,6 +390,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     siret,
     legalAddress,
     legalPhone,
+    legalEmail,
     vatLiable,
     careListing,
     carePublished,
@@ -432,6 +453,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
     siret,
     legalAddress,
     legalPhone,
+    legalEmail,
     vatLiable,
     carePublished,
     careTagline,
@@ -691,7 +713,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                 </div>
               </section>
 
-              {careListing ? (
+              {careListing || praticien ? (
               <>
               <section id="entreprise" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <span id="facturation" className="sr-only" />
@@ -720,7 +742,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                     />
                   </label>
                   <label className="text-xs text-white/45">
-                    Téléphone de l&apos;entreprise
+                    Numéro de téléphone
                     <input
                       value={legalPhone}
                       onChange={(e) => setLegalPhone(e.target.value)}
@@ -730,7 +752,17 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                     />
                   </label>
                   <label className="sm:col-span-2 text-xs text-white/45">
-                    Adresse de l&apos;entreprise
+                    Adresse e-mail
+                    <input
+                      value={legalEmail}
+                      onChange={(e) => setLegalEmail(e.target.value)}
+                      placeholder="contact@entreprise.fr"
+                      type="email"
+                      className="mt-1 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm text-white outline-none focus:border-[#7C83FF]/70"
+                    />
+                  </label>
+                  <label className="sm:col-span-2 text-xs text-white/45">
+                    Adresse postale
                     <textarea
                       value={legalAddress}
                       onChange={(e) => setLegalAddress(e.target.value)}
@@ -772,12 +804,14 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                   </fieldset>
                 </div>
               </section>
+              {!praticien ? (
               <section className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Missions de formation</h2>
                 <p className="mt-2 text-sm leading-relaxed text-white/60">
                   Distinct du Care : les formations Byound sont facturées au nom de Byound. Vos honoraires de formateur sont versés par Byound.
                 </p>
               </section>
+              ) : null}
               </>
               ) : (
               <section className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
@@ -789,6 +823,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
               </section>
               )}
 
+              {!praticien ? (
               <section id="tarif" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Tarif journalier</h2>
                 <p className="mt-1 text-xs text-white/45">Montant en euros pour une journée. Il reste privé et n&apos;apparaît pas sur le profil public.</p>
@@ -803,6 +838,7 @@ export function ExpertProfileEditor({ careListing = null }: { careListing?: Care
                   />
                 </label>
               </section>
+              ) : null}
 
               <section id="accroche" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Phrase d’accroche</h2>

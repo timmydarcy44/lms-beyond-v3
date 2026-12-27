@@ -88,8 +88,25 @@ export async function loadOrCreateExpertProfile(
   const first = await selectExpertRow(supabase, userId);
   if (first.data) return first.data;
 
+  const email = (user?.email ?? "").trim();
+  if (email) {
+    const service = getServiceRoleClient() ?? supabase;
+    for (const select of EXPERT_PROFILE_SELECT_TIERS) {
+      const { data, error } = await service.from("experts").select(select).ilike("email", email).maybeSingle();
+      if (!error && data) return data as ExpertAccessRow;
+      if (error && !isMissingColumnError(error)) break;
+    }
+  }
+
   const bootstrapped = await bootstrapExpertRow(userId, user);
-  if (!bootstrapped) return null;
+  if (!bootstrapped) {
+    if (email) {
+      const service = getServiceRoleClient() ?? supabase;
+      const { data } = await service.from("experts").select("id").ilike("email", email).maybeSingle();
+      if (data?.id) return selectExpertRow(service, String(data.id)).then((row) => row.data);
+    }
+    return null;
+  }
 
   const retry = await selectExpertRow(supabase, userId);
   return retry.data ?? bootstrapped;

@@ -2,9 +2,10 @@ import { redirect } from "next/navigation";
 import { ExpertFrame } from "@/components/expert/expert-frame";
 import { JADE_EXPERT } from "@/lib/demo/jade-dashboard-mocks";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
-import { isSuperAdminEmailAllowlisted } from "@/lib/auth/super-admin-email-allowlist";
+import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
 import { getSession } from "@/lib/auth/session";
 import type { ExpertAccessRow } from "@/lib/expert/expert-access";
+import { resolveCareExpertId } from "@/lib/expert/care-auth";
 import { loadOrCreateExpertProfile } from "@/lib/expert/load-expert-profile";
 import { hasActiveCare, loadExpertPoleState } from "@/lib/expert/poles";
 import { getServerClient } from "@/lib/supabase/server";
@@ -45,18 +46,34 @@ export default async function PraticienDashboardLayout({ children }: { children:
       );
     }
 
-    const superAdmin = isSuperAdminEmailAllowlisted(session.email);
     const supabase = await getServerClient();
     if (!supabase) {
-      redirect(superAdmin ? "/super" : "/login?next=/dashboard/praticien");
+      redirect("/login?next=/dashboard/praticien");
     }
 
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    const expert = await loadOrCreateExpertProfile(supabase, session.id, user);
+    const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
+    const expert =
+      (await loadOrCreateExpertProfile(supabase, expertId, user)) ??
+      (expertId !== session.id ? await loadOrCreateExpertProfile(supabase, session.id, user) : null);
     if (!expert) {
-      redirect(superAdmin ? "/super" : "/unauthorized");
+      if (isByoundCarePraticienEmail(session.email)) {
+        return (
+          <ExpertFrame
+            expert={{ ...STUB_EXPERT, first_name: "Jessica", last_name: "Contentin", review_status: "approved", is_active: true }}
+            emailConfirmed
+            pole="care"
+            memberships={CARE_MEMBERSHIPS}
+            managerPoles={[]}
+            variant="praticien"
+          >
+            {children}
+          </ExpertFrame>
+        );
+      }
+      redirect("/unauthorized");
     }
 
     let poles: Awaited<ReturnType<typeof loadExpertPoleState>>;

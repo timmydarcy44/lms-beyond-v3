@@ -24,6 +24,7 @@ export type CareInvoicePdfInput = {
   siret?: string | null;
   legalAddress?: string | null;
   legalPhone?: string | null;
+  legalEmail?: string | null;
   vatLiable?: boolean | null;
 };
 
@@ -107,8 +108,10 @@ export function buildCareInvoiceHtml(input: CareInvoicePdfInput): string {
     siret ? `<div style="font-size:12px;margin-top:4px;">SIRET ${escapeHtml(siret)}</div>` : "",
     input.legalAddress?.trim() ? `<div style="font-size:12px;margin-top:4px;white-space:pre-line;">${escapeHtml(input.legalAddress.trim())}</div>` : "",
     input.legalPhone?.trim() ? `<div style="font-size:12px;margin-top:4px;">Tél. ${escapeHtml(input.legalPhone.trim())}</div>` : "",
+    (input.legalEmail?.trim() || input.expertEmail?.trim())
+      ? `<div style="font-size:12px;margin-top:4px;">${escapeHtml((input.legalEmail || input.expertEmail || "").trim())}</div>`
+      : "",
     input.expertHeadline?.trim() ? `<div style="color:#5C615C;font-size:12px;margin-top:4px;">${escapeHtml(input.expertHeadline.trim())}</div>` : "",
-    input.expertEmail?.trim() ? `<div style="font-size:12px;margin-top:4px;">${escapeHtml(input.expertEmail.trim())}</div>` : "",
   ].join("");
 
   const clientBits = [

@@ -12,7 +12,14 @@ export default async function PraticienProfilPage({
 }) {
   const params = await searchParams;
   const listing = await getCareListingSettings();
-  if (params.edit === "1") return <ExpertProfileEditor careListing={listing} />;
+  if (params.edit === "1") return <ExpertProfileEditor careListing={listing} variant="praticien" />;
   const space = await loadExpertSpace();
-  return <ProfileView profile={space.profile} careListing={listing} editHref="/dashboard/praticien/profil?edit=1" />;
+  return (
+    <ProfileView
+      profile={space.profile}
+      careListing={listing}
+      editHref="/dashboard/praticien/profil?edit=1"
+      variant="praticien"
+    />
+  );
 }

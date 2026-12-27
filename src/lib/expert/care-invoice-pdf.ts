@@ -102,14 +102,18 @@ export function buildCareInvoicePdf(input: CareInvoicePdfInput): jsPDF {
     expertY += 5;
     doc.setFontSize(10);
   }
+  const issuerEmail = input.legalEmail?.trim() || input.expertEmail?.trim();
+  if (issuerEmail) {
+    doc.setFontSize(9);
+    doc.text(issuerEmail, margin, expertY);
+    expertY += 5;
+    doc.setFontSize(10);
+  }
   if (input.expertHeadline?.trim()) {
     doc.setTextColor(...MUTED);
     doc.text(input.expertHeadline.trim(), margin, expertY, { maxWidth: 88 });
     expertY += 5;
     doc.setTextColor(...INK);
-  }
-  if (input.expertEmail?.trim()) {
-    doc.text(input.expertEmail.trim(), margin, expertY);
   }
 
   const clientX = 118;

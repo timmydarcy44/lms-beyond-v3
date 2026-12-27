@@ -20,6 +20,7 @@ import { CARE_DOMAIN_IDS } from "@/lib/care/domains";
 import type { CareListingSettings } from "@/lib/care/listing-settings";
 import { revalidateCarePublicProfile } from "@/lib/care/revalidate-profile";
 import { sendCareManualConfirmation } from "@/lib/care/booking-emails";
+import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
 import { resolveCareExpertId } from "@/lib/expert/care-auth";
 import { writePraticienAgendaSlot } from "@/lib/praticien/slot-write";
 import { occurrenceDates, splitSessionsFromTimes } from "@/lib/praticien/session-split";
@@ -537,7 +538,7 @@ export async function getCareListingSettings(): Promise<CareListingSettings | nu
       .eq("expert_id", expertId)
       .maybeSingle(),
   ]);
-  if (!expert?.is_care_expert) return null;
+  if (!expert?.is_care_expert && !data && !isByoundCarePraticienEmail(session.email)) return null;
   if (!data) {
     return {
       published: false,

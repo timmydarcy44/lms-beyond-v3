@@ -39,6 +39,7 @@ export type EdgeRegistrationMeta = {
   siret?: string | null;
   legal_address?: string | null;
   legal_phone?: string | null;
+  legal_email?: string | null;
   vat_liable?: boolean | null;
 };
 
@@ -100,6 +101,7 @@ export function parseRegistrationMeta(references: unknown): EdgeRegistrationMeta
     siret: typeof raw.siret === "string" && raw.siret.trim() ? raw.siret.replace(/\s+/g, "") : null,
     legal_address: typeof raw.legal_address === "string" && raw.legal_address.trim() ? raw.legal_address.trim() : null,
     legal_phone: typeof raw.legal_phone === "string" && raw.legal_phone.trim() ? raw.legal_phone.trim() : null,
+    legal_email: typeof raw.legal_email === "string" && raw.legal_email.trim() ? raw.legal_email.trim() : null,
     vat_liable: typeof raw.vat_liable === "boolean" ? raw.vat_liable : null,
     documents: Array.isArray(raw.documents)
       ? (raw.documents as ExpertDocumentMeta[]).filter((d) => d && typeof d.id === "string")

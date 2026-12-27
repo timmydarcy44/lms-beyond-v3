@@ -1,3 +1,4 @@
+import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
 import { isCarePatientAccount } from "@/lib/auth/post-login-redirect";
 import { profileRolesIndicateSchoolDashboard } from "@/lib/auth/school-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -274,16 +275,26 @@ export async function resolveDashboardSpaces(
     "owner",
   ]);
 
-  const [{ data: expertRow }, { data: praticienRow }, { data: userRoleRows }, membershipsResult] =
+  const expertById = service.from("experts").select("id,is_care_expert").eq("id", userId).maybeSingle();
+  const expertByEmail = email
+    ? service.from("experts").select("id,is_care_expert").ilike("email", email).maybeSingle()
+    : Promise.resolve({ data: null });
+  const [{ data: expertByIdRow }, { data: expertByEmailRow }, { data: praticienRow }, { data: userRoleRows }, membershipsResult] =
     await Promise.all([
-      service.from("experts").select("id,is_care_expert").eq("id", userId).maybeSingle(),
+      expertById,
+      expertByEmail,
       service.from("praticiens_bct").select("id").eq("user_id", userId).maybeSingle(),
       service.from("user_roles").select("role").eq("user_id", userId),
       service.from("org_memberships").select("role").eq("user_id", userId),
     ]);
+  const expertRow = expertByIdRow ?? expertByEmailRow;
 
   if (expertRow) addSpace(spaces, seen, "expert");
-  if (praticienRow || Boolean((expertRow as { is_care_expert?: boolean | null } | null)?.is_care_expert)) {
+  if (
+    praticienRow ||
+    Boolean((expertRow as { is_care_expert?: boolean | null } | null)?.is_care_expert) ||
+    isByoundCarePraticienEmail(email)
+  ) {
     addSpace(spaces, seen, "praticien_bct");
   }
 

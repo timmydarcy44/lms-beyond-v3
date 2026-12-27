@@ -40,6 +40,7 @@ type InvoiceIssuer = {
   siret: string | null;
   legalAddress: string | null;
   legalPhone: string | null;
+  legalEmail: string | null;
   vatLiable: boolean;
 };
 type ResponseRow = {
@@ -296,11 +297,12 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
         issuedAt: previewIssuedAt.current,
         expertName: issuer?.expertName ?? "",
         expertHeadline: issuer?.expertHeadline ?? null,
-        expertEmail: issuer?.expertEmail ?? null,
+        expertEmail: issuer?.legalEmail ?? issuer?.expertEmail ?? null,
         legalName: issuer?.legalName ?? null,
         siret: issuer?.siret ?? null,
         legalAddress: issuer?.legalAddress ?? null,
         legalPhone: issuer?.legalPhone ?? null,
+        legalEmail: issuer?.legalEmail ?? null,
         vatLiable: issuer?.vatLiable ?? false,
         clientFirstName: selectedClient.first_name,
         clientLastName: selectedClient.last_name,

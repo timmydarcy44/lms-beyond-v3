@@ -35,7 +35,7 @@ export function ExpertFrame({
           <ExpertShell
             name={name}
             certified={isEdgeCertified(expert)}
-            restricted={!isExpertApproved(expert)}
+            restricted={variant === "praticien" ? false : !isExpertApproved(expert)}
             photoUrl={expert.photo_url || expert.avatar_url}
             pole={pole}
             memberships={memberships}

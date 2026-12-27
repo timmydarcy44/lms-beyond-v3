@@ -250,7 +250,11 @@ export async function resolveDashboardSpaces(
     .maybeSingle();
   const listedSuper = Boolean(superRow);
 
-  if (isCarePatientAccount(profile?.role, profile?.role_type) && !listedSuper) {
+  if (
+    isCarePatientAccount(profile?.role, profile?.role_type) &&
+    !listedSuper &&
+    !isByoundCarePraticienEmail(email)
+  ) {
     return { spaces: [SPACE_BY_KEY.patient], isDemo: false };
   }
 

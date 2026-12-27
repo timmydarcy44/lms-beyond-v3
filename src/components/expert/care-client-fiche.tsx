@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { AppleSuccessOverlay } from "@/components/expert/apple-success-overlay";
 import { stripAiMarkup } from "@/lib/ai/strip-markup";
+import { sessionMatchesRdv } from "@/lib/care/appointment-label";
+import { ageFromBirthDate, genderLabel } from "@/lib/expert/care-client-csv";
 import { CLIENT_KIND_LABEL, parseClientFicheTab, type ClientFicheHistory, type ClientFicheSession, type ClientFicheTab, type ClientKind } from "@/lib/care/client-fiche-model";
 import { formatPhoneFr } from "@/lib/care/format-phone-fr";
 import { praticienPaths } from "@/lib/care/dashboard-paths";
@@ -39,6 +41,25 @@ type Client = {
   archived_at: string | null;
   client_kind: ClientKind;
   followed_first_name: string | null;
+  no_show_count?: number;
+  gender?: string | null;
+  birth_date?: string | null;
+  email_2?: string | null;
+  phone_2?: string | null;
+  country?: string | null;
+  provenance?: string | null;
+  communication?: string | null;
+  last_reason?: string | null;
+  last_place?: string | null;
+  appointments_done?: number;
+  appointments_upcoming?: number;
+  cancellations_pro?: number;
+  cancellations_patient?: number;
+  last_appointment_at?: string | null;
+  next_appointment_at?: string | null;
+  waitlisted?: boolean;
+  care_started_at?: string | null;
+  blacklisted_at?: string | null;
 };
 
 type ResponseRow = {
@@ -99,6 +120,8 @@ export function CareClientFiche({ clientId }: { clientId: string }) {
   const pathname = usePathname();
   const search = useSearchParams();
   const tab = parseClientFicheTab(search.get("onglet"));
+  const rdvParam = search.get("rdv");
+  const rdvAt = search.get("at");
   const [data, setData] = useState<Payload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -109,6 +132,7 @@ export function CareClientFiche({ clientId }: { clientId: string }) {
   const [notes, setNotes] = useState("");
   const [saved, setSaved] = useState<"idle" | "saving" | "saved">("idle");
   const [openTestId, setOpenTestId] = useState<string | null>(null);
+  const [rdvOpen, setRdvOpen] = useState(Boolean(rdvParam));
   const notesTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = async () => {
@@ -127,6 +151,10 @@ export function CareClientFiche({ clientId }: { clientId: string }) {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientId]);
+
+  useEffect(() => {
+    if (rdvParam) setRdvOpen(true);
+  }, [rdvParam]);
 
   const setTab = (next: ClientFicheTab) => {
     const params = new URLSearchParams(search.toString());
@@ -214,7 +242,7 @@ export function CareClientFiche({ clientId }: { clientId: string }) {
 
   const client = data.client;
   const name = [client.first_name, client.last_name].filter(Boolean).join(" ").trim() || client.email;
-  const address = [client.address_line, [client.postal_code, client.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const address = [client.address_line, [client.postal_code, client.city].filter(Boolean).join(" "), client.country].filter(Boolean).join(", ");
   const phone = formatPhoneFr(client.phone);
   const sessionCount = data.sessions.length;
   const tabs: Array<{ id: ClientFicheTab; label: string }> = [
@@ -256,6 +284,26 @@ export function CareClientFiche({ clientId }: { clientId: string }) {
               ) : (
                 <span className="rounded-full bg-[#1B171D] px-3 py-1 text-[#8FD3B0]">● Actif</span>
               )}
+              {genderLabel(client.gender) ? (
+                <span className="rounded-full bg-[#1B171D] px-3 py-1 text-[#A79AA3]">{genderLabel(client.gender)}</span>
+              ) : null}
+              {ageFromBirthDate(client.birth_date) != null ? (
+                <span className="rounded-full bg-[#1B171D] px-3 py-1 text-[#A79AA3]">
+                  {ageFromBirthDate(client.birth_date)} ans
+                  {client.birth_date ? ` · ${new Date(`${client.birth_date}T12:00:00`).toLocaleDateString("fr-FR")}` : ""}
+                </span>
+              ) : null}
+              {(client.no_show_count ?? 0) > 0 ? (
+                <span className="rounded-full bg-[#1B171D] px-3 py-1 text-[#E7A0A8]">
+                  {client.no_show_count} absence{(client.no_show_count ?? 0) > 1 ? "s" : ""}
+                </span>
+              ) : null}
+              {client.waitlisted ? (
+                <span className="rounded-full bg-[#1B171D] px-3 py-1 text-[#A79AA3]">Liste d’attente</span>
+              ) : null}
+              {client.blacklisted_at ? (
+                <span className="rounded-full bg-[#1B171D] px-3 py-1 text-[#E7A0A8]">Blacklisté</span>
+              ) : null}
             </div>
           </div>
         </div>
@@ -392,6 +440,43 @@ export function CareClientFiche({ clientId }: { clientId: string }) {
         </Modal>
       ) : null}
       {editOpen ? <EditModal client={client} onClose={() => setEditOpen(false)} onSave={async (body) => { await patch(body); setEditOpen(false); toast.success("Fiche mise à jour"); }} /> : null}
+      {rdvOpen && rdvParam ? (
+        <RdvModal
+          client={client}
+          session={
+            data.sessions.find((item) => sessionMatchesRdv(item.id, rdvParam) || sessionMatchesRdv(item.sourceId, rdvParam)) ??
+            (rdvAt
+              ? {
+                  id: rdvParam,
+                  sourceId: rdvParam,
+                  startsAt: rdvAt,
+                  endsAt: rdvAt,
+                  durationMin: 50,
+                  format: "cabinet" as const,
+                  location: "",
+                  prestation: null,
+                  reason: null,
+                  visioUrl: null,
+                  status: "planifiee" as const,
+                  report: "",
+                  noShow: false,
+                }
+              : null)
+          }
+          onClose={() => {
+            setRdvOpen(false);
+            const params = new URLSearchParams(search.toString());
+            params.delete("rdv");
+            params.delete("at");
+            const query = params.toString();
+            router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+          }}
+          onSaved={async (payload) => {
+            setData(payload);
+            setSuccess("Rendez-vous enregistré");
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -523,12 +608,82 @@ function Overview({
         <section className={`${card} p-5`}>
           <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#A79AA3]">Coordonnées</p>
           <ul className="mt-4 space-y-3 text-sm">
-            <Coord icon={<Mail className="h-4 w-4" />} label="E-mail" value={client.email} onCopy={() => copy(client.email)} />
+            {client.email ? <Coord icon={<Mail className="h-4 w-4" />} label="E-mail" value={client.email} onCopy={() => copy(client.email)} /> : null}
+            {client.email_2 ? <Coord icon={<Mail className="h-4 w-4" />} label="E-mail 2" value={client.email_2} onCopy={() => copy(client.email_2)} /> : null}
             {phone ? <Coord icon={<Phone className="h-4 w-4" />} label="Téléphone" value={phone} onCopy={() => copy(phone)} /> : null}
+            {client.phone_2 ? (
+              <Coord icon={<Phone className="h-4 w-4" />} label="Téléphone 2" value={formatPhoneFr(client.phone_2)} onCopy={() => copy(formatPhoneFr(client.phone_2))} />
+            ) : null}
             {address ? <Coord icon={<MapPin className="h-4 w-4" />} label="Adresse" value={address} onCopy={() => copy(address)} /> : null}
             {followed ? <Coord icon={<Heart className="h-4 w-4" />} label="Personne suivie" value={`${followed} · enfant`} onCopy={() => copy(String(followed))} /> : null}
           </ul>
         </section>
+        {client.last_reason || client.provenance || (client.appointments_done ?? 0) > 0 || client.next_appointment_at ? (
+          <section className={`${card} p-5`}>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#A79AA3]">Dossier cabinet</p>
+            <ul className="mt-4 space-y-2 text-sm">
+              {client.last_reason ? (
+                <li>
+                  <span className="block text-xs text-[#A79AA3]">Dernier motif</span>
+                  <span className="font-semibold">{client.last_reason}</span>
+                </li>
+              ) : null}
+              {client.last_place ? (
+                <li>
+                  <span className="block text-xs text-[#A79AA3]">Dernier lieu</span>
+                  <span className="font-semibold">{client.last_place}</span>
+                </li>
+              ) : null}
+              {client.last_appointment_at ? (
+                <li>
+                  <span className="block text-xs text-[#A79AA3]">Dernier RDV</span>
+                  <span className="font-semibold">{dayParts(client.last_appointment_at).short} · {dayParts(client.last_appointment_at).time}</span>
+                </li>
+              ) : null}
+              {client.next_appointment_at ? (
+                <li>
+                  <span className="block text-xs text-[#A79AA3]">Prochain RDV</span>
+                  <span className="font-semibold">{dayParts(client.next_appointment_at).short} · {dayParts(client.next_appointment_at).time}</span>
+                </li>
+              ) : null}
+              {(client.appointments_done ?? 0) > 0 || (client.appointments_upcoming ?? 0) > 0 ? (
+                <li>
+                  <span className="block text-xs text-[#A79AA3]">Séances</span>
+                  <span className="font-semibold">
+                    {client.appointments_done ?? 0} passées
+                    {(client.appointments_upcoming ?? 0) > 0 ? ` · ${client.appointments_upcoming} à venir` : ""}
+                  </span>
+                </li>
+              ) : null}
+              {(client.cancellations_patient ?? 0) > 0 || (client.cancellations_pro ?? 0) > 0 ? (
+                <li>
+                  <span className="block text-xs text-[#A79AA3]">Annulations</span>
+                  <span className="font-semibold">
+                    {client.cancellations_patient ?? 0} patient · {client.cancellations_pro ?? 0} praticien
+                  </span>
+                </li>
+              ) : null}
+              {client.provenance ? (
+                <li>
+                  <span className="block text-xs text-[#A79AA3]">Provenance</span>
+                  <span className="font-semibold">{client.provenance}</span>
+                </li>
+              ) : null}
+              {client.communication ? (
+                <li>
+                  <span className="block text-xs text-[#A79AA3]">Communication</span>
+                  <span className="font-semibold">{client.communication}</span>
+                </li>
+              ) : null}
+              {client.care_started_at ? (
+                <li>
+                  <span className="block text-xs text-[#A79AA3]">Prise en charge</span>
+                  <span className="font-semibold">{dayParts(client.care_started_at).short}</span>
+                </li>
+              ) : null}
+            </ul>
+          </section>
+        ) : null}
         <section className={`${card} p-5`}>
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#A79AA3]">Espace patient</p>
@@ -636,7 +791,7 @@ function SessionsPanel({ sessions, planHref }: { sessions: ClientFicheSession[];
           <li key={session.id} className={`${card} flex items-center justify-between gap-3 p-4`}>
             <span>
               <span className="block font-extrabold">{parts.short} · {parts.time}</span>
-              <span className="text-sm text-[#A79AA3]">{session.durationMin} min · {session.format === "visio" ? "Visio" : "Cabinet"} · {session.prestation || "Séance"}</span>
+              <span className="text-sm text-[#A79AA3]">{session.durationMin} min · {session.format === "visio" ? "Visio" : "Cabinet"} · {session.reason || session.prestation || "Séance"}{session.noShow ? " · Absent" : ""}</span>
             </span>
             <span className="text-xs text-[#A79AA3]">{session.status === "realisee" ? "Réalisée" : "Planifiée"}</span>
           </li>
@@ -720,6 +875,121 @@ function DocumentsPanel({ invoices, href }: { invoices: Invoice[]; href: string 
         </article>
       ))}
       {!invoices.length ? <p className="text-sm text-[#A79AA3]">Les factures envoyées apparaîtront ici.</p> : null}
+    </div>
+  );
+}
+
+function RdvModal({
+  client,
+  session,
+  onClose,
+  onSaved,
+}: {
+  client: Client;
+  session: ClientFicheSession | null;
+  onClose: () => void;
+  onSaved: (payload: Payload) => Promise<void>;
+}) {
+  const [report, setReport] = useState(session?.report ?? "");
+  const [busy, setBusy] = useState(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setReport(session?.report ?? "");
+  }, [session?.sourceId, session?.report]);
+  const start = session ? new Date(session.startsAt) : null;
+  const dateLabel = start
+    ? new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(start)
+    : "Date à confirmer";
+  const timeLabel = start
+    ? new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(start)
+    : "";
+  const person = [client.last_name.toLocaleUpperCase("fr-FR"), client.first_name].filter(Boolean).join(" ") || client.email;
+
+  const persist = async (body: Record<string, unknown>) => {
+    if (!session) return;
+    const res = await fetch(`/api/expert/care/clients/${client.id}/rdv`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sourceId: session.sourceId, startsAt: session.startsAt, ...body }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error ?? "Enregistrement impossible");
+    await onSaved(json as Payload);
+  };
+
+  const saveReport = (value: string) => {
+    setReport(value);
+    if (!session) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      void persist({ report: value }).catch((err: unknown) => {
+        toast.error(err instanceof Error ? err.message : "Compte rendu impossible à enregistrer");
+      });
+    }, 700);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={onClose}>
+      <div className={`${card} w-full max-w-lg p-6`} onClick={(event) => event.stopPropagation()} role="dialog" aria-labelledby="rdv-fiche-title">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#A79AA3]">Rendez-vous</p>
+        <h2 id="rdv-fiche-title" className="mt-2 text-2xl font-extrabold tracking-tight text-[#F4EEF1]">
+          {person}
+        </h2>
+        <dl className="mt-4 space-y-2 text-sm">
+          <div>
+            <dt className="text-[#A79AA3]">Date</dt>
+            <dd className="font-extrabold capitalize">{dateLabel}</dd>
+          </div>
+          <div>
+            <dt className="text-[#A79AA3]">Heure</dt>
+            <dd className="font-extrabold">{timeLabel || "—"}</dd>
+          </div>
+          {session?.reason || session?.prestation ? (
+            <div>
+              <dt className="text-[#A79AA3]">Motif</dt>
+              <dd className="font-extrabold">{session.reason || session.prestation}</dd>
+            </div>
+          ) : null}
+        </dl>
+        <label className="mt-5 block text-sm font-extrabold" htmlFor="rdv-report">
+          Compte rendu du rendez-vous
+        </label>
+        <textarea
+          id="rdv-report"
+          value={report}
+          onChange={(event) => saveReport(event.target.value)}
+          rows={7}
+          placeholder="Notes de séance, observations, suite à donner…"
+          className="mt-2 w-full resize-none rounded-[18px] border border-[#2E2830] bg-[#1B171D] p-3 text-sm text-[#F4EEF1] outline-none"
+        />
+        <div className="mt-5 grid gap-2">
+          <Link href={`${praticienPaths.agenda}?client=${client.id}`} className={primary}>
+            Positionner un nouveau rendez-vous
+          </Link>
+          <button
+            type="button"
+            disabled={busy || session?.noShow}
+            className={`${secondary} disabled:opacity-40`}
+            onClick={() => {
+              if (!session) return;
+              setBusy(true);
+              void persist({ noShow: true, report })
+                .then(() => {
+                  toast.success("Absence enregistrée");
+                  onClose();
+                })
+                .catch((err: unknown) => toast.error(err instanceof Error ? err.message : "Absence impossible à enregistrer"))
+                .finally(() => setBusy(false));
+            }}
+          >
+            {session?.noShow ? "Absence déjà comptabilisée" : "Client absent"}
+          </button>
+          <button type="button" className="h-11 text-sm font-extrabold text-[#A79AA3]" onClick={onClose}>
+            Fermer
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

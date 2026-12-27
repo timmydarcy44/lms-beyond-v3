@@ -479,7 +479,7 @@ export function ImportModal({ onClose, onSaved }: { onClose: () => void; onSaved
     URL.revokeObjectURL(url);
   };
   return (
-    <Shell title="Importer des clients" subtitle="Utilisez le modèle CSV, puis déposez votre fichier." onClose={onClose}>
+    <Shell title="Importer des clients" subtitle="Modèle Byound ou export cabinet (Nom, Prénom, Email, Téléphone…)." onClose={onClose}>
       <button type="button" onClick={download} className="h-11 rounded-full bg-[#1B171D] px-5 text-sm font-extrabold text-[#F4EEF1]">
         Télécharger le modèle
       </button>

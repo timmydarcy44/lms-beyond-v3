@@ -97,7 +97,7 @@ export function expandCareRulesToAgendaSlots(input: {
   return slots;
 }
 
-export async function loadCareAgendaSlots(expertId: string): Promise<ExpertSlot[]> {
+export async function loadCareAgendaSlots(expertId: string, clientOwnerIds: string[] = [expertId]): Promise<ExpertSlot[]> {
   const db = getServiceRoleClient();
   if (!db) return [];
   const from = new Date();
@@ -106,7 +106,8 @@ export async function loadCareAgendaSlots(expertId: string): Promise<ExpertSlot[
   to.setDate(to.getDate() + 56);
   const fromYmd = from.toISOString().slice(0, 10);
   const toYmd = to.toISOString().slice(0, 10);
-  const [rules, exceptions, bookings, profile] = await Promise.all([
+  const ownerIds = [...new Set(clientOwnerIds.filter(Boolean))];
+  const [rules, exceptions, bookings, profile, clients] = await Promise.all([
     db.from("care_availability_rules").select("id, weekday, start_time, end_time, format").eq("expert_id", expertId),
     db.from("care_availability_exceptions").select("id, date, is_closed, start_time, end_time").eq("expert_id", expertId),
     db
@@ -117,6 +118,7 @@ export async function loadCareAgendaSlots(expertId: string): Promise<ExpertSlot[
       .gte("ends_at", from.toISOString())
       .lte("starts_at", to.toISOString()),
     db.from("care_profiles").select("slug").eq("expert_id", expertId).maybeSingle(),
+    db.from("expert_care_clients").select("id,first_name,last_name,email").in("expert_id", ownerIds),
   ]);
   const slug = profile.data?.slug ? String(profile.data.slug) : null;
   if (rules.error && /does not exist|schema cache|PGRST205/i.test(rules.error.message ?? "")) return [];
@@ -143,22 +145,35 @@ export async function loadCareAgendaSlots(expertId: string): Promise<ExpertSlot[
     ? await db.from("care_services").select("id, name").in("id", serviceIds)
     : { data: [] as Array<{ id: string; name: string | null }> };
   const serviceName = new Map((services ?? []).map((row) => [String(row.id), String(row.name ?? "Séance")]));
-  const booked: ExpertSlot[] = (bookings.data ?? []).map((row) => ({
-    id: `care-book:${row.id}`,
-    startsAt: String(row.starts_at),
-    endsAt: String(row.ends_at),
-    format: slotFormatFromCare(String(row.format)),
-    kind: "rendez_vous" as SlotKind,
-    location: row.format === "cabinet" ? "Cabinet" : "Visio",
-    missionId: String(row.id),
-    title: serviceName.get(String(row.service_id)) || "Rendez-vous",
-    client: [row.client_first_name, row.client_last_name].filter(Boolean).join(" ").trim() || null,
-    clientEmail: row.client_email ? String(row.client_email) : null,
-    clientPhone: row.client_phone ? String(row.client_phone) : null,
-    serviceName: serviceName.get(String(row.service_id)) || "Rendez-vous",
-    notes: row.message ? String(row.message) : null,
-    practitionerSlug: slug,
-  }));
+  const clientByEmail = new Map(
+    ((clients.error ? [] : clients.data) ?? []).map((row) => [String(row.email ?? "").trim().toLowerCase(), row]),
+  );
+  const booked: ExpertSlot[] = (bookings.data ?? []).map((row) => {
+    const email = row.client_email ? String(row.client_email).trim().toLowerCase() : "";
+    const matched = email ? clientByEmail.get(email) : null;
+    const firstName = String(row.client_first_name ?? matched?.first_name ?? "").trim();
+    const lastName = String(row.client_last_name ?? matched?.last_name ?? "").trim();
+    return {
+      id: `care-book:${row.id}`,
+      startsAt: String(row.starts_at),
+      endsAt: String(row.ends_at),
+      format: slotFormatFromCare(String(row.format)),
+      kind: "rendez_vous" as SlotKind,
+      location: row.format === "cabinet" ? "Cabinet" : "Visio",
+      missionId: String(row.id),
+      title: serviceName.get(String(row.service_id)) || "Rendez-vous",
+      client: [firstName, lastName].filter(Boolean).join(" ").trim() || null,
+      clientId: matched ? String(matched.id) : null,
+      clientFirstName: firstName || null,
+      clientLastName: lastName || null,
+      clientEmail: email || null,
+      clientPhone: row.client_phone ? String(row.client_phone) : null,
+      serviceName: serviceName.get(String(row.service_id)) || "Rendez-vous",
+      notes: row.message ? String(row.message) : null,
+      practitionerSlug: slug,
+      bookingId: String(row.id),
+    };
+  });
   return [...expanded, ...booked];
 }
 

@@ -13,6 +13,8 @@ import { CareDarkSelect } from "@/components/praticien/ui/dark-select";
 import { CarePillGroup } from "@/components/praticien/ui/pill-group";
 import { CareSegmented } from "@/components/praticien/ui/segmented";
 import { BUFFER_PRESETS, clampBufferMin, clampSessionDuration, SESSION_DURATION_PRESETS } from "@/lib/praticien/session-split";
+import { appointmentSourceId, formatAgendaClientName } from "@/lib/care/appointment-label";
+import { praticienPaths } from "@/lib/care/dashboard-paths";
 import { addDays, isSameDay, longDayLabel, NOTICE_HOUR_OPTIONS, weekdayShort, type ExpertSlot, type NoticeHours, type SlotFormat, type SlotKind } from "@/lib/expert/space-model";
 
 export type AgendaPatient = { id: string; first_name: string; last_name: string; email: string };
@@ -112,6 +114,36 @@ export function AgendaView({
     setOpen(true);
   };
 
+  const openPraticienRdv = async (slot: ExpertSlot) => {
+    const sourceId = appointmentSourceId(slot);
+    if (slot.clientId) {
+      router.push(`${praticienPaths.dossier(slot.clientId)}?rdv=${encodeURIComponent(sourceId)}&at=${encodeURIComponent(slot.startsAt)}`);
+      return;
+    }
+    if (!slot.clientEmail) {
+      toast.error("Fiche client introuvable pour ce rendez-vous.");
+      setOpenedSlot(slot);
+      return;
+    }
+    const res = await fetch("/api/expert/care/clients/ensure", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        first_name: slot.clientFirstName,
+        last_name: slot.clientLastName,
+        email: slot.clientEmail,
+        phone: slot.clientPhone,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.client?.id) {
+      toast.error(json.error ?? "Fiche client introuvable");
+      setOpenedSlot(slot);
+      return;
+    }
+    router.push(`${praticienPaths.dossier(String(json.client.id))}?rdv=${encodeURIComponent(sourceId)}&at=${encodeURIComponent(slot.startsAt)}`);
+  };
+
   return (
     <ExpertPageFrame>
       <AppleSuccessOverlay
@@ -193,7 +225,13 @@ export function AgendaView({
             days={gridDays}
             slots={slots}
             onSelect={(range) => openDraft(range)}
-            onOpenSlot={setOpenedSlot}
+            onOpenSlot={(slot) => {
+              if (praticien && slot.kind === "rendez_vous") {
+                void openPraticienRdv(slot);
+                return;
+              }
+              setOpenedSlot(slot);
+            }}
           />
         </section>
         <div className="space-y-4">
@@ -495,17 +533,24 @@ function AgendaGrid({
                       <p className="font-extrabold truncate">
                         {kind === "formation"
                           ? slot.title || "Formation"
-                          : kind === "rendez_vous" && slot.client
-                            ? slot.client
+                          : kind === "rendez_vous"
+                            ? formatAgendaClientName(slot)
                             : kindLabel(kind, occupied)}
                       </p>
-                      <p className="truncate">
-                        {kind === "formation"
-                          ? slot.client || slot.location || "Mandat Byound"
-                          : kind === "rendez_vous" && slot.client
-                            ? kindLabel(kind, occupied)
+                      {kind === "rendez_vous" ? (
+                        <>
+                          <p className="truncate tabular-nums">
+                            {new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(new Date(slot.startsAt))}
+                          </p>
+                          <p className="truncate">{slot.reason || slot.serviceName || "Rendez-vous"}</p>
+                        </>
+                      ) : (
+                        <p className="truncate">
+                          {kind === "formation"
+                            ? slot.client || slot.location || "Mandat Byound"
                             : slot.client || slot.location || slot.title || ""}
-                      </p>
+                        </p>
+                      )}
                     </article>
                   );
                 })}

@@ -46,9 +46,12 @@ export type ExpertSlot = {
   title: string | null;
   client: string | null;
   clientId?: string | null;
+  clientFirstName?: string | null;
+  clientLastName?: string | null;
   clientEmail?: string | null;
   clientPhone?: string | null;
   serviceName?: string | null;
+  reason?: string | null;
   notes?: string | null;
   practitionerSlug?: string | null;
   parentSlotId?: string | null;

@@ -54,12 +54,13 @@ export default async function PraticienDashboardLayout({ children }: { children:
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
+    const praticienEmail = session.email ?? user?.email ?? null;
+    const expertId = (await resolveCareExpertId(session.id, praticienEmail)) ?? session.id;
     const expert =
       (await loadOrCreateExpertProfile(supabase, expertId, user)) ??
       (expertId !== session.id ? await loadOrCreateExpertProfile(supabase, session.id, user) : null);
     if (!expert) {
-      if (isByoundCarePraticienEmail(session.email)) {
+      if (isByoundCarePraticienEmail(praticienEmail)) {
         return (
           <ExpertFrame
             expert={{ ...STUB_EXPERT, first_name: "Jessica", last_name: "Contentin", review_status: "approved", is_active: true }}

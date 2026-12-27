@@ -8,6 +8,7 @@ import { isUniversalAdminRole } from "@/lib/auth/is-admin-role";
 import { isSuperAdminEmailAllowlisted } from "@/lib/auth/super-admin-email-allowlist";
 import { isClubOnlyAccount, canAccessClubDashboard } from "@/lib/auth/club-access";
 import { isPartenaireOnlyAccount, canAccessPartenaireDashboard } from "@/lib/auth/partenaire-access";
+import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
 import { isCarePatientAccount, resolveDestinationFromProfile } from "@/lib/auth/post-login-redirect";
 import {
   canServeClubPartenaireDashboards,
@@ -58,22 +59,26 @@ async function fetchProfileForRequest(
     .eq("id", user.id)
     .maybeSingle();
 
+  const authEmail = String(user.email ?? "").trim().toLowerCase() || null;
+
   if (profileById) {
-    return profileById as { role?: string | null; role_type?: string | null; email?: string | null };
+    const row = profileById as { role?: string | null; role_type?: string | null; email?: string | null };
+    return { role: row.role ?? null, role_type: row.role_type ?? null, email: row.email ?? authEmail };
   }
 
-  const emailNorm = String(user.email ?? "").trim().toLowerCase();
-  if (!emailNorm) return null;
+  if (!authEmail) return null;
 
   const { data: profileByEmail } = await supabase
     .from("profiles")
     .select("role, role_type, email")
-    .eq("email", emailNorm)
+    .eq("email", authEmail)
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
 
-  return (profileByEmail as { role?: string | null; role_type?: string | null; email?: string | null } | null) ?? null;
+  if (!profileByEmail) return { role: null, role_type: null, email: authEmail };
+  const row = profileByEmail as { role?: string | null; role_type?: string | null; email?: string | null };
+  return { role: row.role ?? null, role_type: row.role_type ?? null, email: row.email ?? authEmail };
 }
 
 async function fetchProfileRoleForRequest(request: NextRequest): Promise<string> {
@@ -507,6 +512,7 @@ async function runMiddleware(request: NextRequest) {
     if (
       profileLocked &&
       isCarePatientAccount(profileLocked.role, profileLocked.role_type) &&
+      !isByoundCarePraticienEmail(profileLocked.email) &&
       url.pathname !== "/dashboard/patient" &&
       !url.pathname.startsWith("/dashboard/patient/")
     ) {
@@ -595,7 +601,12 @@ async function runMiddleware(request: NextRequest) {
 
     const isSuperAdmin =
       isUniversalAdminRole(role) || roleType === "super_admin" || role === "super_admin";
-    if (isSuperAdmin || isByoundBusinessManager(user.email) || isJadeDemoEmail(user.email)) {
+    if (
+      isSuperAdmin ||
+      isByoundBusinessManager(user.email) ||
+      isJadeDemoEmail(user.email) ||
+      isByoundCarePraticienEmail(user.email)
+    ) {
       return response;
     }
 

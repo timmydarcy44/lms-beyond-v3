@@ -331,3 +331,83 @@
     transparent 6px
   );
 }
+
+.praticien-theme.expert-light {
+  --care-accent: #c45d78;
+  --care-accent-2: #a94d66;
+  --care-on-accent: #ffffff;
+  --care-modal: #ffffff;
+  --care-field: #ffffff;
+  --care-border: #e6dce1;
+  --care-text: #1a1418;
+  --care-muted: #5c5360;
+  background: #ffffff;
+  color: var(--care-text);
+  color-scheme: light;
+}
+
+.praticien-theme.expert-light .expert-canvas {
+  background-color: #ffffff !important;
+  color: var(--care-text) !important;
+  border-color: var(--care-border) !important;
+}
+
+.praticien-theme.expert-light .bg-\[\#070b1f\],
+.praticien-theme.expert-light .bg-\[\#0C0A0E\],
+.praticien-theme.expert-light .bg-\[\#0c0a0e\] {
+  background-color: #ffffff !important;
+}
+
+.praticien-theme.expert-light .bg-\[\#151217\],
+.praticien-theme.expert-light .bg-\[\#141116\] {
+  background-color: #f7f3f5 !important;
+}
+
+.praticien-theme.expert-light .bg-\[\#1B171D\] {
+  background-color: #efe8eb !important;
+}
+
+.praticien-theme.expert-light .border-\[\#2E2830\] {
+  border-color: var(--care-border) !important;
+}
+
+.praticien-theme.expert-light .text-\[\#F4EEF1\] {
+  color: var(--care-text) !important;
+}
+
+.praticien-theme.expert-light .text-\[\#A79AA3\] {
+  color: var(--care-muted) !important;
+}
+
+.praticien-theme.expert-light .placeholder\:text-\[\#A79AA3\]::placeholder {
+  color: #7a7078 !important;
+}
+
+.praticien-theme.expert-light input,
+.praticien-theme.expert-light textarea {
+  background-color: var(--care-field);
+  color: var(--care-text);
+  border: 1px solid var(--care-border);
+  color-scheme: light;
+}
+
+.praticien-theme.expert-light input::placeholder,
+.praticien-theme.expert-light textarea::placeholder {
+  color: #7a7078;
+}
+
+.praticien-theme.expert-light select {
+  background-color: var(--care-field) !important;
+  color: var(--care-text) !important;
+  border: 1px solid var(--care-border) !important;
+  color-scheme: light;
+}
+
+.praticien-theme.expert-light select option {
+  background-color: #ffffff;
+  color: var(--care-text);
+}
+
+.praticien-theme.expert-light .hover\:bg-white\/\[0\.04\]:hover {
+  background-color: rgba(26, 20, 24, 0.05) !important;
+}

@@ -51,7 +51,15 @@ describe("resolveDestinationFromProfile", () => {
     );
     expect(resolveDestinationFromProfile({ role: "expert", email: "e@byound.fr" })).toBe("/dashboard/expert");
     expect(resolveDestinationFromProfile({ role: "super_admin", email: "x@byound.fr" })).toBe("/super");
-    expect(resolveDestinationFromProfile({ role: "learner", email: "timmydarcy44@gmail.com" })).toBe("/super");
+    expect(resolveDestinationFromProfile({ role: "formateur", email: "contentin.cabinet@gmail.com" })).toBe(
+      "/dashboard/praticien",
+    );
+    expect(
+      resolveDestinationFromProfile({ role: "admin", email: "jessica.contentin@byound.fr" }, true),
+    ).toBe("/dashboard/praticien");
+    expect(resolveDestinationFromProfile({ role: "learner", email: "timmydarcy44@gmail.com" }, true)).toBe(
+      "/super",
+    );
   });
 });
 

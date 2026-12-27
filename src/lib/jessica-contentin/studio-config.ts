@@ -40,6 +40,7 @@ export function isJessicaStudioProfile(profile: {
 }
 
 export function resolveJessicaPostLoginDestination(email: string | null | undefined): string | null {
-  if (email?.toLowerCase() !== JESSICA_CONTENTIN_EMAIL) return null;
-  return "/super/jessica-dashboard";
+  const value = email?.trim().toLowerCase() ?? "";
+  if (value !== JESSICA_CONTENTIN_EMAIL && value !== "jessica.contentin@byound.fr") return null;
+  return "/dashboard/praticien";
 }

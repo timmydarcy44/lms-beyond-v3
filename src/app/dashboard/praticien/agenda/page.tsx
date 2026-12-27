@@ -1,6 +1,7 @@
 import { getCareListingSettings } from "@/app/dashboard/expert/space-actions";
 import { AgendaView, type AgendaPatient } from "@/components/expert/space/agenda-view";
 import { getSession } from "@/lib/auth/session";
+import { resolveCareExpertId } from "@/lib/expert/care-auth";
 import { loadExpertSpace } from "@/lib/expert/space-server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -18,10 +19,11 @@ export default async function PraticienAgendaPage({
   const db = getServiceRoleClient();
   let patients: AgendaPatient[] = [];
   if (session?.id && db) {
+    const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
     const listed = await db
       .from("expert_care_clients")
       .select("id,first_name,last_name,email")
-      .eq("expert_id", session.id)
+      .in("expert_id", [...new Set([session.id, expertId])])
       .order("created_at", { ascending: false });
     if (!listed.error) patients = (listed.data ?? []) as AgendaPatient[];
   }

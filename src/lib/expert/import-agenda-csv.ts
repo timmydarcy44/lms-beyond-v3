@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { headerKey } from "@/lib/expert/csv-parse";
 import { parseCareAgendaCsv, type CareAgendaCsvRow, type CareAgendaCsvSkip } from "@/lib/expert/care-agenda-csv";
+import { fetchAllExpertSlotRows } from "@/lib/expert/expert-slots-query";
 import { encodeSlotRule, slotImportIdFromRule } from "@/lib/expert/space-model";
 
 function personKey(first: string, last: string, email: string, birth: string | null) {
@@ -23,12 +24,8 @@ export async function importCareAgendaCsv(db: SupabaseClient, expertId: string, 
     return { error: "Aucune ligne à importer.", imported: 0, skipped: [] as CareAgendaCsvSkip[] };
   }
 
-  const existingSlots = await db.from("expert_slots").select("id,recurrence_rule").eq("expert_id", expertId);
-  const knownImports = new Set(
-    ((existingSlots.data ?? []) as Array<{ recurrence_rule?: string | null }>)
-      .map((row) => slotImportIdFromRule(row.recurrence_rule))
-      .filter(Boolean),
-  );
+  const existingSlots = await fetchAllExpertSlotRows(db, [expertId], "id,recurrence_rule");
+  const knownImports = new Set(existingSlots.map((row) => slotImportIdFromRule(row.recurrence_rule)).filter(Boolean));
 
   const existingClients = await db
     .from("expert_care_clients")

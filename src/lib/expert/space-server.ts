@@ -36,6 +36,7 @@ import { enrichAppointmentLabels } from "@/lib/care/appointment-label";
 import { loadMandatedFormations } from "@/lib/expert/mandated-formations";
 import { loadExpertPoleState } from "@/lib/expert/poles";
 import { resolveCareExpertId } from "@/lib/expert/care-auth";
+import { fetchAllExpertSlotRows } from "@/lib/expert/expert-slots-query";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 
 const COOKIE = "jade_expert_overrides";
@@ -332,22 +333,9 @@ function visibleAvailabilitySlots(legacySlots: ExpertSlot[]) {
   });
 }
 
-async function loadStoredAgendaSlots(expertIds: string[]) {
-  const db = getServiceRoleClient();
-  const ids = [...new Set(expertIds.filter(Boolean))];
-  if (!db || !ids.length) return [] as ExpertSlot[];
-  let slotQuery = await db
-    .from("expert_slots")
-    .select("id,starts_at,ends_at,format,location,mission_id,recurrence_rule,parent_slot_id,booking_id,session_duration_min,buffer_min")
-    .in("expert_id", ids);
-  if (slotQuery.error && /parent_slot_id|session_duration_min|booking_id|column|schema cache/i.test(slotQuery.error.message ?? "")) {
-    slotQuery = await db.from("expert_slots").select("id,starts_at,ends_at,format,location,mission_id,recurrence_rule").in("expert_id", ids);
-  }
-  if (slotQuery.error && /recurrence_rule|column/i.test(slotQuery.error.message ?? "")) {
-    slotQuery = await db.from("expert_slots").select("id,starts_at,ends_at,format,location,mission_id").in("expert_id", ids);
-  }
-  if (tableMissing(slotQuery.error) || slotQuery.error) return [] as ExpertSlot[];
-  const mapped: ExpertSlot[] = ((slotQuery.data ?? []) as Array<Record<string, unknown>>).map((slot) => ({
+function mapStoredSlot(slot: Record<string, unknown>, missions: ExpertMission[] = []): ExpertSlot {
+  const mission = missions.find((item) => item.id === slot.mission_id);
+  return {
     id: String(slot.id),
     startsAt: String(slot.starts_at),
     endsAt: String(slot.ends_at),
@@ -355,15 +343,27 @@ async function loadStoredAgendaSlots(expertIds: string[]) {
     kind: slot.booking_id ? "rendez_vous" : slotKindFromRule(slot.recurrence_rule),
     location: String(slot.location ?? ""),
     missionId: slot.mission_id ? String(slot.mission_id) : slot.booking_id ? String(slot.booking_id) : null,
-    title: null,
-    client: slotClientNameFromRule(slot.recurrence_rule),
+    title: mission?.title ?? slotMotifFromRule(slot.recurrence_rule),
+    client: mission?.client ?? slotClientNameFromRule(slot.recurrence_rule),
     clientId: slotClientIdFromRule(slot.recurrence_rule),
     parentSlotId: slot.parent_slot_id ? String(slot.parent_slot_id) : null,
     bookingId: slot.booking_id ? String(slot.booking_id) : null,
     sessionDurationMin: Number(slot.session_duration_min) || undefined,
     bufferMin: Number(slot.buffer_min) || undefined,
-  }));
-  return visibleAvailabilitySlots(mapped);
+    serviceName: slotMotifFromRule(slot.recurrence_rule),
+    importStatus: slotStatusFromRule(slot.recurrence_rule),
+  };
+}
+
+async function loadStoredAgendaSlots(expertIds: string[]) {
+  const db = getServiceRoleClient();
+  const ids = [...new Set(expertIds.filter(Boolean))];
+  if (!db || !ids.length) return [] as ExpertSlot[];
+  const mapped = (await fetchAllExpertSlotRows(db, ids)).map((slot) => mapStoredSlot(slot));
+  return [
+    ...visibleAvailabilitySlots(mapped),
+    ...mapped.filter((slot) => slot.kind === "formation" || slot.kind === "rendez_vous" || Boolean(slot.missionId)),
+  ];
 }
 
 function mapDocument(doc: ExpertDocumentMeta): ExpertDocumentItem {
@@ -566,17 +566,9 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
     : { missions: [] as ExpertMission[], slots: [] as ExpertSlot[] };
   const missions = [...mandated.missions, ...requestMissions];
 
-  let slotQuery = await supabase
-    .from("expert_slots")
-    .select("id,starts_at,ends_at,format,location,mission_id,recurrence_rule,parent_slot_id,booking_id,session_duration_min,buffer_min")
-    .in("expert_id", [...new Set([session.id, expertId])]);
-  if (slotQuery.error && /parent_slot_id|session_duration_min|booking_id|column|schema cache/i.test(slotQuery.error.message ?? "")) {
-    slotQuery = await supabase.from("expert_slots").select("id,starts_at,ends_at,format,location,mission_id,recurrence_rule").in("expert_id", [...new Set([session.id, expertId])]);
-  }
-  if (slotQuery.error && /recurrence_rule|column/i.test(slotQuery.error.message ?? "")) {
-    slotQuery = await supabase.from("expert_slots").select("id,starts_at,ends_at,format,location,mission_id").in("expert_id", [...new Set([session.id, expertId])]);
-  }
   const missionIds = new Set(missions.map((mission) => mission.id));
+  const slotDb = admin ?? supabase;
+  const slotRows = await fetchAllExpertSlotRows(slotDb, [session.id, expertId]);
   const careClients = await (admin ?? supabase)
     .from("expert_care_clients")
     .select("id,first_name,last_name,email")
@@ -593,37 +585,20 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
       },
     ]),
   );
-  const legacySlots: ExpertSlot[] = tableMissing(slotQuery.error)
-    ? []
-    : ((slotQuery.data ?? []) as Array<Record<string, unknown>>)
-        .filter((slot) => !slot.mission_id || missionIds.has(String(slot.mission_id)))
-        .map((slot) => {
-        const mission = missions.find((item) => item.id === slot.mission_id);
-        const clientId = slotClientIdFromRule(slot.recurrence_rule);
-        const storedName = slotClientNameFromRule(slot.recurrence_rule);
-        const care = clientId ? careById.get(clientId) : null;
-        return {
-          id: String(slot.id),
-          startsAt: String(slot.starts_at),
-          endsAt: String(slot.ends_at),
-          format: asFormat(slot.format),
-          kind: slot.booking_id ? "rendez_vous" : slotKindFromRule(slot.recurrence_rule),
-          location: String(slot.location ?? ""),
-          missionId: slot.mission_id ? String(slot.mission_id) : slot.booking_id ? String(slot.booking_id) : null,
-          title: mission?.title ?? slotMotifFromRule(slot.recurrence_rule),
-          client: mission?.client ?? care?.label ?? storedName,
-          clientId,
-          clientFirstName: care?.firstName || null,
-          clientLastName: care?.lastName || null,
-          clientEmail: care?.email || null,
-          parentSlotId: slot.parent_slot_id ? String(slot.parent_slot_id) : null,
-          bookingId: slot.booking_id ? String(slot.booking_id) : null,
-          sessionDurationMin: Number(slot.session_duration_min) || undefined,
-          bufferMin: Number(slot.buffer_min) || undefined,
-          serviceName: slotMotifFromRule(slot.recurrence_rule),
-          importStatus: slotStatusFromRule(slot.recurrence_rule),
-        };
-      });
+  const legacySlots: ExpertSlot[] = slotRows
+    .filter((slot) => !slot.mission_id || missionIds.has(String(slot.mission_id)))
+    .map((slot) => {
+      const mapped = mapStoredSlot(slot, missions);
+      const clientId = mapped.clientId;
+      const care = clientId ? careById.get(clientId) : null;
+      return {
+        ...mapped,
+        client: care?.label || mapped.client,
+        clientFirstName: care?.firstName || null,
+        clientLastName: care?.lastName || null,
+        clientEmail: care?.email || null,
+      };
+    });
   const careSlots = await loadCareAgendaSlots(expertId, [session.id, expertId]);
   const sessionSlots = visibleAvailabilitySlots(legacySlots);
   const slots: ExpertSlot[] = enrichAppointmentLabels([

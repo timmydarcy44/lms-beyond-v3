@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptCareClientNotes } from "@/lib/care/client-notes-crypto";
 import { appointmentReason } from "@/lib/care/appointment-label";
 import { parseClientKind, type ClientFicheHistory, type ClientFicheSession } from "@/lib/care/client-fiche-model";
+import { fetchAllExpertSlotRows } from "@/lib/expert/expert-slots-query";
 import { slotClientIdFromRule, slotMotifFromRule, slotStatusFromRule } from "@/lib/expert/space-model";
 import { careTestTitle } from "@/lib/expert/care-result-view";
 
@@ -57,10 +58,7 @@ export async function loadClientFiche(db: SupabaseClient, expertId: string, clie
       .eq("expert_id", expertId)
       .eq("client_id", clientId)
       .order("created_at", { ascending: false }),
-    db
-      .from("expert_slots")
-      .select("id,starts_at,ends_at,format,location,recurrence_rule,booking_id")
-      .eq("expert_id", expertId),
+    fetchAllExpertSlotRows(db, [expertId], "id,starts_at,ends_at,format,location,recurrence_rule,booking_id"),
     db
       .from("care_bookings")
       .select("id,starts_at,ends_at,format,status,client_email,access_token,service_id")
@@ -94,7 +92,7 @@ export async function loadClientFiche(db: SupabaseClient, expertId: string, clie
     };
   };
 
-  const fromSlots: Omit<ClientFicheSession, "reason">[] = ((slots.data ?? []) as Array<Record<string, unknown>>)
+  const fromSlots: Omit<ClientFicheSession, "reason">[] = slots
     .filter((slot) => slotClientIdFromRule(slot.recurrence_rule) === clientId)
     .map((slot) => {
       const startsAt = String(slot.starts_at);

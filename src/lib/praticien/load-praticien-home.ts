@@ -4,6 +4,7 @@ import { getCareListingSettings } from "@/app/dashboard/expert/space-actions";
 import { missingRelation, resolveCareExpertId } from "@/lib/expert/care-auth";
 import { loadExpertSpace } from "@/lib/expert/space-server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
+import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
 import {
   isOccupiedSlot,
   mergeAppointments,
@@ -15,6 +16,7 @@ import {
   type DashboardAppointment,
   type DashboardInvoice,
 } from "@/lib/praticien/dashboard-home";
+import { loadJessicaDashboardInvoices } from "@/lib/praticien/jessica-cabinet-invoices";
 import type { SlotFormat } from "@/lib/expert/space-model";
 
 export type HomeClient = {
@@ -84,6 +86,9 @@ export async function loadPraticienHome(): Promise<PraticienHomeData> {
         sentAt: row.sent_at ? String(row.sent_at) : null,
         createdAt: String(row.created_at ?? now.toISOString()),
       }));
+    }
+    if (isByoundCarePraticienEmail(session?.email)) {
+      invoices = [...(await loadJessicaDashboardInvoices(db, session?.email)), ...invoices];
     }
     if (!clientRes.error) {
       clients = (clientRes.data ?? []).map((row) => ({

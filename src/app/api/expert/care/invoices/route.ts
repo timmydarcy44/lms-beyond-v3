@@ -7,7 +7,9 @@ import { CARE_INVOICE_EXTRAS, type CarePrestation } from "@/lib/expert/care-pres
 import { buildCareEmail } from "@/lib/expert/care-email";
 import { careInvoicePdfBuffer, fetchCareLogoPng, type CareInvoiceLine } from "@/lib/expert/care-invoice-pdf";
 import { mergeRegistrationMeta, parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
+import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
 import { loadExpertSpace, readJadeOverrides } from "@/lib/expert/space-server";
+import { fetchJessicaCabinetInvoices, jessicaInvoiceIssuedAt } from "@/lib/praticien/jessica-cabinet-invoices";
 import { eurosToCents } from "@/lib/entreprise/offer-conditions";
 import { followUpLabel } from "@/lib/expert/care-client-fields";
 
@@ -26,6 +28,25 @@ export async function GET() {
   if (error) {
     return NextResponse.json({ error: missingRelation(error) ? CARE_SQL_HINT : error.message, invoices: [] }, { status: missingRelation(error) ? 200 : 500 });
   }
+  let invoices = data ?? [];
+  const session = await getSession();
+  if (isByoundCarePraticienEmail(session?.email)) {
+    const cabinet = await fetchJessicaCabinetInvoices(gate.db);
+    invoices = [
+      ...cabinet.map((row) => ({
+        id: `jessica:${row.id}`,
+        client_id: null,
+        amount_cents: Number(row.amount_cents) || 0,
+        designation: String(row.designation || row.client_label || "Consultation"),
+        document_url: null,
+        document_name: null,
+        status: "sent",
+        sent_at: jessicaInvoiceIssuedAt(row.invoice_date, row.created_at),
+        created_at: String(row.created_at ?? row.invoice_date),
+      })),
+      ...invoices,
+    ];
+  }
   const services = await gate.db
     .from("care_services")
     .select("id, name, price_cents, active")
@@ -38,7 +59,6 @@ export async function GET() {
     cents: Number(row.price_cents) > 0 ? Number(row.price_cents) : null,
     builtin: false,
   }));
-  const session = await getSession();
   if (isJadeDemoEmail(session?.email)) {
     const fromCookie = (await readJadeOverrides()).carePrestations ?? [];
     if (fromCookie.length) {
@@ -53,7 +73,7 @@ export async function GET() {
   const expertRow = await gate.db.from("experts").select("references").eq("id", gate.expertId).maybeSingle();
   const billing = parseRegistrationMeta(expertRow.data?.references);
   return NextResponse.json({
-    invoices: data ?? [],
+    invoices,
     sessionPriceCents,
     extras: CARE_INVOICE_EXTRAS,
     prestations,

@@ -16,6 +16,7 @@ import { BUFFER_PRESETS, clampBufferMin, clampSessionDuration, SESSION_DURATION_
 import { appointmentSourceId, formatAgendaClientName } from "@/lib/care/appointment-label";
 import { praticienPaths } from "@/lib/care/dashboard-paths";
 import { addDays, isSameDay, longDayLabel, NOTICE_HOUR_OPTIONS, weekdayShort, type ExpertSlot, type NoticeHours, type SlotFormat, type SlotKind } from "@/lib/expert/space-model";
+import { parisYmd } from "@/lib/praticien/dashboard-home";
 
 export type AgendaPatient = { id: string; first_name: string; last_name: string; email: string };
 
@@ -52,6 +53,25 @@ function patientLabel(patient: AgendaPatient) {
   return [patient.first_name, patient.last_name].filter(Boolean).join(" ").trim() || patient.email;
 }
 
+function dayAtMidnight(date: Date) {
+  const next = new Date(date);
+  next.setHours(0, 0, 0, 0);
+  return next;
+}
+
+function sameAgendaDay(slotStart: string, day: Date) {
+  return parisYmd(new Date(slotStart)) === parisYmd(day);
+}
+
+function nextRdvDay(slots: ExpertSlot[], from: Date) {
+  const hit = slots
+    .filter((slot) => slot.kind === "rendez_vous" && !String(slot.importStatus ?? "").startsWith("annule"))
+    .map((slot) => new Date(slot.startsAt))
+    .filter((date) => !Number.isNaN(date.getTime()) && date.getTime() >= from.getTime() - 6 * 60 * 60 * 1000)
+    .sort((a, b) => a.getTime() - b.getTime())[0];
+  return hit ? dayAtMidnight(hit) : from;
+}
+
 function kindLabel(kind: SlotKind, occupied: boolean) {
   if (occupied) return "Occupé";
   if (kind === "indisponible") return "Indisponible";
@@ -81,14 +101,15 @@ export function AgendaView({
   bufferMin?: number;
   cabinetAddress?: string | null;
 }) {
-  const today = useMemo(() => {
-    const date = new Date();
-    date.setHours(0, 0, 0, 0);
-    return date;
-  }, []);
-  const [start, setStart] = useState(today);
-  const [selected, setSelected] = useState(today);
-  const [view, setView] = useState<"day" | "week">("day");
+  const today = useMemo(() => dayAtMidnight(new Date()), []);
+  const initialSelected = useMemo(() => nextRdvDay(slots, today), [slots, today]);
+  const [start, setStart] = useState(() => {
+    const selectedDay = nextRdvDay(slots, dayAtMidnight(new Date()));
+    const base = dayAtMidnight(new Date());
+    return selectedDay.getTime() - base.getTime() > 6 * 24 * 60 * 60 * 1000 ? selectedDay : base;
+  });
+  const [selected, setSelected] = useState(initialSelected);
+  const [view, setView] = useState<"day" | "week">(variant === "praticien" ? "week" : "day");
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const router = useRouter();
@@ -156,7 +177,7 @@ export function AgendaView({
       />
       <ExpertPageHeader
         title="Mon agenda"
-        subtitle="Disponibilités, rendez-vous et formations mandatées"
+        subtitle="Rendez-vous passés et à venir. La vue Semaine affiche les 7 prochains jours."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-full bg-[#12141A] p-1">
@@ -195,11 +216,11 @@ export function AgendaView({
               const active = isSameDay(day, selected);
               const occupied = visibleSlots.some(
                 (slot) =>
-                  isSameDay(new Date(slot.startsAt), day) &&
+                  sameAgendaDay(slot.startsAt, day) &&
                   (Boolean(slot.missionId) || slot.kind === "rendez_vous" || slot.kind === "formation"),
               );
               const hasFree = visibleSlots.some(
-                (slot) => !slot.missionId && slot.kind !== "rendez_vous" && isSameDay(new Date(slot.startsAt), day),
+                (slot) => !slot.missionId && slot.kind !== "rendez_vous" && sameAgendaDay(slot.startsAt, day),
               );
               return (
                 <button
@@ -507,8 +528,13 @@ function AgendaGrid({
                   <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-[#1E2130]/50" />
                 </div>
               ))}
+              {slots.filter((slot) => sameAgendaDay(slot.startsAt, day)).length === 0 ? (
+                <p className="absolute inset-x-2 top-[8.5rem] text-center text-[11px] font-semibold text-[#9096A3]">
+                  Aucun rendez-vous ce jour
+                </p>
+              ) : null}
               {slots
-                .filter((slot) => isSameDay(new Date(slot.startsAt), day))
+                .filter((slot) => sameAgendaDay(slot.startsAt, day))
                 .map((slot) => {
                   const occupied = Boolean(slot.missionId) || slot.kind === "rendez_vous" || slot.kind === "formation";
                   const startMin = minutesOfDate(new Date(slot.startsAt));

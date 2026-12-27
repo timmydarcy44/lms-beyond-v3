@@ -7,6 +7,7 @@ import {
   periodRange,
   rollingMonthBars,
 } from "@/lib/praticien/dashboard-home";
+import { jessicaInvoiceIssuedAt, mapJessicaInvoiceToDashboard } from "@/lib/praticien/jessica-cabinet-invoices";
 
 describe("praticien dashboard CA", () => {
   it("greets Bonsoir from 18:00 Paris", () => {
@@ -50,5 +51,18 @@ describe("praticien dashboard CA", () => {
     expect(bars.at(-1)?.current).toBe(true);
     expect(bars.at(-1)?.cents).toBe(20000);
     expect(bars.slice(0, 6).every((bar) => bar.cents === 0)).toBe(true);
+  });
+
+  it("places a Jessica cabinet invoice in the Paris month of invoice_date", () => {
+    const mapped = mapJessicaInvoiceToDashboard({
+      id: "inv-1",
+      amount_cents: 9500,
+      invoice_date: "2026-03-01",
+      created_at: "2026-03-01T08:00:00.000Z",
+    });
+    const now = new Date("2026-03-15T12:00:00.000Z");
+    const { start, end } = periodRange("month", now);
+    expect(jessicaInvoiceIssuedAt("2026-03-01").startsWith("2026-03-01")).toBe(true);
+    expect(caTotals([mapped], false, start, end).billedHt).toBe(9500);
   });
 });

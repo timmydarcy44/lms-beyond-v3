@@ -26,7 +26,7 @@ export default async function SuperCarePraticiensPage({ searchParams }: { search
       activeFilter={params?.status ?? "all"}
       startAdd={params?.ajouter === "1"}
       title="Praticiens"
-      subtitle="Créez un praticien, puis ouvrez son espace (agenda, prestations, factures, clients) pour intervenir."
+      subtitle="Agenda, prestations et factures s’ouvrent dans l’espace du praticien."
       hideExtras
       basePath="/super/care/praticiens"
       praticienPreview

@@ -66,6 +66,26 @@ export function safePraticienPreviewReturnTo(raw: string | null | undefined): st
   return value.slice(0, 240);
 }
 
+const PREVIEW_HREFS = [
+  "/dashboard/praticien",
+  "/dashboard/praticien/agenda",
+  "/dashboard/praticien/disponibilites",
+  "/dashboard/praticien/rendez-vous",
+  "/dashboard/praticien/prestations",
+  "/dashboard/praticien/facturation",
+  "/dashboard/praticien/dossiers",
+  "/dashboard/praticien/profil",
+  "/dashboard/praticien/revenus",
+  "/dashboard/praticien/tests",
+  "/dashboard/praticien/parametres",
+];
+
+export function safePraticienPreviewHref(raw: string | null | undefined) {
+  const value = String(raw ?? "").trim().split("?")[0] ?? "";
+  if (PREVIEW_HREFS.some((path) => value === path || value.startsWith(`${path}/`))) return value;
+  return "/dashboard/praticien/agenda";
+}
+
 export async function readPraticienPreviewReturnTo(): Promise<string | null> {
   const jar = await cookies();
   return safePraticienPreviewReturnTo(jar.get(PRATICIEN_PREVIEW_RETURN_COOKIE)?.value);

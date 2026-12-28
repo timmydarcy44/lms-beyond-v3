@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { AddExpertDialog } from "@/components/admin/experts/add-expert-dialog";
 import { OpenPraticienSpaceButton, startPraticienPreview } from "@/components/control/care/open-praticien-space-button";
+import { praticienPaths } from "@/lib/care/dashboard-paths";
 import { EmptyState, SegmentedFilter } from "@/components/control/chrome";
 import { DataTable, PageHeader, RolePill, StatusPill } from "@/components/control/ui";
 import { CFA_SPECIALIZATIONS } from "@/lib/cfa-applications";
@@ -242,7 +243,12 @@ export function ExpertsDirectory({
             header: "",
             cell: (expert) =>
               praticienPreview ? (
-                <OpenPraticienSpaceButton expertId={expert.id} returnTo={basePath} />
+                <span className="flex flex-wrap justify-end gap-1" onClick={(event) => event.stopPropagation()}>
+                  <OpenPraticienSpaceButton expertId={expert.id} returnTo={basePath} href={praticienPaths.agenda} label="Agenda" />
+                  <OpenPraticienSpaceButton expertId={expert.id} returnTo={basePath} href={praticienPaths.prestations} label="Prestations" />
+                  <OpenPraticienSpaceButton expertId={expert.id} returnTo={basePath} href={praticienPaths.facturation} label="Factures" />
+                  <OpenPraticienSpaceButton expertId={expert.id} returnTo={basePath} href={praticienPaths.home} label="Espace" />
+                </span>
               ) : (
                 <ChevronRight className="h-4 w-4 text-[#6C7593]" />
               ),
@@ -252,7 +258,7 @@ export function ExpertsDirectory({
         rowKey={(expert) => expert.id}
         onRow={(expert) => {
           if (praticienPreview) {
-            void startPraticienPreview(expert.id, basePath).catch(() => undefined);
+            void startPraticienPreview(expert.id, basePath, praticienPaths.agenda).catch(() => undefined);
             return;
           }
           router.push(`/super/experts/${expert.id}`);

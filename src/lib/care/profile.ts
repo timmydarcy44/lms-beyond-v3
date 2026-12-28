@@ -4,7 +4,7 @@ import { formatPersonName } from "@/lib/care/person-name";
 import { isCareListingPublic, type CarePublicationService } from "@/lib/care/publication";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { hasCarePublicText, normalizeCarePayments, type CarePublicProfile } from "@/lib/care/profile-format";
-import { parseExpertTrainings } from "@/lib/expert/expert-experiences";
+import { formatExperienceDates, parseExpertExperiences, parseExpertTrainings } from "@/lib/expert/expert-experiences";
 import { parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
 
 export {
@@ -109,14 +109,25 @@ export async function loadCareProfileBySlug(
       price_cents: Number(row.price_cents) || 0,
       active: row.active !== false,
     })),
-    experiences: (experiences.data ?? []).map((row) => ({
-      id: String(row.id),
-      position: Number(row.position) || 0,
-      period_label: String(row.period_label ?? ""),
-      role: String(row.role ?? ""),
-      organization: String(row.organization ?? ""),
-      description: String(row.description ?? ""),
-    })),
+    experiences: (() => {
+      const fromTable = (experiences.data ?? []).map((row) => ({
+        id: String(row.id),
+        position: Number(row.position) || 0,
+        period_label: String(row.period_label ?? ""),
+        role: String(row.role ?? ""),
+        organization: String(row.organization ?? ""),
+        description: String(row.description ?? ""),
+      }));
+      if (fromTable.some((item) => item.role || item.organization)) return fromTable;
+      return parseExpertExperiences(expertRow?.references).map((item, index) => ({
+        id: `ref-exp-${index}`,
+        position: index,
+        period_label: formatExperienceDates(item),
+        role: item.role,
+        organization: item.company,
+        description: item.missions,
+      }));
+    })(),
     extra_domains: parseRegistrationMeta(expertRow?.references)?.care_custom_domains ?? [],
     trainings: (() => {
       const fromTable = (trainings.data ?? []).map((row) => ({

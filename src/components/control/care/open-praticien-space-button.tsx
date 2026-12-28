@@ -2,11 +2,15 @@
 
 import { useState } from "react";
 
-export async function startPraticienPreview(expertId: string, returnTo = "/super/care/praticiens") {
+export async function startPraticienPreview(
+  expertId: string,
+  returnTo = "/super/care/praticiens",
+  href = "/dashboard/praticien/agenda",
+) {
   const response = await fetch("/api/super/praticien-preview", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ expertId, returnTo }),
+    body: JSON.stringify({ expertId, returnTo, href }),
   });
   const json = (await response.json()) as { error?: string; href?: string };
   if (!response.ok) throw new Error(json.error || "Ouverture impossible");
@@ -16,10 +20,12 @@ export async function startPraticienPreview(expertId: string, returnTo = "/super
 export function OpenPraticienSpaceButton({
   expertId,
   returnTo = "/super/care/praticiens",
-  label = "Voir comme le praticien",
+  href = "/dashboard/praticien/agenda",
+  label = "Agenda",
 }: {
   expertId: string;
   returnTo?: string;
+  href?: string;
   label?: string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -36,7 +42,7 @@ export function OpenPraticienSpaceButton({
           setBusy(true);
           setError("");
           try {
-            await startPraticienPreview(expertId, returnTo);
+            await startPraticienPreview(expertId, returnTo, href);
           } catch (openError) {
             setError(openError instanceof Error ? openError.message : "Ouverture impossible");
             setBusy(false);

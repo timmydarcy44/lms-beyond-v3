@@ -329,7 +329,7 @@ export function ExpertProfileEditor({
         first_name: firstName.trim() || null,
         last_name: lastName.trim() || null,
         headline: headline.trim() || null,
-        tagline: tagline.trim().slice(0, 160) || null,
+        tagline: (praticien ? bio : tagline).trim().slice(0, 160) || null,
         languages,
         approach_points: approachPoints
           .map((item) => ({ title: item.title.trim().slice(0, 80), line: item.line.trim().slice(0, 160) }))
@@ -365,8 +365,8 @@ export function ExpertProfileEditor({
         careListing || praticien
           ? {
               published: carePublished,
-              tagline: careTagline,
-              approach: careApproach,
+              tagline: (praticien ? bio : careTagline).replace(/\s+/g, " ").trim().slice(0, 140),
+              approach: praticien ? bio.trim() : careApproach,
               city: careCity,
               address: careAddress,
               publics: carePublics,
@@ -618,6 +618,20 @@ export function ExpertProfileEditor({
                   </div>
                 </div>
               </section>
+
+              {praticien ? (
+              <section id="presentation" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+                <h2 className="text-sm font-semibold">Présentation</h2>
+                <p className="mt-1 text-xs text-white/45">Texte unique visible sur votre page de présentation.</p>
+                <textarea
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  rows={8}
+                  placeholder="Présentez votre parcours, votre approche et ce que vous proposez."
+                  className="mt-5 w-full resize-none rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                />
+              </section>
+              ) : null}
 
               <section id="identite" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Identité</h2>
@@ -940,6 +954,7 @@ export function ExpertProfileEditor({
               </section>
               ) : null}
 
+              {praticien ? null : (
               <section id="accroche" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Phrase d’accroche</h2>
                 <p className="mt-1 text-xs text-white/45">Visible sur votre page publique. 160 caractères maximum. Distinct du titre.</p>
@@ -952,11 +967,18 @@ export function ExpertProfileEditor({
                 />
                 <p className="mt-2 text-xs text-white/40">{tagline.length}/160</p>
               </section>
+              )}
 
               <section id="specialites" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Spécialités</h2>
-                <p className="mt-1 text-xs text-white/45">Domaines et spécialités issus de votre inscription.</p>
+                <p className="mt-1 text-xs text-white/45">
+                  {praticien
+                    ? "Vos spécialités précises (TDAH, HPI, anxiété…). Les domaines Care (famille, émotions…) se règlent plus bas, pour l’annuaire."
+                    : "Domaines et spécialités issus de votre inscription."}
+                </p>
                 <div className="mt-5 space-y-5">
+                  {praticien ? null : (
+                  <>
                   <div>
                     <p className="text-xs font-medium text-white/45">Domaine principal</p>
                     <div className="mt-2 flex gap-2">
@@ -1021,9 +1043,13 @@ export function ExpertProfileEditor({
                       </button>
                     </div>
                   </div>
+                  </>
+                  )}
                   <div>
                     <p className="mb-2 text-xs font-medium text-white/45">Spécialités</p>
-                    <p className="mb-2 text-[11px] text-white/40">Suggestions à l’inscription, plus vos compétences libres.</p>
+                    <p className="mb-2 text-[11px] text-white/40">
+                      {praticien ? "Compétences précises, visibles sur votre fiche." : "Suggestions à l’inscription, plus vos compétences libres."}
+                    </p>
                     <div className="flex flex-wrap gap-2">
                       {specialties.map((s) => (
                         <button
@@ -1145,6 +1171,8 @@ export function ExpertProfileEditor({
                     </p>
                   ) : null}
                   <div className="mt-5 grid gap-4">
+                    {praticien ? null : (
+                    <>
                     <input
                       value={careTagline}
                       onChange={(e) => setCareTagline(e.target.value)}
@@ -1158,6 +1186,8 @@ export function ExpertProfileEditor({
                       placeholder="Décrivez ce que vous faites et votre approche"
                       className="w-full resize-none rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
                     />
+                    </>
+                    )}
                     <div className="grid gap-4 sm:grid-cols-2">
                       <input
                         value={careCity}
@@ -1173,7 +1203,11 @@ export function ExpertProfileEditor({
                       />
                     </div>
                     <div>
-                      <p className="mb-2 text-xs font-medium text-white/45">Domaines Care — le sujet principal proposé à la réservation</p>
+                      <p className="mb-2 text-xs font-medium text-white/45">
+                        {praticien
+                          ? "Domaines Care — familles de motifs pour l’annuaire (émotions, famille, attention…). Distinct des spécialités."
+                          : "Domaines Care — le sujet principal proposé à la réservation"}
+                      </p>
                       <TagPicker
                         options={[...CARE_DOMAINS.map((item) => item.id), ...careDomains.filter((item) => !isCareDomain(item))]}
                         selected={careDomains}
@@ -1236,6 +1270,7 @@ export function ExpertProfileEditor({
                 </section>
               ) : null}
 
+              {praticien ? null : (
               <section id="approche" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">3 points forts de votre approche</h2>
                 <p className="mt-1 text-xs text-white/45">Optionnel. Titre court + une ligne. Maximum 3.</p>
@@ -1266,7 +1301,9 @@ export function ExpertProfileEditor({
                   ))}
                 </div>
               </section>
+              )}
 
+              {praticien ? null : (
               <section id="presentation" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Présentation</h2>
                 <div className="mt-5 space-y-4">
@@ -1286,6 +1323,7 @@ export function ExpertProfileEditor({
                   />
                 </div>
               </section>
+              )}
 
               {wantsCertification ? (
                 <section className="rounded-[28px] border border-[#635BFF]/15 bg-[#635BFF]/6 p-6">

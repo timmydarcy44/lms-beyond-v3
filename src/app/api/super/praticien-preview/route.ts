@@ -7,6 +7,7 @@ import {
   buildPraticienPreviewCookie,
   PRATICIEN_PREVIEW_COOKIE,
   PRATICIEN_PREVIEW_RETURN_COOKIE,
+  safePraticienPreviewHref,
   safePraticienPreviewReturnTo,
 } from "@/lib/control/praticien-preview";
 import { PRATICIEN_DASHBOARD_PATH } from "@/lib/care/grant-praticien-access";
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Réservé au staff Byound" }, { status: 403 });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { expertId?: string; returnTo?: string };
+  const body = (await request.json().catch(() => ({}))) as { expertId?: string; returnTo?: string; href?: string };
   const expertId = String(body.expertId ?? "").trim();
   if (!expertId) return NextResponse.json({ error: "expertId requis" }, { status: 400 });
 
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
     ok: true,
     expertId,
     expertName,
-    href: PRATICIEN_DASHBOARD_PATH,
+    href: safePraticienPreviewHref(body.href ?? PRATICIEN_DASHBOARD_PATH),
   });
   const clear = { ...cookie.options, maxAge: 0 };
   response.cookies.set(IMPERSONATION_COOKIE, "", clear);

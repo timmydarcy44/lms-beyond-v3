@@ -136,16 +136,18 @@ export default async function CarePraticienPage({ params }: Params) {
               </div>
             </header>
             <nav className="cf-anchors" aria-label="Sections">
-              <a href="#a-propos">À propos</a>
+              <a href="#a-propos">Présentation</a>
               <a href="#prestations">Prestations</a>
-              <a href="#badges">Open Badges</a>
-              <a href="#parcours">Parcours</a>
+              <a href="#experience">Expérience</a>
+              <a href="#diplomes">Diplômes</a>
               <a href="#infos">Infos pratiques</a>
             </nav>
             <section id="a-propos" className="cf-block">
-              <h2>À propos</h2>
+              <h2>Présentation</h2>
               {hasCarePublicText(profile.bio) ? <p>{profile.bio}</p> : null}
-              {hasCarePublicText(profile.approach) ? <p>{profile.approach}</p> : null}
+              {hasCarePublicText(profile.approach) && profile.approach.trim() !== profile.bio.trim() ? (
+                <p>{profile.approach}</p>
+              ) : null}
               <div className="cf-pills">
                 {profile.domains.map((id) => (
                   <span key={id} className="cf-pill">
@@ -199,8 +201,25 @@ export default async function CarePraticienPage({ params }: Params) {
                 <p>Aucun Open Badge pour le moment.</p>
               )}
             </section>
-            <section id="parcours" className="cf-block">
-              <h2>Parcours</h2>
+            <section id="experience" className="cf-block">
+              <h2>Expérience</h2>
+              {profile.experiences.filter((item) => hasCarePublicText(item.role) || hasCarePublicText(item.organization)).length ? (
+              <ol className="cf-timeline">
+                {profile.experiences.filter((item) => hasCarePublicText(item.role) || hasCarePublicText(item.organization)).map((item) => (
+                  <li key={item.id}>
+                    <strong>{item.role || item.organization}</strong>
+                    <p>{[item.period_label, item.organization].filter(hasCarePublicText).join(" · ")}</p>
+                    {hasCarePublicText(item.description) ? <p>{item.description}</p> : null}
+                  </li>
+                ))}
+              </ol>
+              ) : (
+                <p>Expérience à renseigner.</p>
+              )}
+            </section>
+            <section id="diplomes" className="cf-block">
+              <h2>Diplômes et attestations</h2>
+              {profile.trainings.filter((item) => hasCarePublicText(item.title)).length ? (
               <ol className="cf-timeline">
                 {profile.trainings.filter((item) => hasCarePublicText(item.title)).map((item) => (
                   <li key={item.id}>
@@ -208,13 +227,10 @@ export default async function CarePraticienPage({ params }: Params) {
                     <p>{[item.year, item.organization].filter(hasCarePublicText).join(" · ")}</p>
                   </li>
                 ))}
-                {profile.experiences.filter((item) => hasCarePublicText(item.role)).map((item) => (
-                  <li key={item.id}>
-                    <strong>{item.role}</strong>
-                    <p>{[item.period_label, item.organization].filter(hasCarePublicText).join(" · ")}</p>
-                  </li>
-                ))}
               </ol>
+              ) : (
+                <p>Diplômes et attestations à renseigner.</p>
+              )}
             </section>
             <section id="infos" className="cf-block">
               <h2>Infos pratiques</h2>

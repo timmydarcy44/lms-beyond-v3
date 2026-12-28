@@ -667,8 +667,10 @@ export function SuperExpertCrmDetail({
                     <MenuButton onClick={() => { setMenuOpen(false); void runAction("set_certified", { certified: true }); }}>Byound Certified</MenuButton>
                     <MenuButton onClick={() => { setMenuOpen(false); void runAction("toggle_care"); }}>{expert.is_care_expert ? "Retirer de Care" : "Afficher dans Care"}</MenuButton>
                     {expert.is_care_expert ? (
-                      <div className="px-2 py-1">
-                        <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} />
+                      <div className="flex flex-col gap-1 px-2 py-1">
+                        <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} href="/dashboard/praticien/agenda" label="Agenda" />
+                        <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} href="/dashboard/praticien/prestations" label="Prestations" />
+                        <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} href="/dashboard/praticien/facturation" label="Factures" />
                       </div>
                     ) : null}
                     <MenuButton

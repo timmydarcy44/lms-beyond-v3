@@ -68,6 +68,7 @@ export function buildSuperNav(input: { showHandicap: boolean; showCare: boolean 
   ];
 
   const care: NavItemConfig[] = [
+    item("care-praticiens", "Praticiens", "/super/care/praticiens"),
     item("care-formations", "Formations", "/super/care/formations"),
     item("care-prospects", "Prospects", "/super/care/prospects"),
     item("care-coach", "Coach", "/super/care/coach"),

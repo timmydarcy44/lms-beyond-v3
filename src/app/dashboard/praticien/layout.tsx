@@ -3,12 +3,13 @@ import { ExpertFrame } from "@/components/expert/expert-frame";
 import { JADE_EXPERT } from "@/lib/demo/jade-dashboard-mocks";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
+import { canOpenPraticienDashboard } from "@/lib/care/grant-praticien-access";
 import { getSession } from "@/lib/auth/session";
 import type { ExpertAccessRow } from "@/lib/expert/expert-access";
 import { resolveCareExpertId } from "@/lib/expert/care-auth";
 import { loadOrCreateExpertProfile } from "@/lib/expert/load-expert-profile";
 import { hasActiveCare, loadExpertPoleState } from "@/lib/expert/poles";
-import { getServerClient } from "@/lib/supabase/server";
+import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import "@/styles/expert-theme.css";
 
 const CARE_MEMBERSHIPS = [{ pole: "care" as const, status: "active" as const }];
@@ -56,6 +57,20 @@ export default async function PraticienDashboardLayout({ children }: { children:
     } = await supabase.auth.getUser();
     const praticienEmail = session.email ?? user?.email ?? null;
     const expertId = (await resolveCareExpertId(session.id, praticienEmail)) ?? session.id;
+    const db = getServiceRoleClient() ?? supabase;
+    const flagQuery = await db.from("experts").select("id,is_care_expert").eq("id", expertId).maybeSingle();
+    const flagByEmail =
+      !flagQuery.data && praticienEmail
+        ? await db.from("experts").select("id,is_care_expert").ilike("email", praticienEmail).maybeSingle()
+        : flagQuery;
+    if (
+      !canOpenPraticienDashboard({
+        email: praticienEmail,
+        isCareExpert: Boolean((flagByEmail.data as { is_care_expert?: boolean | null } | null)?.is_care_expert),
+      })
+    ) {
+      redirect("/unauthorized");
+    }
     const expert =
       (await loadOrCreateExpertProfile(supabase, expertId, user)) ??
       (expertId !== session.id ? await loadOrCreateExpertProfile(supabase, session.id, user) : null);

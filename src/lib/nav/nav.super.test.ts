@@ -18,6 +18,14 @@ describe("buildSuperNav", () => {
     expect(hidden.some((item) => item.href.startsWith("/super/care"))).toBe(false);
   });
 
+  it("ajoute Praticiens dans Care", () => {
+    const items = flattenNavItems(buildSuperNav({ showHandicap: false, showCare: true }).entries);
+    expect(items.find((item) => item.id === "care-praticiens")).toMatchObject({
+      href: "/super/care/praticiens",
+      label: "Praticiens",
+    });
+  });
+
   it("ajoute Créer un module dans le thème Formation, sans retirer la création LMS", () => {
     const items = flattenNavItems(buildSuperNav({ showHandicap: false, showCare: false }).entries);
     expect(items.find((item) => item.id === "creer-module")).toMatchObject({

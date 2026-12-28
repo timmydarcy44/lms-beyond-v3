@@ -198,6 +198,12 @@ export const CONTROL_NAV_SECTIONS: ControlNavSection[] = [
     dot: "#5EDCC3",
     items: [
       {
+        id: "care-praticiens",
+        label: "Praticiens",
+        href: "/super/care/praticiens",
+        match: under("/super/care/praticiens"),
+      },
+      {
         id: "care-formations",
         label: "Formations",
         href: "/super/care/formations",

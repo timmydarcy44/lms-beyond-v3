@@ -77,31 +77,27 @@ export async function POST(
     } else if (action === "toggle_care") {
       const next = !Boolean(expert.is_care_expert);
       patch.is_care_expert = next;
-      const membership = await supabase.from("expert_memberships").upsert(
-        {
-          expert_id: id,
-          pole: "care",
-          status: next ? "active" : "suspended",
-          joined_at: next ? new Date().toISOString() : null,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "expert_id,pole" },
-      );
-      if (membership.error && !/does not exist|schema cache|42P01|PGRST205/i.test(membership.error.message)) {
-        console.error("[toggle_care] memberships", membership.error.message);
-      }
       if (next) {
         try {
-          const { ensureCareProfile } = await import("@/lib/care/ensure-profile");
-          await ensureCareProfile(supabase, id);
-          await supabase
-            .from("care_profiles")
-            .update({ is_care: true, published: true, updated_at: new Date().toISOString() })
-            .eq("expert_id", id);
+          const { grantCarePraticienAccess } = await import("@/lib/care/grant-praticien-access");
+          await grantCarePraticienAccess(supabase, id);
         } catch (error) {
-          console.error("[toggle_care] care_profiles", error);
+          console.error("[toggle_care] grant", error);
         }
       } else {
+        const membership = await supabase.from("expert_memberships").upsert(
+          {
+            expert_id: id,
+            pole: "care",
+            status: "suspended",
+            joined_at: null,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "expert_id,pole" },
+        );
+        if (membership.error && !/does not exist|schema cache|42P01|PGRST205/i.test(membership.error.message)) {
+          console.error("[toggle_care] memberships", membership.error.message);
+        }
         await supabase
           .from("care_profiles")
           .update({ is_care: false, published: false, updated_at: new Date().toISOString() })

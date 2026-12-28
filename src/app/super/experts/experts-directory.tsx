@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { AddExpertDialog } from "@/components/admin/experts/add-expert-dialog";
@@ -65,6 +65,7 @@ export function ExpertsDirectory({
   subtitle,
   hideExtras = false,
   basePath = "/super/experts",
+  actions,
 }: {
   experts: AdminExpertRow[];
   activeFilter: string;
@@ -73,6 +74,7 @@ export function ExpertsDirectory({
   subtitle?: string;
   hideExtras?: boolean;
   basePath?: string;
+  actions?: ReactNode;
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -120,14 +122,16 @@ export function ExpertsDirectory({
         title={title}
         subtitle={subtitle ?? `${base.length} profil${base.length > 1 ? "s" : ""} · ${pending} en attente de validation`}
         actions={
-          <>
-            {hideExtras ? null : (
-              <a href="/super/open-badges/badgeclasses/new" className="rounded-full border border-[#6E5BFF] px-4 py-2 text-sm font-semibold text-[#C4BAFF]">
-                Créer un Open Badge
-              </a>
-            )}
-            <AddExpertDialog initialOpen={startAdd} label={hideExtras ? "Ajouter un coach" : "Ajouter un profil"} />
-          </>
+          actions ?? (
+            <>
+              {hideExtras ? null : (
+                <a href="/super/open-badges/badgeclasses/new" className="rounded-full border border-[#6E5BFF] px-4 py-2 text-sm font-semibold text-[#C4BAFF]">
+                  Créer un Open Badge
+                </a>
+              )}
+              <AddExpertDialog initialOpen={startAdd} label={hideExtras ? "Ajouter un coach" : "Ajouter un profil"} />
+            </>
+          )
         }
       />
       {hideExtras ? null : (

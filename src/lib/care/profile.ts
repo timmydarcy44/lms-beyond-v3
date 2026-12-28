@@ -110,40 +110,50 @@ export async function loadCareProfileBySlug(
       active: row.active !== false,
     })),
     experiences: (() => {
-      const fromTable = (experiences.data ?? []).map((row) => ({
+      const tableRows = experiences.data ?? [];
+      const fromRefs = parseExpertExperiences(expertRow?.references);
+      if (fromRefs.some((item) => item.role || item.company || item.missions)) {
+        return fromRefs.map((item, index) => ({
+          id: String(tableRows[index]?.id ?? `ref-exp-${index}`),
+          position: index,
+          period_label: formatExperienceDates(item),
+          role: item.role,
+          organization: item.company,
+          description: item.missions,
+          logo_url: item.logoUrl || String(tableRows[index]?.logo_url ?? "").trim() || null,
+        }));
+      }
+      return tableRows.map((row) => ({
         id: String(row.id),
         position: Number(row.position) || 0,
         period_label: String(row.period_label ?? ""),
         role: String(row.role ?? ""),
         organization: String(row.organization ?? ""),
         description: String(row.description ?? ""),
-      }));
-      if (fromTable.some((item) => item.role || item.organization)) return fromTable;
-      return parseExpertExperiences(expertRow?.references).map((item, index) => ({
-        id: `ref-exp-${index}`,
-        position: index,
-        period_label: formatExperienceDates(item),
-        role: item.role,
-        organization: item.company,
-        description: item.missions,
+        logo_url: String(row.logo_url ?? "").trim() || null,
       }));
     })(),
     extra_domains: parseRegistrationMeta(expertRow?.references)?.care_custom_domains ?? [],
     trainings: (() => {
-      const fromTable = (trainings.data ?? []).map((row) => ({
+      const tableRows = trainings.data ?? [];
+      const fromRefs = parseExpertTrainings(expertRow?.references);
+      if (fromRefs.length) {
+        return fromRefs.map((item, index) => ({
+          id: String(tableRows[index]?.id ?? `ref-${index}`),
+          position: index,
+          year: item.year,
+          title: item.title,
+          organization: item.organization,
+          logo_url: item.logoUrl || String(tableRows[index]?.logo_url ?? "").trim() || null,
+        }));
+      }
+      return tableRows.map((row) => ({
         id: String(row.id),
         position: Number(row.position) || 0,
         year: String(row.year ?? ""),
         title: String(row.title ?? ""),
         organization: String(row.organization ?? ""),
-      }));
-      if (fromTable.length) return fromTable;
-      return parseExpertTrainings(expertRow?.references).map((item, index) => ({
-        id: `ref-${index}`,
-        position: index,
-        year: item.year,
-        title: item.title,
-        organization: item.organization,
+        logo_url: String(row.logo_url ?? "").trim() || null,
       }));
     })(),
     badges: (badges.data ?? []).map((row) => ({

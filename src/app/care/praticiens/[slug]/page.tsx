@@ -207,10 +207,16 @@ export default async function CarePraticienPage({ params }: Params) {
               {profile.experiences.filter((item) => hasCarePublicText(item.role) || hasCarePublicText(item.organization)).length ? (
               <ol className="cf-timeline">
                 {profile.experiences.filter((item) => hasCarePublicText(item.role) || hasCarePublicText(item.organization)).map((item) => (
-                  <li key={item.id}>
-                    <strong>{item.role || item.organization}</strong>
-                    <p>{[item.period_label, item.organization].filter(hasCarePublicText).join(" · ")}</p>
-                    {hasCarePublicText(item.description) ? <p>{item.description}</p> : null}
+                  <li key={item.id} className={item.logo_url ? "cf-timeline-org" : undefined}>
+                    {item.logo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={item.logo_url} alt="" className="cf-org-logo" />
+                    ) : null}
+                    <div>
+                      <strong>{item.role || item.organization}</strong>
+                      <p>{[item.period_label, item.organization].filter(hasCarePublicText).join(" · ")}</p>
+                      {hasCarePublicText(item.description) ? <p>{item.description}</p> : null}
+                    </div>
                   </li>
                 ))}
               </ol>
@@ -223,9 +229,15 @@ export default async function CarePraticienPage({ params }: Params) {
               {profile.trainings.filter((item) => hasCarePublicText(item.title)).length ? (
               <ol className="cf-timeline">
                 {profile.trainings.filter((item) => hasCarePublicText(item.title)).map((item) => (
-                  <li key={item.id}>
-                    <strong>{item.title}</strong>
-                    <p>{[item.year, item.organization].filter(hasCarePublicText).join(" · ")}</p>
+                  <li key={item.id} className={item.logo_url ? "cf-timeline-org" : undefined}>
+                    {item.logo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={item.logo_url} alt="" className="cf-org-logo" />
+                    ) : null}
+                    <div>
+                      <strong>{item.title}</strong>
+                      <p>{[item.year, item.organization].filter(hasCarePublicText).join(" · ")}</p>
+                    </div>
                   </li>
                 ))}
               </ol>

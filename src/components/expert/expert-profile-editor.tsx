@@ -749,6 +749,13 @@ export function ExpertProfileEditor({
                         placeholder="Missions : ce que vous y avez réellement fait"
                         className="w-full resize-none rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
                       />
+                      <button
+                        type="button"
+                        className="text-left text-sm text-[#FF4B4B]"
+                        onClick={() => setExperiences((prev) => prev.filter((_, j) => j !== index))}
+                      >
+                        Retirer
+                      </button>
                     </div>
                   ))}
                   <button
@@ -768,7 +775,24 @@ export function ExpertProfileEditor({
                 </p>
                 <div className="mt-5 space-y-4">
                   {trainings.map((row, index) => (
-                    <div key={`train-${index}`} className="grid gap-3 rounded-2xl border border-white/10 p-4 sm:grid-cols-[7rem_1fr_1fr_auto]">
+                    <div key={`train-${index}`} className="space-y-3 rounded-2xl border border-white/10 p-4">
+                      <div className="flex items-center gap-3">
+                        {row.logoUrl ? (
+                          <span className="h-12 w-12 rounded-xl bg-white bg-cover bg-center" style={{ backgroundImage: `url(${row.logoUrl})` }} />
+                        ) : (
+                          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-xs font-bold text-white/50">
+                            Logo
+                          </span>
+                        )}
+                        <ExpertFileUpload
+                          folder="expert-logos"
+                          label={row.logoUrl ? "Changer le logo" : "Téléverser le logo"}
+                          onUploaded={(url) =>
+                            setTrainings((prev) => prev.map((item, j) => (j === index ? { ...item, logoUrl: url } : item)))
+                          }
+                        />
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-[7rem_1fr_1fr]">
                       <input
                         value={row.year}
                         onChange={(event) =>
@@ -783,7 +807,7 @@ export function ExpertProfileEditor({
                           setTrainings((prev) => prev.map((item, j) => (j === index ? { ...item, title: event.target.value } : item)))
                         }
                         placeholder="Diplôme ou attestation"
-                        className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                        className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
                       />
                       <input
                         value={row.organization}
@@ -791,8 +815,9 @@ export function ExpertProfileEditor({
                           setTrainings((prev) => prev.map((item, j) => (j === index ? { ...item, organization: event.target.value } : item)))
                         }
                         placeholder="Établissement"
-                        className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                        className="sm:col-span-3 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
                       />
+                      </div>
                       <button
                         type="button"
                         className="text-left text-sm text-[#FF4B4B]"

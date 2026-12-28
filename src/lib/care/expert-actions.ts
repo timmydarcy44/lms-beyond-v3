@@ -28,6 +28,17 @@ function asFormats(value: unknown): CareSessionFormat[] {
   return (Array.isArray(value) ? value : []).filter((item): item is CareSessionFormat => item === "cabinet" || item === "visio");
 }
 
+async function insertParcoursRows(
+  db: NonNullable<ReturnType<typeof getServiceRoleClient>>,
+  table: "care_experiences" | "care_trainings",
+  rows: Array<Record<string, unknown>>,
+) {
+  const first = await db.from(table).insert(rows);
+  if (!first.error) return first;
+  if (!/logo_url/i.test(first.error.message ?? "")) return first;
+  return db.from(table).insert(rows.map(({ logo_url: _logo, ...rest }) => rest));
+}
+
 export async function saveCarePublicProfile(payload: {
   display_name: string;
   slug: string;
@@ -57,8 +68,8 @@ export async function saveCarePublicProfile(payload: {
     price_cents: number;
     active: boolean;
   }>;
-  experiences: Array<{ id?: string; period_label: string; role: string; organization: string; description: string }>;
-  trainings: Array<{ id?: string; year: string; title: string; organization: string }>;
+  experiences: Array<{ id?: string; period_label: string; role: string; organization: string; description: string; logo_url?: string | null }>;
+  trainings: Array<{ id?: string; year: string; title: string; organization: string; logo_url?: string | null }>;
 }): Promise<Result> {
   const ctx = await actor();
   if (!ctx) return { ok: false, message: "Session expirée." };
@@ -146,28 +157,28 @@ export async function saveCarePublicProfile(payload: {
 
   await ctx.db.from("care_experiences").delete().eq("expert_id", ctx.id);
   if (payload.experiences.length) {
-    await ctx.db.from("care_experiences").insert(
-      payload.experiences.map((item, index) => ({
-        expert_id: ctx.id,
-        position: index,
-        period_label: item.period_label.trim(),
-        role: item.role.trim(),
-        organization: item.organization.trim(),
-        description: item.description.trim(),
-      })),
-    );
+    const rows = payload.experiences.map((item, index) => ({
+      expert_id: ctx.id,
+      position: index,
+      period_label: item.period_label.trim(),
+      role: item.role.trim(),
+      organization: item.organization.trim(),
+      description: item.description.trim(),
+      logo_url: item.logo_url?.trim() || null,
+    }));
+    await insertParcoursRows(ctx.db, "care_experiences", rows);
   }
   await ctx.db.from("care_trainings").delete().eq("expert_id", ctx.id);
   if (payload.trainings.length) {
-    await ctx.db.from("care_trainings").insert(
-      payload.trainings.map((item, index) => ({
-        expert_id: ctx.id,
-        position: index,
-        year: item.year.trim(),
-        title: item.title.trim(),
-        organization: item.organization.trim(),
-      })),
-    );
+    const rows = payload.trainings.map((item, index) => ({
+      expert_id: ctx.id,
+      position: index,
+      year: item.year.trim(),
+      title: item.title.trim(),
+      organization: item.organization.trim(),
+      logo_url: item.logo_url?.trim() || null,
+    }));
+    await insertParcoursRows(ctx.db, "care_trainings", rows);
   }
   revalidateCarePublicProfile(slug);
   if (previousSlug && previousSlug !== slug) revalidateCarePublicProfile(previousSlug);
@@ -238,15 +249,17 @@ async function notifyCareSlotWatches(db: NonNullable<ReturnType<typeof getServic
 }
 
 export async function syncCareParcours(input: {
-  experiences: Array<{ role: string; company: string; start: string; end: string; current: boolean; missions: string }>;
-  trainings: Array<{ year: string; title: string; organization: string }>;
+  experiences: Array<{ role: string; company: string; logoUrl?: string; start: string; end: string; current: boolean; missions: string }>;
+  trainings: Array<{ year: string; title: string; organization: string; logoUrl?: string }>;
 }): Promise<Result> {
   const ctx = await actor();
   if (!ctx) return { ok: false, message: "Session expirée." };
   await ctx.db.from("care_experiences").delete().eq("expert_id", ctx.id);
   const experiences = input.experiences.filter((item) => item.role.trim() || item.company.trim());
   if (experiences.length) {
-    const { error } = await ctx.db.from("care_experiences").insert(
+    const { error } = await insertParcoursRows(
+      ctx.db,
+      "care_experiences",
       experiences.map((item, index) => ({
         expert_id: ctx.id,
         position: index,
@@ -254,6 +267,7 @@ export async function syncCareParcours(input: {
         role: item.role.trim() || item.company.trim(),
         organization: item.company.trim(),
         description: item.missions.trim(),
+        logo_url: item.logoUrl?.trim() || null,
       })),
     );
     if (error) return { ok: false, message: "Expériences non enregistrées." };
@@ -261,17 +275,22 @@ export async function syncCareParcours(input: {
   await ctx.db.from("care_trainings").delete().eq("expert_id", ctx.id);
   const trainings = input.trainings.filter((item) => item.title.trim());
   if (trainings.length) {
-    const { error } = await ctx.db.from("care_trainings").insert(
+    const { error } = await insertParcoursRows(
+      ctx.db,
+      "care_trainings",
       trainings.map((item, index) => ({
         expert_id: ctx.id,
         position: index,
         year: item.year.trim(),
         title: item.title.trim(),
         organization: item.organization.trim(),
+        logo_url: item.logoUrl?.trim() || null,
       })),
     );
     if (error) return { ok: false, message: "Diplômes non enregistrés." };
   }
+  const { data: profile } = await ctx.db.from("care_profiles").select("slug").eq("expert_id", ctx.id).maybeSingle();
+  if (profile?.slug) revalidateCarePublicProfile(String(profile.slug));
   return { ok: true };
 }
 

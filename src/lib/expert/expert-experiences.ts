@@ -15,10 +15,11 @@ export type ExpertTraining = {
   year: string;
   title: string;
   organization: string;
+  logoUrl: string;
 };
 
 export function emptyTraining(): ExpertTraining {
-  return { year: "", title: "", organization: "" };
+  return { year: "", title: "", organization: "", logoUrl: "" };
 }
 
 function text(value: unknown) {
@@ -112,7 +113,7 @@ export function parseExpertTrainings(references: unknown): ExpertTraining[] {
     const year = text(row.year);
     const organization = text(row.organization) || text(row.school);
     if (!title) return [];
-    return [{ year, title, organization }];
+    return [{ year, title, organization, logoUrl: text(row.logoUrl) || text(row.logo_url) }];
   });
 }
 
@@ -123,6 +124,7 @@ export function serializeExpertTrainings(rows: ExpertTraining[]) {
       year: row.year.trim(),
       title: row.title.trim(),
       organization: row.organization.trim(),
+      logoUrl: row.logoUrl.trim(),
     }))
     .filter((row) => row.title);
 }

@@ -231,9 +231,18 @@ export function ProfileView({
         {profile.trainings.length ? (
           <ul className="mt-4 space-y-3">
             {profile.trainings.map((item, index) => (
-              <li key={`${item.title}-${index}`} className="rounded-[20px] bg-[#1E2130] px-4 py-3">
-                <p className="text-sm font-extrabold">{item.title}</p>
-                <p className="mt-0.5 text-xs text-[#9096A3]">{[item.year, item.organization].filter(Boolean).join(" · ")}</p>
+              <li key={`${item.title}-${index}`} className="flex gap-3 rounded-[20px] bg-[#1E2130] px-4 py-3">
+                {item.logoUrl ? (
+                  <span className="h-11 w-11 shrink-0 rounded-xl bg-white bg-cover bg-center" style={{ backgroundImage: `url(${item.logoUrl})` }} />
+                ) : (
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2A2158] text-[10px] font-bold text-white/60">
+                    Logo
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold">{item.title}</p>
+                  <p className="mt-0.5 text-xs text-[#9096A3]">{[item.year, item.organization].filter(Boolean).join(" · ")}</p>
+                </div>
               </li>
             ))}
           </ul>

@@ -121,8 +121,9 @@ export function CareFicheEditor({ profile }: { profile: CarePublicProfile }) {
         role: item.role,
         organization: item.organization,
         description: item.description,
+        logo_url: item.logo_url,
       })),
-      trainings: trainings.map((item) => ({ year: item.year, title: item.title, organization: item.organization })),
+      trainings: trainings.map((item) => ({ year: item.year, title: item.title, organization: item.organization, logo_url: item.logo_url })),
     });
     setPending(false);
     setMessage(result.ok ? "Fiche enregistrée." : result.message);
@@ -305,7 +306,7 @@ export function CareFicheEditor({ profile }: { profile: CarePublicProfile }) {
         <section className="grid gap-3">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-extrabold">Expériences</h2>
-            <button type="button" className="text-sm font-semibold text-[#FFB4B8]" onClick={() => setExperiences([...experiences, { id: nid(), localId: nid(), position: experiences.length, period_label: "", role: "", organization: "", description: "" }])}>
+            <button type="button" className="text-sm font-semibold text-[#FFB4B8]" onClick={() => setExperiences([...experiences, { id: nid(), localId: nid(), position: experiences.length, period_label: "", role: "", organization: "", description: "", logo_url: null }])}>
               Ajouter
             </button>
           </div>
@@ -328,7 +329,7 @@ export function CareFicheEditor({ profile }: { profile: CarePublicProfile }) {
         <section className="grid gap-3">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-extrabold">Formations</h2>
-            <button type="button" className="text-sm font-semibold text-[#FFB4B8]" onClick={() => setTrainings([...trainings, { id: nid(), localId: nid(), position: trainings.length, year: "", title: "", organization: "" }])}>
+            <button type="button" className="text-sm font-semibold text-[#FFB4B8]" onClick={() => setTrainings([...trainings, { id: nid(), localId: nid(), position: trainings.length, year: "", title: "", organization: "", logo_url: null }])}>
               Ajouter
             </button>
           </div>

@@ -9,6 +9,7 @@ export type CareExperience = {
   role: string;
   organization: string;
   description: string;
+  logo_url: string | null;
 };
 
 export type CareTraining = {
@@ -17,6 +18,7 @@ export type CareTraining = {
   year: string;
   title: string;
   organization: string;
+  logo_url: string | null;
 };
 
 export type CareExpertBadge = {

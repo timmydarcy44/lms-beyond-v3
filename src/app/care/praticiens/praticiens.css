@@ -531,6 +531,28 @@
   background: #ce0058;
 }
 
+.cf-timeline li.cf-timeline-org {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding-left: 0;
+}
+
+.cf-timeline li.cf-timeline-org::before {
+  content: none;
+}
+
+.cf-org-logo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid #f0ecea;
+  border-radius: 12px;
+  padding: 4px;
+}
+
 .cf-book {
   position: sticky;
   top: 96px;

@@ -28,7 +28,9 @@ export function RevenusPlan() {
       <MonthObjectivesStrip
         months={board.plan.months}
         objectifs={board.plan.slices.map((slice) => slice.ca.total)}
-        realises={board.plan.months.map((month) => board.realized?.caByMonth[month]?.total ?? 0)}
+        conventions={board.plan.months.map((month) => board.realized?.conventionByMonth[month]?.total ?? 0)}
+        factures={board.plan.months.map((month) => board.realized?.invoicedByMonth[month]?.total ?? board.realized?.caByMonth[month]?.total ?? 0)}
+        encaisses={board.plan.months.map((month) => board.realized?.collectedByMonth[month]?.total ?? 0)}
       />
       <PlanTable plan={board.plan} charges={board.charges} realized={board.realized} canEdit={board.canEdit} onSave={save} />
     </RevenusShell>

@@ -192,7 +192,7 @@ export function PlanTable({
                   style={{ background: month === currentMonth ? "#6E5BFF14" : undefined }}
                 >
                   <div>{formatMonthAxis(month).replace(".", "")}/{month.slice(2, 4)}</div>
-                  <div className="mt-1 text-[10px] font-medium normal-case tracking-normal text-[#C4BAFF]">Objectif ce mois-ci</div>
+                  <div className="mt-1 text-[10px] font-medium normal-case tracking-normal text-[#C4BAFF]">Conventionné visé</div>
                   <div className="text-[12px] font-extrabold text-[#EEF0F8]">{formatEuro(monthlyObjectif[index] ?? 0)}</div>
                 </th>
               ))}
@@ -201,7 +201,7 @@ export function PlanTable({
           </thead>
           <tbody>
             <tr className="border-t border-[#1E2747] bg-[#161D3A] text-[#EEF0F8]">
-              <td className="sticky left-0 z-10 bg-[#161D3A] px-3 py-2 font-extrabold">Objectif ce mois-ci</td>
+              <td className="sticky left-0 z-10 bg-[#161D3A] px-3 py-2 font-extrabold">Conventionné visé</td>
               {months.map((month, index) => (
                 <td
                   key={month}
@@ -245,7 +245,7 @@ export function PlanTable({
               })}
             </PlanGroupRow>
             <PlanGroupRow
-              title="Chiffre d’affaires"
+              title="CA conventionné"
               count={4}
               color="#6BE39B"
               icon="€"

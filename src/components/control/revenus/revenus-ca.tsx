@@ -19,6 +19,7 @@ export function RevenusCa() {
         <h2 className="text-lg font-extrabold text-[#EEF0F8]">Catalogue de vente</h2>
         <p className="mt-1 text-sm text-[#8F98B8]">
           Prix unitaires HT. RH, LMS et recrutement repris des tarifs publics Byound. Formation, Studio et Care : moyennes métier.
+          Une convention signée compte ici comme CA engagé : la facture suit, l’encaissement OPCO jusqu’à 90 jours (sauf PDC entreprise).
         </p>
         <div className="mt-6 space-y-6">
           {FAMILIES.map((family) => {

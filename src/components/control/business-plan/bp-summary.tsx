@@ -22,7 +22,9 @@ export function BpSummary() {
     return <p className="px-6 py-8 text-sm text-[#8F98B8]">{error || "Chargement du business plan…"}</p>;
   }
   const { plan, realized, exercices, canEdit } = board;
-  const billed = Object.values(realized?.caByMonth ?? {}).reduce((sum, row) => sum + row.total, 0);
+  const billed = Object.values(realized?.invoicedByMonth ?? realized?.caByMonth ?? {}).reduce((sum, row) => sum + row.total, 0);
+  const signed = Object.values(realized?.conventionByMonth ?? {}).reduce((sum, row) => sum + row.total, 0);
+  const collected = Object.values(realized?.collectedByMonth ?? {}).reduce((sum, row) => sum + row.total, 0);
   const billedPct = plan.caTotal ? Math.round((billed / plan.caTotal) * 100) : 0;
   const chart = plan.slices.map((slice) => {
     const real = realized?.caByMonth[slice.month]?.total ?? 0;
@@ -43,9 +45,11 @@ export function BpSummary() {
   return (
     <BpShell exercices={exercices} exerciceId={board.exercice.id} canEdit={canEdit}>
       {error ? <p className="text-sm text-[#FF6B7D]">{error}</p> : null}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <Card label="Objectif de CA" value={formatEuro(plan.caTotal)} />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card label="Objectif conventionné" value={formatEuro(plan.caTotal)} />
+        <Card label="Conventions signées" value={formatEuro(signed)} hint="Factures à suivre, pas encore acquittées" />
         <Card label="CA facturé à date" value={formatEuro(billed)} hint={`${formatPct(billedPct)} de l’objectif`} />
+        <Card label="Encaissé" value={formatEuro(collected)} hint={`OPCO jusqu’à ${plan.opcoPaymentDelayDays ?? 90} j`} />
         <Card label="Résultat prévisionnel" value={formatEuro(plan.resultTotal)} />
         <Card label="Seuil de rentabilité" value={plan.breakEven == null ? "—" : formatEuro(plan.breakEven)} />
         <Card

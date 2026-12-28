@@ -90,7 +90,22 @@ export function hypothesesToMap(rows: BpHypothesis[]): BpHypoMap {
     vatExemptTraining: num("vat_exempt_training", 1) === 1,
     vatLicencesPct: num("vat_licences_pct", 20),
     openingCash: num("tresorerie_ouverture", 7000),
+    opcoPaymentDelayDays: num("opco_payment_delay_days", 90),
   };
+}
+
+export function delayMonthsFromDays(days: number) {
+  if (!Number.isFinite(days) || days <= 0) return 0;
+  return Math.max(0, Math.round(days / 30));
+}
+
+export function shiftAmountsByMonths(amounts: number[], delayMonths: number) {
+  const out = amounts.map(() => 0);
+  amounts.forEach((amount, index) => {
+    const target = index + delayMonths;
+    if (target >= 0 && target < out.length) out[target] += amount;
+  });
+  return out;
 }
 
 export function schoolInvoicedByMonth(
@@ -160,7 +175,7 @@ export function computeExercise(input: {
   const hypo = hypothesesToMap(input.hypotheses);
   const vol = input.volumes;
   const charges = dedupeCharges(input.charges);
-  const schoolCa = schoolInvoicedByMonth(
+  const schoolInvoiced = schoolInvoicedByMonth(
     months,
     vol.schoolContractsStarted,
     hypo.schoolOpcoAmount,
@@ -168,13 +183,20 @@ export function computeExercise(input: {
     hypo.schoolInvoiceM7Pct,
     hypo.schoolInvoiceM10Pct,
   );
+  const schoolCollected = shiftAmountsByMonths(
+    schoolInvoiced,
+    delayMonthsFromDays(hypo.opcoPaymentDelayDays),
+  );
   const inTraining = learnersInTraining(months, vol.schoolContractsStarted);
 
   const slices: BpMonthSlice[] = [];
   let cumul = 0;
+  let cashCumul = 0;
   const caByActivity: Record<BpActivity, number> = { business: 0, school: 0, licences: 0, care: 0 };
   let variableTotal = 0;
   let fixedTotal = 0;
+  let invoicedTotal = 0;
+  let collectedTotal = 0;
 
   months.forEach((month, index) => {
     const businessCa = (vol.businessFormations[index] ?? 0) * hypo.businessFormationPrice;
@@ -183,8 +205,15 @@ export function computeExercise(input: {
       (vol.careFormations[index] ?? 0) * hypo.careFormationPrice +
       (vol.carePraticienParcours[index] ?? 0) * hypo.carePraticienPrice +
       (vol.careSubscribers[index] ?? 0) * hypo.careSubscriptionPrice;
-    const school = schoolCa[index] ?? 0;
-    const total = roundEuro(businessCa + school + licencesCa + careCa);
+    const schoolConvention = roundEuro((vol.schoolContractsStarted[index] ?? 0) * hypo.schoolOpcoAmount);
+    const schoolInvoice = schoolInvoiced[index] ?? 0;
+    const schoolCash = schoolCollected[index] ?? 0;
+    const business = roundEuro(businessCa);
+    const licences = roundEuro(licencesCa);
+    const care = roundEuro(careCa);
+    const conventionTotal = roundEuro(business + schoolConvention + licences + care);
+    const invoicedMonth = roundEuro(business + schoolInvoice + licences + care);
+    const collectedMonth = roundEuro(business + schoolCash + licences + care);
     const variableBusiness = roundEuro(businessCa * (hypo.businessTrainerSharePct / 100));
     const variableSchool = roundEuro(
       (inTraining[index] ?? 0) * (hypo.schoolOpcoAmount / 12) * (hypo.schoolTrainerCostPct / 100),
@@ -193,14 +222,17 @@ export function computeExercise(input: {
     const fixed = roundEuro(
       charges.reduce((sum, charge) => sum + fixedChargeForMonth(charge, month, months.length), 0),
     );
-    const result = roundEuro(total - variable - fixed);
+    const result = roundEuro(invoicedMonth - variable - fixed);
     cumul = roundEuro(cumul + result);
-    caByActivity.business += businessCa;
-    caByActivity.school += school;
-    caByActivity.licences += licencesCa;
-    caByActivity.care += careCa;
+    cashCumul = roundEuro(cashCumul + collectedMonth - variable - fixed);
+    caByActivity.business += business;
+    caByActivity.school += schoolConvention;
+    caByActivity.licences += licences;
+    caByActivity.care += care;
     variableTotal += variable;
     fixedTotal += fixed;
+    invoicedTotal += invoicedMonth;
+    collectedTotal += collectedMonth;
     slices.push({
       month,
       volumes: {
@@ -213,17 +245,31 @@ export function computeExercise(input: {
         schoolInTraining: inTraining[index] ?? 0,
       },
       ca: {
-        business: roundEuro(businessCa),
-        school,
-        licences: roundEuro(licencesCa),
-        care: roundEuro(careCa),
-        total,
+        business,
+        school: schoolConvention,
+        licences,
+        care,
+        total: conventionTotal,
+      },
+      invoiced: {
+        business,
+        school: schoolInvoice,
+        licences,
+        care,
+        total: invoicedMonth,
+      },
+      collected: {
+        business,
+        school: schoolCash,
+        licences,
+        care,
+        total: collectedMonth,
       },
       variable: { business: variableBusiness, school: variableSchool, total: variable },
       fixed,
       result,
       resultCumul: cumul,
-      cash: roundEuro(hypo.openingCash + cumul),
+      cash: roundEuro(hypo.openingCash + cashCumul),
     });
   });
 
@@ -238,12 +284,15 @@ export function computeExercise(input: {
       care: roundEuro(caByActivity.care),
     },
     caTotal,
+    invoicedTotal: roundEuro(invoicedTotal),
+    collectedTotal: roundEuro(collectedTotal),
+    opcoPaymentDelayDays: hypo.opcoPaymentDelayDays,
     variableTotal: roundEuro(variableTotal),
     fixedTotal: roundEuro(fixedTotal),
     resultTotal: roundEuro(cumul),
     openingCash: hypo.openingCash,
-    cashTotal: roundEuro(hypo.openingCash + cumul),
-    breakEven: breakEven(fixedTotal, variableTotal, caTotal),
+    cashTotal: roundEuro(hypo.openingCash + cashCumul),
+    breakEven: breakEven(fixedTotal, variableTotal, invoicedTotal),
     negativeResultMonths: slices.filter((slice) => slice.result < 0).map((slice) => slice.month),
     negativeCashMonths: slices.filter((slice) => slice.cash < 0).map((slice) => slice.month),
     admissionsTarget: hypo.schoolAdmittedTarget,

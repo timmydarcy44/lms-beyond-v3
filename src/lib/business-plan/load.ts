@@ -145,6 +145,7 @@ async function ensureCatalogHypotheses(db: Db, exerciceId: string) {
     "licences_lms_price",
     "licences_recruit_price",
     "studio_average_price",
+    "opco_payment_delay_days",
   ];
   const existing = await db.from("bp_hypotheses").select("key").eq("exercice_id", exerciceId).in("key", keys);
   const have = new Set((existing.data ?? []).map((row) => String(row.key)));

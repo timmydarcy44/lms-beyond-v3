@@ -7,24 +7,48 @@ type Db = NonNullable<ReturnType<typeof getServiceRoleClient>>;
 
 const EXCLUDED_ORG_SLUGS = new Set(["jessicacontentin", "nevo"]);
 
+export type BpActivityMonth = Record<BpActivity, number> & { total: number };
+
 export type BpRealized = {
-  caByMonth: Record<string, Record<BpActivity, number> & { total: number }>;
+  caByMonth: Record<string, BpActivityMonth>;
+  conventionByMonth: Record<string, BpActivityMonth>;
+  invoicedByMonth: Record<string, BpActivityMonth>;
+  collectedByMonth: Record<string, BpActivityMonth>;
   admissionsByMonth: Record<string, number>;
   admittedTotal: number;
   admittedNames: string[];
   invoiceCount: number;
+  conventionCount: number;
   gaps: string[];
 };
 
-function emptyActivities(): Record<BpActivity, number> {
-  return { business: 0, school: 0, licences: 0, care: 0 };
+function emptyActivities(): BpActivityMonth {
+  return { business: 0, school: 0, licences: 0, care: 0, total: 0 };
+}
+
+function emptySeries(months: string[]) {
+  const series: Record<string, BpActivityMonth> = {};
+  for (const month of months) series[month] = emptyActivities();
+  return series;
+}
+
+function addAmount(series: Record<string, BpActivityMonth>, month: string, activity: BpActivity, euros: number) {
+  if (!series[month] || !Number.isFinite(euros) || euros === 0) return;
+  series[month][activity] += euros;
+  series[month].total += euros;
 }
 
 function mapSaleType(saleType: string | null, bpfFunder: string | null): BpActivity | null {
-  if (bpfFunder && /opco/i.test(bpfFunder)) return "school";
   if (saleType === "plateforme") return "licences";
   if (saleType === "formation") return "business";
+  if (bpfFunder && /opco/i.test(bpfFunder)) return "school";
   return null;
+}
+
+function dossierActivity(fundingType: string | null, bpfFunder: string | null): BpActivity {
+  const blob = `${fundingType ?? ""} ${bpfFunder ?? ""}`.toLowerCase();
+  if (blob.includes("cfa") || blob.includes("apprentissage")) return "school";
+  return "business";
 }
 
 export async function loadRealized(
@@ -32,10 +56,9 @@ export async function loadRealized(
   range: { start: string; end: string; months: string[] },
 ): Promise<BpRealized> {
   const gaps: string[] = [];
-  const caByMonth: BpRealized["caByMonth"] = {};
-  for (const month of range.months) {
-    caByMonth[month] = { ...emptyActivities(), total: 0 };
-  }
+  const invoicedByMonth = emptySeries(range.months);
+  const collectedByMonth = emptySeries(range.months);
+  const conventionByMonth = emptySeries(range.months);
   let admissionsByMonth: Record<string, number> = {};
 
   const orgs = await db.from("organizations").select("id, slug, kind");
@@ -50,11 +73,9 @@ export async function loadRealized(
 
   const invoices = await db
     .from("org_billing_documents")
-    .select("org_id, doc_type, status, issued_at, amount_ht_cents, sale_type, bpf_funder_type")
+    .select("org_id, doc_type, status, issued_at, paid_at, amount_ht_cents, sale_type, bpf_funder_type")
     .eq("doc_type", "invoice")
-    .in("status", ["issued", "paid", "overdue"])
-    .gte("issued_at", range.start)
-    .lte("issued_at", `${range.end}T23:59:59.999Z`);
+    .in("status", ["issued", "paid", "overdue"]);
 
   let invoiceCount = 0;
   if (invoices.error) {
@@ -67,12 +88,47 @@ export async function loadRealized(
         gaps.push("sale_type hors Business / School / Licences (open_badges, tests) ignoré.");
         continue;
       }
-      const month = monthKey(String(row.issued_at));
-      if (!caByMonth[month]) continue;
       const euros = Number(row.amount_ht_cents ?? 0) / 100;
-      caByMonth[month][activity] += euros;
-      caByMonth[month].total += euros;
-      invoiceCount += 1;
+      const issuedMonth = monthKey(String(row.issued_at || ""));
+      if (String(row.issued_at || "").slice(0, 10) >= range.start && String(row.issued_at || "").slice(0, 10) <= range.end) {
+        addAmount(invoicedByMonth, issuedMonth, activity, euros);
+        invoiceCount += 1;
+      }
+      const paidAt = row.paid_at ? String(row.paid_at) : row.status === "paid" ? String(row.issued_at || "") : "";
+      if (paidAt && paidAt.slice(0, 10) >= range.start && paidAt.slice(0, 10) <= range.end) {
+        addAmount(collectedByMonth, monthKey(paidAt), activity, euros);
+      }
+    }
+  }
+
+  let conventionCount = 0;
+  const docs = await db
+    .from("formation_documents")
+    .select("dossier_id, kind, signed_at, status")
+    .eq("kind", "convention")
+    .not("signed_at", "is", null);
+  if (docs.error) {
+    gaps.push("Lecture des conventions signées (formation_documents) impossible.");
+  } else {
+    const dossierIds = [...new Set((docs.data ?? []).map((row) => String(row.dossier_id)).filter(Boolean))];
+    if (dossierIds.length) {
+      const dossiers = await db
+        .from("formation_dossiers")
+        .select("id, organization_id, amount_ht_cents, bpf_funder_type, funding_type")
+        .in("id", dossierIds);
+      const byId = new Map((dossiers.data ?? []).map((row) => [String(row.id), row]));
+      for (const doc of docs.data ?? []) {
+        const dossier = byId.get(String(doc.dossier_id));
+        if (!dossier || excludedIds.has(String(dossier.organization_id))) continue;
+        const signed = String(doc.signed_at || "");
+        if (!signed || signed.slice(0, 10) < range.start || signed.slice(0, 10) > range.end) continue;
+        const activity = dossierActivity(
+          dossier.funding_type ? String(dossier.funding_type) : null,
+          dossier.bpf_funder_type ? String(dossier.bpf_funder_type) : null,
+        );
+        addAmount(conventionByMonth, monthKey(signed), activity, Number(dossier.amount_ht_cents ?? 0) / 100);
+        conventionCount += 1;
+      }
     }
   }
 
@@ -119,7 +175,18 @@ export async function loadRealized(
 
   const uniqueGaps = [...new Set(gaps)];
   uniqueGaps.push("Pas de factures Byound Care dédiées (hors jessica_invoices / expert_care_invoices).");
-  uniqueGaps.push("Pas de date de démarrage contrat OPCO sur cfa_applications : l’échéancier 40/30/30 réalisé s’appuie sur les objectifs tant que apprenticeship_booklets n’est pas relié.");
+  uniqueGaps.push("Convention signée ≠ facture : l’OPCO peut mettre jusqu’à 90 jours à payer, sauf PDC entreprise.");
 
-  return { caByMonth, admissionsByMonth, admittedTotal, admittedNames, invoiceCount, gaps: uniqueGaps };
+  return {
+    caByMonth: invoicedByMonth,
+    conventionByMonth,
+    invoicedByMonth,
+    collectedByMonth,
+    admissionsByMonth,
+    admittedTotal,
+    admittedNames,
+    invoiceCount,
+    conventionCount,
+    gaps: uniqueGaps,
+  };
 }

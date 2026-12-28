@@ -7,7 +7,9 @@ export function BalanceCard({
   startsOn,
   endsOn,
   caObjectif,
+  caConvention,
   caFacture,
+  caEncaisse,
   result,
   openingCash,
   cashTotal,
@@ -15,11 +17,14 @@ export function BalanceCard({
   admitted,
   admittedTarget,
   admittedNames = [],
+  opcoDelayDays = 90,
 }: {
   startsOn: string;
   endsOn: string;
   caObjectif: number;
+  caConvention: number;
   caFacture: number;
+  caEncaisse: number;
   result: number;
   openingCash: number;
   cashTotal: number;
@@ -27,7 +32,9 @@ export function BalanceCard({
   admitted: number;
   admittedTarget: number;
   admittedNames?: string[];
+  opcoDelayDays?: number;
 }) {
+  const conventionPct = caObjectif > 0 ? (caConvention / caObjectif) * 100 : 0;
   const billedPct = caObjectif > 0 ? (caFacture / caObjectif) * 100 : 0;
   const resultPct = caObjectif > 0 ? (result / caObjectif) * 100 : 0;
   const thresholdPct = caObjectif > 0 && breakEven != null ? Math.min(100, (breakEven / caObjectif) * 100) : 0;
@@ -44,10 +51,14 @@ export function BalanceCard({
       }}
     >
       <div>
-        <p className="text-sm text-[#C4BAFF]">Objectif de chiffre d’affaires {exerciceYearLabel(startsOn, endsOn)}</p>
+        <p className="text-sm text-[#C4BAFF]">Objectif de CA conventionné {exerciceYearLabel(startsOn, endsOn)}</p>
         <p className="mt-2 text-[52px] font-extrabold leading-none tracking-[-1.5px] text-white">{formatEuro(caObjectif)}</p>
+        <p className="mt-2 max-w-xl text-sm text-[#C9D2E8]">
+          Une convention signée est une facture à suivre, pas encore acquittée. L’OPCO peut mettre jusqu’à {opcoDelayDays}{" "}
+          jours à payer, sauf paiement sur le PDC de l’entreprise.
+        </p>
         <div className="relative mt-6 h-2 overflow-hidden rounded-full bg-white/15">
-          <div className="h-full rounded-full bg-[#8B7BFF]" style={{ width: `${Math.min(100, billedPct)}%` }} />
+          <div className="h-full rounded-full bg-[#8B7BFF]" style={{ width: `${Math.min(100, conventionPct)}%` }} />
           {breakEven != null ? (
             <span
               className="absolute top-[-4px] h-4 w-0.5 bg-[#F2CF6B]"
@@ -56,11 +67,15 @@ export function BalanceCard({
             />
           ) : null}
         </div>
-        <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm">
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          <span className="text-[#C9D2E8]">
+            {formatEuro(caConvention)} conventionné · {formatPct(conventionPct)}
+          </span>
           <span className="text-[#C9D2E8]">
             {formatEuro(caFacture)} facturé · {formatPct(billedPct)}
           </span>
-          <span className="text-[#F2CF6B]">Seuil de rentabilité · {breakEven == null ? "—" : formatEuro(breakEven)}</span>
+          <span className="text-[#6BE39B]">{formatEuro(caEncaisse)} encaissé</span>
+          <span className="text-[#F2CF6B]">Seuil · {breakEven == null ? "—" : formatEuro(breakEven)}</span>
         </div>
       </div>
       <div className="hidden w-px bg-white/15 min-[1200px]:block" />
@@ -71,7 +86,7 @@ export function BalanceCard({
             {positive ? "+" : ""}
             {formatEuro(result).replace("−", "−")}
           </p>
-          <p className="mt-1 text-sm text-[#C9D2E8]">soit {formatPct(resultPct)} du CA objectif</p>
+          <p className="mt-1 text-sm text-[#C9D2E8]">soit {formatPct(resultPct)} du CA objectif (sur facturé)</p>
           <p className="mt-3 text-sm text-[#C4BAFF]">
             Trésorerie de départ {formatEuro(openingCash)} → {formatEuro(cashTotal)} en fin d’exercice
           </p>

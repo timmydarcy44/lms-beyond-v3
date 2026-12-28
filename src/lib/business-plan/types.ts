@@ -64,6 +64,7 @@ export type BpHypoMap = {
   vatExemptTraining: boolean;
   vatLicencesPct: number;
   openingCash: number;
+  opcoPaymentDelayDays: number;
 };
 
 export type BpVolumes = {
@@ -97,6 +98,8 @@ export type BpMonthSlice = {
     schoolInTraining: number;
   };
   ca: Record<BpActivity, number> & { total: number };
+  invoiced: Record<BpActivity, number> & { total: number };
+  collected: Record<BpActivity, number> & { total: number };
   variable: { business: number; school: number; total: number };
   fixed: number;
   result: number;
@@ -109,6 +112,9 @@ export type BpComputed = {
   slices: BpMonthSlice[];
   caByActivity: Record<BpActivity, number>;
   caTotal: number;
+  invoicedTotal: number;
+  collectedTotal: number;
+  opcoPaymentDelayDays: number;
   variableTotal: number;
   fixedTotal: number;
   resultTotal: number;

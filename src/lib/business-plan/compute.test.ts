@@ -31,6 +31,28 @@ describe("business plan seed 2027-2028", () => {
   it("facture l’OPCO 40 / 30 / 30", () => {
     const hypo = hypothesesToMap(SEED_HYPOTHESES);
     expect(hypo.schoolInvoiceStartPct + hypo.schoolInvoiceM7Pct + hypo.schoolInvoiceM10Pct).toBe(100);
+    expect(hypo.opcoPaymentDelayDays).toBe(90);
+  });
+
+  it("affiche janvier comme CA conventionné (formations + licences + Care)", () => {
+    expect(plan.slices[4]?.month).toBe("2028-01");
+    expect(plan.slices[4]?.ca.total).toBe(14_290);
+    expect(plan.slices[4]?.invoiced.total).toBe(14_290);
+    expect(plan.slices[4]?.collected.total).toBe(14_290);
+  });
+
+  it("décale l’encaissement OPCO de 90 jours après la facture", () => {
+    const delayed = computeExercise({
+      startDate: SEED_EXERCICE_START,
+      endDate: SEED_EXERCICE_END,
+      hypotheses: SEED_HYPOTHESES,
+      volumes: { ...SEED_VOLUMES, schoolContractsStarted: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0] },
+      charges: SEED_CHARGES,
+    });
+    expect(delayed.slices[4]?.ca.school).toBe(8300);
+    expect(delayed.slices[4]?.invoiced.school).toBe(3320);
+    expect(delayed.slices[4]?.collected.school).toBe(0);
+    expect(delayed.slices[7]?.collected.school).toBe(3320);
   });
 
   it("ne compte les charges fixes qu’une fois", () => {

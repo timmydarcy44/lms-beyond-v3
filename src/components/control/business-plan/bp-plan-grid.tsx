@@ -100,7 +100,7 @@ export function BpPlanGrid() {
             })}
             <tr>
               <td className="sticky left-0 bg-[#111831] px-3 py-2 font-extrabold text-[#C4BAFF]" colSpan={months.length + 2}>
-                Chiffre d’affaires facturé
+                CA conventionné
               </td>
             </tr>
             {(["business", "school", "licences", "care", "total"] as const).map((activity) => (

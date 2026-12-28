@@ -5,10 +5,14 @@ import { BP_ACTIVITIES, BP_ACTIVITY_COLORS, BP_ACTIVITY_LABELS, type BpActivity 
 
 export function ActivitySplit({
   objectif,
+  convention,
   facture,
+  encaisse,
 }: {
   objectif: Record<BpActivity, number>;
+  convention: Record<BpActivity, number>;
   facture: Record<BpActivity, number>;
+  encaisse: Record<BpActivity, number>;
 }) {
   const total = BP_ACTIVITIES.reduce((sum, key) => sum + objectif[key], 0);
   return (
@@ -45,12 +49,13 @@ export function ActivitySplit({
                 </span>
               </div>
               <p className="mt-3 text-[22px] font-extrabold text-[#EEF0F8]">{formatEuro(obj)}</p>
-              <p className="text-[12px] text-[#8F98B8]">objectif</p>
+              <p className="text-[12px] text-[#8F98B8]">objectif conventionné</p>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#1E2747]">
                 <div className="h-full rounded-full" style={{ width: `${Math.min(100, billedPct)}%`, background: BP_ACTIVITY_COLORS[activity] }} />
               </div>
               <p className="mt-2 text-[12px] text-[#8F98B8]">
-                {formatEuro(real)} facturé · {formatPct(billedPct)}
+                {formatEuro(convention[activity] ?? 0)} signé · {formatEuro(real)} facturé · {formatEuro(encaisse[activity] ?? 0)}{" "}
+                encaissé
               </p>
             </article>
           );

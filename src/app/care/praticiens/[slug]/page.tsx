@@ -152,6 +152,11 @@ export default async function CarePraticienPage({ params }: Params) {
                     {careDomainLabel(id)}
                   </span>
                 ))}
+                {(profile.extra_domains ?? []).map((label) => (
+                  <span key={label} className="cf-pill">
+                    {label}
+                  </span>
+                ))}
               </div>
             </section>
             <section id="prestations" className="cf-block">
@@ -217,6 +222,14 @@ export default async function CarePraticienPage({ params }: Params) {
               {profile.city ? <p>{profile.city}</p> : null}
               <p className="cf-place-note">{place.main === "Visio" ? "En visio uniquement. Aucune adresse n'est affichée." : `Cabinet à ${profile.city ?? place.main}. L'adresse exacte est envoyée après la réservation.`}</p>
               {profile.languages.length ? <p>{profile.languages.map((code) => CARE_LANGUAGE_LABELS[code] ?? code).join(" · ")}</p> : null}
+              {profile.payment_methods.length ? (
+                <p>
+                  Paiement :{" "}
+                  {profile.payment_methods
+                    .map((method) => (method === "card" ? "Carte" : method === "cheque" ? "Chèque" : method === "cash" ? "Espèce" : method))
+                    .join(" · ")}
+                </p>
+              ) : null}
             </section>
           </div>
           <CareProfileBook

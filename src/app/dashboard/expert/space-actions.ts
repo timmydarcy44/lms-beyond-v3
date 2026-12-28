@@ -16,7 +16,8 @@ import { encodeSlotRule, NOTICE_HOUR_OPTIONS, slotsOverlap, type ExpertMission, 
 import { closeCareGeneratedSlot, writeCareAgendaSlot } from "@/lib/care/expert-agenda";
 import { ensureCareProfile } from "@/lib/care/ensure-profile";
 import { formatPersonName } from "@/lib/care/person-name";
-import { CARE_DOMAIN_IDS } from "@/lib/care/domains";
+import { CARE_DOMAIN_IDS, isCareDomain } from "@/lib/care/domains";
+import { normalizeCarePayments } from "@/lib/care/profile-format";
 import type { CareListingSettings } from "@/lib/care/listing-settings";
 import { revalidateCarePublicProfile } from "@/lib/care/revalidate-profile";
 import { sendCareManualConfirmation } from "@/lib/care/booking-emails";
@@ -572,7 +573,7 @@ export async function getCareListingSettings(): Promise<CareListingSettings | nu
   const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
   await ensureCareProfile(db, expertId).catch(() => null);
   const [{ data: expert }, { data }] = await Promise.all([
-    db.from("experts").select("is_care_expert").eq("id", expertId).maybeSingle(),
+    db.from("experts").select("is_care_expert, references").eq("id", expertId).maybeSingle(),
     db
       .from("care_profiles")
       .select("published, slug, tagline, approach, city, address, publics, domains, cancellation_hours, payment_methods, is_care")
@@ -591,11 +592,14 @@ export async function getCareListingSettings(): Promise<CareListingSettings | nu
       publics: [],
       careDomains: [],
       cancellationHours: 24,
-      paymentMethods: ["on_site"],
+      paymentMethods: [],
       serviceNames: [],
     };
   }
   const { data: serviceRows } = await db.from("care_services").select("name, active").eq("expert_id", expertId);
+  const meta = parseRegistrationMeta(expert?.references);
+  const catalog = Array.isArray(data.domains) ? data.domains.map(String) : [];
+  const custom = meta?.care_custom_domains ?? [];
   return {
     published: data.published === true,
     slug: String(data.slug ?? ""),
@@ -604,9 +608,13 @@ export async function getCareListingSettings(): Promise<CareListingSettings | nu
     city: String(data.city ?? ""),
     address: String(data.address ?? ""),
     publics: Array.isArray(data.publics) ? data.publics.map(String) : [],
-    careDomains: Array.isArray(data.domains) ? data.domains.map(String) : [],
+    careDomains: [...catalog, ...custom.filter((item) => !catalog.includes(item))],
     cancellationHours: Number(data.cancellation_hours) || 24,
-    paymentMethods: Array.isArray(data.payment_methods) ? data.payment_methods.map(String) : ["on_site"],
+    paymentMethods: normalizeCarePayments(
+      Array.isArray(data.payment_methods) && data.payment_methods.length
+        ? data.payment_methods.map(String)
+        : meta?.payment_methods,
+    ),
     serviceNames: (serviceRows ?? []).filter((item) => item.active !== false).map((item) => String(item.name ?? "")),
   };
 }
@@ -632,7 +640,7 @@ export async function syncCareProfileFromExpertAccount(listing?: Partial<CareLis
   const regions = Array.isArray(expert?.regions) ? expert.regions.map(String) : [];
   const specialties = Array.isArray(expert?.specialties) ? expert.specialties.map(String) : [];
   const domains = (listing?.careDomains ?? (current?.domains as string[] | undefined) ?? []).filter((item): item is string =>
-    CARE_DOMAIN_IDS.includes(item as (typeof CARE_DOMAIN_IDS)[number]),
+    isCareDomain(item),
   );
   if (!domains.length) {
     domains.push(
@@ -678,7 +686,9 @@ export async function syncCareProfileFromExpertAccount(listing?: Partial<CareLis
     offers_visio: offersVisio,
     domains,
     publics: listing?.publics ?? (Array.isArray(current?.publics) ? current.publics.map(String) : []),
-    payment_methods: listing?.paymentMethods ?? (Array.isArray(current?.payment_methods) ? current.payment_methods.map(String) : ["on_site"]),
+    payment_methods: normalizeCarePayments(
+      listing?.paymentMethods ?? (Array.isArray(current?.payment_methods) ? current.payment_methods.map(String) : []),
+    ),
     cancellation_hours: listing?.cancellationHours ?? (Number(current?.cancellation_hours) || 24),
     updated_at: new Date().toISOString(),
   };

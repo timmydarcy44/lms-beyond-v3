@@ -5,7 +5,7 @@ import { CARE_PUBLICS, careCompleteness } from "@/lib/care/completeness";
 import { CARE_PUBLIC_ORIGIN } from "@/lib/care/host";
 import { CARE_DOMAINS } from "@/lib/care/domains";
 import { saveCarePublicProfile } from "@/lib/care/expert-actions";
-import { CARE_LANGUAGE_LABELS, CARE_PAYMENT_LABELS, type CarePublicProfile } from "@/lib/care/profile-format";
+import { CARE_LANGUAGE_LABELS, CARE_PAYMENT_OPTIONS, normalizeCarePayments, type CarePublicProfile } from "@/lib/care/profile-format";
 import { CarePhotoField } from "@/components/expert/care-photo-field";
 import { createClient } from "@/lib/supabase/client";
 import type { CareDomain } from "@/lib/care/domains";
@@ -37,7 +37,7 @@ export function CareFicheEditor({ profile }: { profile: CarePublicProfile }) {
   const [cabinet, setCabinet] = useState(profile.offers_cabinet);
   const [visio, setVisio] = useState(profile.offers_visio);
   const [languages, setLanguages] = useState(profile.languages.length ? profile.languages : ["fr"]);
-  const [payments, setPayments] = useState(profile.payment_methods.length ? profile.payment_methods : ["on_site"]);
+  const [payments, setPayments] = useState(normalizeCarePayments(profile.payment_methods));
   const [notice, setNotice] = useState(profile.cancellation_hours);
   const [published, setPublished] = useState(profile.published);
   const [services, setServices] = useState<ServiceDraft[]>(
@@ -227,7 +227,7 @@ export function CareFicheEditor({ profile }: { profile: CarePublicProfile }) {
             </label>
           ))}
           <p className="text-sm">Paiements</p>
-          {Object.entries(CARE_PAYMENT_LABELS).map(([id, label]) => (
+          {CARE_PAYMENT_OPTIONS.map(({ id, label }) => (
             <label key={id} className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={payments.includes(id)} onChange={() => toggle(payments, id, setPayments)} />
               {label}

@@ -3,7 +3,9 @@ import type { CareSessionFormat } from "@/lib/care/available-slots";
 import { formatPersonName } from "@/lib/care/person-name";
 import { isCareListingPublic, type CarePublicationService } from "@/lib/care/publication";
 import { getServiceRoleClient } from "@/lib/supabase/server";
-import { hasCarePublicText, type CarePublicProfile } from "@/lib/care/profile-format";
+import { hasCarePublicText, normalizeCarePayments, type CarePublicProfile } from "@/lib/care/profile-format";
+import { parseExpertTrainings } from "@/lib/expert/expert-experiences";
+import { parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
 
 export {
   CARE_LANGUAGE_LABELS,
@@ -54,7 +56,7 @@ export async function loadCareProfileBySlug(
     db.from("care_experiences").select("*").eq("expert_id", expertId).order("position"),
     db.from("care_trainings").select("*").eq("expert_id", expertId).order("position"),
     db.from("care_expert_badges").select("badge_id, name, image_url, verification_url, awarded_at").eq("expert_id", expertId),
-    db.from("experts").select("first_name, last_name, headline, bio, avatar_url, photo_url, specialties, formats_supported, regions").eq("id", expertId).maybeSingle(),
+    db.from("experts").select("first_name, last_name, headline, bio, avatar_url, photo_url, specialties, formats_supported, regions, references").eq("id", expertId).maybeSingle(),
   ]);
   const expertRow = expert.data;
   const expertName = [expertRow?.first_name, expertRow?.last_name].filter(Boolean).join(" ").trim();
@@ -89,7 +91,9 @@ export async function loadCareProfileBySlug(
     offers_cabinet: offersCabinet,
     offers_visio: offersVisio,
     languages: Array.isArray(profile.languages) ? profile.languages.map(String) : [],
-    payment_methods: Array.isArray(profile.payment_methods) ? profile.payment_methods.map(String) : [],
+    payment_methods: normalizeCarePayments(
+      Array.isArray(profile.payment_methods) ? profile.payment_methods.map(String) : [],
+    ),
     cancellation_hours: Number(profile.cancellation_hours) || 24,
     member_since: profile.member_since ? String(profile.member_since) : null,
     is_test: profile.is_test === true,
@@ -113,13 +117,24 @@ export async function loadCareProfileBySlug(
       organization: String(row.organization ?? ""),
       description: String(row.description ?? ""),
     })),
-    trainings: (trainings.data ?? []).map((row) => ({
-      id: String(row.id),
-      position: Number(row.position) || 0,
-      year: String(row.year ?? ""),
-      title: String(row.title ?? ""),
-      organization: String(row.organization ?? ""),
-    })),
+    extra_domains: parseRegistrationMeta(expertRow?.references)?.care_custom_domains ?? [],
+    trainings: (() => {
+      const fromTable = (trainings.data ?? []).map((row) => ({
+        id: String(row.id),
+        position: Number(row.position) || 0,
+        year: String(row.year ?? ""),
+        title: String(row.title ?? ""),
+        organization: String(row.organization ?? ""),
+      }));
+      if (fromTable.length) return fromTable;
+      return parseExpertTrainings(expertRow?.references).map((item, index) => ({
+        id: `ref-${index}`,
+        position: index,
+        year: item.year,
+        title: item.title,
+        organization: item.organization,
+      }));
+    })(),
     badges: (badges.data ?? []).map((row) => ({
       badge_id: String(row.badge_id),
       name: String(row.name ?? "Open Badge"),

@@ -33,6 +33,7 @@ export type CarePublicProfile = CareProfile & {
   experiences: CareExperience[];
   trainings: CareTraining[];
   badges: CareExpertBadge[];
+  extra_domains?: string[];
 };
 
 export function hasCareText(value: string | null | undefined) {
@@ -56,7 +57,8 @@ export function isCarePlaceholderText(value: string | null | undefined) {
 }
 
 export function careDomainLabel(id: CareDomain | string) {
-  return CARE_DOMAINS.find((item) => item.id === id)?.label ?? null;
+  const label = CARE_DOMAINS.find((item) => item.id === id)?.label ?? String(id ?? "").trim();
+  return label || null;
 }
 
 export function formatCareDuration(minutes: number) {
@@ -69,11 +71,43 @@ export function formatCareFormats(formats: CareSessionFormat[]) {
   return formats.map((item) => (item === "cabinet" ? "Cabinet" : "Visio")).join(" · ");
 }
 
+export const CARE_PAYMENT_OPTIONS = [
+  { id: "card", label: "Carte" },
+  { id: "cheque", label: "Chèque" },
+  { id: "cash", label: "Espèce" },
+] as const;
+
+export const CARE_PAYMENT_IDS = CARE_PAYMENT_OPTIONS.map((item) => item.id);
+
 export const CARE_PAYMENT_LABELS: Record<string, string> = {
-  on_site: "Sur place",
   card: "Carte",
-  wallet: "Wallet",
+  cheque: "Chèque",
+  cash: "Espèce",
+  on_site: "Espèce",
+  wallet: "Carte",
 };
+
+export function normalizeCarePayments(raw: string[] | null | undefined) {
+  const aliases: Record<string, (typeof CARE_PAYMENT_IDS)[number]> = {
+    card: "card",
+    carte: "card",
+    cheque: "cheque",
+    chèque: "cheque",
+    check: "cheque",
+    cash: "cash",
+    espece: "cash",
+    espèces: "cash",
+    on_site: "cash",
+    wallet: "card",
+  };
+  const next: string[] = [];
+  for (const value of raw ?? []) {
+    const key = String(value ?? "").trim().toLowerCase();
+    const id = aliases[key];
+    if (id && !next.includes(id)) next.push(id);
+  }
+  return next;
+}
 
 export const CARE_LANGUAGE_LABELS: Record<string, string> = {
   fr: "Français",

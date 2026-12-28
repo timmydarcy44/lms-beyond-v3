@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { isEdgeCertified } from "@/lib/expert/expert-certification";
 import { loadExpertDocumentsMerged } from "@/lib/expert/expert-documents-load";
 import { parseRegistrationMeta, type ExpertDocumentMeta } from "@/lib/expert/expert-registration-meta";
-import { parseExpertExperiences, type ExpertExperience } from "@/lib/expert/expert-experiences";
+import { parseExpertExperiences, parseExpertTrainings, type ExpertExperience, type ExpertTraining } from "@/lib/expert/expert-experiences";
 import { buildJadeDocuments, buildJadeMissions, buildJadeReviews, buildJadeSlots } from "@/lib/expert/jade-expert-space";
 import {
   cleanClient,
@@ -131,6 +131,7 @@ export type ExpertProfileModel = {
   vatLiable?: boolean | null;
   publicSlug?: string | null;
   experiences: ExpertExperience[];
+  trainings: ExpertTraining[];
 };
 
 export type ExpertCertificationModel = {
@@ -255,6 +256,7 @@ function jadeSpace(now: Date): ExpertSpaceData {
       reviews,
       missionsDone: missions.filter((mission) => mission.status === "terminee").length,
       sections,
+      trainings: [],
       experiences: [
         {
           role: "Directrice commerciale",
@@ -318,9 +320,9 @@ function tableMissing(error: { code?: string; message?: string } | null): boolea
 }
 
 function asFormat(value: unknown): SlotFormat {
-  if (value === "presentiel" || value === "cabinet") return "presentiel";
+  if (value === "visio") return "visio";
   if (value === "both") return "both";
-  return "visio";
+  return "presentiel";
 }
 
 function visibleAvailabilitySlots(legacySlots: ExpertSlot[]) {
@@ -434,7 +436,7 @@ function mapMission(row: Record<string, unknown>, expertFirstName: string): Expe
 function emptySpace(id: string, name: string): ExpertSpaceData {
   return {
     demo: false,
-    format: "visio",
+    format: "presentiel",
     noticeHours: 168,
     sessionDurationMin: 50,
     bufferMin: 0,
@@ -458,6 +460,7 @@ function emptySpace(id: string, name: string): ExpertSpaceData {
       missionsDone: 0,
       sections: profileSections({ headline: "", specialties: [], regions: [], formats: [], dailyRate: null, photoUrl: null, bio: "", experiencesCount: 0 }),
       experiences: [],
+      trainings: [],
       legalName: null,
       siret: null,
       legalAddress: null,
@@ -540,6 +543,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
   const headline = String(expert.headline ?? "").trim();
   const bio = String(expert.bio ?? meta?.bio_long ?? "").trim();
   const experiences = parseExpertExperiences(expert.references);
+  const trainings = parseExpertTrainings(expert.references);
   const visibility = { ...DEFAULT_VISIBILITY, ...(meta?.visibility ?? {}) };
   const certified = isEdgeCertified({
     certification_status: expert.certification_status as string | null,
@@ -670,6 +674,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
       vatLiable: meta?.vat_liable ?? null,
       publicSlug: String(expert.public_slug ?? "").trim() || null,
       experiences,
+      trainings,
     },
     certification: {
       certified,

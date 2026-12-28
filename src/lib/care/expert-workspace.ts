@@ -70,7 +70,7 @@ export async function loadCareExpertWorkspace(): Promise<CareExpertWorkspace> {
       offers_cabinet: false,
       offers_visio: true,
       languages: ["fr"],
-      payment_methods: ["on_site"],
+      payment_methods: [],
       cancellation_hours: 24,
       member_since: null,
       services: [],

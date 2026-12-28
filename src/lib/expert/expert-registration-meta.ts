@@ -41,6 +41,8 @@ export type EdgeRegistrationMeta = {
   legal_phone?: string | null;
   legal_email?: string | null;
   vat_liable?: boolean | null;
+  care_custom_domains?: string[];
+  payment_methods?: string[];
 };
 
 const META_TYPE = "edge_registration_meta";
@@ -103,6 +105,8 @@ export function parseRegistrationMeta(references: unknown): EdgeRegistrationMeta
     legal_phone: typeof raw.legal_phone === "string" && raw.legal_phone.trim() ? raw.legal_phone.trim() : null,
     legal_email: typeof raw.legal_email === "string" && raw.legal_email.trim() ? raw.legal_email.trim() : null,
     vat_liable: typeof raw.vat_liable === "boolean" ? raw.vat_liable : null,
+    care_custom_domains: asStrings(raw.care_custom_domains),
+    payment_methods: asStrings(raw.payment_methods),
     documents: Array.isArray(raw.documents)
       ? (raw.documents as ExpertDocumentMeta[]).filter((d) => d && typeof d.id === "string")
       : [],

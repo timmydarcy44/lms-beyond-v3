@@ -5,19 +5,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Award, Globe, MapPin, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { syncCareProfileFromExpertAccount } from "@/app/dashboard/expert/space-actions";
+import { syncCareParcours } from "@/lib/care/expert-actions";
 import type { CareListingSettings } from "@/lib/care/listing-settings";
 import { CARE_PUBLICS, careCompleteness } from "@/lib/care/completeness";
 import { CarePhotoField } from "@/components/expert/care-photo-field";
 import { ExpertFileUpload } from "@/components/expert/expert-file-upload";
 import {
   emptyExperience,
+  emptyTraining,
   keepNonExperienceReferences,
   parseExpertExperiences,
+  parseExpertTrainings,
   serializeExpertExperiences,
+  serializeExpertTrainings,
   type ExpertExperience,
+  type ExpertTraining,
 } from "@/lib/expert/expert-experiences";
-import { CARE_DOMAINS } from "@/lib/care/domains";
-import { CARE_PAYMENT_LABELS } from "@/lib/care/profile-format";
+import { CARE_DOMAINS, isCareDomain } from "@/lib/care/domains";
+import { CARE_PAYMENT_LABELS, CARE_PAYMENT_OPTIONS, normalizeCarePayments } from "@/lib/care/profile-format";
 import { useExpertAccess } from "@/components/expert/expert-access-provider";
 import { useSupabase } from "@/components/providers/supabase-provider";
 import { edgeCertificationLabel, isEdgeCertified } from "@/lib/expert/expert-certification";
@@ -90,6 +95,9 @@ export function ExpertProfileEditor({
   const [yearsExperience, setYearsExperience] = useState("");
 
   const [experiences, setExperiences] = useState<ExpertExperience[]>([emptyExperience()]);
+  const [trainings, setTrainings] = useState<ExpertTraining[]>([emptyTraining()]);
+  const [customDomainDraft, setCustomDomainDraft] = useState("");
+  const [customCareDomain, setCustomCareDomain] = useState("");
   const originalReferences = useRef<unknown[]>([]);
   const [reviewStatus, setReviewStatus] = useState<string | null>(null);
   const [isActive, setIsActive] = useState(false);
@@ -105,7 +113,7 @@ export function ExpertProfileEditor({
   const [carePublics, setCarePublics] = useState<string[]>(careListing?.publics ?? []);
   const [careDomains, setCareDomains] = useState<string[]>(careListing?.careDomains ?? []);
   const [careNotice, setCareNotice] = useState(String(careListing?.cancellationHours ?? 24));
-  const [carePayments, setCarePayments] = useState<string[]>(careListing?.paymentMethods?.length ? careListing.paymentMethods : ["on_site"]);
+  const [carePayments, setCarePayments] = useState<string[]>(normalizeCarePayments(careListing?.paymentMethods));
   const [bioLong, setBioLong] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -166,11 +174,20 @@ export function ExpertProfileEditor({
         : [];
     const loadedExperiences = parseExpertExperiences(originalReferences.current);
     setExperiences(loadedExperiences.length ? loadedExperiences : [emptyExperience()]);
+    const loadedTrainings = parseExpertTrainings(originalReferences.current);
+    setTrainings(loadedTrainings.length ? loadedTrainings : [emptyTraining()]);
+    const customCare = meta?.care_custom_domains ?? [];
+    if (careListing?.careDomains?.length || customCare.length) {
+      setCareDomains([...new Set([...(careListing?.careDomains ?? []), ...customCare])]);
+    }
+    if (meta?.payment_methods?.length || careListing?.paymentMethods?.length) {
+      setCarePayments(normalizeCarePayments(meta?.payment_methods?.length ? meta.payment_methods : careListing?.paymentMethods));
+    }
     setReviewStatus(String(data.review_status ?? ctxExpert.review_status ?? "pending_review"));
     setIsActive(data.is_active === true || ctxExpert.is_active === true);
     setWantsCertification(data.wants_certification === true || ctxExpert.wants_certification === true);
     setCertificationStatus(String(data.certification_status ?? ctxExpert.certification_status ?? ""));
-  }, [ctxExpert]);
+  }, [careListing, ctxExpert]);
 
   useEffect(() => {
     if (!hydrated.current) {
@@ -268,10 +285,17 @@ export function ExpertProfileEditor({
   const persistProfile = useCallback(async () => {
     setSaveState("saving");
     try {
+      const primary = primaryDomain.trim();
+      const nextDomains = primary && !domains.includes(primary) ? [...domains, primary] : domains;
+      const nextSpecialties = primary && !specialties.includes(primary) ? [...specialties, primary] : specialties;
+      const customCareDomains = careDomains.filter((item) => !isCareDomain(item));
+      const payments = normalizeCarePayments(carePayments);
       const metaPatch = {
-        primary_domain: primaryDomain || domains[0] || null,
-        secondary_domains: domains.filter((d) => d !== primaryDomain),
-        domains,
+        primary_domain: primary || nextDomains[0] || null,
+        secondary_domains: nextDomains.filter((d) => d !== primary),
+        domains: nextDomains,
+        care_custom_domains: customCareDomains,
+        payment_methods: payments,
         audiences,
         years_experience: yearsExperience || null,
         geographic_zones: geographicZones,
@@ -291,7 +315,11 @@ export function ExpertProfileEditor({
       };
 
       const refsWithMeta = mergeRegistrationMeta(
-        [...keepNonExperienceReferences(originalReferences.current), ...serializeExpertExperiences(experiences)],
+        [
+          ...keepNonExperienceReferences(originalReferences.current),
+          ...serializeExpertExperiences(experiences),
+          ...serializeExpertTrainings(trainings),
+        ],
         metaPatch,
       );
 
@@ -314,7 +342,7 @@ export function ExpertProfileEditor({
         linkedin_url: linkedinUrl.trim() || null,
         website_url: websiteUrl.trim() || null,
         daily_rate: dailyRate.trim() ? Number(dailyRate) : null,
-        specialties,
+        specialties: nextSpecialties,
         formats_supported: formats,
         regions: geographicZones,
         references: refsWithMeta,
@@ -334,7 +362,7 @@ export function ExpertProfileEditor({
       }
       if (error) throw error;
       const synced = await syncCareProfileFromExpertAccount(
-        careListing
+        careListing || praticien
           ? {
               published: carePublished,
               tagline: careTagline,
@@ -344,12 +372,16 @@ export function ExpertProfileEditor({
               publics: carePublics,
               careDomains,
               cancellationHours: Number(careNotice) || 24,
-              paymentMethods: carePayments,
+              paymentMethods: payments,
             }
           : undefined,
       );
       if (synced && "ok" in synced && synced.ok === false && "error" in synced && synced.error) {
         throw new Error(synced.error);
+      }
+      if (praticien || careListing) {
+        const parcours = await syncCareParcours({ experiences, trainings });
+        if (!parcours.ok) throw new Error(parcours.message);
       }
       setSaveState("saved");
       setTimeout(() => setSaveState("idle"), 2000);
@@ -381,6 +413,8 @@ export function ExpertProfileEditor({
     linkedinUrl,
     primaryDomain,
     experiences,
+    trainings,
+    praticien,
     specialties,
     supabase,
     websiteUrl,
@@ -449,6 +483,7 @@ export function ExpertProfileEditor({
     availabilities,
     yearsExperience,
     experiences,
+    trainings,
     legalName,
     siret,
     legalAddress,
@@ -713,8 +748,73 @@ export function ExpertProfileEditor({
                 </div>
               </section>
 
+              <section id="diplomes" className="rounded-[28px] border border-[#7C83FF]/35 bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+                <h2 className="text-lg font-semibold">Mes diplômes et attestations</h2>
+                <p className="mt-1 text-sm text-white/55">
+                  Visibles sur votre {praticien ? "page de présentation" : "fiche publique"}.
+                </p>
+                <div className="mt-5 space-y-4">
+                  {trainings.map((row, index) => (
+                    <div key={`train-${index}`} className="grid gap-3 rounded-2xl border border-white/10 p-4 sm:grid-cols-[7rem_1fr_1fr_auto]">
+                      <input
+                        value={row.year}
+                        onChange={(event) =>
+                          setTrainings((prev) => prev.map((item, j) => (j === index ? { ...item, year: event.target.value } : item)))
+                        }
+                        placeholder="Année"
+                        className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
+                      <input
+                        value={row.title}
+                        onChange={(event) =>
+                          setTrainings((prev) => prev.map((item, j) => (j === index ? { ...item, title: event.target.value } : item)))
+                        }
+                        placeholder="Diplôme ou attestation"
+                        className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
+                      <input
+                        value={row.organization}
+                        onChange={(event) =>
+                          setTrainings((prev) => prev.map((item, j) => (j === index ? { ...item, organization: event.target.value } : item)))
+                        }
+                        placeholder="Établissement"
+                        className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
+                      <button
+                        type="button"
+                        className="text-left text-sm text-[#FF4B4B]"
+                        onClick={() => setTrainings((prev) => prev.filter((_, j) => j !== index))}
+                      >
+                        Retirer
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setTrainings((prev) => [...prev, emptyTraining()])}
+                    className="inline-flex items-center gap-2 text-sm font-medium text-[#A9AEFF]"
+                  >
+                    <Plus className="h-4 w-4" /> Ajouter un diplôme ou une attestation
+                  </button>
+                </div>
+              </section>
+
               {careListing || praticien ? (
               <>
+              {praticien ? (
+              <section id="paiements" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
+                <h2 className="text-sm font-semibold">Paiements acceptés</h2>
+                <p className="mt-1 text-xs text-white/45">Visible sur votre page de présentation. Choisissez ce que vous acceptez au cabinet.</p>
+                <div className="mt-5">
+                  <TagPicker
+                    options={CARE_PAYMENT_OPTIONS.map((item) => item.id)}
+                    selected={carePayments}
+                    onChange={setCarePayments}
+                    labels={CARE_PAYMENT_LABELS}
+                  />
+                </div>
+              </section>
+              ) : null}
               <section id="entreprise" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <span id="facturation" className="sr-only" />
                 <h2 className="text-sm font-semibold">Mon entreprise</h2>
@@ -859,15 +959,67 @@ export function ExpertProfileEditor({
                 <div className="mt-5 space-y-5">
                   <div>
                     <p className="text-xs font-medium text-white/45">Domaine principal</p>
-                    <input
-                      value={primaryDomain}
-                      onChange={(e) => setPrimaryDomain(e.target.value)}
-                      className="mt-2 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
-                    />
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        value={primaryDomain}
+                        onChange={(e) => setPrimaryDomain(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key !== "Enter") return;
+                          e.preventDefault();
+                          const label = primaryDomain.replace(/\s+/g, " ").trim();
+                          if (label.length < 2) return;
+                          setDomains((current) => (current.includes(label) ? current : [...current, label]));
+                          setSpecialties((current) => (current.includes(label) ? current : [...current, label]));
+                        }}
+                        placeholder="Ex. Psychologie, psychopédagogie…"
+                        className="min-w-0 flex-1 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
+                      <button
+                        type="button"
+                        className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#070b1f]"
+                        onClick={() => {
+                          const label = primaryDomain.replace(/\s+/g, " ").trim();
+                          if (label.length < 2) return;
+                          setDomains((current) => (current.includes(label) ? current : [...current, label]));
+                          setSpecialties((current) => (current.includes(label) ? current : [...current, label]));
+                        }}
+                      >
+                        Ajouter
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[11px] text-white/40">Entrée ou Ajouter pour l’enregistrer parmi vos domaines.</p>
                   </div>
                   <div>
                     <p className="mb-2 text-xs font-medium text-white/45">Domaines</p>
                     <TagPicker options={domains.length ? domains : ["—"]} selected={domains} onChange={setDomains} />
+                    <div className="mt-3 flex gap-2">
+                      <input
+                        value={customDomainDraft}
+                        onChange={(e) => setCustomDomainDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key !== "Enter") return;
+                          e.preventDefault();
+                          const label = customDomainDraft.replace(/\s+/g, " ").trim();
+                          if (label.length < 2) return;
+                          setDomains((current) => (current.includes(label) ? current : [...current, label]));
+                          setCustomDomainDraft("");
+                        }}
+                        placeholder="Ajouter un domaine"
+                        className="min-w-0 flex-1 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                      />
+                      <button
+                        type="button"
+                        className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#070b1f]"
+                        onClick={() => {
+                          const label = customDomainDraft.replace(/\s+/g, " ").trim();
+                          if (label.length < 2) return;
+                          setDomains((current) => (current.includes(label) ? current : [...current, label]));
+                          setCustomDomainDraft("");
+                        }}
+                      >
+                        Ajouter
+                      </button>
+                    </div>
                   </div>
                   <div>
                     <p className="mb-2 text-xs font-medium text-white/45">Spécialités</p>
@@ -1003,7 +1155,7 @@ export function ExpertProfileEditor({
                       value={careApproach}
                       onChange={(e) => setCareApproach(e.target.value)}
                       rows={4}
-                      placeholder="Mon approche"
+                      placeholder="Décrivez ce que vous faites et votre approche"
                       className="w-full resize-none rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
                     />
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -1023,20 +1175,54 @@ export function ExpertProfileEditor({
                     <div>
                       <p className="mb-2 text-xs font-medium text-white/45">Domaines Care — le sujet principal proposé à la réservation</p>
                       <TagPicker
-                        options={CARE_DOMAINS.map((item) => item.id)}
+                        options={[...CARE_DOMAINS.map((item) => item.id), ...careDomains.filter((item) => !isCareDomain(item))]}
                         selected={careDomains}
                         onChange={setCareDomains}
-                        labels={Object.fromEntries(CARE_DOMAINS.map((item) => [item.id, item.label]))}
+                        labels={{
+                          ...Object.fromEntries(CARE_DOMAINS.map((item) => [item.id, item.label])),
+                          ...Object.fromEntries(careDomains.filter((item) => !isCareDomain(item)).map((item) => [item, item])),
+                        }}
                       />
+                      <div className="mt-3 flex gap-2">
+                        <input
+                          value={customCareDomain}
+                          onChange={(e) => setCustomCareDomain(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key !== "Enter") return;
+                            e.preventDefault();
+                            const label = customCareDomain.replace(/\s+/g, " ").trim();
+                            if (label.length < 2) return;
+                            setCareDomains((current) => (current.includes(label) ? current : [...current, label]));
+                            setCustomCareDomain("");
+                          }}
+                          placeholder="Ajouter un domaine (ce que vous faites)"
+                          className="min-w-0 flex-1 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70"
+                        />
+                        <button
+                          type="button"
+                          className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#070b1f]"
+                          onClick={() => {
+                            const label = customCareDomain.replace(/\s+/g, " ").trim();
+                            if (label.length < 2) return;
+                            setCareDomains((current) => (current.includes(label) ? current : [...current, label]));
+                            setCustomCareDomain("");
+                          }}
+                        >
+                          Ajouter
+                        </button>
+                      </div>
+                      <p className="mt-1 text-[11px] text-white/40">Les puces restent, vous pouvez aussi écrire vos propres domaines.</p>
                     </div>
                     <div>
                       <p className="mb-2 text-xs font-medium text-white/45">Publics Care</p>
                       <TagPicker options={[...CARE_PUBLICS]} selected={carePublics} onChange={setCarePublics} />
                     </div>
+                    {praticien ? null : (
                     <div>
                       <p className="mb-2 text-xs font-medium text-white/45">Paiement</p>
-                      <TagPicker options={Object.keys(CARE_PAYMENT_LABELS)} selected={carePayments} onChange={setCarePayments} labels={CARE_PAYMENT_LABELS} />
+                      <TagPicker options={CARE_PAYMENT_OPTIONS.map((item) => item.id)} selected={carePayments} onChange={setCarePayments} labels={CARE_PAYMENT_LABELS} />
                     </div>
+                    )}
                     <label className="text-xs font-medium text-white/45">
                       Annulation gratuite (heures)
                       <input

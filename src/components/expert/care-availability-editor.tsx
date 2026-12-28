@@ -50,7 +50,7 @@ export function CareAvailabilityEditor({
             onClick={() =>
               setRules([
                 ...rules,
-                { id: `new-${rules.length}`, weekday: 1, start_time: "09:00", end_time: "12:00", format: "visio" },
+                { id: `new-${rules.length}`, weekday: 1, start_time: "09:00", end_time: "12:00", format: "cabinet" },
               ])
             }
           >

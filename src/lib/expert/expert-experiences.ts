@@ -9,6 +9,17 @@ export type ExpertExperience = {
 };
 
 const TYPE = "edge_experience";
+const TRAINING_TYPE = "edge_training";
+
+export type ExpertTraining = {
+  year: string;
+  title: string;
+  organization: string;
+};
+
+export function emptyTraining(): ExpertTraining {
+  return { year: "", title: "", organization: "" };
+}
 
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
@@ -22,7 +33,7 @@ export function isExperienceEntry(value: unknown) {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
   const type = String(row._type ?? "");
-  if (type === "edge_registration_meta" || type === "edge_review_note" || type === "cfa_contributor") return false;
+  if (type === "edge_registration_meta" || type === "edge_review_note" || type === "cfa_contributor" || type === TRAINING_TYPE) return false;
   if (type === TYPE) return true;
   return Boolean(text(row.company) || text(row.project) || text(row.missions));
 }
@@ -83,5 +94,35 @@ function formatMonth(value: string) {
 
 export function keepNonExperienceReferences(references: unknown) {
   if (!Array.isArray(references)) return [];
-  return references.filter((item) => !isExperienceEntry(item));
+  return references.filter((item) => !isExperienceEntry(item) && !isTrainingEntry(item));
+}
+
+export function isTrainingEntry(value: unknown) {
+  if (!value || typeof value !== "object") return false;
+  const row = value as Record<string, unknown>;
+  return String(row._type ?? "") === TRAINING_TYPE;
+}
+
+export function parseExpertTrainings(references: unknown): ExpertTraining[] {
+  if (!Array.isArray(references)) return [];
+  return references.flatMap((item) => {
+    if (!isTrainingEntry(item) || !item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const title = text(row.title) || text(row.name);
+    const year = text(row.year);
+    const organization = text(row.organization) || text(row.school);
+    if (!title) return [];
+    return [{ year, title, organization }];
+  });
+}
+
+export function serializeExpertTrainings(rows: ExpertTraining[]) {
+  return rows
+    .map((row) => ({
+      _type: TRAINING_TYPE,
+      year: row.year.trim(),
+      title: row.title.trim(),
+      organization: row.organization.trim(),
+    }))
+    .filter((row) => row.title);
 }

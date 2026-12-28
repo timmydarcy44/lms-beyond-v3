@@ -30,6 +30,7 @@ const SECTION_HASH: Record<string, string> = {
   tarif: "tarif",
   bio: "presentation",
   experiences: "experiences",
+  diplomes: "diplomes",
 };
 
 function editSectionHref(editBase: string, id: string) {
@@ -215,6 +216,57 @@ export function ProfileView({
           </a>
         )}
       </section>
+      <section id="diplomes-apercu" className="mt-4 rounded-[28px] bg-[#12141A] p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold">Diplômes et attestations</h2>
+            <p className="mt-1 text-sm text-[#9096A3]">
+              Visibles sur votre {praticien ? "page de présentation" : "fiche publique"}.
+            </p>
+          </div>
+          <a href={`${editHref}#diplomes`} className="text-sm font-extrabold text-[#7C83FF]">
+            {profile.trainings.length ? "Modifier" : "Ajouter"}
+          </a>
+        </div>
+        {profile.trainings.length ? (
+          <ul className="mt-4 space-y-3">
+            {profile.trainings.map((item, index) => (
+              <li key={`${item.title}-${index}`} className="rounded-[20px] bg-[#1E2130] px-4 py-3">
+                <p className="text-sm font-extrabold">{item.title}</p>
+                <p className="mt-0.5 text-xs text-[#9096A3]">{[item.year, item.organization].filter(Boolean).join(" · ")}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <a
+            href={`${editHref}#diplomes`}
+            className="mt-4 flex min-h-[72px] items-center justify-center rounded-[20px] border border-dashed border-[#7C83FF]/40 bg-[#1A2150] px-4 text-sm font-extrabold text-[#A9AEFF]"
+          >
+            + Ajouter un diplôme ou une attestation
+          </a>
+        )}
+      </section>
+      {praticien ? (
+      <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold">Paiements acceptés</h2>
+            <p className="mt-1 text-sm text-[#9096A3]">Carte, chèque ou espèce — ce que voient les patients.</p>
+          </div>
+          <a href={`${editHref}#paiements`} className="text-sm font-extrabold text-[#7C83FF]">Modifier</a>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {(careListing?.paymentMethods?.length ? careListing.paymentMethods : []).map((method) => (
+            <span key={method} className="rounded-full bg-[#1E2130] px-3 py-1 text-sm font-semibold">
+              {method === "card" ? "Carte" : method === "cheque" ? "Chèque" : method === "cash" ? "Espèce" : method}
+            </span>
+          ))}
+          {careListing?.paymentMethods?.length ? null : (
+            <a href={`${editHref}#paiements`} className="text-sm font-bold text-[#A9AEFF]">+ Renseigner</a>
+          )}
+        </div>
+      </section>
+      ) : null}
       {careListing || praticien ? (
       <>
       <section className="mt-4 rounded-[28px] bg-[#12141A] p-5">

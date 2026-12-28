@@ -11,6 +11,7 @@ import { resolveCareExpertId } from "@/lib/expert/care-auth";
 import { requireCarePage } from "@/lib/expert/care-page";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import type { CareSessionFormat } from "@/lib/care/available-slots";
+import { formatExperienceDates } from "@/lib/expert/expert-experiences";
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -234,6 +235,44 @@ async function notifyCareSlotWatches(db: NonNullable<ReturnType<typeof getServic
       await db.from("care_slot_watches").update({ notified_at: new Date().toISOString() }).eq("id", row.id);
     }
   }
+}
+
+export async function syncCareParcours(input: {
+  experiences: Array<{ role: string; company: string; start: string; end: string; current: boolean; missions: string }>;
+  trainings: Array<{ year: string; title: string; organization: string }>;
+}): Promise<Result> {
+  const ctx = await actor();
+  if (!ctx) return { ok: false, message: "Session expirée." };
+  await ctx.db.from("care_experiences").delete().eq("expert_id", ctx.id);
+  const experiences = input.experiences.filter((item) => item.role.trim() || item.company.trim());
+  if (experiences.length) {
+    const { error } = await ctx.db.from("care_experiences").insert(
+      experiences.map((item, index) => ({
+        expert_id: ctx.id,
+        position: index,
+        period_label: formatExperienceDates(item) || item.start.trim(),
+        role: item.role.trim() || item.company.trim(),
+        organization: item.company.trim(),
+        description: item.missions.trim(),
+      })),
+    );
+    if (error) return { ok: false, message: "Expériences non enregistrées." };
+  }
+  await ctx.db.from("care_trainings").delete().eq("expert_id", ctx.id);
+  const trainings = input.trainings.filter((item) => item.title.trim());
+  if (trainings.length) {
+    const { error } = await ctx.db.from("care_trainings").insert(
+      trainings.map((item, index) => ({
+        expert_id: ctx.id,
+        position: index,
+        year: item.year.trim(),
+        title: item.title.trim(),
+        organization: item.organization.trim(),
+      })),
+    );
+    if (error) return { ok: false, message: "Diplômes non enregistrés." };
+  }
+  return { ok: true };
 }
 
 export async function updateCareExpertBookingStatus(id: string, status: "cancelled_expert" | "completed"): Promise<Result> {

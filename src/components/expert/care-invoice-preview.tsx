@@ -14,6 +14,7 @@ export function CareInvoicePreview({ input }: { input: CareInvoicePdfInput }) {
       input.expertEmail,
       input.legalName,
       input.siret,
+      input.taxIdKind,
       input.legalAddress,
       input.legalPhone,
       input.legalEmail,

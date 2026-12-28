@@ -188,13 +188,14 @@ export function ExpertProfileEditor({
     setWantsCertification(data.wants_certification === true || ctxExpert.wants_certification === true);
     setCertificationStatus(String(data.certification_status ?? ctxExpert.certification_status ?? ""));
   }, [careListing, ctxExpert]);
+  const hydrateRef = useRef(hydrateFromRow);
+  hydrateRef.current = hydrateFromRow;
 
   useEffect(() => {
-    if (!hydrated.current) {
-      hydrateFromRow(ctxExpert as Record<string, unknown>, undefined);
-      hydrated.current = true;
-      setLoading(false);
-    }
+    if (hydrated.current) return;
+    hydrateFromRow(ctxExpert as Record<string, unknown>, undefined);
+    hydrated.current = true;
+    setLoading(false);
   }, [ctxExpert, hydrateFromRow]);
 
   useEffect(() => {
@@ -231,8 +232,9 @@ export function ExpertProfileEditor({
           }
         }
 
-        if (!cancelled && row) {
-          hydrateFromRow(row, userData.user?.email);
+        if (!cancelled && row && !hydrated.current) {
+          hydrateRef.current(row, userData.user?.email);
+          hydrated.current = true;
         }
       } catch {
         /* Le contexte layout fournit déjà le profil — pas d'erreur affichée */
@@ -247,7 +249,7 @@ export function ExpertProfileEditor({
     return () => {
       cancelled = true;
     };
-  }, [ctxExpert.id, supabase, hydrateFromRow]);
+  }, [ctxExpert.id, supabase]);
 
   const name = useMemo(() => `${firstName} ${lastName}`.trim() || "Votre nom", [firstName, lastName]);
   const careGauge = useMemo(
@@ -282,7 +284,8 @@ export function ExpertProfileEditor({
     is_certified_beyond: ctxExpert.is_certified_beyond,
   });
 
-  const persistProfile = useCallback(async () => {
+  const persistProfile = useCallback(async (opts?: { syncPublic?: boolean }) => {
+    const syncPublic = opts?.syncPublic === true;
     setSaveState("saving");
     try {
       const primary = primaryDomain.trim();
@@ -361,25 +364,21 @@ export function ExpertProfileEditor({
         ({ error } = await supabase.from("experts").update(fallback).eq("id", ctxExpert.id));
       }
       if (error) throw error;
-      const synced = await syncCareProfileFromExpertAccount(
-        careListing || praticien
-          ? {
-              published: carePublished,
-              tagline: (praticien ? bio : careTagline).replace(/\s+/g, " ").trim().slice(0, 140),
-              approach: praticien ? bio.trim() : careApproach,
-              city: careCity,
-              address: careAddress,
-              publics: carePublics,
-              careDomains,
-              cancellationHours: Number(careNotice) || 24,
-              paymentMethods: payments,
-            }
-          : undefined,
-      );
-      if (synced && "ok" in synced && synced.ok === false && "error" in synced && synced.error) {
-        throw new Error(synced.error);
-      }
-      if (praticien || careListing) {
+      if (syncPublic && (careListing || praticien)) {
+        const synced = await syncCareProfileFromExpertAccount({
+          published: carePublished,
+          tagline: (praticien ? bio : careTagline).replace(/\s+/g, " ").trim().slice(0, 140),
+          approach: praticien ? bio.trim() : careApproach,
+          city: careCity,
+          address: careAddress,
+          publics: carePublics,
+          careDomains,
+          cancellationHours: Number(careNotice) || 24,
+          paymentMethods: payments,
+        });
+        if (synced && "ok" in synced && synced.ok === false && "error" in synced && synced.error) {
+          throw new Error(synced.error);
+        }
         const parcours = await syncCareParcours({ experiences, trainings });
         if (!parcours.ok) throw new Error(parcours.message);
       }
@@ -441,13 +440,13 @@ export function ExpertProfileEditor({
   const scheduleAutosave = useCallback(() => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      void persistProfile();
+      void persistProfile({ syncPublic: false });
     }, 1200);
   }, [persistProfile]);
 
   const handleSave = async () => {
     setSaving(true);
-    await persistProfile();
+    await persistProfile({ syncPublic: true });
     setSaving(false);
     toast.success("Profil mis à jour.");
   };

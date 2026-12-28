@@ -38,10 +38,12 @@ type InvoiceIssuer = {
   expertEmail: string | null;
   legalName: string | null;
   siret: string | null;
+  taxIdKind?: "siret" | "siren";
   legalAddress: string | null;
   legalPhone: string | null;
   legalEmail: string | null;
   vatLiable: boolean;
+  nextInvoiceNumber?: string;
 };
 type ResponseRow = {
   id: string;
@@ -304,13 +306,14 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
     .filter((line) => line.cents > 0);
   const previewInvoice: CareInvoicePdfInput | null = selectedClient
     ? {
-        invoiceNumber: `BYC-${previewIssuedAt.current.toISOString().slice(0, 10).replaceAll("-", "")}-${selectedClient.id.slice(0, 6).toUpperCase()}`,
+        invoiceNumber: issuer?.nextInvoiceNumber || "1",
         issuedAt: previewIssuedAt.current,
         expertName: issuer?.expertName ?? "",
         expertHeadline: issuer?.expertHeadline ?? null,
         expertEmail: issuer?.legalEmail ?? issuer?.expertEmail ?? null,
         legalName: issuer?.legalName ?? null,
         siret: issuer?.siret ?? null,
+        taxIdKind: issuer?.taxIdKind ?? null,
         legalAddress: issuer?.legalAddress ?? null,
         legalPhone: issuer?.legalPhone ?? null,
         legalEmail: issuer?.legalEmail ?? null,
@@ -361,7 +364,7 @@ export function CareCrmBoard({ mode }: { mode: "crm" | "tests" | "factures" }) {
   const titles: Record<typeof mode, { title: string; subtitle: string }> = {
     crm: { title: "Mes clients", subtitle: "Identité du client, adresse, téléphone. Import CSV patients ou agenda cabinet." },
     tests: { title: "Byound tests", subtitle: "MAI, soft skills et stress académique — envoi depuis Mes clients, réponses conservées, synthèse générée sur demande." },
-    factures: { title: "Facturation", subtitle: "La facture reprend votre séance, les suppléments, et l'identité complète du client." },
+    factures: { title: "Facturation", subtitle: "Chaque facture est émise à votre nom (SIRET, adresse, TVA), pas au nom de Byound." },
   };
 
   return (

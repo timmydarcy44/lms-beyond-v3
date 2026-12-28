@@ -26,6 +26,7 @@ export type CareInvoicePdfInput = {
   legalPhone?: string | null;
   legalEmail?: string | null;
   vatLiable?: boolean | null;
+  taxIdKind?: "siret" | "siren" | null;
 };
 
 export function careVatNotice(vatLiable: boolean | null | undefined) {
@@ -80,8 +81,15 @@ export function buildCareInvoiceHtml(input: CareInvoicePdfInput): string {
   const vat = careInvoiceVatBreakdown(total, input.vatLiable);
   const fullName = careInvoiceClientName(input);
   const postal = careInvoicePostalLines(input);
-  const issuer = escapeHtml(input.legalName?.trim() || input.expertName || "Expert Byound Care");
-  const siret = formatCareSiret(input.siret);
+  const issuerName = input.legalName?.trim() || input.expertName || "Praticien";
+  const issuer = escapeHtml(issuerName);
+  const taxDigits = String(input.siret ?? "").replace(/\D/g, "");
+  const taxKind = input.taxIdKind === "siren" || taxDigits.length === 9 ? "siren" : "siret";
+  const siret =
+    taxKind === "siren" && taxDigits.length === 9
+      ? taxDigits.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3")
+      : formatCareSiret(input.siret);
+  const taxLabel = taxKind === "siren" ? "SIREN" : "SIRET";
   const linesHtml = (input.lines.length ? input.lines : [{ label: "Aucune prestation", cents: 0 }])
     .map(
       (line) =>
@@ -105,7 +113,7 @@ export function buildCareInvoiceHtml(input: CareInvoicePdfInput): string {
 
   const expertBits = [
     input.legalName?.trim() && input.expertName ? `<div style="color:#5C615C;font-size:12px;margin-top:2px;">${escapeHtml(input.expertName)}</div>` : "",
-    siret ? `<div style="font-size:12px;margin-top:4px;">SIRET ${escapeHtml(siret)}</div>` : "",
+    siret ? `<div style="font-size:12px;margin-top:4px;">${taxLabel} ${escapeHtml(siret)}</div>` : "",
     input.legalAddress?.trim() ? `<div style="font-size:12px;margin-top:4px;white-space:pre-line;">${escapeHtml(input.legalAddress.trim())}</div>` : "",
     input.legalPhone?.trim() ? `<div style="font-size:12px;margin-top:4px;">Tél. ${escapeHtml(input.legalPhone.trim())}</div>` : "",
     (input.legalEmail?.trim() || input.expertEmail?.trim())
@@ -138,7 +146,7 @@ export function buildCareInvoiceHtml(input: CareInvoicePdfInput): string {
         <img src="${CARE_LOGO_URL}" alt="" width="48" height="48" style="display:block;border-radius:10px;background:#fff;"/>
         <div>
           <div style="color:#fff;font-weight:700;font-size:20px;letter-spacing:0.04em;">BYOUND CARE</div>
-          <div style="color:#fff;opacity:.88;font-size:12px;">Accompagnement expert</div>
+          <div style="color:#fff;opacity:.92;font-size:13px;margin-top:2px;">${escapeHtml(input.expertName || issuerName)}</div>
         </div>
       </div>
       <div style="color:#fff;font-weight:700;font-size:16px;letter-spacing:0.08em;">FACTURE</div>
@@ -176,8 +184,9 @@ export function buildCareInvoiceHtml(input: CareInvoicePdfInput): string {
         </tr>
       </table>
       <p style="margin:22px 0 0;font-size:11px;color:#5C615C;line-height:1.45;">
-        Prestation Byound Care. ${escapeHtml(careVatNotice(input.vatLiable))}
+        Facture émise par ${issuer}. ${escapeHtml(careVatNotice(input.vatLiable))}
         ${input.vatLiable === true ? " Les montants indiqués sont TTC, TVA comprise." : ""}
+        Prise de rendez-vous via Byound Care.
       </p>
     </div>
     <div style="position:absolute;left:0;right:0;bottom:0;height:10px;background:${CARE_BERRY};"></div>

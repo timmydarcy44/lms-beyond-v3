@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth/session";
 import { missingRelation, requireCareExpert } from "@/lib/expert/care-auth";
 import { followUpLabel } from "@/lib/expert/care-client-fields";
 import { careInvoicePdfBuffer, fetchCareLogoPng } from "@/lib/expert/care-invoice-pdf";
-import { parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
-import { loadExpertSpace } from "@/lib/expert/space-server";
+import { issuerToPdfFields, loadCareInvoiceIssuer, nextCareInvoiceNumber } from "@/lib/expert/care-invoice-issuer";
 import { eurosToCents } from "@/lib/entreprise/offer-conditions";
 
 export async function POST(req: NextRequest) {
@@ -38,24 +36,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Ajoutez au moins une prestation." }, { status: 400 });
   }
 
-  const space = await loadExpertSpace();
-  const session = await getSession();
-  const expertRow = await gate.db.from("experts").select("references").eq("id", gate.expertId).maybeSingle();
-  const billing = parseRegistrationMeta(expertRow.data?.references);
+  const issuer = await loadCareInvoiceIssuer(gate.db, gate.expertId);
   const issuedAt = new Date();
-  const invoiceNumber = `BYC-${issuedAt.toISOString().slice(0, 10).replaceAll("-", "")}-${client.id.slice(0, 6).toUpperCase()}`;
+  const invoiceNumber = await nextCareInvoiceNumber(gate.db, gate.expertId);
   const pdf = careInvoicePdfBuffer({
     invoiceNumber,
     issuedAt,
-    expertName: space.profile.name,
-    expertHeadline: space.profile.headline,
-    expertEmail: billing?.legal_email ?? space.profile.legalEmail ?? session?.email ?? null,
-    legalName: billing?.legal_name ?? space.profile.legalName ?? null,
-    siret: billing?.siret ?? space.profile.siret ?? null,
-    legalAddress: billing?.legal_address ?? space.profile.legalAddress ?? null,
-    legalPhone: billing?.legal_phone ?? space.profile.legalPhone ?? null,
-    legalEmail: billing?.legal_email ?? space.profile.legalEmail ?? null,
-    vatLiable: billing?.vat_liable ?? space.profile.vatLiable ?? false,
+    ...issuerToPdfFields(issuer),
+    logoPng: await fetchCareLogoPng(),
     clientFirstName: client.first_name,
     clientLastName: client.last_name,
     clientEmail: client.email,
@@ -64,7 +52,6 @@ export async function POST(req: NextRequest) {
     clientCity: String(body?.city ?? client.city ?? "").trim(),
     followUpLabel: followUpLabel(client),
     lines,
-    logoPng: await fetchCareLogoPng(),
   });
   return new NextResponse(new Uint8Array(pdf), {
     headers: {

@@ -1,10 +1,6 @@
 import { jsPDF } from "jspdf";
 import type { JessicaInvoiceLineItem } from "@/lib/jessica-contentin/jessica-invoice-shared";
-import { JESSICA_INVOICE_SECTION_TITLE_DEFAULT } from "@/lib/jessica-contentin/jessica-invoice-shared";
-import {
-  JESSICA_CONTENTIN_EMAIL,
-  JESSICA_CONTENTIN_PHONE,
-} from "@/lib/jessica-contentin/studio-config";
+import { JESSICA_INVOICE_ISSUER, JESSICA_INVOICE_SECTION_TITLE_DEFAULT } from "@/lib/jessica-contentin/jessica-invoice-shared";
 
 export type JessicaInvoicePdfInput = {
   invoiceNumber: string;
@@ -22,14 +18,14 @@ export type JessicaInvoicePdfInput = {
 };
 
 const ISSUER = {
-  name: "Jessica CONTENTIN",
-  title: "Professeure et psychopédagogue certifiée",
-  siren: "SIREN 981 184 898",
-  rpps: "N°RPPS : 10109804632",
-  address1: "134 rue Elise Deroche",
-  address2: "14760 Bretteville-sur-odon",
-  phone: JESSICA_CONTENTIN_PHONE,
-  email: JESSICA_CONTENTIN_EMAIL,
+  name: JESSICA_INVOICE_ISSUER.legalName,
+  title: JESSICA_INVOICE_ISSUER.title,
+  siren: `SIREN ${JESSICA_INVOICE_ISSUER.siren.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3")}`,
+  rpps: `N°RPPS : ${JESSICA_INVOICE_ISSUER.rpps}`,
+  address1: JESSICA_INVOICE_ISSUER.address1,
+  address2: JESSICA_INVOICE_ISSUER.address2,
+  phone: JESSICA_INVOICE_ISSUER.phone,
+  email: JESSICA_INVOICE_ISSUER.email,
 };
 
 function formatEuro(amount: number): string {

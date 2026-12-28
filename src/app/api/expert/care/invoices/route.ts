@@ -6,9 +6,15 @@ import { CARE_SQL_HINT, missingRelation, requireCareExpert } from "@/lib/expert/
 import { CARE_INVOICE_EXTRAS, type CarePrestation } from "@/lib/expert/care-prestations";
 import { buildCareEmail } from "@/lib/expert/care-email";
 import { careInvoicePdfBuffer, fetchCareLogoPng, type CareInvoiceLine } from "@/lib/expert/care-invoice-pdf";
+import {
+  issuerToPdfFields,
+  loadCareInvoiceIssuer,
+  nextCareInvoiceNumber,
+  resolveCareInvoiceIssuer,
+} from "@/lib/expert/care-invoice-issuer";
 import { mergeRegistrationMeta, parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
 import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
-import { loadExpertSpace, readJadeOverrides } from "@/lib/expert/space-server";
+import { readJadeOverrides } from "@/lib/expert/space-server";
 import { fetchJessicaCabinetInvoices, jessicaInvoiceIssuedAt } from "@/lib/praticien/jessica-cabinet-invoices";
 import { eurosToCents } from "@/lib/entreprise/offer-conditions";
 import { followUpLabel } from "@/lib/expert/care-client-fields";
@@ -30,7 +36,8 @@ export async function GET() {
   }
   let invoices = data ?? [];
   const session = await getSession();
-  if (isByoundCarePraticienEmail(session?.email)) {
+  const issuer = await loadCareInvoiceIssuer(gate.db, gate.expertId);
+  if (isByoundCarePraticienEmail(issuer.expertEmail)) {
     const cabinet = await fetchJessicaCabinetInvoices(gate.db);
     invoices = [
       ...cabinet.map((row) => ({
@@ -68,25 +75,15 @@ export async function GET() {
     }
   }
   const sessionPriceCents = prestations.find((item) => item.cents != null)?.cents ?? null;
-  const space = await loadExpertSpace();
-  const auth = await getSession();
-  const expertRow = await gate.db.from("experts").select("references").eq("id", gate.expertId).maybeSingle();
-  const billing = parseRegistrationMeta(expertRow.data?.references);
+  const nextInvoiceNumber = await nextCareInvoiceNumber(gate.db, gate.expertId);
   return NextResponse.json({
     invoices,
     sessionPriceCents,
     extras: CARE_INVOICE_EXTRAS,
     prestations,
     issuer: {
-      expertName: space.profile.name,
-      expertHeadline: space.profile.headline,
-      expertEmail: auth?.email ?? null,
-      legalName: billing?.legal_name ?? space.profile.legalName ?? null,
-      siret: billing?.siret ?? space.profile.siret ?? null,
-      legalAddress: billing?.legal_address ?? space.profile.legalAddress ?? null,
-      legalPhone: billing?.legal_phone ?? space.profile.legalPhone ?? null,
-      legalEmail: billing?.legal_email ?? space.profile.legalEmail ?? null,
-      vatLiable: billing?.vat_liable ?? space.profile.vatLiable === true,
+      ...issuer,
+      nextInvoiceNumber,
     },
   });
 }
@@ -166,7 +163,12 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const expertRow = await gate.db.from("experts").select("references").eq("id", gate.expertId).maybeSingle();
+  const expertRow = await gate.db
+    .from("experts")
+    .select("first_name, last_name, email, headline, references")
+    .eq("id", gate.expertId)
+    .maybeSingle();
+  const issuer = resolveCareInvoiceIssuer(expertRow.data ?? {});
   const meta = parseRegistrationMeta(expertRow.data?.references);
   const services = await gate.db
     .from("care_services")
@@ -212,24 +214,25 @@ export async function POST(req: NextRequest) {
   const amountCents = lines.reduce((sum, line) => sum + line.cents, 0);
   const designation = body?.designation?.trim() || lines.map((line) => line.label).join(" + ");
   const issuedAt = new Date();
-  const invoiceNumber = sourceId
-    ? `RDV-${sourceId.replace(/[^a-zA-Z0-9-]/g, "").slice(0, 36)}`
-    : `BYC-${issuedAt.toISOString().slice(0, 10).replaceAll("-", "")}-${client.id.slice(0, 6).toUpperCase()}`;
-  const space = await loadExpertSpace();
-  const session = await getSession();
-  const billing = parseRegistrationMeta(expertRow.data?.references);
+  if (sourceId) {
+    const legacyNumber = `RDV-${sourceId.replace(/[^a-zA-Z0-9-]/g, "").slice(0, 36)}`;
+    const already = await gate.db
+      .from("expert_care_invoices")
+      .select("id")
+      .eq("expert_id", gate.expertId)
+      .eq("number", legacyNumber)
+      .maybeSingle();
+    if (already.data?.id) {
+      return NextResponse.json({ ok: true, id: already.data.id, emailed: false, already: true });
+    }
+  }
+  const invoiceNumber = await nextCareInvoiceNumber(gate.db, gate.expertId);
+  const issuerName = issuer.legalName || issuer.expertName;
   const pdf = careInvoicePdfBuffer({
     invoiceNumber,
     issuedAt,
-    expertName: space.profile.name,
-    expertHeadline: space.profile.headline,
-    expertEmail: billing?.legal_email ?? space.profile.legalEmail ?? session?.email ?? null,
-    legalName: billing?.legal_name ?? space.profile.legalName ?? null,
-    siret: billing?.siret ?? space.profile.siret ?? null,
-    legalAddress: billing?.legal_address ?? space.profile.legalAddress ?? null,
-    legalPhone: billing?.legal_phone ?? space.profile.legalPhone ?? null,
-    legalEmail: billing?.legal_email ?? space.profile.legalEmail ?? null,
-    vatLiable: billing?.vat_liable ?? space.profile.vatLiable ?? false,
+    ...issuerToPdfFields(issuer),
+    logoPng: await fetchCareLogoPng(),
     clientFirstName: client.first_name,
     clientLastName: client.last_name,
     clientEmail: client.email,
@@ -238,7 +241,6 @@ export async function POST(req: NextRequest) {
     clientCity: city,
     followUpLabel: followUpLabel(client),
     lines,
-    logoPng: await fetchCareLogoPng(),
   });
   const fullName = [client.first_name, client.last_name].filter(Boolean).join(" ").trim() || "client";
   const invoiceFile = `Facture ${fullName}.pdf`;
@@ -254,11 +256,12 @@ export async function POST(req: NextRequest) {
   const mailed = canMail
     ? await sendEmail({
         to: client.email,
-        subject: `Votre facture Byound Care — ${designation}`,
+        subject: `Votre facture — ${issuerName} — ${designation}`,
         html: buildCareEmail({
           greeting: first ? `Bonjour ${first},` : "Bonjour,",
           title: "Votre facture est prête",
-          bodyHtml: `<p style="margin:0 0 12px;">Votre expert Byound Care vous adresse la facture <strong>${invoiceNumber}</strong>.</p>
+          footer: `Facture émise par ${issuerName}.`,
+          bodyHtml: `<p style="margin:0 0 12px;">${issuerName} vous adresse la facture <strong>${invoiceNumber}</strong>.</p>
 <p style="margin:0 0 12px;">${fullName}<br/>${addressLine}<br/>${postalCode} ${city}</p>
 <table style="width:100%;border-collapse:collapse;font-size:15px;">${linesHtml}<tr><td style="padding-top:12px;font-weight:800;">Total</td><td style="padding-top:12px;text-align:right;font-weight:800;">${totalLabel}</td></tr></table>
 <p style="margin:16px 0 0;">Le PDF est joint à ce message.</p>`,

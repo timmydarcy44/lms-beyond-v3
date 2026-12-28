@@ -166,7 +166,7 @@ function PrestationRow({
     setAmount(centsToInput(item.cents));
     setFree(item.cents == null);
     setDescription(item.description ?? "");
-  }, [item.cents, item.description, item.id]);
+  }, [item.id]);
 
   return (
     <article id={item.id} className="rounded-[24px] bg-[#12141A] p-5">

@@ -44,6 +44,15 @@ export function buildCareInvoicePdf(input: CareInvoicePdfInput): jsPDF {
   doc.setFillColor(...CREAM);
   doc.rect(0, 0, pageW, 297, "F");
 
+  const issuerName = input.legalName?.trim() || input.expertName || "Praticien";
+  const taxDigits = String(input.siret ?? "").replace(/\D/g, "");
+  const taxKind = input.taxIdKind === "siren" || taxDigits.length === 9 ? "siren" : "siret";
+  const taxLabel = taxKind === "siren" ? "SIREN" : "SIRET";
+  const taxFormatted =
+    taxKind === "siren" && taxDigits.length === 9
+      ? taxDigits.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3")
+      : formatCareSiret(input.siret);
+
   doc.setFillColor(...RED);
   doc.rect(0, 0, pageW, 36, "F");
   if (input.logoPng?.length) {
@@ -54,13 +63,14 @@ export function buildCareInvoicePdf(input: CareInvoicePdfInput): jsPDF {
       /* logo optionnel */
     }
   }
+  const titleX = input.logoPng?.length ? margin + 24 : margin;
   doc.setTextColor(...ON_BERRY);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  doc.text("BYOUND CARE", input.logoPng?.length ? margin + 24 : margin, 17);
-  doc.setFontSize(9);
+  doc.setFontSize(16);
+  doc.text("BYOUND CARE", titleX, 16);
+  doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
-  doc.text("Accompagnement expert", input.logoPng?.length ? margin + 24 : margin, 24);
+  doc.text(input.expertName || issuerName, titleX, 24, { maxWidth: 120 });
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
   doc.text("FACTURE", right, 20, { align: "right" });
@@ -71,7 +81,7 @@ export function buildCareInvoicePdf(input: CareInvoicePdfInput): jsPDF {
   doc.text("Émetteur", margin, 50);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  doc.text(input.legalName?.trim() || input.expertName || "Expert Byound Care", margin, 56);
+  doc.text(issuerName, margin, 56);
   let expertY = 61;
   if (input.legalName?.trim() && input.expertName) {
     doc.setFontSize(9);
@@ -83,7 +93,7 @@ export function buildCareInvoicePdf(input: CareInvoicePdfInput): jsPDF {
   }
   if (input.siret?.trim()) {
     doc.setFontSize(9);
-    doc.text(`SIRET ${formatCareSiret(input.siret)}`, margin, expertY);
+    doc.text(`${taxLabel} ${taxFormatted}`, margin, expertY);
     expertY += 5;
     doc.setFontSize(10);
   }
@@ -198,8 +208,8 @@ export function buildCareInvoicePdf(input: CareInvoicePdfInput): jsPDF {
   doc.setTextColor(...MUTED);
   const notice =
     input.vatLiable === true
-      ? `Prestation Byound Care. ${careVatNotice(true)} Les montants indiqués sont TTC, TVA comprise.`
-      : `Prestation Byound Care. ${careVatNotice(false)}`;
+      ? `Facture émise par ${issuerName}. ${careVatNotice(true)} Les montants indiqués sont TTC, TVA comprise. Prise de rendez-vous via Byound Care.`
+      : `Facture émise par ${issuerName}. ${careVatNotice(false)} Prise de rendez-vous via Byound Care.`;
   doc.text(notice, margin, y, { maxWidth: pageW - margin * 2 });
 
   doc.setFillColor(...RED);

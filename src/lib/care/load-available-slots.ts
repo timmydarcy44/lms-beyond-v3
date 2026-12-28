@@ -86,13 +86,6 @@ export async function loadAvailableCareSlots(input: {
         endsAt: new Date(String(row.ends_at)),
       })),
   ];
-  const agendaOwnedDays = [
-    ...new Set(
-      slotRows
-        .filter((row) => !String(slotStatusFromRule(row.recurrence_rule) ?? "").startsWith("annule"))
-        .map((row) => parisCivilDate(new Date(String(row.starts_at)))),
-    ),
-  ];
   const mappedRules = (rules.data ?? []).map((row) => ({
     weekday: Number(row.weekday),
     startTime: asTime(row.start_time),
@@ -127,6 +120,9 @@ export async function loadAvailableCareSlots(input: {
     if (row.parent_slot_id) return true;
     return !childParents.has(String(row.id));
   });
+  const agendaOwnedDays = [
+    ...new Set(sessionRows.map((row) => parisCivilDate(new Date(String(row.starts_at))))),
+  ];
   const fromSessions = subtractOccupiedIntervals(
     sessionRows.flatMap((row) => {
       const startsAt = new Date(String(row.starts_at));

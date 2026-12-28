@@ -55,6 +55,7 @@ const STEPS = [
 type StepId = (typeof STEPS)[number];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REGISTER_DRAFT_KEY = "byound-expert-register-draft";
 
 function toggleItem(arr: string[], item: string): string[] {
   return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
@@ -108,8 +109,62 @@ export default function ExpertRegisterPage() {
   const [customSkill, setCustomSkill] = useState("");
 
   const firstInputRef = useRef<HTMLInputElement>(null);
+  const draftReady = useRef(false);
   const step: StepId = STEPS[stepIndex];
   const progress = ((stepIndex + 1) / STEPS.length) * 100;
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(REGISTER_DRAFT_KEY);
+      if (raw) {
+        const draft = JSON.parse(raw) as {
+          stepIndex?: number;
+          email?: string;
+          firstName?: string;
+          lastName?: string;
+          headline?: string;
+          photoUrl?: string;
+          linkedinUrl?: string;
+          profile?: ExpertSpecialtiesProfile;
+          wantsCertification?: boolean;
+        };
+        if (typeof draft.stepIndex === "number") setStepIndex(Math.min(Math.max(draft.stepIndex, 0), STEPS.length - 1));
+        if (draft.email) setEmail(draft.email);
+        if (draft.firstName) setFirstName(draft.firstName);
+        if (draft.lastName) setLastName(draft.lastName);
+        if (draft.headline) setHeadline(draft.headline);
+        if (draft.photoUrl) setPhotoUrl(draft.photoUrl);
+        if (draft.linkedinUrl) setLinkedinUrl(draft.linkedinUrl);
+        if (draft.profile) setProfile({ ...EMPTY_SPECIALTIES_PROFILE, ...draft.profile });
+        if (typeof draft.wantsCertification === "boolean") setWantsCertification(draft.wantsCertification);
+      }
+    } catch {
+      /* brouillon illisible */
+    }
+    draftReady.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady.current || submitted) return;
+    try {
+      sessionStorage.setItem(
+        REGISTER_DRAFT_KEY,
+        JSON.stringify({
+          stepIndex,
+          email,
+          firstName,
+          lastName,
+          headline,
+          photoUrl,
+          linkedinUrl,
+          profile,
+          wantsCertification,
+        }),
+      );
+    } catch {
+      /* quota */
+    }
+  }, [stepIndex, email, firstName, lastName, headline, photoUrl, linkedinUrl, profile, wantsCertification, submitted]);
 
   useEffect(() => {
     firstInputRef.current?.focus();
@@ -206,6 +261,11 @@ export default function ExpertRegisterPage() {
         toast.warning(out.message);
       }
       setSubmitted(true);
+      try {
+        sessionStorage.removeItem(REGISTER_DRAFT_KEY);
+      } catch {
+        /* ignore */
+      }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : EXPERT_REGISTER_GENERIC_ERROR;
       toast.error(msg);
@@ -268,6 +328,12 @@ export default function ExpertRegisterPage() {
             e.preventDefault();
             if (isLast) handleSubmit();
             else goNext();
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            const tag = (e.target as HTMLElement).tagName;
+            if (tag === "TEXTAREA" || tag === "BUTTON") return;
+            e.preventDefault();
           }}
           className="mx-auto w-full max-w-xl lg:mx-0"
         >

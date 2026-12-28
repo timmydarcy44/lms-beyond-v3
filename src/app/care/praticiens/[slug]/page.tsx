@@ -5,7 +5,7 @@ import { Manrope } from "next/font/google";
 import { CareLink } from "@/components/care/care-host";
 import { CareProfileBook } from "@/components/care/care-profile-book";
 import { formatCarePrice } from "@/lib/care/care.config";
-import { carePlaceLine, carePriceLine, carePublicServices } from "@/lib/care/publication";
+import { carePlaceLine, carePriceLine } from "@/lib/care/publication";
 import {
   CARE_LANGUAGE_LABELS,
   careDomainLabel,
@@ -25,7 +25,8 @@ import { resolveCareExpertId } from "@/lib/expert/care-auth";
 
 const manrope = Manrope({ subsets: ["latin"], display: "swap" });
 
-export const revalidate = 600;
+export const revalidate = 0;
+export const dynamic = "force-dynamic";
 export const dynamicParams = true;
 
 type Params = { params: Promise<{ slug: string }> };
@@ -61,8 +62,8 @@ export default async function CarePraticienPage({ params }: Params) {
     if (!profile) notFound();
     draftPreview = profile.published !== true;
   }
-  const services = carePublicServices(profile.services.map((item) => ({ ...item, active: item.active })));
-  const visibleServices = profile.services.filter((item) => services.some((row) => row.name === item.name));
+  const visibleServices = profile.services.filter((item) => item.active !== false && hasCarePublicText(item.name));
+  const bookServices = visibleServices.length ? visibleServices : profile.services.filter((item) => item.active !== false);
   const price = carePriceLine(profile.services);
   const place = carePlaceLine(profile);
   const firstName = profile.display_name.split(" ")[0] || profile.display_name;
@@ -253,7 +254,7 @@ export default async function CarePraticienPage({ params }: Params) {
             expertId={profile.expert_id}
             firstName={firstName}
             fullName={profile.display_name}
-            services={visibleServices}
+            services={bookServices}
             cancellationHours={profile.cancellation_hours}
             city={profile.city}
           />

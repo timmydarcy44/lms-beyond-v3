@@ -1,4 +1,21 @@
+import {
+  JESSICA_CONTENTIN_EMAIL,
+  JESSICA_CONTENTIN_PHONE_DISPLAY,
+} from "@/lib/jessica-contentin/studio-config";
+
 export const JESSICA_INVOICE_SECTION_TITLE_DEFAULT = "Consultation psychopédagogique";
+
+/** Identité légale figée des factures Jessica (cabinet). */
+export const JESSICA_INVOICE_ISSUER = {
+  legalName: "Jessica CONTENTIN",
+  title: "Professeure et psychopédagogue certifiée",
+  siren: "981184898",
+  rpps: "10109804632",
+  address1: "134 rue Elise Deroche",
+  address2: "14760 Bretteville-sur-Odon",
+  phone: JESSICA_CONTENTIN_PHONE_DISPLAY,
+  email: JESSICA_CONTENTIN_EMAIL,
+} as const;
 
 export const JESSICA_PRESTATION_OPTIONS = [
   { value: "consultation", label: "Consultation", defaultPrice: 95 },

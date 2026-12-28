@@ -28,9 +28,9 @@ export function CareProfileBook({
   city: string | null;
   initialStart?: string;
 }) {
-  const active = services.filter((item) => item.active && item.name.trim() && !item.name.startsWith("["));
+  const active = services.filter((item) => item.active !== false && item.name.trim());
   const [serviceId, setServiceId] = useState(active[0]?.id ?? "");
-  const service = active.find((item) => item.id === serviceId) ?? active[0];
+  const service = active.find((item) => item.id === serviceId) ?? active[0] ?? null;
   const modes = service?.formats ?? [];
   const [mode, setMode] = useState<"cabinet" | "visio">(modes.includes("cabinet") ? "cabinet" : "visio");
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -38,15 +38,15 @@ export function CareProfileBook({
   const [start, setStart] = useState<string | null>(initialStart ?? null);
 
   useEffect(() => {
-    if (!service) return;
+    if (!expertId) return;
     const from = new Date();
     const to = new Date(from.getTime() + 21 * 24 * 60 * 60 * 1000);
     const params = new URLSearchParams({
       expert: expertId,
-      service: service.id,
       from: from.toISOString(),
       to: to.toISOString(),
     });
+    if (service?.id) params.set("service", service.id);
     let cancelled = false;
     const preset = initialStart || new URLSearchParams(window.location.search).get("start") || "";
     void fetch(`/api/care/slots?${params}`)
@@ -66,7 +66,7 @@ export function CareProfileBook({
     return () => {
       cancelled = true;
     };
-  }, [expertId, initialStart, service]);
+  }, [expertId, initialStart, service?.id]);
 
   const visible = useMemo(
     () => slots.filter((slot) => !mode || slot.format === mode || modes.length < 2),
@@ -75,8 +75,9 @@ export function CareProfileBook({
   const days = useMemo(() => nextOpenDays(visible.map((slot) => slot.starts_at), 5), [visible]);
   const times = useMemo(() => (day ? uniqueSlotsForParisDay(visible, day) : []), [day, visible]);
   const chosen = times.find((slot) => slot.starts_at === start) ?? null;
-  if (!service) return null;
-  const reserveHref = chosen ? `/care/reserver/${slug}?service=${service.id}&start=${encodeURIComponent(chosen.starts_at)}` : `${`/care/praticiens/${slug}`}#reserver`;
+  const reserveHref = chosen && service
+    ? `/care/reserver/${slug}?service=${service.id}&start=${encodeURIComponent(chosen.starts_at)}`
+    : `/care/praticiens/${slug}#reserver`;
   const when = chosen
     ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(chosen.starts_at))
     : null;
@@ -85,12 +86,12 @@ export function CareProfileBook({
     <aside className="cf-book" id="reserver">
       <p className="cf-kicker">Réserver avec {firstName}</p>
       <h2>
-        {service.name} · {formatCareDuration(service.duration_min)}
+        {service ? `${service.name} · ${formatCareDuration(service.duration_min)}` : "Réserver un créneau"}
       </h2>
       {active.length > 1 ? (
         <label className="cf-book-service">
           Prestation
-          <select value={service.id} onChange={(event) => setServiceId(event.target.value)}>
+          <select value={service?.id ?? ""} onChange={(event) => setServiceId(event.target.value)}>
             {active.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}

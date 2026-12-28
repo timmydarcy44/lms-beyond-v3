@@ -110,7 +110,7 @@ export function CarePrestationsBoard() {
       />
       <ExpertPageHeader
         title="Mes prestations"
-        subtitle="Même catalogue que la fiche publique Byound Care : nom, prix, et réservation."
+        subtitle="Même catalogue que la page de présentation Byound Care : nom, prix, et réservation."
       />
       <div className="space-y-3">
         {catalog.map((item) => (

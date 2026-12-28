@@ -585,7 +585,7 @@ export function PraticienDashboardClient() {
 
         {/* PROFIL PUBLIC */}
         <section className="mt-10">
-          <h2 className="text-lg font-semibold">Mon profil public</h2>
+          <h2 className="text-lg font-semibold">Ma page de présentation</h2>
           <div className="mt-4 space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
             <div>
               <Label>URL photo de profil</Label>
@@ -669,7 +669,7 @@ export function PraticienDashboardClient() {
                 <Button type="button" variant="outline" className="border-white/20" asChild>
                   <Link href={`/dashboard/entreprise/marketplace/${praticien.id}`} target="_blank">
                     <ExternalLink className="mr-2 h-4 w-4" />
-                    Aperçu profil public
+                    Aperçu de la page de présentation
                   </Link>
                 </Button>
               )}

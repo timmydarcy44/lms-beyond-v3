@@ -104,8 +104,14 @@ export async function POST(req: NextRequest) {
     address_line?: string;
     postal_code?: string;
     city?: string;
+    paid?: boolean;
+    skipEmail?: boolean;
+    sourceId?: string;
   } | null;
   const clientId = body?.clientId?.trim() ?? "";
+  const markPaid = body?.paid === true;
+  const skipEmail = body?.skipEmail === true || markPaid;
+  const sourceId = body?.sourceId?.trim() ?? "";
   if (!clientId) return NextResponse.json({ error: "Membre CRM requis" }, { status: 400 });
 
   let clientQuery = await gate.db
@@ -145,14 +151,19 @@ export async function POST(req: NextRequest) {
   const addressLine = body?.address_line?.trim() || client.address_line?.trim() || "";
   const postalCode = body?.postal_code?.trim() || client.postal_code?.trim() || "";
   const city = body?.city?.trim() || client.city?.trim() || "";
-  if (!addressLine || !postalCode || !city) {
+  if (!skipEmail && (!addressLine || !postalCode || !city)) {
     return NextResponse.json({ error: "Adresse postale du client requise (rue, code postal, ville)." }, { status: 400 });
   }
 
-  const addressPatch = { address_line: addressLine, postal_code: postalCode, city };
-  const patched = await gate.db.from("expert_care_clients").update(addressPatch).eq("id", client.id).eq("expert_id", gate.expertId);
-  if (patched.error && !columnMissing(patched.error) && !missingRelation(patched.error)) {
-    return NextResponse.json({ error: patched.error.message }, { status: 500 });
+  if (addressLine && postalCode && city) {
+    const patched = await gate.db
+      .from("expert_care_clients")
+      .update({ address_line: addressLine, postal_code: postalCode, city })
+      .eq("id", client.id)
+      .eq("expert_id", gate.expertId);
+    if (patched.error && !columnMissing(patched.error) && !missingRelation(patched.error)) {
+      return NextResponse.json({ error: patched.error.message }, { status: 500 });
+    }
   }
 
   const expertRow = await gate.db.from("experts").select("references").eq("id", gate.expertId).maybeSingle();
@@ -201,7 +212,9 @@ export async function POST(req: NextRequest) {
   const amountCents = lines.reduce((sum, line) => sum + line.cents, 0);
   const designation = body?.designation?.trim() || lines.map((line) => line.label).join(" + ");
   const issuedAt = new Date();
-  const invoiceNumber = `BYC-${issuedAt.toISOString().slice(0, 10).replaceAll("-", "")}-${client.id.slice(0, 6).toUpperCase()}`;
+  const invoiceNumber = sourceId
+    ? `RDV-${sourceId.replace(/[^a-zA-Z0-9-]/g, "").slice(0, 36)}`
+    : `BYC-${issuedAt.toISOString().slice(0, 10).replaceAll("-", "")}-${client.id.slice(0, 6).toUpperCase()}`;
   const space = await loadExpertSpace();
   const session = await getSession();
   const billing = parseRegistrationMeta(expertRow.data?.references);
@@ -237,40 +250,60 @@ export async function POST(req: NextRequest) {
     )
     .join("");
   const first = String(client.first_name ?? "").trim();
-  const mailed = await sendEmail({
-    to: client.email,
-    subject: `Votre facture Byound Care — ${designation}`,
-    html: buildCareEmail({
-      greeting: first ? `Bonjour ${first},` : "Bonjour,",
-      title: "Votre facture est prête",
-      bodyHtml: `<p style="margin:0 0 12px;">Votre expert Byound Care vous adresse la facture <strong>${invoiceNumber}</strong>.</p>
+  const canMail = !skipEmail && Boolean(client.email) && addressLine && postalCode && city;
+  const mailed = canMail
+    ? await sendEmail({
+        to: client.email,
+        subject: `Votre facture Byound Care — ${designation}`,
+        html: buildCareEmail({
+          greeting: first ? `Bonjour ${first},` : "Bonjour,",
+          title: "Votre facture est prête",
+          bodyHtml: `<p style="margin:0 0 12px;">Votre expert Byound Care vous adresse la facture <strong>${invoiceNumber}</strong>.</p>
 <p style="margin:0 0 12px;">${fullName}<br/>${addressLine}<br/>${postalCode} ${city}</p>
 <table style="width:100%;border-collapse:collapse;font-size:15px;">${linesHtml}<tr><td style="padding-top:12px;font-weight:800;">Total</td><td style="padding-top:12px;text-align:right;font-weight:800;">${totalLabel}</td></tr></table>
 <p style="margin:16px 0 0;">Le PDF est joint à ce message.</p>`,
-    }),
-    attachments: [{ filename: invoiceFile, content: pdf }],
-  });
+        }),
+        attachments: [{ filename: invoiceFile, content: pdf }],
+      })
+    : { success: false as const, error: null };
+  const nowIso = new Date().toISOString();
+  const status = markPaid ? "paid" : mailed.success ? "sent" : "draft";
+  const countedAt = markPaid || mailed.success ? nowIso : null;
 
-  const { data, error } = await gate.db
+  const baseRow = {
+    expert_id: gate.expertId,
+    client_id: client.id,
+    amount_cents: amountCents,
+    designation,
+    document_name: invoiceFile,
+    status,
+    sent_at: countedAt,
+  };
+  let inserted = await gate.db
     .from("expert_care_invoices")
     .insert({
-      expert_id: gate.expertId,
-      client_id: client.id,
-      amount_cents: amountCents,
-      designation,
-      document_name: invoiceFile,
-      status: mailed.success ? "sent" : "draft",
-      sent_at: mailed.success ? new Date().toISOString() : null,
+      ...baseRow,
+      number: invoiceNumber,
+      paid_at: markPaid ? nowIso : null,
+      method: markPaid ? "on_site" : null,
     })
     .select("id")
     .single();
+  if (inserted.error && /number|paid_at|method|column|schema cache/i.test(inserted.error.message ?? "")) {
+    inserted = await gate.db.from("expert_care_invoices").insert(baseRow).select("id").single();
+  }
+  const { data, error } = inserted;
   if (error) {
+    if (sourceId && /duplicate|unique|expert_care_invoices_number/i.test(error.message ?? "")) {
+      return NextResponse.json({ ok: true, id: null, emailed: false, already: true });
+    }
     return NextResponse.json({ error: missingRelation(error) ? CARE_SQL_HINT : error.message, emailed: mailed.success }, { status: 500 });
   }
   return NextResponse.json({
     ok: true,
     id: data.id,
     emailed: mailed.success,
-    emailError: mailed.success ? null : mailed.error,
+    paid: markPaid,
+    emailError: mailed.success || skipEmail ? null : mailed.error,
   });
 }

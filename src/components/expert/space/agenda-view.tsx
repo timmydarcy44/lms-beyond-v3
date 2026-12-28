@@ -760,7 +760,7 @@ function OpenSlotSheet({
         <p className="mt-1 text-sm text-[#B5BAC6]">
           {when} – {until} · {slot.format === "presentiel" ? "Cabinet" : "Visio"}
         </p>
-        <p className="mt-4 text-sm text-[#B5BAC6]">Fermer ce créneau le retire de l’agenda et de la fiche publique.</p>
+        <p className="mt-4 text-sm text-[#B5BAC6]">Fermer ce créneau le retire de l’agenda et de la page de présentation.</p>
         <div className="mt-6 grid gap-2">
           <button
             type="button"

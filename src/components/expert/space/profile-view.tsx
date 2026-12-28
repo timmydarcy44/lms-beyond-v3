@@ -48,8 +48,12 @@ export function ProfileView({
   const average = profile.reviews.length
     ? profile.reviews.reduce((sum, review) => sum + review.rating, 0) / profile.reviews.length
     : null;
-  const publicPath = `/experts/${profile.publicSlug || profile.id}`;
-  const publicUrl = `${BYOUND_PUBLIC_ORIGIN}${publicPath}`;
+  const publicPath = praticien && careListing?.slug
+    ? `/care/praticiens/${careListing.slug}`
+    : `/experts/${profile.publicSlug || profile.id}`;
+  const publicUrl = praticien && careListing?.slug
+    ? `${CARE_PUBLIC_ORIGIN}/praticiens/${careListing.slug}`
+    : `${BYOUND_PUBLIC_ORIGIN}${publicPath}`;
   const initials = profile.name
     .split(" ")
     .map((part) => part[0])
@@ -61,7 +65,9 @@ export function ProfileView({
     <ExpertPageFrame>
       <ExpertPageHeader
         title="Mon profil"
-        subtitle="Ce que voient les entreprises et l'école quand elles vous cherchent"
+        subtitle={praticien
+          ? "Page de présentation Byound Care : ce que voient les patients pour réserver."
+          : "Ce que voient les entreprises et l'école quand elles vous cherchent"}
         action={<ExpertPrimaryButton href={editHref}>Modifier mon profil</ExpertPrimaryButton>}
       />
       <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
@@ -95,7 +101,7 @@ export function ProfileView({
             ))}
           </div>
           <div className="mt-6 flex flex-wrap gap-4">
-            <Round href={publicPath} icon={Globe} label="Profil public" tone="green" />
+            <Round href={praticien ? publicUrl : publicPath} icon={Globe} label={praticien ? "Présentation" : "Profil public"} tone="green" />
             <Round href={editHref} icon={Pencil} label="Modifier" />
             <Round href={linkedinShareHref(publicUrl)} icon={Share2} label="LinkedIn" />
             <Round
@@ -108,13 +114,13 @@ export function ProfileView({
                 });
               }}
             />
-            <Round href="/dashboard/expert/agenda" icon={CalendarDays} label="Disponibilités" />
+            <Round href={praticien ? "/dashboard/praticien/agenda" : "/dashboard/expert/agenda"} icon={CalendarDays} label="Disponibilités" />
           </div>
           {careListing ? (
             <div className="mt-6 rounded-[20px] bg-[#1E2130] px-4 py-4">
               <p className="text-sm font-extrabold">Byound Care</p>
               <p className="mt-1 text-sm text-[#9096A3]">
-                {careListing.published ? "Visible sur l’annuaire public" : "Non visible sur l’annuaire public"}
+                {careListing.published ? "Visible sur votre page de présentation" : "Page de présentation non publiée"}
               </p>
               <div className="mt-2 flex flex-wrap gap-4">
                 {careListing.slug ? (
@@ -124,7 +130,7 @@ export function ProfileView({
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Voir sur byoundcare.fr
+                    Voir la page de présentation
                   </a>
                 ) : null}
                 <a className="text-sm font-extrabold text-[#7C83FF]" href={`${editHref}#byound-care`}>
@@ -157,7 +163,9 @@ export function ProfileView({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold">Expériences professionnelles</h2>
-            <p className="mt-1 text-sm text-[#9096A3]">Poste, entreprise, dates et missions — visibles sur votre fiche publique.</p>
+            <p className="mt-1 text-sm text-[#9096A3]">
+              Poste, entreprise, dates et missions — visibles sur votre {praticien ? "page de présentation" : "fiche publique"}.
+            </p>
           </div>
           <a href={`${editHref}#experiences`} className="text-sm font-extrabold text-[#7C83FF]">
             {profile.experiences.length ? "Modifier" : "Ajouter"}

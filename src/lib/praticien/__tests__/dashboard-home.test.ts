@@ -36,6 +36,20 @@ describe("praticien dashboard CA", () => {
     expect(totals.pendingHt).toBe(5000);
   });
 
+  it("counts a paid session invoice in collected CA", () => {
+    const now = new Date("2026-03-15T12:00:00.000Z");
+    const { start, end } = periodRange("month", now);
+    const totals = caTotals(
+      [{ id: "paid-1", amountCents: 9500, status: "paid", sentAt: "2026-03-08T10:00:00.000Z", createdAt: "2026-03-08T10:00:00.000Z" }],
+      false,
+      start,
+      end,
+    );
+    expect(totals.billedHt).toBe(9500);
+    expect(totals.collectedHt).toBe(9500);
+    expect(totals.pendingHt).toBe(0);
+  });
+
   it("hides the delta without previous history", () => {
     expect(caDeltaPercent(12000, 0)).toBeNull();
     expect(caDeltaPercent(12000, 10000)).toBe(20);

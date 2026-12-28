@@ -150,7 +150,7 @@ export function PraticienHomePage() {
           {profileIncomplete && (
             <li>
               <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-slate-300">Votre profil public est incomplet.</p>
+                <p className="text-sm text-slate-300">Votre page de présentation est incomplète.</p>
                 <Button type="button" size="sm" asChild>
                   <Link href="/dashboard/praticien/profil">
                     <User className="mr-2 h-4 w-4" />

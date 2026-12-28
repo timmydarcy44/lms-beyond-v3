@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { syncCareProfileFromExpertAccount } from "@/app/dashboard/expert/space-actions";
 import type { CareListingSettings } from "@/lib/care/listing-settings";
 import { CARE_PUBLICS, careCompleteness } from "@/lib/care/completeness";
+import { CARE_PUBLIC_ORIGIN } from "@/lib/care/host";
 import { CarePhotoField } from "@/components/expert/care-photo-field";
 import { ExpertFileUpload } from "@/components/expert/expert-file-upload";
 import {
@@ -618,7 +619,7 @@ export function ExpertProfileEditor({
               <section id="experiences" className="rounded-[28px] border border-[#7C83FF]/35 bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-lg font-semibold">Expériences professionnelles</h2>
                 <p className="mt-1 text-sm text-white/55">
-                  Comme sur LinkedIn : poste, entreprise, logo, dates et missions. Visible sur votre fiche publique.
+                  Comme sur LinkedIn : poste, entreprise, logo, dates et missions. Visible sur votre {praticien ? "page de présentation" : "fiche publique"}.
                 </p>
                 <div className="mt-5 space-y-4">
                   {experiences.map((row, index) => (
@@ -967,7 +968,7 @@ export function ExpertProfileEditor({
                 <section id="byound-care" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                   <h2 className="text-sm font-semibold">Byound Care</h2>
                   <p className="mt-1 text-xs text-white/45">
-                    Score d&apos;optimisation {careGauge.percent} %. Ces points rendent la fiche plus facile à choisir. Aucun n&apos;empêche de la publier.
+                    Score d&apos;optimisation {careGauge.percent} %. Ces points rendent la page de présentation plus facile à choisir. Aucun n&apos;empêche de la publier.
                   </p>
                   <ul className="mt-3 grid gap-1 text-xs text-white/70">
                     {careGauge.checks.map((item) => (
@@ -986,7 +987,7 @@ export function ExpertProfileEditor({
                   </label>
                   {careListing.slug ? (
                     <p className="mt-2 text-xs text-white/45">
-                      Fiche : /praticiens/{careListing.slug}
+                      Page de présentation : {CARE_PUBLIC_ORIGIN}/praticiens/{careListing.slug}
                     </p>
                   ) : null}
                   <div className="mt-5 grid gap-4">

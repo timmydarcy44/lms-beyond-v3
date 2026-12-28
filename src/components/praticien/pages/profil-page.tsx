@@ -197,7 +197,7 @@ export function PraticienProfilPage() {
         <div className="flex flex-wrap gap-2 pt-2">
           <Button type="button" variant="outline" className="border-white/20" onClick={() => setPreviewOpen(true)}>
             <ExternalLink className="mr-2 h-4 w-4" />
-            Aperçu profil public
+            Aperçu de la page de présentation
           </Button>
           <Button type="button" className="bg-violet-600" disabled={saving} onClick={() => void save()}>
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CARE_PUBLICS, careCompleteness } from "@/lib/care/completeness";
+import { CARE_PUBLIC_ORIGIN } from "@/lib/care/host";
 import { CARE_DOMAINS } from "@/lib/care/domains";
 import { saveCarePublicProfile } from "@/lib/care/expert-actions";
 import { CARE_LANGUAGE_LABELS, CARE_PAYMENT_LABELS, type CarePublicProfile } from "@/lib/care/profile-format";
@@ -394,8 +395,8 @@ export function CareFicheEditor({ profile }: { profile: CarePublicProfile }) {
             }}
           />
         </label>
-        <a className="mt-4 inline-flex h-10 items-center rounded-full bg-[#F4F5F7] px-4 text-sm font-extrabold text-[#07080B]" href={`/care/praticiens/${slug}`} target="_blank" rel="noreferrer">
-          Aperçu
+        <a className="mt-4 inline-flex h-10 items-center rounded-full bg-[#F4F5F7] px-4 text-sm font-extrabold text-[#07080B]" href={`${CARE_PUBLIC_ORIGIN}/praticiens/${slug}`} target="_blank" rel="noreferrer">
+          Aperçu de la page de présentation
         </a>
       </aside>
     </div>

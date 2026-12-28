@@ -898,6 +898,8 @@ function RdvModal({
   onSaved: (payload: Payload) => Promise<void>;
 }) {
   const [report, setReport] = useState(session?.report ?? "");
+  const [createInvoice, setCreateInvoice] = useState(true);
+  const [paid, setPaid] = useState(true);
   const [busy, setBusy] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -970,8 +972,83 @@ function RdvModal({
           placeholder="Notes de séance, observations, suite à donner…"
           className="mt-2 w-full resize-none rounded-[18px] border border-[#2E2830] bg-[#1B171D] p-3 text-sm text-[#F4EEF1] outline-none"
         />
+        <div className="mt-4 space-y-2 rounded-[18px] border border-[#2E2830] bg-[#1B171D] px-4 py-3">
+          <label className="flex items-center gap-3 text-sm font-extrabold">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-[#E9B8C2]"
+              checked={createInvoice}
+              onChange={(event) => {
+                const next = event.target.checked;
+                setCreateInvoice(next);
+                if (next) setPaid(true);
+              }}
+            />
+            Créer une facture
+          </label>
+          <label className={`flex items-center gap-3 text-sm font-extrabold ${createInvoice ? "" : "opacity-40"}`}>
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-[#E9B8C2]"
+              checked={createInvoice && paid}
+              disabled={!createInvoice}
+              onChange={(event) => setPaid(event.target.checked)}
+            />
+            Paiement effectué
+          </label>
+          <p className="text-xs text-[#A79AA3]">
+            Une facture payée est comptée dans le chiffre d’affaires du tableau de bord.
+          </p>
+        </div>
         <div className="mt-5 grid gap-2">
-          <Link href={`${praticienPaths.agenda}?client=${client.id}`} className={primary}>
+          <button
+            type="button"
+            disabled={busy}
+            className={primary}
+            onClick={() => {
+              if (!session) return;
+              setBusy(true);
+              void (async () => {
+                await persist({ report });
+                if (createInvoice && !session.noShow) {
+                  const catalog = await fetch("/api/expert/care/invoices", { cache: "no-store" }).then((res) => res.json());
+                  const prestations = Array.isArray(catalog.prestations) ? catalog.prestations : [];
+                  const match = prestations.find(
+                    (item: { label?: string; cents?: number | null }) =>
+                      session.prestation && String(item.label ?? "").toLocaleLowerCase("fr-FR") === session.prestation.toLocaleLowerCase("fr-FR") && item.cents,
+                  );
+                  const cents = Number(match?.cents ?? catalog.sessionPriceCents) || 0;
+                  if (!cents) throw new Error("Indiquez un tarif dans Prestations pour facturer cette séance.");
+                  const invoiceRes = await fetch("/api/expert/care/invoices", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      clientId: client.id,
+                      sourceId: session.sourceId,
+                      paid,
+                      skipEmail: true,
+                      designation: session.prestation || session.reason || "Séance d'accompagnement",
+                      lines: [{ label: session.prestation || session.reason || "Séance d'accompagnement", cents }],
+                      address_line: client.address_line ?? "",
+                      postal_code: client.postal_code ?? "",
+                      city: client.city ?? "",
+                    }),
+                  });
+                  const invoiceJson = await invoiceRes.json();
+                  if (!invoiceRes.ok) throw new Error(invoiceJson.error ?? "Facture impossible à créer");
+                  toast.success(invoiceJson.already ? "Facture déjà enregistrée" : paid ? "Compte rendu et facture payée enregistrés" : "Compte rendu et facture enregistrés");
+                } else {
+                  toast.success("Compte rendu enregistré");
+                }
+                onClose();
+              })()
+                .catch((err: unknown) => toast.error(err instanceof Error ? err.message : "Enregistrement impossible"))
+                .finally(() => setBusy(false));
+            }}
+          >
+            {busy ? "Enregistrement…" : "Enregistrer"}
+          </button>
+          <Link href={`${praticienPaths.agenda}?client=${client.id}`} className={secondary}>
             Positionner un nouveau rendez-vous
           </Link>
           <button

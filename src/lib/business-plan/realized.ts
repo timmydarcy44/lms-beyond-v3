@@ -1,3 +1,4 @@
+import { countAdmittedStock, personKey, type AdmissionRow } from "@/lib/business-plan/admissions";
 import { monthKey } from "@/lib/business-plan/compute";
 import type { BpActivity } from "@/lib/business-plan/types";
 import type { getServiceRoleClient } from "@/lib/supabase/server";
@@ -10,6 +11,7 @@ export type BpRealized = {
   caByMonth: Record<string, Record<BpActivity, number> & { total: number }>;
   admissionsByMonth: Record<string, number>;
   admittedTotal: number;
+  admittedNames: string[];
   invoiceCount: number;
   gaps: string[];
 };
@@ -34,7 +36,7 @@ export async function loadRealized(
   for (const month of range.months) {
     caByMonth[month] = { ...emptyActivities(), total: 0 };
   }
-  const admissionsByMonth: Record<string, number> = {};
+  let admissionsByMonth: Record<string, number> = {};
 
   const orgs = await db.from("organizations").select("id, slug, kind");
   const excludedIds = new Set(
@@ -76,31 +78,48 @@ export async function loadRealized(
 
   const apps = await db
     .from("cfa_applications")
-    .select("status, admitted_at, updated_at")
-    .in("status", ["admitted", "contract"]);
+    .select("status, admitted_at, updated_at, created_at, first_name, last_name, email")
+    .in("status", ["admitted", "contract", "administrative"]);
   let admittedTotal = 0;
+  let admittedNames: string[] = [];
   if (apps.error) {
-    gaps.push("Lecture cfa_applications.admitted_at impossible.");
+    gaps.push("Lecture cfa_applications (admis) impossible.");
   } else {
-    for (const row of apps.data ?? []) {
-      const when = String(row.admitted_at || row.updated_at || "");
-      if (!when) continue;
-      const month = monthKey(when);
-      if (when.slice(0, 10) < range.start || when.slice(0, 10) > range.end) {
-        if (month.startsWith("2027-") && Number(month.slice(5)) <= 9) {
-          admissionsByMonth[month] = (admissionsByMonth[month] ?? 0) + 1;
-          admittedTotal += 1;
-        }
-        continue;
+    const extra: AdmissionRow[] = [];
+    const known = new Set((apps.data ?? []).map((row) => personKey(row)).filter(Boolean));
+    const addProfile = (profile: { first_name?: string | null; last_name?: string | null; email?: string | null }) => {
+      const key = personKey(profile);
+      if (!key || known.has(key)) return;
+      known.add(key);
+      extra.push({
+        status: "admitted",
+        first_name: profile.first_name,
+        last_name: profile.last_name,
+        email: profile.email,
+        created_at: null,
+      });
+    };
+    const roles = await db.from("user_roles").select("user_id, role").eq("role", "apprenant");
+    if (!roles.error && (roles.data ?? []).length) {
+      const ids = [...new Set((roles.data ?? []).map((row) => String(row.user_id)).filter(Boolean))];
+      if (ids.length) {
+        const profiles = await db.from("profiles").select("id, first_name, last_name, email").in("id", ids);
+        for (const profile of profiles.data ?? []) addProfile(profile);
       }
-      admissionsByMonth[month] = (admissionsByMonth[month] ?? 0) + 1;
-      admittedTotal += 1;
     }
+    const byRole = await db.from("profiles").select("id, first_name, last_name, email, role").eq("role", "apprenant");
+    if (!byRole.error) {
+      for (const profile of byRole.data ?? []) addProfile(profile);
+    }
+    const counted = countAdmittedStock([...(apps.data ?? []), ...extra], range);
+    admittedTotal = counted.admittedTotal;
+    admittedNames = counted.admittedNames;
+    Object.assign(admissionsByMonth, counted.admissionsByMonth);
   }
 
   const uniqueGaps = [...new Set(gaps)];
   uniqueGaps.push("Pas de factures Byound Care dédiées (hors jessica_invoices / expert_care_invoices).");
   uniqueGaps.push("Pas de date de démarrage contrat OPCO sur cfa_applications : l’échéancier 40/30/30 réalisé s’appuie sur les objectifs tant que apprenticeship_booklets n’est pas relié.");
 
-  return { caByMonth, admissionsByMonth, admittedTotal, invoiceCount, gaps: uniqueGaps };
+  return { caByMonth, admissionsByMonth, admittedTotal, admittedNames, invoiceCount, gaps: uniqueGaps };
 }

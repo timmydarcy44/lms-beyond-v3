@@ -5,7 +5,12 @@ export const SEED_EXERCICE_START = "2027-09-01";
 export const SEED_EXERCICE_END = "2028-08-31";
 
 export const SEED_HYPOTHESES: BpHypothesis[] = [
-  { key: "business_formation_price", label: "Formation Byound Business (2 jours)", value: 4000, unit: "eur", comment: "Prix HT d’une session 2 jours" },
+  { key: "business_formation_price", label: "Formation Byound Business (2 jours)", value: 4000, unit: "eur", comment: "2 000 € HT la journée en moyenne" },
+  { key: "business_day_price", label: "Journée de formation (moyenne)", value: 2000, unit: "eur", comment: "Catalogue CA" },
+  { key: "licences_rh_price", label: "Dashboard RH", value: 69, unit: "eur_month", comment: "Tarifs Byound · à partir de" },
+  { key: "licences_lms_price", label: "LMS Learning", value: 8, unit: "eur_learner_month", comment: "Tarifs Byound · palier 1–99" },
+  { key: "licences_recruit_price", label: "Recrutement", value: 149, unit: "eur_month", comment: "Tarifs Byound · à partir de" },
+  { key: "studio_average_price", label: "Byound Studio (moyenne)", value: 500, unit: "eur", comment: "Catalogue CA" },
   { key: "business_trainer_share_pct", label: "Part reversée formateurs et apporteur", value: 30, unit: "pct", comment: "Charges variables Business" },
   { key: "school_opco_amount", label: "Prise en charge OPCO par apprenant (NTC)", value: 8300, unit: "eur", comment: "" },
   { key: "school_invoice_start_pct", label: "Part facturée au démarrage du contrat", value: 40, unit: "pct", comment: "Facturation OPCO" },

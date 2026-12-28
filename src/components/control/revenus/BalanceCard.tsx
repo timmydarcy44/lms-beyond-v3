@@ -14,6 +14,7 @@ export function BalanceCard({
   breakEven,
   admitted,
   admittedTarget,
+  admittedNames = [],
 }: {
   startsOn: string;
   endsOn: string;
@@ -25,6 +26,7 @@ export function BalanceCard({
   breakEven: number | null;
   admitted: number;
   admittedTarget: number;
+  admittedNames?: string[];
 }) {
   const billedPct = caObjectif > 0 ? (caFacture / caObjectif) * 100 : 0;
   const resultPct = caObjectif > 0 ? (result / caObjectif) * 100 : 0;
@@ -96,6 +98,9 @@ export function BalanceCard({
             <p className="text-sm font-semibold text-[#EEF0F8]">
               Apprenants admis {admitted} / {admittedTarget}
             </p>
+            {admittedNames.length ? (
+              <p className="mt-0.5 text-xs text-[#C9D2E8]">{admittedNames.slice(0, 8).join(" · ")}</p>
+            ) : null}
           </div>
         </div>
       </div>

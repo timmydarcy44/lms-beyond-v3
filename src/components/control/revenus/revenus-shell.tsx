@@ -5,6 +5,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 const LINKS = [
   { href: "/super/revenus", tab: "synthese", label: "Synthèse" },
+  { href: "/super/revenus/ca", tab: "ca", label: "CA" },
+  { href: "/super/revenus/charges", tab: "charges", label: "Charges" },
   { href: "/super/revenus/plan", tab: "plan", label: "Plan mensuel" },
   { href: "/super/revenus/hypotheses", tab: "hypotheses", label: "Hypothèses" },
   { href: "/super/revenus/ecole", tab: "ecole", label: "École" },

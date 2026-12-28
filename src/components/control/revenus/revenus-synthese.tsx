@@ -37,6 +37,7 @@ export function RevenusSynthese() {
         breakEven={plan.breakEven}
         admitted={realized?.admittedTotal ?? 0}
         admittedTarget={plan.admissionsTarget}
+        admittedNames={realized?.admittedNames ?? []}
       />
       <MonthObjectivesStrip
         months={plan.months}

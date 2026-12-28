@@ -138,6 +138,30 @@ async function applyDeferredCommercialStart(db: Db, exerciceId: string, startsOn
     .lt("month", "2028-01-01");
 }
 
+async function ensureCatalogHypotheses(db: Db, exerciceId: string) {
+  const keys = [
+    "business_day_price",
+    "licences_rh_price",
+    "licences_lms_price",
+    "licences_recruit_price",
+    "studio_average_price",
+  ];
+  const existing = await db.from("bp_hypotheses").select("key").eq("exercice_id", exerciceId).in("key", keys);
+  const have = new Set((existing.data ?? []).map((row) => String(row.key)));
+  const missing = SEED_HYPOTHESES.filter((row) => keys.includes(row.key) && !have.has(row.key));
+  if (!missing.length) return;
+  await db.from("bp_hypotheses").insert(
+    missing.map((row) => ({
+      exercice_id: exerciceId,
+      key: row.key,
+      label: row.label,
+      value: row.value,
+      unit: row.unit,
+      comment: row.comment,
+    })),
+  );
+}
+
 async function ensureOpeningCash(db: Db, exerciceId: string) {
   const opening = SEED_HYPOTHESES.find((row) => row.key === "tresorerie_ouverture");
   if (!opening) return;
@@ -176,6 +200,7 @@ export async function loadBusinessPlan(db: Db, exerciceId?: string) {
 
   await ensureSeededExercise(db, selected.id, String(selected.starts_on).slice(0, 10));
   await ensureOpeningCash(db, selected.id);
+  await ensureCatalogHypotheses(db, selected.id);
   await applyDeferredCommercialStart(db, selected.id, String(selected.starts_on).slice(0, 10));
 
   const [hypoRes, objRes, chargeRes] = await Promise.all([

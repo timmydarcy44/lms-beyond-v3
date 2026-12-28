@@ -5,6 +5,7 @@ import {
   canStartImpersonation,
   classifyOrganization,
   effectiveMode,
+  isPraticienStaffSpace,
   isSensitivePath,
   isSessionActive,
   summarizeRevenue,
@@ -40,6 +41,13 @@ describe("impersonation", () => {
   it("refuse une écriture en lecture", () => {
     expect(assertWriteAllowed("read")).toEqual({ ok: false, status: 403, error: "Lecture seule" });
     expect(assertWriteAllowed("write")).toEqual({ ok: true });
+  });
+
+  it("identifie l’espace praticien staff", () => {
+    expect(isPraticienStaffSpace("/dashboard/praticien")).toBe(true);
+    expect(isPraticienStaffSpace("/dashboard/praticien/facturation")).toBe(true);
+    expect(isPraticienStaffSpace("/api/expert/care/invoices")).toBe(true);
+    expect(isPraticienStaffSpace("/api/beyond-care/learner/dashboard")).toBe(false);
   });
 
   it("masque Care, résultats de tests, messages et paiements", () => {

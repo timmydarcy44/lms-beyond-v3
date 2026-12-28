@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
+import { resolvePreviewCareExpertId } from "@/lib/control/praticien-preview";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { hasActiveCare, loadExpertPoleState } from "@/lib/expert/poles";
 import { getServiceRoleClient } from "@/lib/supabase/server";
@@ -41,14 +42,20 @@ export async function requireCareExpert(): Promise<
   if (!db) {
     return { ok: false, response: NextResponse.json({ error: "Service indisponible" }, { status: 500 }) };
   }
-  let expertRes = await db.from("experts").select("id,is_care_expert").eq("id", session.id).maybeSingle();
-  if (!expertRes.data && session.email) {
+  const previewExpertId = await resolvePreviewCareExpertId(session.id);
+  let expertRes = previewExpertId
+    ? await db.from("experts").select("id,is_care_expert").eq("id", previewExpertId).maybeSingle()
+    : await db.from("experts").select("id,is_care_expert").eq("id", session.id).maybeSingle();
+  if (!expertRes.data && !previewExpertId && session.email) {
     expertRes = await db.from("experts").select("id,is_care_expert").ilike("email", session.email).maybeSingle();
   }
-  const expertId = String(expertRes.data?.id ?? session.id);
+  const expertId = String(expertRes.data?.id ?? previewExpertId ?? session.id);
   const poles = await loadExpertPoleState();
   const allowed =
-    isJadeDemoEmail(session.email) || hasActiveCare(poles.memberships) || Boolean(expertRes.data?.is_care_expert);
+    Boolean(previewExpertId) ||
+    isJadeDemoEmail(session.email) ||
+    hasActiveCare(poles.memberships) ||
+    Boolean(expertRes.data?.is_care_expert);
   if (!allowed) {
     return { ok: false, response: NextResponse.json({ error: "Réservé aux experts Byound Care" }, { status: 403 }) };
   }
@@ -59,6 +66,8 @@ export async function requireCareExpert(): Promise<
 }
 
 export async function resolveCareExpertId(sessionId: string, email?: string | null) {
+  const previewExpertId = await resolvePreviewCareExpertId(sessionId);
+  if (previewExpertId && isUuid(previewExpertId)) return previewExpertId;
   const db = getServiceRoleClient();
   if (!db) return isUuid(sessionId) ? sessionId : null;
   let row = await db.from("experts").select("id").eq("id", sessionId).maybeSingle();

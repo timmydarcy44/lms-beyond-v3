@@ -17,6 +17,16 @@ export type LearnerPreviewToken = {
   exp: number;
 };
 
+/** Staff Byound dans l’espace praticien, sans changer de compte Auth. */
+export type PraticienPreviewToken = {
+  sid: string;
+  staffId: string;
+  expertId: string;
+  expertName: string;
+  expertEmail: string | null;
+  exp: number;
+};
+
 function bytesToB64Url(bytes: Uint8Array) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -75,6 +85,37 @@ export async function signLearnerPreviewToken(token: LearnerPreviewToken, secret
   const key = await hmacKey(secret);
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
   return `lp1.${payload}.${bytesToB64Url(new Uint8Array(signature))}`;
+}
+
+export async function signPraticienPreviewToken(token: PraticienPreviewToken, secret: string) {
+  const payload = bytesToB64Url(new TextEncoder().encode(JSON.stringify(token)));
+  const key = await hmacKey(secret);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return `pp1.${payload}.${bytesToB64Url(new Uint8Array(signature))}`;
+}
+
+export async function verifyPraticienPreviewToken(
+  value: string | undefined | null,
+  secret: string,
+): Promise<PraticienPreviewToken | null> {
+  if (!value || !secret) return null;
+  const [version, payload, signature] = value.split(".");
+  if (version !== "pp1" || !payload || !signature) return null;
+  const key = await hmacKey(secret);
+  const valid = await crypto.subtle.verify(
+    "HMAC",
+    key,
+    b64UrlToBytes(signature),
+    new TextEncoder().encode(payload),
+  );
+  if (!valid) return null;
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(b64UrlToBytes(payload))) as PraticienPreviewToken;
+    if (!parsed.sid || !parsed.staffId || !parsed.expertId || !parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 export async function verifyLearnerPreviewToken(

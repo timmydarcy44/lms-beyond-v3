@@ -154,6 +154,7 @@ export async function createExpertSlot(input: z.infer<typeof slotSchema>) {
   }
   const session = await getSession();
   if (!session?.id) return { ok: false, error: "Connexion requise" };
+  const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
   const space = await loadExpertSpace();
   const occurrences = [start];
   if (parsed.weekly) {
@@ -188,7 +189,7 @@ export async function createExpertSlot(input: z.infer<typeof slotSchema>) {
       .from("expert_care_clients")
       .select("first_name,last_name,email")
       .eq("id", clientId)
-      .eq("expert_id", session.id)
+      .eq("expert_id", expertId)
       .maybeSingle();
     if (patient) {
       clientFirst = String(patient.first_name ?? "").trim();
@@ -225,7 +226,7 @@ export async function createExpertSlot(input: z.infer<typeof slotSchema>) {
     const uniqueDates = parsed.weekly && parsed.kind === "disponible" ? [parsed.date] : dates;
     for (const date of uniqueDates) {
       const written = await writeCareAgendaSlot({
-        expertId: session.id,
+        expertId,
         date,
         start: parsed.start,
         end: parsed.end,
@@ -245,7 +246,7 @@ export async function createExpertSlot(input: z.infer<typeof slotSchema>) {
     if (parsed.kind === "formation") {
       if (!supabase) return { ok: false, error: "Service indisponible" };
       const rows = built.map((slot) => ({
-        expert_id: session.id,
+        expert_id: expertId,
         starts_at: slot.startsAt,
         ends_at: slot.endsAt,
         format: parsed.format,
@@ -265,13 +266,13 @@ export async function createExpertSlot(input: z.infer<typeof slotSchema>) {
           await admin
             .from("care_profiles")
             .select("display_name, title, avatar_url, slug, address, city, cancellation_hours")
-            .eq("expert_id", session.id)
+            .eq("expert_id", expertId)
             .maybeSingle()
         ).data
       : null;
     const place = parsed.format === "visio" ? "visio" : "cabinet";
     const mailed = await sendCareManualConfirmation({
-      id: `agenda-${session.id}-${built[0].startsAt}`,
+      id: `agenda-${expertId}-${built[0].startsAt}`,
       accessToken: "",
       startsAt: built[0].startsAt,
       endsAt: built[0].endsAt,

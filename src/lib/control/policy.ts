@@ -299,6 +299,17 @@ export function isSensitivePath(pathname: string) {
   return SENSITIVE_FRAGMENTS.some((fragment) => path.includes(fragment));
 }
 
+/** Espace praticien ouvert volontairement depuis /super (pas l’impersonation d’une entreprise). */
+export function isPraticienStaffSpace(pathname: string) {
+  const path = pathname.split("?")[0] ?? pathname;
+  return (
+    path === "/dashboard/praticien" ||
+    path.startsWith("/dashboard/praticien/") ||
+    path.startsWith("/api/expert/care") ||
+    path.startsWith("/api/marketplace/praticien")
+  );
+}
+
 export function buildActivityRow(input: {
   orgId: string;
   actorUserId: string;

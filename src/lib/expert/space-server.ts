@@ -511,20 +511,23 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
   }
   const supabase = await getServerClient();
   if (!supabase || !session?.id) return emptySpace(session?.id ?? "expert", session?.fullName ?? "Expert");
+  const actingId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
+  const reader = actingId !== session.id ? getServiceRoleClient() ?? supabase : supabase;
   const expertSelectCore =
     "id,first_name,last_name,headline,bio,avatar_url,photo_url,specialties,formats_supported,regions,references,review_status,is_active,certification_status,is_certified_beyond,created_at,linkedin_url";
   const expertSelect = `${expertSelectCore},public_slug`;
   let select = expertSelect;
-  let base = await supabase.from("experts").select(select).eq("id", session.id).maybeSingle();
+  let base = await reader.from("experts").select(select).eq("id", actingId).maybeSingle();
   if (base.error && /public_slug/i.test(base.error.message ?? "")) {
     select = expertSelectCore;
-    base = await supabase.from("experts").select(select).eq("id", session.id).maybeSingle();
+    base = await reader.from("experts").select(select).eq("id", actingId).maybeSingle();
   }
-  if (!base.data && session.email) {
-    base = await supabase.from("experts").select(select).ilike("email", session.email).maybeSingle();
+  if (!base.data && session.email && actingId === session.id) {
+    base = await reader.from("experts").select(select).ilike("email", session.email).maybeSingle();
   }
   const expert = (base.data ?? {}) as Record<string, unknown>;
-  const expertId = String(expert.id || session.id);
+  const expertId = String(expert.id || actingId || session.id);
+  const lookupIds = actingId !== session.id ? [expertId] : [...new Set([session.id, expertId])];
   const meta = parseRegistrationMeta(expert.references);
   const firstName = String(expert.first_name ?? "").trim();
   const lastName = String(expert.last_name ?? "").trim();
@@ -549,30 +552,30 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
   let requests = await supabase
     .from("action_requests")
     .select("id,action_type,target_label,status,created_at,scheduled_at,metadata")
-    .eq("expert_id", session.id)
+    .eq("expert_id", expertId)
     .order("scheduled_at", { ascending: true });
   if (requests.error && /pole|column|schema cache/i.test(requests.error.message ?? "")) {
     requests = await supabase
       .from("action_requests")
       .select("id,action_type,target_label,status,created_at,scheduled_at,metadata")
-      .eq("expert_id", session.id)
+      .eq("expert_id", expertId)
       .order("scheduled_at", { ascending: true });
   }
   const requestMissions = (requests.error ? [] : (requests.data ?? []))
     .map((row) => mapMission(row as Record<string, unknown>, firstName))
     .filter((mission) => mission.status !== "annulee");
   const mandated = admin
-    ? await loadMandatedFormations(admin, [session.id, expertId])
+    ? await loadMandatedFormations(admin, lookupIds)
     : { missions: [] as ExpertMission[], slots: [] as ExpertSlot[] };
   const missions = [...mandated.missions, ...requestMissions];
 
   const missionIds = new Set(missions.map((mission) => mission.id));
   const slotDb = admin ?? supabase;
-  const slotRows = await fetchAllExpertSlotRows(slotDb, [session.id, expertId]);
+  const slotRows = await fetchAllExpertSlotRows(slotDb, lookupIds);
   const careClients = await (admin ?? supabase)
     .from("expert_care_clients")
     .select("id,first_name,last_name,email")
-    .in("expert_id", [...new Set([session.id, expertId])]);
+    .in("expert_id", lookupIds);
   const careRows = (careClients.error ? [] : careClients.data) ?? [];
   const careById = new Map(
     careRows.map((row) => [
@@ -599,7 +602,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
         clientEmail: care?.email || null,
       };
     });
-  const careSlots = await loadCareAgendaSlots(expertId, [session.id, expertId]);
+  const careSlots = await loadCareAgendaSlots(expertId, lookupIds);
   const sessionSlots = visibleAvailabilitySlots(legacySlots);
   const slots: ExpertSlot[] = enrichAppointmentLabels([
     ...careSlots,
@@ -610,7 +613,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
     ),
   ]);
 
-  const reviewQuery = await supabase.from("expert_reviews").select("id,client_name,rating,body,mission_label,created_at").eq("expert_id", session.id).order("created_at", { ascending: false }).limit(3);
+  const reviewQuery = await supabase.from("expert_reviews").select("id,client_name,rating,body,mission_label,created_at").eq("expert_id", expertId).order("created_at", { ascending: false }).limit(3);
   const reviews: ExpertReview[] = tableMissing(reviewQuery.error)
     ? []
     : ((reviewQuery.data ?? []) as Array<Record<string, unknown>>).map((review) => ({
@@ -623,7 +626,7 @@ export const loadExpertSpace = cache(async (): Promise<ExpertSpaceData> => {
       }));
 
   const documents = admin
-    ? await loadExpertDocumentsMerged(admin, session.id, expert.references)
+        ? await loadExpertDocumentsMerged(admin, expertId, expert.references)
     : (meta?.documents ?? []).map(mapDocument);
   const created = expert.created_at ? new Date(String(expert.created_at)) : null;
   const steps = [
@@ -708,7 +711,7 @@ export async function loadExpertRevenueExtras(): Promise<RevenueLine[]> {
     const { data, error } = await db
       .from("expert_care_invoices")
       .select("id,amount_cents,designation,status,sent_at,created_at,client_id")
-      .eq("expert_id", session.id);
+      .eq("expert_id", expertId);
     if (!error) {
       for (const row of data ?? []) {
         const sent = Boolean(row.sent_at) || row.status === "sent";

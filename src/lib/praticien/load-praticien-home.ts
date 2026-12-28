@@ -5,6 +5,7 @@ import { missingRelation, resolveCareExpertId } from "@/lib/expert/care-auth";
 import { loadExpertSpace } from "@/lib/expert/space-server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
+import { readPraticienPreviewContext } from "@/lib/control/praticien-preview";
 import {
   isOccupiedSlot,
   mergeAppointments,
@@ -87,8 +88,10 @@ export async function loadPraticienHome(): Promise<PraticienHomeData> {
         createdAt: String(row.created_at ?? now.toISOString()),
       }));
     }
-    if (isByoundCarePraticienEmail(session?.email)) {
-      invoices = [...(await loadJessicaDashboardInvoices(db, session?.email)), ...invoices];
+    const preview = await readPraticienPreviewContext();
+    const actingEmail = preview && !preview.expired ? preview.expertEmail : session?.email;
+    if (isByoundCarePraticienEmail(actingEmail)) {
+      invoices = [...(await loadJessicaDashboardInvoices(db, actingEmail)), ...invoices];
     }
     if (!clientRes.error) {
       clients = (clientRes.data ?? []).map((row) => ({

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { IMPERSONATION_COOKIE, LEARNER_PREVIEW_COOKIE } from "./constants";
-import { effectiveMode, isSensitivePath } from "./policy";
+import { IMPERSONATION_COOKIE, LEARNER_PREVIEW_COOKIE, PRATICIEN_PREVIEW_COOKIE } from "./constants";
+import { effectiveMode, isPraticienStaffSpace, isSensitivePath } from "./policy";
 import { impersonationSecret, verifyImpersonationToken } from "./token";
 
 function clearCookie(response: NextResponse) {
@@ -16,6 +16,9 @@ function clearCookie(response: NextResponse) {
 
 export async function impersonationBlock(request: NextRequest): Promise<NextResponse | null> {
   const pathname = request.nextUrl.pathname;
+  if (request.cookies.get(PRATICIEN_PREVIEW_COOKIE)?.value && isPraticienStaffSpace(pathname)) {
+    return null;
+  }
   const previewing = Boolean(request.cookies.get(LEARNER_PREVIEW_COOKIE)?.value);
   if (previewing && isSensitivePath(pathname)) {
     if (pathname.startsWith("/api")) {

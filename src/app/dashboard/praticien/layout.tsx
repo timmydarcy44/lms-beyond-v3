@@ -4,6 +4,8 @@ import { JADE_EXPERT } from "@/lib/demo/jade-dashboard-mocks";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
 import { canOpenPraticienDashboard } from "@/lib/care/grant-praticien-access";
+import { PraticienPreviewBanner } from "@/components/control/praticien-preview-banner";
+import { readPraticienPreviewContext, readPraticienPreviewReturnTo } from "@/lib/control/praticien-preview";
 import { getSession } from "@/lib/auth/session";
 import type { ExpertAccessRow } from "@/lib/expert/expert-access";
 import { resolveCareExpertId } from "@/lib/expert/care-auth";
@@ -56,14 +58,17 @@ export default async function PraticienDashboardLayout({ children }: { children:
       data: { user },
     } = await supabase.auth.getUser();
     const praticienEmail = session.email ?? user?.email ?? null;
+    const preview = await readPraticienPreviewContext();
+    const previewing = Boolean(preview && !preview.expired && preview.staffId === session.id);
     const expertId = (await resolveCareExpertId(session.id, praticienEmail)) ?? session.id;
     const db = getServiceRoleClient() ?? supabase;
     const flagQuery = await db.from("experts").select("id,is_care_expert").eq("id", expertId).maybeSingle();
     const flagByEmail =
-      !flagQuery.data && praticienEmail
+      !flagQuery.data && !previewing && praticienEmail
         ? await db.from("experts").select("id,is_care_expert").ilike("email", praticienEmail).maybeSingle()
         : flagQuery;
     if (
+      !previewing &&
       !canOpenPraticienDashboard({
         email: praticienEmail,
         isCareExpert: Boolean((flagByEmail.data as { is_care_expert?: boolean | null } | null)?.is_care_expert),
@@ -71,9 +76,10 @@ export default async function PraticienDashboardLayout({ children }: { children:
     ) {
       redirect("/unauthorized");
     }
+    const expertLoader = previewing ? db : supabase;
     const expert =
-      (await loadOrCreateExpertProfile(supabase, expertId, user)) ??
-      (expertId !== session.id ? await loadOrCreateExpertProfile(supabase, session.id, user) : null);
+      (await loadOrCreateExpertProfile(expertLoader, expertId, user)) ??
+      (!previewing && expertId !== session.id ? await loadOrCreateExpertProfile(supabase, session.id, user) : null);
     if (!expert) {
       if (isByoundCarePraticienEmail(praticienEmail)) {
         return (
@@ -101,8 +107,8 @@ export default async function PraticienDashboardLayout({ children }: { children:
 
     const memberships = hasActiveCare(poles.memberships) ? poles.memberships : CARE_MEMBERSHIPS;
     const emailConfirmed = Boolean(user?.email_confirmed_at) || user?.user_metadata?.needs_password_setup === false;
-
-    return (
+    const previewReturn = previewing ? await readPraticienPreviewReturnTo() : null;
+    const frame = (
       <ExpertFrame
         expert={expert}
         emailConfirmed={emailConfirmed}
@@ -113,6 +119,13 @@ export default async function PraticienDashboardLayout({ children }: { children:
       >
         {children}
       </ExpertFrame>
+    );
+    if (!previewing || !preview) return frame;
+    return (
+      <>
+        <PraticienPreviewBanner targetName={preview.expertName} returnHref={previewReturn ?? "/super/care/praticiens"} />
+        {frame}
+      </>
     );
   } catch (error) {
     rethrowNext(error);

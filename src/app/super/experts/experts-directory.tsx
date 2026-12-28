@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { AddExpertDialog } from "@/components/admin/experts/add-expert-dialog";
+import { OpenPraticienSpaceButton } from "@/components/control/care/open-praticien-space-button";
 import { EmptyState, SegmentedFilter } from "@/components/control/chrome";
 import { DataTable, PageHeader, RolePill, StatusPill } from "@/components/control/ui";
 import { CFA_SPECIALIZATIONS } from "@/lib/cfa-applications";
@@ -66,6 +67,7 @@ export function ExpertsDirectory({
   hideExtras = false,
   basePath = "/super/experts",
   actions,
+  praticienPreview = false,
 }: {
   experts: AdminExpertRow[];
   activeFilter: string;
@@ -75,6 +77,7 @@ export function ExpertsDirectory({
   hideExtras?: boolean;
   basePath?: string;
   actions?: ReactNode;
+  praticienPreview?: boolean;
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -234,7 +237,16 @@ export function ExpertsDirectory({
             header: "Inscrit le",
             cell: (expert) => expert.created_at ? new Date(expert.created_at).toLocaleDateString("fr-FR") : "—",
           },
-          { id: "open", header: "", cell: () => <ChevronRight className="h-4 w-4 text-[#6C7593]" /> },
+          {
+            id: "open",
+            header: "",
+            cell: (expert) =>
+              praticienPreview ? (
+                <OpenPraticienSpaceButton expertId={expert.id} returnTo={basePath} />
+              ) : (
+                <ChevronRight className="h-4 w-4 text-[#6C7593]" />
+              ),
+          },
         ]}
         rows={visible}
         rowKey={(expert) => expert.id}

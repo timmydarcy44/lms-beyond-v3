@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import { getSession } from "@/lib/auth/session";
+import { resolvePreviewCareExpertId } from "@/lib/control/praticien-preview";
 import { getServerClient, getServiceRoleClient } from "@/lib/supabase/server";
 import {
   EXPERT_POLE_COOKIE,
@@ -64,11 +65,14 @@ export const loadExpertPoleState = cache(async (): Promise<ExpertPoleState> => {
   const supabase = getServiceRoleClient() ?? (await getServerClient());
   if (!supabase) return FALLBACK;
 
-  let expertRes = await supabase.from("experts").select("id,is_care_expert").eq("id", session.id).maybeSingle();
-  if (!expertRes.data && session.email) {
+  const previewExpertId = await resolvePreviewCareExpertId(session.id);
+  let expertRes = previewExpertId
+    ? await supabase.from("experts").select("id,is_care_expert").eq("id", previewExpertId).maybeSingle()
+    : await supabase.from("experts").select("id,is_care_expert").eq("id", session.id).maybeSingle();
+  if (!expertRes.data && !previewExpertId && session.email) {
     expertRes = await supabase.from("experts").select("id,is_care_expert").ilike("email", session.email).maybeSingle();
   }
-  const expertId = String(expertRes.data?.id ?? session.id);
+  const expertId = String(expertRes.data?.id ?? previewExpertId ?? session.id);
   const careFlag = Boolean((expertRes.data as { is_care_expert?: boolean | null } | null)?.is_care_expert);
 
   const [membershipsRes, managersRes, jar] = await Promise.all([

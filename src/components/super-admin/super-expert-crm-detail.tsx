@@ -26,6 +26,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { OpenPraticienSpaceButton } from "@/components/control/care/open-praticien-space-button";
 import { cn } from "@/lib/utils";
 import type { AdminExpertRow } from "@/lib/expert/admin-expert-types";
 import { parseExpertDocuments, parseExpertInternalNotes, parseExpertRegistrationMeta } from "@/lib/expert/admin-expert-types";
@@ -665,6 +666,11 @@ export function SuperExpertCrmDetail({
                     <MenuButton onClick={() => { setMenuOpen(false); setPrompt("needs_info"); }}>Demander des informations</MenuButton>
                     <MenuButton onClick={() => { setMenuOpen(false); void runAction("set_certified", { certified: true }); }}>Byound Certified</MenuButton>
                     <MenuButton onClick={() => { setMenuOpen(false); void runAction("toggle_care"); }}>{expert.is_care_expert ? "Retirer de Care" : "Afficher dans Care"}</MenuButton>
+                    {expert.is_care_expert ? (
+                      <div className="px-2 py-1">
+                        <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} />
+                      </div>
+                    ) : null}
                     <MenuButton
                       onClick={() => {
                         setMenuOpen(false);

@@ -2,6 +2,17 @@
 
 import { useState } from "react";
 
+export async function startPraticienPreview(expertId: string, returnTo = "/super/care/praticiens") {
+  const response = await fetch("/api/super/praticien-preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expertId, returnTo }),
+  });
+  const json = (await response.json()) as { error?: string; href?: string };
+  if (!response.ok) throw new Error(json.error || "Ouverture impossible");
+  window.location.href = json.href || "/dashboard/praticien";
+}
+
 export function OpenPraticienSpaceButton({
   expertId,
   returnTo = "/super/care/praticiens",
@@ -25,14 +36,7 @@ export function OpenPraticienSpaceButton({
           setBusy(true);
           setError("");
           try {
-            const response = await fetch("/api/super/praticien-preview", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ expertId, returnTo }),
-            });
-            const json = (await response.json()) as { error?: string; href?: string };
-            if (!response.ok) throw new Error(json.error || "Ouverture impossible");
-            window.location.href = json.href || "/dashboard/praticien";
+            await startPraticienPreview(expertId, returnTo);
           } catch (openError) {
             setError(openError instanceof Error ? openError.message : "Ouverture impossible");
             setBusy(false);

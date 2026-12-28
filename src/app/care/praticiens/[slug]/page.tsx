@@ -12,12 +12,16 @@ import {
   formatCareDuration,
   formatCareFormats,
   hasCarePublicText,
+  loadCareProfileBySlug,
   loadPublishedCareProfile,
   loadPublishedCareSlugs,
 } from "@/lib/care/profile";
 import { careAbsoluteUrl } from "@/lib/care/host";
 import { carePageMetadata } from "@/lib/care/seo";
 import { personInitials } from "@/lib/care/person-name";
+import { getSession } from "@/lib/auth/session";
+import { isUserSuperAdmin } from "@/lib/auth/super-admin";
+import { resolveCareExpertId } from "@/lib/expert/care-auth";
 
 const manrope = Manrope({ subsets: ["latin"], display: "swap" });
 
@@ -47,8 +51,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function CarePraticienPage({ params }: Params) {
   const { slug } = await params;
-  const profile = await loadPublishedCareProfile(slug);
-  if (!profile) notFound();
+  const session = await getSession();
+  const actingId = session?.id ? await resolveCareExpertId(session.id, session.email) : null;
+  const staff = session?.id ? await isUserSuperAdmin(session.id) : false;
+  let profile = await loadPublishedCareProfile(slug);
+  let draftPreview = false;
+  if (!profile) {
+    profile = await loadCareProfileBySlug(slug, { viewerId: actingId, staff });
+    if (!profile) notFound();
+    draftPreview = profile.published !== true;
+  }
   const services = carePublicServices(profile.services.map((item) => ({ ...item, active: item.active })));
   const visibleServices = profile.services.filter((item) => services.some((row) => row.name === item.name));
   const price = carePriceLine(profile.services);
@@ -83,6 +95,9 @@ export default async function CarePraticienPage({ params }: Params) {
         <CareLink href="/care/praticiens" className="cf-back">
           ‹ Tous les praticiens
         </CareLink>
+        {draftPreview ? (
+          <p className="cf-place-note">Aperçu : cette page n’est pas encore publiée. Les visiteurs ne la voient pas.</p>
+        ) : null}
         <div className="cf-profile-grid">
           <div>
             <header className="cf-hero">
@@ -150,6 +165,7 @@ export default async function CarePraticienPage({ params }: Params) {
                       <p>
                         {formatCareDuration(service.duration_min)} · {formatCareFormats(service.formats)}
                       </p>
+                      {hasCarePublicText(service.description) ? <p>{service.description}</p> : null}
                     </div>
                     <em>{formatCarePrice(service.price_cents)}</em>
                     <a href={`#reserver`}>Choisir</a>

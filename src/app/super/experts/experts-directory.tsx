@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { AddExpertDialog } from "@/components/admin/experts/add-expert-dialog";
-import { OpenPraticienSpaceButton } from "@/components/control/care/open-praticien-space-button";
+import { OpenPraticienSpaceButton, startPraticienPreview } from "@/components/control/care/open-praticien-space-button";
 import { EmptyState, SegmentedFilter } from "@/components/control/chrome";
 import { DataTable, PageHeader, RolePill, StatusPill } from "@/components/control/ui";
 import { CFA_SPECIALIZATIONS } from "@/lib/cfa-applications";
@@ -250,7 +250,13 @@ export function ExpertsDirectory({
         ]}
         rows={visible}
         rowKey={(expert) => expert.id}
-        onRow={(expert) => router.push(`/super/experts/${expert.id}`)}
+        onRow={(expert) => {
+          if (praticienPreview) {
+            void startPraticienPreview(expert.id, basePath).catch(() => undefined);
+            return;
+          }
+          router.push(`/super/experts/${expert.id}`);
+        }}
         empty={<EmptyState title="Aucun profil pour ce filtre." />}
         page={page}
         pageCount={pageCount}

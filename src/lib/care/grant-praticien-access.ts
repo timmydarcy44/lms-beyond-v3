@@ -1,5 +1,5 @@
 import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
-import { ensureCareProfile } from "@/lib/care/ensure-profile";
+import { ensureCareProfile, ensureDefaultCareService } from "@/lib/care/ensure-profile";
 import { isJadeDemoEmail } from "@/lib/demo/jade-account";
 import type { getServiceRoleClient } from "@/lib/supabase/server";
 
@@ -49,6 +49,11 @@ export async function grantCarePraticienAccess(db: Db, expertId: string) {
   }
 
   await ensureCareProfile(db, expertId);
+  try {
+    await ensureDefaultCareService(db, expertId);
+  } catch (error) {
+    console.error("[grantCarePraticienAccess] service", error instanceof Error ? error.message : error);
+  }
   await db
     .from("care_profiles")
     .update({ is_care: true, published: true, updated_at: now })

@@ -570,6 +570,7 @@ export async function getCareListingSettings(): Promise<CareListingSettings | nu
   const db = getServiceRoleClient();
   if (!session?.id || !db) return null;
   const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
+  await ensureCareProfile(db, expertId).catch(() => null);
   const [{ data: expert }, { data }] = await Promise.all([
     db.from("experts").select("is_care_expert").eq("id", expertId).maybeSingle(),
     db

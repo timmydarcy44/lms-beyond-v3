@@ -305,7 +305,9 @@ export function isPraticienStaffSpace(pathname: string) {
   return (
     path === "/dashboard/praticien" ||
     path.startsWith("/dashboard/praticien/") ||
+    path.startsWith("/care/praticiens") ||
     path.startsWith("/api/expert/care") ||
+    path.startsWith("/api/expert/nav-counts") ||
     path.startsWith("/api/marketplace/praticien")
   );
 }

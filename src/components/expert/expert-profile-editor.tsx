@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { syncCareProfileFromExpertAccount } from "@/app/dashboard/expert/space-actions";
 import type { CareListingSettings } from "@/lib/care/listing-settings";
 import { CARE_PUBLICS, careCompleteness } from "@/lib/care/completeness";
-import { CARE_PUBLIC_ORIGIN } from "@/lib/care/host";
 import { CarePhotoField } from "@/components/expert/care-photo-field";
 import { ExpertFileUpload } from "@/components/expert/expert-file-upload";
 import {
@@ -588,7 +587,7 @@ export function ExpertProfileEditor({
               <section id="identite" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Identité</h2>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  <div className="sm:col-span-2 flex items-center gap-4">
+                  <div id="photo" className="sm:col-span-2 flex scroll-mt-28 items-center gap-4">
                     <div className="relative h-20 w-20 overflow-hidden rounded-2xl border border-[#635BFF]/15 bg-[#635BFF]/5">
                       {avatarUrl ? (
                         <Image src={avatarUrl} alt={name} fill className="object-cover" sizes="80px" unoptimized />
@@ -610,7 +609,7 @@ export function ExpertProfileEditor({
                   <input value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Prénom" className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                   <input value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Nom" className="rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                   <input value={email} readOnly className="sm:col-span-2 rounded-2xl border border-white/[0.07] bg-white/[0.04] px-4 py-3 text-sm text-white/55" />
-                  <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Titre (ex. Formateur en IA)" className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
+                  <input id="titre" value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Titre (ex. Formateur en IA)" className="sm:col-span-2 scroll-mt-28 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                   <input value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} placeholder="LinkedIn (URL)" className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                   <input value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="Site internet / portfolio" className="sm:col-span-2 rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none focus:border-[#7C83FF]/70" />
                 </div>
@@ -914,7 +913,7 @@ export function ExpertProfileEditor({
                       </button>
                     </div>
                   </div>
-                  <div>
+                  <div id="formats" className="scroll-mt-28">
                     <p className="mb-2 text-xs font-medium text-white/45">Formats d&apos;intervention</p>
                     <TagPicker options={EXPERT_INTERVENTION_FORMATS} selected={formats} onChange={setFormats} />
                   </div>
@@ -930,7 +929,7 @@ export function ExpertProfileEditor({
               <section id="zone" className="rounded-[28px] border border-white/[0.07] bg-[#10173a]/70 p-6 shadow-sm sm:p-8">
                 <h2 className="text-sm font-semibold">Zone & modalités</h2>
                 <div className="mt-5 space-y-5">
-                  <div>
+                  <div id="regions" className="scroll-mt-28">
                     <p className="mb-2 flex items-center gap-1 text-xs font-medium text-white/45">
                       <MapPin className="h-3.5 w-3.5" /> Zones géographiques
                     </p>
@@ -987,7 +986,10 @@ export function ExpertProfileEditor({
                   </label>
                   {careListing.slug ? (
                     <p className="mt-2 text-xs text-white/45">
-                      Page de présentation : {CARE_PUBLIC_ORIGIN}/praticiens/{careListing.slug}
+                      Page de présentation :{" "}
+                      <a className="font-semibold text-[#A9AEFF]" href={`/care/praticiens/${careListing.slug}`}>
+                        /care/praticiens/{careListing.slug}
+                      </a>
                     </p>
                   ) : null}
                   <div className="mt-5 grid gap-4">

@@ -21,10 +21,20 @@ import { formatEuros } from "@/lib/expert/space-model";
 import { linkedinShareHref } from "@/lib/expert/public-share-meta";
 import { ExpertReviewRequestForm } from "@/components/expert/expert-review-request-form";
 
+const SECTION_HASH: Record<string, string> = {
+  titre: "titre",
+  photo: "photo",
+  specialites: "specialites",
+  formats: "formats",
+  regions: "regions",
+  tarif: "tarif",
+  bio: "presentation",
+  experiences: "experiences",
+};
+
 function editSectionHref(editBase: string, id: string) {
-  if (id === "tarif") return `${editBase}#tarif`;
-  if (id === "experiences") return `${editBase}#experiences`;
-  return editBase;
+  const hash = SECTION_HASH[id] ?? id;
+  return `${editBase}#${hash}`;
 }
 
 function stars(rating: number) {
@@ -48,12 +58,16 @@ export function ProfileView({
   const average = profile.reviews.length
     ? profile.reviews.reduce((sum, review) => sum + review.rating, 0) / profile.reviews.length
     : null;
-  const publicPath = praticien && careListing?.slug
-    ? `/care/praticiens/${careListing.slug}`
+  const publicPath = praticien
+    ? careListing?.slug
+      ? `/care/praticiens/${careListing.slug}`
+      : "/dashboard/praticien/profil?edit=1"
     : `/experts/${profile.publicSlug || profile.id}`;
   const publicUrl = praticien && careListing?.slug
     ? `${CARE_PUBLIC_ORIGIN}/praticiens/${careListing.slug}`
-    : `${BYOUND_PUBLIC_ORIGIN}${publicPath}`;
+    : praticien
+      ? publicPath
+      : `${BYOUND_PUBLIC_ORIGIN}${publicPath}`;
   const initials = profile.name
     .split(" ")
     .map((part) => part[0])
@@ -101,7 +115,7 @@ export function ProfileView({
             ))}
           </div>
           <div className="mt-6 flex flex-wrap gap-4">
-            <Round href={praticien ? publicUrl : publicPath} icon={Globe} label={praticien ? "Présentation" : "Profil public"} tone="green" />
+            <Round href={publicPath} icon={Globe} label={praticien ? "Présentation" : "Profil public"} tone="green" />
             <Round href={editHref} icon={Pencil} label="Modifier" />
             <Round href={linkedinShareHref(publicUrl)} icon={Share2} label="LinkedIn" />
             <Round
@@ -126,13 +140,15 @@ export function ProfileView({
                 {careListing.slug ? (
                   <a
                     className="text-sm font-extrabold text-[#7C83FF]"
-                    href={`${CARE_PUBLIC_ORIGIN}/praticiens/${careListing.slug}`}
-                    target="_blank"
-                    rel="noreferrer"
+                    href={`/care/praticiens/${careListing.slug}`}
                   >
                     Voir la page de présentation
                   </a>
-                ) : null}
+                ) : (
+                  <a className="text-sm font-extrabold text-[#7C83FF]" href={editHref}>
+                    Créer la page de présentation
+                  </a>
+                )}
                 <a className="text-sm font-extrabold text-[#7C83FF]" href={`${editHref}#byound-care`}>
                   Modifier
                 </a>
@@ -266,7 +282,7 @@ export function ProfileView({
           <ul className="divide-y divide-[#1E2130]">
             {profile.sections.filter((section) => section.id !== "bio" && (!praticien || section.id !== "tarif")).map((section) => (
               <li key={section.id}>
-                <a href={editSectionHref(section.id)} className="flex min-h-[64px] items-center gap-3 py-3">
+                <a href={editSectionHref(editHref, section.id)} className="flex min-h-[64px] items-center gap-3 py-3">
                   <span className="w-[150px] shrink-0 text-sm text-[#9096A3]">{section.label}</span>
                   <span className="flex min-w-0 flex-1 flex-wrap gap-2">
                     {section.values.length ? (

@@ -2,6 +2,7 @@ import { getSession } from "@/lib/auth/session";
 import { CARE_FOR_WHOM_LABELS } from "@/lib/care/booking-schema";
 import { ensureCareProfile } from "@/lib/care/ensure-profile";
 import { loadCareProfileBySlug, type CarePublicProfile } from "@/lib/care/profile";
+import { resolveCareExpertId } from "@/lib/expert/care-auth";
 import { requireCarePage } from "@/lib/expert/care-page";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import type { CareRuleFormat, CareSessionFormat } from "@/lib/care/available-slots";
@@ -82,14 +83,15 @@ export async function loadCareExpertWorkspace(): Promise<CareExpertWorkspace> {
     bookings: [],
   });
   if (!session?.id || !db) return empty("praticien");
+  const expertId = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
   try {
-    const slug = await ensureCareProfile(db, session.id);
-    const profile = await loadCareProfileBySlug(slug, { viewerId: session.id });
-    if (!profile) return empty(session.id);
+    const slug = await ensureCareProfile(db, expertId);
+    const profile = await loadCareProfileBySlug(slug, { viewerId: expertId });
+    if (!profile) return empty(expertId);
     const [rules, exceptions, bookings] = await Promise.all([
-    db.from("care_availability_rules").select("*").eq("expert_id", session.id).order("weekday", { ascending: true }).order("start_time", { ascending: true }),
-    db.from("care_availability_exceptions").select("*").eq("expert_id", session.id).order("date"),
-    db.from("care_bookings").select("*").eq("expert_id", session.id).order("starts_at", { ascending: false }).limit(80),
+    db.from("care_availability_rules").select("*").eq("expert_id", expertId).order("weekday", { ascending: true }).order("start_time", { ascending: true }),
+    db.from("care_availability_exceptions").select("*").eq("expert_id", expertId).order("date"),
+    db.from("care_bookings").select("*").eq("expert_id", expertId).order("starts_at", { ascending: false }).limit(80),
   ]);
   const serviceIds = [...new Set((bookings.data ?? []).map((item) => String(item.service_id)))];
   const { data: services } = serviceIds.length
@@ -129,6 +131,6 @@ export async function loadCareExpertWorkspace(): Promise<CareExpertWorkspace> {
     })),
   };
   } catch {
-    return empty(session.id);
+    return empty(expertId);
   }
 }

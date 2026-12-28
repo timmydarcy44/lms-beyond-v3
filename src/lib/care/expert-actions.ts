@@ -7,6 +7,7 @@ import { sendCareCancellationEmails } from "@/lib/care/booking-emails";
 import { loadCareBookingByToken } from "@/lib/care/load-booking";
 import { revalidateCarePublicProfile } from "@/lib/care/revalidate-profile";
 import { CARE_DOMAIN_IDS, type CareDomain } from "@/lib/care/domains";
+import { resolveCareExpertId } from "@/lib/expert/care-auth";
 import { requireCarePage } from "@/lib/expert/care-page";
 import { getServiceRoleClient } from "@/lib/supabase/server";
 import type { CareSessionFormat } from "@/lib/care/available-slots";
@@ -18,7 +19,8 @@ async function actor() {
   const session = await getSession();
   const db = getServiceRoleClient();
   if (!session?.id || !db) return null;
-  return { id: session.id, db };
+  const id = (await resolveCareExpertId(session.id, session.email)) ?? session.id;
+  return { id, db };
 }
 
 function asFormats(value: unknown): CareSessionFormat[] {

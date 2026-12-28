@@ -46,6 +46,7 @@ describe("impersonation", () => {
   it("identifie l’espace praticien staff", () => {
     expect(isPraticienStaffSpace("/dashboard/praticien")).toBe(true);
     expect(isPraticienStaffSpace("/dashboard/praticien/facturation")).toBe(true);
+    expect(isPraticienStaffSpace("/care/praticiens/anais-bouquerel")).toBe(true);
     expect(isPraticienStaffSpace("/api/expert/care/invoices")).toBe(true);
     expect(isPraticienStaffSpace("/api/beyond-care/learner/dashboard")).toBe(false);
   });

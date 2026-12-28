@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
+import { startPraticienPreview } from "@/components/control/care/open-praticien-space-button";
 
 const fieldClass =
   "mt-1 h-10 w-full rounded-lg border border-white/15 bg-[#071225] px-3 text-sm text-[#f8fbff] outline-none focus:border-[#635BFF]";
@@ -36,6 +37,10 @@ export function AddPraticienDialog({ initialOpen = false }: { initialOpen?: bool
       setOpen(false);
       if (result.warning) setNotice(String(result.warning));
       router.refresh();
+      if (result.id) {
+        await startPraticienPreview(String(result.id), "/super/care/praticiens");
+        return;
+      }
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Création impossible");
     } finally {

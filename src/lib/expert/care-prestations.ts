@@ -3,6 +3,7 @@ export type CarePrestation = {
   label: string;
   cents: number | null;
   builtin: boolean;
+  description?: string;
 };
 
 export const DEFAULT_CARE_PRESTATIONS: CarePrestation[] = [
@@ -38,7 +39,12 @@ export function newPrestationId(label: string, existing: CarePrestation[]) {
   return id;
 }
 
-export function parseStoredPrestations(raw: unknown): Array<{ id: string; label: string; cents: number | null }> {
+export function parseStoredPrestations(raw: unknown): Array<{
+  id: string;
+  label: string;
+  cents: number | null;
+  description?: string;
+}> {
   if (!Array.isArray(raw)) return [];
   return raw
     .map((item) => {
@@ -53,9 +59,10 @@ export function parseStoredPrestations(raw: unknown): Array<{ id: string; label:
           : typeof row.cents === "number" && Number.isFinite(row.cents)
             ? Math.max(0, Math.round(row.cents))
             : null;
-      return { id, label, cents };
+      const description = typeof row.description === "string" ? row.description.trim() : "";
+      return { id, label, cents, ...(description ? { description } : {}) };
     })
-    .filter((item): item is { id: string; label: string; cents: number | null } => Boolean(item));
+    .filter((item): item is { id: string; label: string; cents: number | null; description?: string } => Boolean(item));
 }
 
 export function resolveCarePrestations(stored: unknown): CarePrestation[] {
@@ -68,6 +75,7 @@ export function resolveCarePrestations(stored: unknown): CarePrestation[] {
       ...item,
       label: override.label || item.label,
       cents: override.cents,
+      description: override.description || item.description,
     };
   });
   const custom = extras
@@ -77,7 +85,12 @@ export function resolveCarePrestations(stored: unknown): CarePrestation[] {
 }
 
 export function serializeCarePrestations(list: CarePrestation[]) {
-  return list.map((item) => ({ id: item.id, label: item.label, cents: item.cents }));
+  return list.map((item) => ({
+    id: item.id,
+    label: item.label,
+    cents: item.cents,
+    ...(item.description ? { description: item.description } : {}),
+  }));
 }
 
 export function prestationPriceLabel(cents: number | null) {

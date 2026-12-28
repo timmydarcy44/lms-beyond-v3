@@ -38,7 +38,7 @@ export async function loadPublishedCareSlugs() {
 
 export async function loadCareProfileBySlug(
   slug: string,
-  opts?: { viewerId?: string | null },
+  opts?: { viewerId?: string | null; staff?: boolean },
 ): Promise<CarePublicProfile | null> {
   const db = getServiceRoleClient();
   if (!db) return null;
@@ -46,7 +46,7 @@ export async function loadCareProfileBySlug(
   if (error || !profile) return null;
   const expertId = String(profile.expert_id);
   const owner = Boolean(opts?.viewerId && opts.viewerId === expertId);
-  if (!owner && (profile.published !== true || profile.is_care !== true)) return null;
+  if (!owner && !opts?.staff && (profile.published !== true || profile.is_care !== true)) return null;
   let servicesQuery = db.from("care_services").select("*").eq("expert_id", expertId).order("position");
   if (!owner) servicesQuery = servicesQuery.eq("active", true);
   const [services, experiences, trainings, badges, expert] = await Promise.all([

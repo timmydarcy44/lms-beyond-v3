@@ -569,9 +569,11 @@ export function SuperExpertCrmDetail({
         <span className="text-white">{name || "Fiche"}</span>
       </p>
 
-      <section className="relative mt-4 overflow-hidden rounded-[28px] border border-[#1A2340]" style={{ background: "linear-gradient(180deg, #1B2550 0%, #111831 100%)" }}>
-        {coverUrl ? <img src={coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" /> : null}
-        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[#6E5BFF] opacity-30 blur-3xl" />
+      <section className="relative mt-4 overflow-visible rounded-[28px] border border-[#1A2340]" style={{ background: "linear-gradient(180deg, #1B2550 0%, #111831 100%)" }}>
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]">
+          {coverUrl ? <img src={coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" /> : null}
+          <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[#6E5BFF] opacity-30 blur-3xl" />
+        </div>
         <div className="relative p-6 sm:p-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex min-w-0 gap-5">
@@ -640,7 +642,15 @@ export function SuperExpertCrmDetail({
                 </div>
               </div>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+              {expert.is_care_expert ? (
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} href="/dashboard/praticien/agenda" label="Agenda" />
+                  <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} href="/dashboard/praticien/prestations" label="Prestations" />
+                  <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} href="/dashboard/praticien/facturation" label="Factures" />
+                  <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} href="/dashboard/praticien" label="Espace" />
+                </div>
+              ) : null}
               {pending ? (
                 <>
                   <button type="button" disabled={loading !== null} onClick={() => void runReview("approve")} className="rounded-full bg-white px-5 py-2.5 text-sm font-extrabold text-[#0A0F1E] disabled:opacity-60">
@@ -660,19 +670,12 @@ export function SuperExpertCrmDetail({
                   <MoreHorizontal className="h-5 w-5" />
                 </button>
                 {menuOpen ? (
-                  <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl border border-[#26304F] bg-[#111831] p-2 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+                  <div className="absolute right-0 z-50 mt-2 max-h-[min(24rem,70vh)] w-64 overflow-y-auto rounded-2xl border border-[#26304F] bg-[#111831] p-2 shadow-2xl" onClick={(event) => event.stopPropagation()}>
                     <MenuButton onClick={() => { setMenuOpen(false); void runAction("toggle_active"); }}>{expert.is_active ? "Suspendre" : "Réactiver"}</MenuButton>
                     <MenuButton onClick={() => { setMenuOpen(false); setPrompt("reject"); }}>Refuser</MenuButton>
                     <MenuButton onClick={() => { setMenuOpen(false); setPrompt("needs_info"); }}>Demander des informations</MenuButton>
                     <MenuButton onClick={() => { setMenuOpen(false); void runAction("set_certified", { certified: true }); }}>Byound Certified</MenuButton>
                     <MenuButton onClick={() => { setMenuOpen(false); void runAction("toggle_care"); }}>{expert.is_care_expert ? "Retirer de Care" : "Afficher dans Care"}</MenuButton>
-                    {expert.is_care_expert ? (
-                      <div className="flex flex-col gap-1 px-2 py-1">
-                        <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} href="/dashboard/praticien/agenda" label="Agenda" />
-                        <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} href="/dashboard/praticien/prestations" label="Prestations" />
-                        <OpenPraticienSpaceButton expertId={expert.id} returnTo={`/super/experts/${expert.id}`} href="/dashboard/praticien/facturation" label="Factures" />
-                      </div>
-                    ) : null}
                     <MenuButton
                       onClick={() => {
                         setMenuOpen(false);

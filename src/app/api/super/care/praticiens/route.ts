@@ -41,8 +41,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: auth.error }, { status: 400 });
   }
 
+  const password = clean(body.password);
   await db.auth.admin.updateUserById(auth.userId, {
     email_confirm: true,
+    ...(password.length >= 8 ? { password } : {}),
     user_metadata: {
       first_name: firstName,
       last_name: lastName,
@@ -51,7 +53,7 @@ export async function POST(request: NextRequest) {
       role_type: "praticien",
       account_type: "praticien",
       signup_source: "super_care_praticien",
-      needs_password_setup: true,
+      needs_password_setup: password.length >= 8 ? false : true,
     },
   });
 
@@ -99,7 +101,9 @@ export async function POST(request: NextRequest) {
 
   let inviteSent = false;
   let warning: string | undefined;
-  if (auth.isNewAuthUser && !auth.inviteSent) {
+  if (password.length >= 8) {
+    inviteSent = false;
+  } else if (auth.isNewAuthUser && !auth.inviteSent) {
     const invite = await sendCrmUserPasswordInvite(db, {
       email,
       firstName,

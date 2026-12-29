@@ -13,7 +13,7 @@ import {
   resolveCareInvoiceIssuer,
 } from "@/lib/expert/care-invoice-issuer";
 import { mergeRegistrationMeta, parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
-import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
+import { isJessicaCabinetEmail } from "@/lib/care/praticien-emails";
 import { readJadeOverrides } from "@/lib/expert/space-server";
 import { fetchJessicaCabinetInvoices, jessicaInvoiceIssuedAt } from "@/lib/praticien/jessica-cabinet-invoices";
 import { eurosToCents } from "@/lib/entreprise/offer-conditions";
@@ -37,7 +37,7 @@ export async function GET() {
   let invoices = data ?? [];
   const session = await getSession();
   const issuer = await loadCareInvoiceIssuer(gate.db, gate.expertId);
-  if (isByoundCarePraticienEmail(issuer.expertEmail)) {
+  if (isJessicaCabinetEmail(issuer.expertEmail)) {
     const cabinet = await fetchJessicaCabinetInvoices(gate.db);
     invoices = [
       ...cabinet.map((row) => ({

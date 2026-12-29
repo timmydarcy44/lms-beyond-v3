@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parisWallToUtc } from "@/lib/care/available-slots";
-import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
+import { isJessicaCabinetEmail } from "@/lib/care/praticien-emails";
 import type { DashboardInvoice } from "@/lib/praticien/dashboard-home";
 
 const PAGE = 1000;
@@ -51,7 +51,7 @@ export async function loadJessicaDashboardInvoices(
   db: SupabaseClient,
   email: string | null | undefined,
 ): Promise<DashboardInvoice[]> {
-  if (!isByoundCarePraticienEmail(email)) return [];
+  if (!isJessicaCabinetEmail(email)) return [];
   const rows = await fetchJessicaCabinetInvoices(db);
   return rows.map(mapJessicaInvoiceToDashboard);
 }

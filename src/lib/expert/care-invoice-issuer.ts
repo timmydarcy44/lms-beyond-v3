@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
+import { isJessicaCabinetEmail } from "@/lib/care/praticien-emails";
 import { parseRegistrationMeta } from "@/lib/expert/expert-registration-meta";
 import { formatCareSiret, type CareInvoicePdfInput } from "@/lib/expert/care-invoice";
 import { JESSICA_INVOICE_ISSUER } from "@/lib/jessica-contentin/jessica-invoice-shared";
@@ -41,7 +41,7 @@ export function resolveCareInvoiceIssuer(expert: {
   const last = String(expert.last_name ?? "").trim();
   const expertName = [first, last].filter(Boolean).join(" ").trim();
   const email = String(expert.email ?? "").trim() || null;
-  const jessica = isByoundCarePraticienEmail(email);
+  const jessica = isJessicaCabinetEmail(email);
   const jessicaAddress = `${JESSICA_INVOICE_ISSUER.address1}\n${JESSICA_INVOICE_ISSUER.address2}`;
 
   const legalName = meta?.legal_name || (jessica ? JESSICA_INVOICE_ISSUER.legalName : null) || expertName || null;

@@ -4,7 +4,7 @@ import { getCareListingSettings } from "@/app/dashboard/expert/space-actions";
 import { missingRelation, resolveCareExpertId } from "@/lib/expert/care-auth";
 import { loadExpertSpace } from "@/lib/expert/space-server";
 import { getServiceRoleClient } from "@/lib/supabase/server";
-import { isByoundCarePraticienEmail } from "@/lib/care/praticien-emails";
+import { isJessicaCabinetEmail } from "@/lib/care/praticien-emails";
 import { readPraticienPreviewContext } from "@/lib/control/praticien-preview";
 import {
   isOccupiedSlot,
@@ -90,7 +90,7 @@ export async function loadPraticienHome(): Promise<PraticienHomeData> {
     }
     const preview = await readPraticienPreviewContext();
     const actingEmail = preview && !preview.expired ? preview.expertEmail : session?.email;
-    if (isByoundCarePraticienEmail(actingEmail)) {
+    if (isJessicaCabinetEmail(actingEmail)) {
       invoices = [...(await loadJessicaDashboardInvoices(db, actingEmail)), ...invoices];
     }
     if (!clientRes.error) {

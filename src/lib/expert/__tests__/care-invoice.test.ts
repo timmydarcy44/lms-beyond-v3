@@ -73,7 +73,7 @@ describe("care invoice mentions", () => {
     const anais = resolveCareInvoiceIssuer({
       first_name: "Anaïs",
       last_name: "Bouquerel",
-      email: "anais@example.com",
+      email: "anais.bouquerel@byoundcare.fr",
       references: [
         {
           _type: "edge_registration_meta",
@@ -87,6 +87,16 @@ describe("care invoice mentions", () => {
     expect(anais.legalName).toBe("Anaïs Bouquerel");
     expect(anais.siret).toBe("12345678901234");
     expect(anais.legalName).not.toBe(jessica.legalName);
+
+    const anaisBare = resolveCareInvoiceIssuer({
+      first_name: "Anaïs",
+      last_name: "Bouquerel",
+      email: "anais.bouquerel@byoundcare.fr",
+    });
+    expect(anaisBare.siret).toBeNull();
+    expect(anaisBare.legalName).toBe("Anaïs Bouquerel");
+    expect(anaisBare.legalName).not.toBe(jessica.legalName);
+
     expect(nextSeqFromNumbers([])).toBe(1);
     expect(nextSeqFromNumbers(["BYC-2026", "RDV-abc"])).toBe(1);
     expect(nextSeqFromNumbers(["1", "2"])).toBe(3);
